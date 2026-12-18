@@ -1,12 +1,12 @@
 # Brief for translating holohub.io
 
-Input: `words/drafts/_rows.json`. Its `rows` field lists the site's 508 English sentences. Names are left out because they stay as written. To see where a sentence appears, look it up in `words/catalogue/en.json`: `sources.<area>[].at` names the page and the element.
-Output: `words/drafts/<code>.json`, shaped as `{"_about": "...", "<English>": "<translation>", ...}` and keyed by the exact English. It must be UTF-8 and must parse as JSON. If the file already exists, keep its rows unchanged and add the missing ones. Touch no other file.
+Input: `model/foundation/strings/drafts/_rows.json`. Its `rows` field lists the site's 508 English sentences. Names are left out because they stay as written. To see where a sentence appears, look it up in `model/foundation/strings/catalogue/en.json`: `sources.<area>[].at` names the page and the element.
+Output: `model/foundation/strings/drafts/<code>.json`, shaped as `{"_about": "...", "<English>": "<translation>", ...}` and keyed by the exact English. It must be UTF-8 and must parse as JSON. If the file already exists, keep its rows unchanged and add the missing ones. Touch no other file.
 
 The words kernel, written in LexLean, refuses any row that breaks one of the rules below. A refused row is shown in English, marked.
 1. Keep `{n}`-style slots, `**`, backticks and `<NAME>`-style inserts. Each must appear exactly as often as in the English.
 2. Keep any HTML entity well formed. Never add a raw `<` or `>`.
-3. These fixed names stay verbatim: HoloHub, holohub, Hologram, Prism ID, Hugging Face, IPFS, BLAKE3, LexLean, huggingface_hub, OpenAI, Q, GitHub, Stripe, USDC, USD, API, UTC, CLI, SDK, URL, JSON. The kernel also checks every name in `words/catalogue/names.json`.
+3. These fixed names stay verbatim: HoloHub, holohub, Hologram, Prism ID, Hugging Face, IPFS, BLAKE3, LexLean, huggingface_hub, OpenAI, Q, GitHub, Stripe, USDC, USD, API, UTC, CLI, SDK, URL, JSON. The kernel also checks every name in `model/foundation/strings/catalogue/names.json`.
 4. Figures stay as ASCII digits, exactly as in the English.
 5. Sentence kind:
    - A question stays a question.

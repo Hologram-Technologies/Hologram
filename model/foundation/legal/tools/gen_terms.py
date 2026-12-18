@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes terms/app/src/{Terms,TermsProofs,App}.lex.tex: "Your terms" on holohub.io as one LexLean kernel.
+"""Writes model/foundation/legal/app/src/{Terms,TermsProofs,App}.lex.tex: "Your terms" on holohub.io as one LexLean kernel.
 
 A writing aid, not a second source: the .lex.tex it writes is the model, and prism-code checks, proves and builds
 that. LexLean takes text only as hex bytes, so the plain-language sentences are kept here as words and written out as
@@ -10,7 +10,7 @@ Modelled on IEEE 7012-2025 (machine-readable personal privacy terms) as MyTerms 
 party and proffers terms; an app or provider is the second party and agrees to them; both keep the same signed record.
 The standard's and MyTerms' texts are not reproduced (no licence was found); the choices below are holohub's own words.
 
-Run from the repository root: python terms/tools/gen_terms.py
+Run from the repository root: python model/foundation/legal/tools/gen_terms.py
 """
 import pathlib
 

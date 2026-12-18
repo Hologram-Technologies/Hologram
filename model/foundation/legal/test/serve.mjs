@@ -1,5 +1,5 @@
 // TEST ONLY: "Your terms" inside the Dashboard's own test page, with stand-in providers, on 127.0.0.1.
-//   node terms/test/serve.mjs <port> <dashboard test server origin> <prism-code src folder>
+//   node model/foundation/legal/test/serve.mjs <port> <dashboard test server origin> <prism-code src folder>
 // Everything under /dashboard/ is the Dashboard's test server, passed through; its page gets one extra script
 // (glue.mjs) standing in for the "Your terms" nav item the Dashboard session is asked to add.
 // Providers here are stand-ins: feather.example signs the person's terms with its own Prism ID; the others only
@@ -12,11 +12,11 @@ import { fileURLToPath } from "node:url";
 
 const here = fileURLToPath(new URL(".", import.meta.url));
 const terms = join(here, "..");
-const repo = join(terms, "..");
+const repo = join(terms, "..", "..", "..");
 const port = Number(process.argv[2] ?? 8765);
 const dashboard = process.argv[3] ?? "http://127.0.0.1:8761";
 const prismSrc = process.argv[4];
-const { createPrism, signAction } = await import(new URL("../../shell/frame/source/identity/prism-id.mjs", import.meta.url).href);
+const { createPrism, signAction } = await import(new URL("../../../../shell/frame/source/identity/prism-id.mjs", import.meta.url).href);
 const types = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".holo": "application/octet-stream", ".css": "text/css" };
 const send = (res, status, type, body) => { res.writeHead(status, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
 const body = (req) => new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); });
@@ -48,7 +48,7 @@ createServer(async (req, res) => {
   if (p === "/terms/terms.holo") return file(res, join(terms, "app", ".prism", "build", "holohub-terms.holo"));
   if (p.startsWith("/terms/vendor/prism-code/src/")) return file(res, normalize(join(prismSrc, p.slice("/terms/vendor/prism-code/src/".length))));
   if (p === "/terms/vendor/prism-id.mjs") return file(res, join(repo, "shell", "frame", "source", "identity", "prism-id.mjs"));
-  if (p.startsWith("/terms/")) return file(res, normalize(join(terms, "web", p.slice("/terms/".length))));
+  if (p.startsWith("/terms/")) return file(res, normalize(join(repo, "services", "legal", p.slice("/terms/".length))));
   if (p === "/try/" || p === "/try/try.mjs") return file(res, join(here, p === "/try/" ? "try.html" : "try.mjs"));
   if (p === "/providers") return send(res, 200, types[".json"], JSON.stringify(rows()));
   if (p === "/providers/received") return send(res, 200, types[".json"], JSON.stringify(received));
