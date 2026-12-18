@@ -33,10 +33,12 @@ test("a skill keeps at least one fixed word and uses every blank, made from runs
   assert.equal(said(recordFromAsk({ words: "docs <x>", calls: [{ tool: "web.open", input: { url: "<x>" } }] }, { from: "agent", tools: TOOLS })), "docs <1> -> web.open url=<1>");
 });
 
-test("a blank carries the word as typed, also when the skill is made: two runs with capitals teach the capitals", () => {
-  const r = skillFromRuns(run("Print notes.txt", [["web.open", { url: "notes.txt" }]]), run("print Plan.md", [["web.open", { url: "Plan.md" }]]), TOOLS);
+test("a blank carries the word as typed, also when the skill is made: capitals in the differing words are kept", () => {
+  const r = skillFromRuns(run("print Notes.txt", [["web.open", { url: "Notes.txt" }]]), run("print Plan.md", [["web.open", { url: "Plan.md" }]]), TOOLS);
   assert.equal(said(r), "print <1> -> web.open url=<1>");
   assert.deepEqual(expand(r, "PRINT README.md"), [{ name: "web.open", input: { url: "README.md" } }]);
+  // words that differ only in case are a blank no call uses: no skill, as the model refuses it
+  assert.equal(skillFromRuns(run("open README.md", [["web.open", { url: "README.md" }]]), run("Open plan.md", [["web.open", { url: "plan.md" }]]), TOOLS), null);
 });
 
 test("only words that fit a skill exactly run it: one word apart, or a word of like meaning, runs nothing (QSkill.runExact)", async () => {

@@ -119,7 +119,9 @@ export function skillFromRuns(a, b, tools) {
   const ta = typedOf(a.words), tb = typedOf(b.words), wa = ta.map((w) => w.toLowerCase()), wb = tb.map((w) => w.toLowerCase());
   if (wa.length !== wb.length || wa.length === 0 || !Array.isArray(a.calls) || !Array.isArray(b.calls) || a.calls.length !== b.calls.length || a.calls.length === 0) return null;
   const holeAt = new Map();
-  const words = wa.map((w, i) => (w === wb[i] ? { lit: w } : (holeAt.set(i, holeAt.size), { hole: holeAt.get(i) })));
+  // A blank is where the typed words differ, as the model is handed them: a difference only in case is a blank no call
+  // uses, and is refused. A fixed word is kept folded.
+  const words = wa.map((w, i) => (ta[i] === tb[i] ? { lit: w } : (holeAt.set(i, holeAt.size), { hole: holeAt.get(i) })));
   if (holeAt.size === 0) return null;
   const calls = [];
   for (let i = 0; i < a.calls.length; i += 1) {
