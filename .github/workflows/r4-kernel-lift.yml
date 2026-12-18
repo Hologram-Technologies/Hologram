@@ -947,7 +947,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - uses: actions/download-artifact@v4
         with:
           name: same-bytes-kit
@@ -997,7 +997,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
       - name: The comparison's own test, on made-up lines
         run: node kernels-trial/tools/same-bytes/compare.test.mjs
       - uses: actions/download-artifact@v4
