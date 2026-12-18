@@ -111,10 +111,9 @@ test("many files as one change: a removal and the version asked for pass the gat
   const one = workspaceProvider((kind, payload) => (payload.op === "writeAll" ? Promise.reject(Object.assign(new Error("unknown"), { code: "fs.request" })) : machine.call(kind, payload)));
   await fs.writeFile("a.txt", enc.encode("a"));
   await fs.writeFile("d/e.txt", enc.encode("e"));
-  assert.equal(await one.writeFiles([["b.txt", enc.encode("b")]]), undefined);
-  // Files go among many only where the change is one saved version: a machine's folder would pass them over.
-  await assert.rejects(one.writeFiles([], { gone: ["a.txt"] }), refuses("fs.request"));
-  await fs.delete("a.txt");
+  // Such a folder takes the writes and then each removal, one after another; a removal names a file, never a folder.
+  assert.equal(await one.writeFiles([["b.txt", enc.encode("b")]], { gone: ["a.txt", "absent.txt"] }), undefined);
+  await assert.rejects(one.writeFiles([], { gone: ["d"] }), refuses("fs.is-folder"));
   assert.deepEqual((await walk(fs)).map((entry) => entry.path), ["b.txt", "d", "d/e.txt"]);
   await assert.rejects(one.writeFiles([["b.txt", enc.encode("B")]], { expect: "blake3:00" }), refuses("fs.request"), "it cannot hold a change to a version, and does not say it did");
   assert.equal(dec.decode(await fs.readFile("b.txt")), "b");

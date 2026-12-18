@@ -392,7 +392,7 @@ test("one step writes what is kept: every other writer of a person's files is na
   };
   const STORED = { // of a stored project
     "agents.mjs": 2, // a project begun, and one the person removed
-    "agent-host.mjs": 3, // `save`, the one door of Keep, promote and their Undo (with a label for the whole, and without); a skill the person said yes to
+    "agent-host.mjs": 2, // `save`, the one door of Keep, promote and their Undo, writes and removals in one call; a skill the person said yes to
     "agent-prism.mjs": 3, // the agent's own project, where its verbs run: never the person's
     "agents-roster.mjs": 4, // a custom agent the person wrote in Customize
     "space.mjs": 3, "holospace.mjs": 1, // a project begun, pulled or opened

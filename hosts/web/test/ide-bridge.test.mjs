@@ -422,19 +422,25 @@ test("Undo after Keep gives the project back as it was, and never over what the 
     const { undo } = await k.call("ai.snapshotLive");
     await k.call("ai.file", { path: "", action: "accept" });
     await k.call("ai.review");
-    return { ...k, back: () => k.call("ai.undoPromote", { undo, accept: true, only: [A, B, OLD, NEW] }) };
+    // The files as they were kept, as the panel hands them with its Undo.
+    const as = standingOf(filesOf(k.ai.branch.vfs, "/workspace"), [A, B, OLD, NEW]);
+    return { ...k, back: () => k.call("ai.undoPromote", { undo, accept: true, only: [A, B, OLD, NEW], as }) };
   };
   const k = await begun();
   await k.workspace.writeFile("README.md", enc.encode("mine, elsewhere\n"));
   await k.call("ai.review");
   assert.deepEqual(await k.back(), { answer: "apply", restored: 3 });
   assert.deepEqual([await k.stored(), new TextDecoder().decode(await k.workspace.readFile("README.md"))], [BEFORE, "mine, elsewhere\n"]);
-  for (const path of [A, "README.md"]) {
-    const late = await begun();
-    await late.workspace.writeFile(path, enc.encode("MINE\n")); // after the last look at the files, before the Undo
-    await assert.rejects(late.back(), { code: "agent.conflict", message: "Nothing was undone: you saved something meanwhile. Look at the change again." });
-    assert.deepEqual([new TextDecoder().decode(await late.workspace.readFile(path)), (await late.stored()).slice(1)], ["MINE\n", AFTER.slice(1)]);
-  }
+  // A kept file saved after the last look at the files, before the Undo: the Undo would lose it, so nothing is undone.
+  const late = await begun();
+  await late.workspace.writeFile(A, enc.encode("MINE\n"));
+  await assert.rejects(late.back(), { code: "agent.conflict", message: "Not undone: you changed these files after keeping them, and Undo would lose that." });
+  assert.deepEqual([new TextDecoder().decode(await late.workspace.readFile(A)), (await late.stored()).slice(1)], ["MINE\n", AFTER.slice(1)]);
+  // Another file saved then is not the Undo's: it is undone, and that file stays.
+  const other = await begun();
+  await other.workspace.writeFile("README.md", enc.encode("MINE\n"));
+  assert.deepEqual(await other.back(), { answer: "apply", restored: 3 });
+  assert.deepEqual([await other.stored(), new TextDecoder().decode(await other.workspace.readFile("README.md"))], [BEFORE, "MINE\n"]);
 });
 
 test("a promote is saved in the same one step, and a save before it stays", async () => {
