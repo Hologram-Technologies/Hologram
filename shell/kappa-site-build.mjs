@@ -51,7 +51,16 @@ else {
   const root = new URL(cfg.mirrors.find((m) => location.href.startsWith(m)) ?? location.origin + "/");
   navigator.serviceWorker.register(new URL("kappa-site-sw.mjs?" + q, root), { type: "module", scope: root.pathname })
     .then(() => navigator.serviceWorker.ready)
-    .then(() => { if (!navigator.serviceWorker.controller) location.reload(); else say("Checked, but this page is not in the site."); })
+    .then(() => {
+      // This script runs only in a page the worker did not answer, so the page is opened again through the worker,
+      // whether or not the worker already controls it (engines differ in which comes first). Once only: a page
+      // that comes back unchecked right after that is not in the site.
+      let again;
+      try { again = Date.now() - (Number(sessionStorage.getItem("kappa-loader")) || 0) < 10000; sessionStorage.setItem("kappa-loader", String(Date.now())); }
+      catch { again = !!navigator.serviceWorker.controller; } // no storage to count in: reload only while uncontrolled
+      if (again) return say("Checked, but this page is not in the site.");
+      location.reload();
+    })
     .catch((e) => say("Could not start the checker: " + e.message));
 }
 </script>`;
