@@ -76,5 +76,9 @@ theorem{name: KF_06_fields_that_disagree_are_refused, parameters: [], statement:
 
 theorem{name: KF_06_fields_that_pass_every_rule_hold, parameters: [], statement: ((fieldsRefusal true 0 0 true) = 0), proof: reflexivity{}, axioms: []}
 
+definition{name: breaks_fields_that_agree_hold_only_when_both_numbers_pass, parameters: [rules : Nat, extra : Nat], result: Bool, body: (((fieldsRefusal true rules extra true) =? 0) && (not ((rules =? 0) && (extra =? 0))))}
+
+theorem{name: KF_06_fields_that_agree_hold_only_when_both_numbers_pass, parameters: [rules : Nat, extra : Nat], statement: ((breaks_fields_that_agree_hold_only_when_both_numbers_pass rules extra) = false), proof: linear_arithmetic{definitions: [breaks_fields_that_agree_hold_only_when_both_numbers_pass, fieldsRefusal, firstOf]}, axioms: [Quot.sound, propext]}
+
 \end{semanticmodule}
 \end{lexlean}

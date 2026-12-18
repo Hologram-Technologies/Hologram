@@ -1,0 +1,219 @@
+\begin{lexlean}{Kappa.Space}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Session}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: yesCounts,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: yesAnswer,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  result: Nat,
+  body: (if (not ((Kappa.Session::askerOf key sign) =? 1)) then 2 else (if (not (Kappa.Session::sameAsker answerer actsFor)) then 3 else (if (Kappa.Session::sameAsker answerer agent) then 4 else 1)))
+}
+
+definition{
+  name: breaks_a_yes_counts_only_from_a_person,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  result: Bool,
+  body: (((yesAnswer key sign answerer actsFor agent) =? 1) && (not ((Kappa.Session::askerOf key sign) =? 1)))
+}
+
+theorem{
+  name: SPC_01_a_yes_counts_only_from_a_person,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  statement: ((breaks_a_yes_counts_only_from_a_person key sign answerer actsFor agent) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, Kappa.Session::sameAsker, breaks_a_yes_counts_only_from_a_person, yesAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_yes_counts_only_from_the_person_the_agent_acts_for,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  result: Bool,
+  body: (((yesAnswer key sign answerer actsFor agent) =? 1) && (not (answerer =? actsFor)))
+}
+
+theorem{
+  name: SPC_01_a_yes_counts_only_from_the_person_the_agent_acts_for,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  statement: ((breaks_a_yes_counts_only_from_the_person_the_agent_acts_for key sign answerer actsFor agent) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, Kappa.Session::sameAsker, breaks_a_yes_counts_only_from_the_person_the_agent_acts_for, yesAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_agents_key_never_says_yes,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  result: Bool,
+  body: ((key =? 2) && ((yesAnswer key sign answerer actsFor agent) =? 1))
+}
+
+theorem{
+  name: SPC_01_an_agents_key_never_says_yes,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  statement: ((breaks_an_agents_key_never_says_yes key sign answerer actsFor agent) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, Kappa.Session::sameAsker, breaks_an_agents_key_never_says_yes, yesAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_agents_own_prismid_never_says_yes,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  result: Bool,
+  body: ((answerer =? agent) && ((yesAnswer key sign answerer actsFor agent) =? 1))
+}
+
+theorem{
+  name: SPC_01_the_agents_own_prismid_never_says_yes,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  statement: ((breaks_the_agents_own_prismid_never_says_yes key sign answerer actsFor agent) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, Kappa.Session::sameAsker, breaks_the_agents_own_prismid_never_says_yes, yesAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_with_no_person_known_no_yes_counts,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  result: Bool,
+  body: (((actsFor =? 0) || (answerer =? 0)) && ((yesAnswer key sign answerer actsFor agent) =? 1))
+}
+
+theorem{
+  name: SPC_01_with_no_person_known_no_yes_counts,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  statement: ((breaks_with_no_person_known_no_yes_counts key sign answerer actsFor agent) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, Kappa.Session::sameAsker, breaks_with_no_person_known_no_yes_counts, yesAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_yes_counts_or_is_refused_with_its_reason,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  result: Bool,
+  body: (not (((yesAnswer key sign answerer actsFor agent) =? 1) || (((yesAnswer key sign answerer actsFor agent) =? 2) || (((yesAnswer key sign answerer actsFor agent) =? 3) || ((yesAnswer key sign answerer actsFor agent) =? 4)))))
+}
+
+theorem{
+  name: SPC_02_a_yes_counts_or_is_refused_with_its_reason,
+  parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat],
+  statement: ((breaks_a_yes_counts_or_is_refused_with_its_reason key sign answerer actsFor agent) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Session::askerOf, Kappa.Session::sameAsker, breaks_a_yes_counts_or_is_refused_with_its_reason, yesAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: SPC_02_the_persons_own_click_is_a_yes,
+  parameters: [],
+  statement: ((yesAnswer 1 1 7 7 9) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: SPC_02_an_agents_answer_is_refused,
+  parameters: [],
+  statement: ((yesAnswer 2 0 9 7 9) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: SPC_02_another_persons_click_is_refused,
+  parameters: [],
+  statement: ((yesAnswer 1 1 8 7 9) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: SPC_02_outside_text_is_refused,
+  parameters: [],
+  statement: ((yesAnswer 0 0 7 7 9) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: lentLevel,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  result: Nat,
+  body: (if (not (now <? ends)) then 0 else (if (lent <? personLevel) then lent else personLevel))
+}
+
+definition{
+  name: breaks_an_agent_never_holds_more_than_its_person,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  result: Bool,
+  body: (personLevel <? (lentLevel personLevel lent now ends))
+}
+
+theorem{
+  name: SPC_03_an_agent_never_holds_more_than_its_person,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  statement: ((breaks_an_agent_never_holds_more_than_its_person personLevel lent now ends) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_agent_never_holds_more_than_its_person, lentLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_agent_never_holds_more_than_it_was_lent,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  result: Bool,
+  body: (lent <? (lentLevel personLevel lent now ends))
+}
+
+theorem{
+  name: SPC_03_an_agent_never_holds_more_than_it_was_lent,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  statement: ((breaks_an_agent_never_holds_more_than_it_was_lent personLevel lent now ends) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_agent_never_holds_more_than_it_was_lent, lentLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_agent_holds_nothing_after_the_end,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  result: Bool,
+  body: ((not (now <? ends)) && (not ((lentLevel personLevel lent now ends) =? 0)))
+}
+
+theorem{
+  name: SPC_03_an_agent_holds_nothing_after_the_end,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  statement: ((breaks_an_agent_holds_nothing_after_the_end personLevel lent now ends) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_agent_holds_nothing_after_the_end, lentLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_agent_holds_nothing_when_no_end_is_known,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  result: Bool,
+  body: ((ends =? 0) && (not ((lentLevel personLevel lent now ends) =? 0)))
+}
+
+theorem{
+  name: SPC_03_an_agent_holds_nothing_when_no_end_is_known,
+  parameters: [personLevel : Nat, lent : Nat, now : Nat, ends : Nat],
+  statement: ((breaks_an_agent_holds_nothing_when_no_end_is_known personLevel lent now ends) = false),
+  proof: linear_arithmetic{definitions: [breaks_an_agent_holds_nothing_when_no_end_is_known, lentLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: SPC_03_a_person_who_may_write_lends_reading_until_the_end,
+  parameters: [],
+  statement: ((lentLevel 2 1 5 9) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
