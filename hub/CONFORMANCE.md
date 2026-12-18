@@ -444,6 +444,8 @@ The three honesty levels (R2):
 | `KN-22` | `build` | No request is sent that would pass the byte cap | `Kappa.Container.KN_22_no_request_passes_the_byte_cap` |
 | `KN-23` | `build` | A piece shared with other askers is given out only once it is kept | `Kappa.Container.KN_23_a_shared_piece_is_given_out_only_once_kept` |
 | `KN-24` | `build` | A child is used only when its signed parent names its bytes, and a piece table only when it folds to its tensor's address | `Kappa.Container.KN_24_a_child_is_used_only_when_its_signed_parent_names_it`, `Kappa.Container.KN_24_a_piece_table_is_used_only_when_it_folds_to_its_tensor` |
+| `KN-25` | `build` | A program handed in block by block, in any order, is whole only when every place of its block list holds the block that place names; until then the one reading answers which places are missing, and a list of no blocks is never whole | `Kappa.Container.KN_25_a_program_handed_in_any_order_is_whole_once_every_place_is_held`, `Kappa.Container.KN_25_and_until_then_the_reading_asks_for_what_is_missing`, `Kappa.Container.KN_25_and_it_is_not_whole`, `Kappa.Container.KN_25_a_program_of_no_blocks_is_never_whole` |
+| `KN-26` | `build` | A block handed for a place is refused when the place is outside the list, when its address is not known to be its own, or when it is not the block that place names; a refused block makes nothing whole | `Kappa.Container.KN_26_a_block_handed_for_a_place_that_names_another_is_refused`, `Kappa.Container.KN_26_a_block_whose_address_is_not_known_to_be_its_own_is_refused`, `Kappa.Container.KN_26_a_place_outside_the_list_is_refused`, `Kappa.Container.KN_26_and_a_refused_block_makes_nothing_whole`, `Kappa.Container.KN_26_and_a_place_past_the_end_too` |
 
 ## kappa-run
 
