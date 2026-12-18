@@ -209,7 +209,8 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     }
     const labels = [...new Set(now.values())];
     // What was dropped is kept beside the list before the list moves on, so it is shown until the person dismisses it.
-    await store.setTag(SKILL_REPOSITORY, DROPPED, (await store.putBlob(enc.encode(droppedText(out)))).label);
+    const lines = out.map((i) => `${i.label} ${i.said ?? ""}: ${i.why}`.replace(/[\u0000-\u001f\u007f]/g, " "));
+    await store.setTag(SKILL_REPOSITORY, DROPPED, (await store.putBlob(enc.encode(droppedText(lines)))).label);
     const { label } = await store.putBlob(enc.encode(keptText(labels)));
     await store.setTag(SKILL_REPOSITORY, name, label, { expect: head });
     head = label;
@@ -564,9 +565,14 @@ export function keptOf(text) {
 }
 /** The Alias text: `words` run the skill under `label` with the words `as` ("" for none). */
 export const aliasText = ({ words, label, as }) => moduleText([["schema", "String", lit(ALIAS_SCHEMA, numbered)], ["word", "String", lit(words, numbered)], ["skill", "Bytes", bytesOf(label)], ["fill", "String", lit(as, numbered)]]);
-/** What the conversion dropped, as text: one line each, the old label, how it was said, and why. */
-const droppedText = (items) => moduleText([["schema", "String", lit(DROPPED_SCHEMA, numbered)], ["dropped", "(List String)", listOf("String", items.map((i) => lit(`${i.label} ${i.said ?? ""}: ${i.why}`.replace(/[\u0000-\u001f\u007f]/g, " "), numbered)))]]);
-const droppedOf = (text) => [...(/^definition\{name: dropped, parameters: \[\], result: \(List String\), body: (.*)\}$/m.exec(text)?.[1] ?? "").matchAll(/"((?:[^"\\]|\\["\\]|\\u[0-9a-f]{4})*)"/g)].map((m) => unlit(m[1]));
+/** What the conversion dropped, as text: one line each (the old label, how it was said, and why). */
+const droppedText = (lines) => moduleText([["schema", "String", lit(DROPPED_SCHEMA, numbered)], ["dropped", "(List String)", listOf("String", lines.map((line) => lit(line, numbered)))]]);
+/** The lines a dropped text holds; any other text is refused. */
+function droppedOf(text) {
+  const lines = [...(/^definition\{name: dropped, parameters: \[\], result: \(List String\), body: (.*)\}$/m.exec(text)?.[1] ?? "").matchAll(/"((?:[^"\\]|\\["\\]|\\u[0-9a-f]{4})*)"/g)].map((m) => unlit(m[1]));
+  if (droppedText(lines) !== text) refuse("skill.text", `not a ${DROPPED_SCHEMA}`);
+  return lines;
+}
 /** The alias an Alias text holds, { schema, words, label, as }; any other text is refused. */
 export function aliasOf(text) {
   const str = (name) => { const m = new RegExp(`^definition\\{name: ${name}, parameters: \\[\\], result: String, body: "((?:[^"\\\\]|\\\\["\\\\]|\\\\u[0-9a-f]{4})*)"\\}$`, "m").exec(text); return m ? unlit(m[1]) : refuse("skill.text", `no ${name}`); };
