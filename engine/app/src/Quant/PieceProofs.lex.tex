@@ -7,6 +7,27 @@
 \importmodule{Quant.Forward}
 \title{addition}
 \begin{semanticmodule}
+definition{
+  name: below,
+  parameters: [g : Nat, left : Nat],
+  result: Bool,
+  body: (match left
+    | Nat.zero => false
+    | Nat.succ r => (match g
+      | Nat.zero => true
+      | Nat.succ j => (below j r))),
+  recursive_argument: left
+}
+
+definition{
+  name: chosen,
+  parameters: [c : Bool, a : (List (List Int)), b : (List (List Int))],
+  result: (List (List Int)),
+  body: (match c
+    | Bool.false => b
+    | Bool.true => a)
+}
+
 theorem{
   name: one_row_pushed_then_the_rest,
   parameters: [k : (List Int), ks : (List (List Int)), heads : (List (List (List Int))), g : Nat, left : Nat, headDim : Nat],
@@ -21,6 +42,46 @@ theorem{
   statement: ((Quant.Forward::attendAll (cons q qs) (cons k ks) (cons v vs) seenKeys seenValues scale) = (cons (Kernel.Attention::attend q (cons k seenKeys) (cons v seenValues) scale) (Quant.Forward::attendAll qs ks vs (cons k seenKeys) (cons v seenValues) scale))),
   proof: simplify{definitions: [Quant.Forward::attendAll]},
   axioms: [propext]
+}
+
+theorem{
+  name: the_first_of_a_cache_is_its_entry_zero,
+  parameters: [heads : (List (List (List Int)))],
+  statement: ((Quant.Cached::nthC heads 0) = (Quant.Cached::firstOf heads)),
+  proof: cases{branches: [{proof: simplify{definitions: [Quant.Cached::firstOf, Quant.Cached::nthC]}, binders: [], constructor: nil}, {proof: simplify{definitions: [Quant.Cached::firstOf, Quant.Cached::nthC]}, binders: [h, rest], constructor: cons}], scrutinee: heads},
+  axioms: [propext]
+}
+
+theorem{
+  name: an_entry_of_the_tail_is_the_next_entry,
+  parameters: [heads : (List (List (List Int))), j : Nat],
+  statement: ((Quant.Cached::nthC (Quant.Cached::tailOf heads) j) = (Quant.Cached::nthC heads (j + 1))),
+  proof: cases{branches: [{proof: simplify{definitions: [Quant.Cached::nthC, Quant.Cached::tailOf]}, binders: [], constructor: nil}, {proof: simplify{definitions: [Quant.Cached::nthC, Quant.Cached::tailOf]}, binders: [h, rest], constructor: cons}], scrutinee: heads},
+  axioms: [propext]
+}
+
+theorem{
+  name: nothing_added,
+  parameters: [a : Nat],
+  statement: ((a + 0) = a),
+  proof: linear_arithmetic{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: one_moved_across,
+  parameters: [a : Nat, j : Nat],
+  statement: (((a + 1) + j) = (a + (j + 1))),
+  proof: linear_arithmetic{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_pushed_row_is_seen_by_its_group,
+  parameters: [k : (List Int), heads : (List (List (List Int))), start : Nat, left : Nat, headDim : Nat, g : Nat, other : (List (List Int))],
+  statement: ((chosen (below g left) (Quant.Cached::nthC (Quant.Batch::pushedHeads (cons k (nil (List Int))) heads start left headDim) g) other) = (chosen (below g left) (cons (Quant.Forward::take headDim (Quant.Forward::drop (prim multiply (start + g) headDim : Nat) k)) (Quant.Cached::nthC heads g)) other)),
+  proof: induction{branches: [{proof: simplify{definitions: [below, chosen]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [below, chosen, nothing_added, the_first_of_a_cache_is_its_entry_zero, Quant.Batch::pushSeq, Quant.Batch::pushedHeads, Quant.Cached::firstOf, Quant.Forward::mapSlice]}, binders: [], constructor: zero}, {proof: simplify{definitions: [an_entry_of_the_tail_is_the_next_entry, below, hypothesis, one_moved_across, Quant.Batch::pushedHeads, Quant.Cached::nthC]}, binders: [j], constructor: succ}], scrutinee: g}, binders: [r, hypothesis], constructor: succ}], generalizing: [g, heads, start], scrutinee: left},
+  axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}
 \end{lexlean}
