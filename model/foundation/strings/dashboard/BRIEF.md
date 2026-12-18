@@ -1,7 +1,7 @@
 # Brief for translating the Dashboard table
 
-Input: `words/dashboard/en.json`; its `rows` map a key to an English sentence from holohub.io's account dashboard (usage, billing, wallet, API keys, providers, machines, buckets, logs).
-Output: `words/dashboard/drafts/<code>.json` = `{"_about": "...", "rows": {key: translation}}`, the same keys, UTF-8. It must parse as JSON. Touch no other file.
+Input: `model/foundation/strings/dashboard/en.json`; its `rows` map a key to an English sentence from holohub.io's account dashboard (usage, billing, wallet, API keys, providers, machines, buckets, logs).
+Output: `model/foundation/strings/dashboard/drafts/<code>.json` = `{"_about": "...", "rows": {key: translation}}`, the same keys, UTF-8. It must parse as JSON. Touch no other file.
 
 A LexLean kernel refuses any row that breaks one of these rules; the page then shows the English, marked.
 1. Keep `{n}`-style slots, `**`, backticks and `<NAME>`-style inserts exactly as often as in the English.
