@@ -4,7 +4,7 @@
 // checks it, asks it for screens, reads the catalog, and draws. The markup and
 // classes are holohub.io's, so the two sites look and behave alike.
 
-import { load } from "./app/vendor/prism-code/src/browser.mjs";
+import { offThread } from "./app/off-thread.mjs";
 import { blake3Hex } from "./app/vendor/prism-code/src/blake3.mjs";
 import { PIECE_LEN, Refused, browserPool, decodeTable, foldTable, verifiedFetch } from "./pieces.mjs";
 import { verifyBundle } from "./sigstore.mjs";
@@ -32,7 +32,7 @@ const screens = {};
 const decoder = new TextDecoder();
 
 async function boot() {
-  kernel = await load(new URL("app/app.holo", root).href);
+  kernel = await offThread(new URL("app/app.holo", root).href);
   if (!kernel.identities.verified) throw new Error("the kernel's holo failed its identity check");
   const routes = ["chrome", "home", "models", "model", "docs", "spaces", "buckets", "compute"];
   for (const [i, name] of routes.entries()) screens[name] = JSON.parse(decoder.decode(await kernel.dispatch(new Uint8Array([3, i]))));

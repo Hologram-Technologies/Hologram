@@ -3,9 +3,9 @@ Feature: storage
   The storage holder's decisions (written by Storage): what a paid receipt keeps, where bytes may go, and how a failed placement is explained.
 
   @STO-01 @build @rejects
-  Scenario: A receipt never keeps more bytes than it paid for
+  Scenario: A receipt never keeps new bytes beyond what it paid for; a block it already counted is kept without paying again
     Given the model in app/src/Storage/
-    When prism-code check has Lean's kernel prove Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for
+    When prism-code check has Lean's kernel prove Storage.Holder.STO_01_a_receipt_pays_for_no_byte_past_its_sum
     Then prism-code build replays the storage vectors
 
   @STO-02 @build
@@ -15,9 +15,9 @@ Feature: storage
     Then prism-code build replays the storage vectors
 
   @STO-03 @build
-  Scenario: Nothing is kept without payment
+  Scenario: No new byte is kept without payment
     Given the model in app/src/Storage/
-    When prism-code check has Lean's kernel prove Storage.Holder.STO_03_nothing_is_kept_without_payment
+    When prism-code check has Lean's kernel prove Storage.Holder.STO_03_a_receipt_of_nothing_pays_for_nothing
     Then prism-code build replays the storage vectors
 
   @STO-04 @build

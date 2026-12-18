@@ -9,8 +9,14 @@ definition{name: sends, parameters: [termsGo : Bool], result: Bool, body: termsG
 definition{name: refusal, parameters: [held : Nat, need : Nat, asking : Nat, unmet : Nat], result: Nat, body: (if ((1 <=? need) && (need <=? held)) then 0 else (if (1 <=? asking) then 1 else (if ((1 <=? unmet) && (need <=? (held + unmet))) then 2 else 3))), executable: true}
 theorem{name: STO_01_a_receipt_never_keeps_more_than_it_paid_for, parameters: [], statement: (((keeps false 4 3 2) || (keeps false 4 4 1)) = false), proof: reflexivity{}, axioms: []}
 theorem{name: STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for, parameters: [], statement: (((keeps false 4 3 1) && (keeps false 4 0 4)) = true), proof: reflexivity{}, axioms: []}
+definition{name: paysFor, parameters: [paid : Nat, used : Nat, len : Nat], result: Bool, body: ((1 <=? paid) && ((used + len) <=? paid))}
+theorem{name: STO_01_a_new_block_is_kept_exactly_when_its_receipt_pays_for_it, parameters: [paid : Nat, used : Nat, len : Nat], statement: ((keeps false paid used len) = (paysFor paid used len)), proof: reflexivity{}, axioms: []}
+definition{name: breaks_a_receipt_pays_for_no_byte_past_its_sum, parameters: [paid : Nat, used : Nat, len : Nat], result: Bool, body: ((paysFor paid used len) && (paid <? (used + len)))}
+theorem{name: STO_01_a_receipt_pays_for_no_byte_past_its_sum, parameters: [paid : Nat, used : Nat, len : Nat], statement: ((breaks_a_receipt_pays_for_no_byte_past_its_sum paid used len) = false), proof: linear_arithmetic{definitions: [breaks_a_receipt_pays_for_no_byte_past_its_sum, paysFor]}, axioms: [Quot.sound, propext]}
 theorem{name: STO_02_a_block_already_counted_costs_nothing_again, parameters: [p : Nat, u : Nat, l : Nat], statement: ((keeps true p u l) = true), proof: reflexivity{}, axioms: []}
 theorem{name: STO_03_nothing_is_kept_without_payment, parameters: [], statement: ((keeps false 0 0 0) = false), proof: reflexivity{}, axioms: []}
+definition{name: breaks_a_receipt_of_nothing_pays_for_nothing, parameters: [paid : Nat, used : Nat, len : Nat], result: Bool, body: ((paysFor paid used len) && (paid =? 0))}
+theorem{name: STO_03_a_receipt_of_nothing_pays_for_nothing, parameters: [paid : Nat, used : Nat, len : Nat], statement: ((breaks_a_receipt_of_nothing_pays_for_nothing paid used len) = false), proof: linear_arithmetic{definitions: [breaks_a_receipt_of_nothing_pays_for_nothing, paysFor]}, axioms: [Quot.sound, propext]}
 theorem{name: STO_04_no_byte_goes_to_a_store_the_terms_do_not_pass, parameters: [], statement: ((sends false) = false), proof: reflexivity{}, axioms: []}
 theorem{name: STO_05_enough_holders_sign_whatever_else_refused, parameters: [], statement: ((((refusal 2 2 1 1) =? 0) && ((refusal 3 1 0 0) =? 0)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: STO_06_a_store_asking_to_be_paid_is_reported_first, parameters: [], statement: ((refusal 0 2 1 2) = 1), proof: reflexivity{}, axioms: []}

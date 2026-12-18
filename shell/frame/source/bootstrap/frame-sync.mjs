@@ -87,6 +87,7 @@ const FRAME = [
   "lighthouserc.json",
   "site/app.mjs",
   "site/guest-worker.mjs",
+  "site/off-thread.mjs",
   "site/page.template.html",
   "site/prism-page.css",
   "site/spec.css",

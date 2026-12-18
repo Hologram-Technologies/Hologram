@@ -215,26 +215,33 @@ test("an outside agent runs commands in the Linux machine: a network pairing, an
   assert.deepEqual(ran.slice(2), [["ubuntu", "wget one"], ["ubuntu", "two"]]);
 });
 
-test("Always allow keeps a rule on the pairing: a call it covers runs with a standing yes, every part covered, never after untrusted content reaches the network", async () => {
+test("Always allow keeps a rule on the pairing: the same line, machine and folder runs with a standing yes; any other call asks, and only a line that reads may be kept", async () => {
   const ran = [];
-  const exec = async (line) => { ran.push(line); return { status: 0, out: "ok", err: "" }; };
+  // The machine's judge, as linux-machines.mjs answers: it asks, unless the call carries a yes.
+  const machines = { list: async () => [{ id: "ubuntu", state: "awake", kind: "desktop" }], run: async (id, command, { yes = false }) => { if (!yes) throw Object.assign(new Error("ask"), { code: "machine.ask", answer: "ask" }); ran.push(command); return { status: 0, out: "ok", err: "" }; } };
   const asked = [];
   const kept = memory();
-  const here = await world({ exec, runMode: "ask", pairings: kept, approve: async () => ({ allowed: "network" }), confirm: async (fp, call) => { asked.push([call.args.command, call.always ?? null, call.once ?? false]); return { ok: true, always: true }; } });
-  const run = async (n, command) => (await rpc(here.core, n, "tools/call", { name: "run_command", arguments: { command } })).result.isError;
-  assert.equal(await run(1, "echo one"), false);
-  assert.deepEqual(asked, [["echo one", [{ tool: "run_command", prefix: "echo" }], false]]);
-  const [record] = [...kept.m.values()];
-  assert.deepEqual(record.rules, [{ tool: "run_command", prefix: "echo" }]);
-  // Covered: runs with no card.
-  assert.equal(await run(2, "echo two"), false);
-  assert.equal(asked.length, 1);
-  // A part not covered asks again; a command as another user may only be allowed once and makes no rule.
-  await run(3, "echo three; ls");
-  assert.equal(asked.length, 2);
-  await run(4, "sudo ls");
-  assert.deepEqual(asked.at(-1), ["sudo ls", null, true]);
-  assert.deepEqual(ran.slice(0, 2), ["echo one", "echo two"]);
+  const here = await world({ machines, pairings: kept, approve: async () => ({ allowed: "network" }), confirm: async (fp, call) => { asked.push([call.args.command, call.always ?? null, call.once ?? false]); return { ok: true, always: true }; } });
+  const run = async (n, args) => (await rpc(here.core, n, "tools/call", { name: "machine.run", arguments: args })).result.isError;
+  const hosts = { id: "ubuntu", cwd: "/home/holo", command: "cat /etc/hosts" }, rule = { tool: "machine.run", ...hosts };
+  assert.equal(await run(1, hosts), false);
+  assert.deepEqual(asked, [["cat /etc/hosts", [rule], false]]);
+  assert.deepEqual([...kept.m.values()][0].rules, [rule]);
+  assert.equal(await run(2, hosts), false);
+  assert.equal(asked.length, 1, "covered: no card");
+  for (const [n, args] of [[3, { ...hosts, command: "cat /etc/hosts; rm a" }], [4, { ...hosts, cwd: "/etc" }], [5, { command: "cat /etc/hosts" }]]) await run(n, args);
+  assert.deepEqual(asked.slice(1).map(([, always]) => always !== null), [false, true, false], "asked again each time, and always is offered only for a line that reads, with its machine and folder named");
+  assert.equal(ran.length, 5);
+  // After untrusted text was read, a standing yes no longer carries: the same call asks again.
+  await run(6, { command: "curl https://a.example" });
+  const before = asked.length;
+  await run(7, hosts);
+  assert.equal(asked.length, before + 1);
+  // A command of the project never gets one: the call does not say which project it runs in.
+  const none = [];
+  const other = await world({ exec: async () => ({ status: 0, out: "ok", err: "" }), runMode: "ask", approve: async () => ({ allowed: "network" }), confirm: async (fp, call) => { none.push(call.always ?? null); return { ok: true, always: true }; } });
+  for (const n of [1, 2]) assert.equal((await rpc(other.core, n, "tools/call", { name: "run_command", arguments: { command: "ls" } })).result.isError, false);
+  assert.deepEqual(none, [null, null]);
 });
 
 test("at Own with asking off, untrusted content read earlier brings back no card: a fetch, then the next command runs", async () => {
