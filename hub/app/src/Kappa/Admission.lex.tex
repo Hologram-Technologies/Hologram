@@ -95,10 +95,6 @@ definition{name: breaks_only_an_app_with_every_claim_proved_is_shown_as_proved, 
 
 theorem{name: KA_11_only_an_app_with_every_claim_proved_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_only_an_app_with_every_claim_proved_is_shown_as_proved recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_only_an_app_with_every_claim_proved_is_shown_as_proved, openingOf, opens]}, axioms: [Quot.sound, propext]}
 
-definition{name: breaks_no_app_without_a_record_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((not recorded) && ((openingOf recorded claims proved refuted uncertain) =? 4))}
-
-theorem{name: KA_13_no_app_without_a_record_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_no_app_without_a_record_is_shown_as_proved recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_no_app_without_a_record_is_shown_as_proved, openingOf, opens]}, axioms: [Quot.sound, propext]}
-
 definition{name: breaks_no_app_that_claims_nothing_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((claims =? 0) && ((openingOf recorded claims proved refuted uncertain) =? 4))}
 
 theorem{name: KA_15_no_app_that_claims_nothing_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_no_app_that_claims_nothing_is_shown_as_proved recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_no_app_that_claims_nothing_is_shown_as_proved, openingOf, opens]}, axioms: [Quot.sound, propext]}

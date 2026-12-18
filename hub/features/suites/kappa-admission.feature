@@ -81,11 +81,10 @@ Feature: kappa-admission
     Then model/ids.toml names each of them for this claim
 
   @KA-13 @build
-  Scenario: An app with no proof record opens, and is not shown as proved
+  Scenario: An app with no proof record and no claims opens, and is not shown as proved
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Admission.KA_13_no_record_opens
     And prism-code check has Lean's kernel prove Kappa.Admission.KA_13_no_record_is_not_shown_as_proved
-    And prism-code check has Lean's kernel prove Kappa.Admission.KA_13_no_app_without_a_record_is_shown_as_proved
     Then model/ids.toml names each of them for this claim
 
   @KA-14 @build

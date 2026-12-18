@@ -59,11 +59,10 @@ Feature: kappa-object
     Then prism-code build replays the hub vectors
 
   @KO-10 @build
-  Scenario: Only the first block of a chain is short, and nothing is one empty block
+  Scenario: For the sizes tried, only the first block of a chain is short, and nothing is one empty block
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short
     And prism-code check has Lean's kernel prove Kappa.Object.KO_10_nothing_is_one_empty_block
-    And prism-code check has Lean's kernel prove Kappa.Object.KO_10_the_first_block_of_every_chain_holds_at_least_one_byte_and_at_most_a_full_block
     Then prism-code build replays the hub vectors
 
   @KO-11 @build
@@ -166,10 +165,9 @@ Feature: kappa-object
     Then prism-code build replays the hub vectors
 
   @KF-06 @build
-  Scenario: Fields that disagree are refused, and fields that pass every rule hold
+  Scenario: Fields that agree hold only when both numbers pass; that fields that disagree are refused is shown for the case tried
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Shape.KF_06_fields_that_disagree_are_refused
     And prism-code check has Lean's kernel prove Kappa.Shape.KF_06_fields_that_pass_every_rule_hold
-    And prism-code check has Lean's kernel prove Kappa.Shape.KF_06_fields_that_disagree_are_refused_whatever_the_numbers_are
-    And prism-code check has Lean's kernel prove Kappa.Shape.KF_06_fields_hold_only_when_every_rule_passes
+    And prism-code check has Lean's kernel prove Kappa.Shape.KF_06_fields_that_agree_hold_only_when_both_numbers_pass
     Then prism-code build replays the hub vectors

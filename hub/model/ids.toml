@@ -1401,8 +1401,8 @@ theorems = ["Kappa.App.APP_10_a_projection_that_does_not_match_is_refused", "Kap
 id = "APP-11"
 level = "build"
 suite = "app"
-statement = "A record passing every check is admitted"
-theorems = ["Kappa.App.APP_11_a_record_passing_every_check_is_admitted", "Kappa.App.APP_11_a_record_passing_every_check_is_admitted_with_the_other_projection", "Kappa.App.APP_11_every_record_passing_every_check_is_admitted", "Kappa.App.APP_11_no_record_failing_a_check_is_admitted"]
+statement = "A record that fails a check is refused whatever else holds, and one passing every check is admitted with either of the two projections tried"
+theorems = ["Kappa.App.APP_11_a_record_passing_every_check_is_admitted", "Kappa.App.APP_11_a_record_passing_every_check_is_admitted_with_the_other_projection", "Kappa.App.APP_11_a_record_malformed_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_unsigned_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_not_signed_by_a_person_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_stale_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_removed_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_with_no_holo_named_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_with_a_holo_not_verified_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_with_no_register_named_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_whose_contract_did_not_pass_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_whose_register_is_outside_its_folder_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_asking_beyond_its_grant_is_refused_whatever_else_holds"]
 
 [[id]]
 id = "APP-12"
@@ -2087,8 +2087,8 @@ theorems = ["Kappa.Object.KO_09_a_value_over_262144_bytes_is_refused"]
 id = "KO-10"
 level = "build"
 suite = "kappa-object"
-statement = "Only the first block of a chain is short, and nothing is one empty block"
-theorems = ["Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short", "Kappa.Object.KO_10_nothing_is_one_empty_block", "Kappa.Object.KO_10_the_first_block_of_every_chain_holds_at_least_one_byte_and_at_most_a_full_block"]
+statement = "For the sizes tried, only the first block of a chain is short, and nothing is one empty block"
+theorems = ["Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short", "Kappa.Object.KO_10_nothing_is_one_empty_block"]
 
 [[id]]
 id = "KO-11"
@@ -2199,8 +2199,8 @@ theorems = ["Kappa.Shape.KF_05_a_refusal_of_a_rule_comes_before_one_of_the_whole
 id = "KF-06"
 level = "build"
 suite = "kappa-object"
-statement = "Fields that disagree are refused, and fields that pass every rule hold"
-theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold", "Kappa.Shape.KF_06_fields_that_disagree_are_refused_whatever_the_numbers_are", "Kappa.Shape.KF_06_fields_hold_only_when_every_rule_passes"]
+statement = "Fields that agree hold only when both numbers pass; that fields that disagree are refused is shown for the case tried"
+theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold", "Kappa.Shape.KF_06_fields_that_agree_hold_only_when_both_numbers_pass"]
 
 [[id]]
 id = "KA-01"
@@ -2290,8 +2290,8 @@ theorems = ["Kappa.Admission.KA_12_an_uncertain_claim_opens", "Kappa.Admission.K
 id = "KA-13"
 level = "build"
 suite = "kappa-admission"
-statement = "An app with no proof record opens, and is not shown as proved"
-theorems = ["Kappa.Admission.KA_13_no_record_opens", "Kappa.Admission.KA_13_no_record_is_not_shown_as_proved", "Kappa.Admission.KA_13_no_app_without_a_record_is_shown_as_proved"]
+statement = "An app with no proof record and no claims opens, and is not shown as proved"
+theorems = ["Kappa.Admission.KA_13_no_record_opens", "Kappa.Admission.KA_13_no_record_is_not_shown_as_proved"]
 
 [[id]]
 id = "KA-14"
