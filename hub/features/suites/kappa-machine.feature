@@ -134,7 +134,7 @@ Feature: kappa-machine
     Then prism-code build replays the hub vectors
 
   @KMA-09 @build
-  Scenario: A private state leaves only sealed and only to the person's own device, and nothing leaves that the fleet's sharing rule refuses. Left out: how a state is marked private, and whose device it is
+  Scenario: A private state leaves only sealed and only to the person's own device, and nothing leaves that the fleet's sharing rule refuses: 0 is that rule's yes and every other number is refused. Left out: how a state is marked private, whose device it is, and that a missing answer never arrives as 0, which the code that calls this rule must see to
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Machine.KMA_09_private_state_never_leaves_unsealed
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_09_private_state_never_leaves_to_another_persons_device

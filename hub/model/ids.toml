@@ -3263,7 +3263,7 @@ theorems = ["Kappa.Machine.KMA_08_what_a_machine_says_is_never_called_proved", "
 id = "KMA-09"
 level = "build"
 suite = "kappa-machine"
-statement = "A private state leaves only sealed and only to the person's own device, and nothing leaves that the fleet's sharing rule refuses. Left out: how a state is marked private, and whose device it is"
+statement = "A private state leaves only sealed and only to the person's own device, and nothing leaves that the fleet's sharing rule refuses: 0 is that rule's yes and every other number is refused. Left out: how a state is marked private, whose device it is, and that a missing answer never arrives as 0, which the code that calls this rule must see to"
 theorems = ["Kappa.Machine.KMA_09_private_state_never_leaves_unsealed", "Kappa.Machine.KMA_09_private_state_never_leaves_to_another_persons_device", "Kappa.Machine.KMA_09_nothing_leaves_that_the_sharing_rule_refuses", "Kappa.Machine.KMA_09_nothing_leaves_that_this_rule_refuses", "Kappa.Machine.KMA_09_a_sealed_state_goes_to_the_persons_own_device", "Kappa.Machine.KMA_09_a_state_that_is_not_private_still_needs_the_sharing_rule", "Kappa.Machine.KMA_09_an_unsealed_private_state_is_refused_as_such", "Kappa.Machine.KMA_09_a_private_state_for_another_device_is_refused_as_such"]
 
 [[id]]
