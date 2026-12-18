@@ -6,6 +6,7 @@
 \importmodule{Text.File}
 \importmodule{Text.Kinds}
 \importmodule{Text.Split}
+\importmodule{Text.Template}
 \importmodule{Text.Utf8}
 \title{addition}
 \begin{semanticmodule}
@@ -618,6 +619,173 @@ theorem{
   parameters: [words : (List ((List Nat) * Nat)), added : (List ((List Nat) * Nat)), table : (List (List Nat)), s : (List Nat), skip : Nat, held : (List Nat)],
   statement: ((Text.File::idsFrom words added table s skip held) = (idsBefore words added table s skip held)),
   proof: simplify{definitions: [ids_from_the_cuts, Text.File::cutsDown, Text.File::idsFrom]},
+  axioms: [propext]
+}
+definition{
+  name: trimmedEnd,
+  parameters: [s : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (nil Nat)
+    | List.cons x rest => (Text.Template::keptBefore x (trimmedEnd rest))),
+  recursive_argument: s
+}
+
+definition{
+  name: beforeMark,
+  parameters: [mark : (List Nat), s : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (nil Nat)
+    | List.cons x rest => (if (Text.Bpe::startsWith (cons x rest) mark) then (nil Nat) else (cons x (beforeMark mark rest)))),
+  recursive_argument: s
+}
+
+definition{
+  name: keptAll,
+  parameters: [held : (List Nat), after : (List Nat)],
+  result: (List Nat),
+  body: (match held
+    | List.nil => after
+    | List.cons h more => (keptAll more (if (Text.Template::isNone after) then (nil Nat) else (cons h after)))),
+  recursive_argument: held
+}
+
+definition{
+  name: joinedBefore,
+  parameters: [held : (List Nat), done : (List Nat)],
+  result: (List Nat),
+  body: (match held
+    | List.nil => done
+    | List.cons h more => (cons h (joinedBefore more done))),
+  recursive_argument: held
+}
+
+theorem{
+  name: kept_all_of_nothing_step,
+  parameters: [h : Nat, more : (List Nat)],
+  statement: ((keptAll (cons h more) (nil Nat)) = (keptAll more (nil Nat))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: kept_all_of_some_step,
+  parameters: [h : Nat, more : (List Nat), x : Nat, r : (List Nat)],
+  statement: ((keptAll (cons h more) (cons x r)) = (keptAll more (cons h (cons x r)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: kept_all_of_one_more,
+  parameters: [x : Nat, held : (List Nat), t : (List Nat)],
+  statement: ((keptAll (cons x held) t) = (keptAll held (if (Text.Template::isNone t) then (nil Nat) else (cons x t)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: kept_all_of_nothing,
+  parameters: [held : (List Nat)],
+  statement: ((keptAll held (nil Nat)) = (nil Nat)),
+  proof: induction{branches: [{proof: simplify{definitions: [keptAll]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, kept_all_of_nothing_step]}, binders: [b, rest, hypothesis], constructor: cons}], scrutinee: held},
+  axioms: [propext]
+}
+
+theorem{
+  name: turned_twice_joins,
+  parameters: [held : (List Nat), acc : (List Nat), done : (List Nat)],
+  statement: ((Text.File::reversedOnto (Text.File::reversedOnto held acc) done) = (Text.File::reversedOnto acc (joinedBefore held done))),
+  proof: induction{branches: [{proof: simplify{definitions: [joinedBefore, Text.File::reversedOnto]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, joinedBefore, Text.File::reversedOnto]}, binders: [b, rest, hypothesis], constructor: cons}], generalizing: [acc], scrutinee: held},
+  axioms: [propext]
+}
+
+theorem{
+  name: joined_onto_joins,
+  parameters: [held : (List Nat), done : (List Nat)],
+  statement: ((Text.Template::joinedOnto held done) = (joinedBefore held done)),
+  proof: simplify{definitions: [turned_twice_joins, Text.File::reversedOnto, Text.Template::joinedOnto]},
+  axioms: [propext]
+}
+
+theorem{
+  name: joined_then_turned,
+  parameters: [held : (List Nat), done : (List Nat), x : Nat, r : (List Nat)],
+  statement: ((Text.File::reversedOnto (joinedBefore held done) (cons x r)) = (Text.File::reversedOnto done (keptAll held (cons x r)))),
+  proof: induction{branches: [{proof: simplify{definitions: [joinedBefore, keptAll]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, joinedBefore, kept_all_of_some_step, Text.File::reversedOnto]}, binders: [b, rest, hypothesis], constructor: cons}], generalizing: [r, x], scrutinee: held},
+  axioms: [propext]
+}
+
+theorem{
+  name: a_line_end_is_held,
+  parameters: [x : Nat, held : (List Nat), done : (List Nat), t : (List Nat)],
+  statement: ((Text.File::reversedOnto done (keptAll (cons x held) t)) = (Text.File::reversedOnto done (keptAll held (if (Text.Template::isNone t) then (nil Nat) else (cons x t))))),
+  proof: simplify{definitions: [kept_all_of_one_more]},
+  axioms: [propext]
+}
+
+theorem{
+  name: another_byte_is_kept,
+  parameters: [x : Nat, held : (List Nat), done : (List Nat), t : (List Nat)],
+  statement: ((Text.File::reversedOnto (cons x (Text.Template::joinedOnto held done)) (keptAll (nil Nat) t)) = (Text.File::reversedOnto done (keptAll held (cons x t)))),
+  proof: simplify{definitions: [joined_onto_joins, joined_then_turned, keptAll, Text.File::reversedOnto]},
+  axioms: [propext]
+}
+
+theorem{
+  name: turned_kept_of_two_choices,
+  parameters: [c : Bool, p : (List Nat), q : (List Nat), u : (List Nat), v : (List Nat), t : (List Nat)],
+  statement: ((Text.File::reversedOnto (if c then p else q) (keptAll (if c then u else v) t)) = (if c then (Text.File::reversedOnto p (keptAll u t)) else (Text.File::reversedOnto q (keptAll v t)))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: turned_kept_of_a_choice,
+  parameters: [c : Bool, done : (List Nat), held : (List Nat), p : (List Nat), q : (List Nat)],
+  statement: ((Text.File::reversedOnto done (keptAll held (if c then p else q))) = (if c then (Text.File::reversedOnto done (keptAll held p)) else (Text.File::reversedOnto done (keptAll held q)))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: reversed_of_a_choice,
+  parameters: [c : Bool, done : (List Nat), p : (List Nat), q : (List Nat)],
+  statement: ((Text.File::reversedOnto done (if c then p else q)) = (if c then (Text.File::reversedOnto done p) else (Text.File::reversedOnto done q))),
+  proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: c},
+  axioms: []
+}
+
+theorem{
+  name: trim_end_from,
+  parameters: [s : (List Nat), held : (List Nat), done : (List Nat)],
+  statement: ((Text.Template::trimEndFrom s held done) = (Text.File::reversedOnto done (keptAll held (trimmedEnd s)))),
+  proof: induction{branches: [{proof: simplify{definitions: [kept_all_of_nothing, trimmedEnd, Text.Template::trimEndFrom]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_line_end_is_held, another_byte_is_kept, hypothesis, trimmedEnd, turned_kept_of_a_choice, turned_kept_of_two_choices, Text.Template::keptBefore, Text.Template::trimEndFrom]}, binders: [b, rest, hypothesis], constructor: cons}], generalizing: [done, held], scrutinee: s},
+  axioms: [propext]
+}
+
+theorem{
+  name: trim_end_is_the_same,
+  parameters: [s : (List Nat)],
+  statement: ((Text.Template::trimEnd s) = (trimmedEnd s)),
+  proof: simplify{definitions: [keptAll, trim_end_from, Text.File::reversedOnto, Text.Template::trimEnd]},
+  axioms: [propext]
+}
+
+theorem{
+  name: before_onto,
+  parameters: [mark : (List Nat), s : (List Nat), done : (List Nat)],
+  statement: ((Text.Template::beforeOnto mark s done) = (Text.File::reversedOnto done (beforeMark mark s))),
+  proof: induction{branches: [{proof: simplify{definitions: [beforeMark, Text.Template::beforeOnto]}, binders: [], constructor: nil}, {proof: simplify{definitions: [beforeMark, hypothesis, reversed_of_a_choice, Text.File::reversedOnto, Text.Template::beforeOnto]}, binders: [b, rest, hypothesis], constructor: cons}], generalizing: [done], scrutinee: s},
+  axioms: [propext]
+}
+
+theorem{
+  name: before_first_is_the_same,
+  parameters: [mark : (List Nat), s : (List Nat)],
+  statement: ((Text.Template::beforeFirst mark s) = (beforeMark mark s)),
+  proof: simplify{definitions: [before_onto, Text.File::reversedOnto, Text.Template::beforeFirst]},
   axioms: [propext]
 }
 \end{semanticmodule}

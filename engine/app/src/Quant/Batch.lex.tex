@@ -197,9 +197,9 @@ definition{
   parameters: [w : Bytes, embed : Nat, layers : (List (List Nat)), dims : (List Nat), scale : Int, spread : Int, eps : Int, steps : (List Nat), tokens : (List Nat), position : Int, cache : (List (List (List Int)))],
   result: ((List Int) * (List (List (List Int)))),
   body: (match steps
-    | List.nil => (pieceHidden w embed layers dims scale spread eps tokens position cache)
+    | List.nil => (let made : ((List Int) * (List (List (List Int)))) := (pieceHidden w embed layers dims scale spread eps tokens position cache); made)
     | List.cons s more => (match (laterTokens 64 tokens)
-      | List.nil => (pieceHidden w embed layers dims scale spread eps tokens position cache)
+      | List.nil => (let made : ((List Int) * (List (List (List Int)))) := (pieceHidden w embed layers dims scale spread eps tokens position cache); made)
       | List.cons t rest => (piecesHidden w embed layers dims scale spread eps more (cons t rest) (Number.Scaled::plus position (64 : Int)) (second (pieceHidden w embed layers dims scale spread eps (firstTokens 64 tokens) position cache))))),
   recursive_argument: steps,
   axioms: [Quot.sound, propext],

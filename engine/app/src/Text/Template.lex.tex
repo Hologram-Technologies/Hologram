@@ -135,13 +135,29 @@ definition{
 }
 
 definition{
+  name: joinedOnto,
+  parameters: [held : (List Nat), done : (List Nat)],
+  result: (List Nat),
+  body: (Text.File::reversedOnto (Text.File::reversedOnto held (nil Nat)) done),
+  executable: true
+}
+
+definition{
+  name: trimEndFrom,
+  parameters: [s : (List Nat), held : (List Nat), done : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (Text.File::reversedOnto done (nil Nat))
+    | List.cons x rest => (trimEndFrom rest (if (x =? 10) then (cons x held) else (nil Nat)) (if (x =? 10) then done else (cons x (joinedOnto held done))))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
   name: trimEnd,
   parameters: [s : (List Nat)],
   result: (List Nat),
-  body: (match s
-    | List.nil => (nil Nat)
-    | List.cons x rest => (keptBefore x (trimEnd rest))),
-  recursive_argument: s,
+  body: (trimEndFrom s (nil Nat) (nil Nat)),
   executable: true
 }
 
@@ -157,13 +173,21 @@ definition{
 }
 
 definition{
+  name: beforeOnto,
+  parameters: [mark : (List Nat), s : (List Nat), done : (List Nat)],
+  result: (List Nat),
+  body: (match s
+    | List.nil => (Text.File::reversedOnto done (nil Nat))
+    | List.cons x rest => (if (Text.Bpe::startsWith (cons x rest) mark) then (Text.File::reversedOnto done (nil Nat)) else (beforeOnto mark rest (cons x done)))),
+  recursive_argument: s,
+  executable: true
+}
+
+definition{
   name: beforeFirst,
   parameters: [mark : (List Nat), s : (List Nat)],
   result: (List Nat),
-  body: (match s
-    | List.nil => (nil Nat)
-    | List.cons x rest => (if (Text.Bpe::startsWith (cons x rest) mark) then (nil Nat) else (cons x (beforeFirst mark rest)))),
-  recursive_argument: s,
+  body: (beforeOnto mark s (nil Nat)),
   executable: true
 }
 
