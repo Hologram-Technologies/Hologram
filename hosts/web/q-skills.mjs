@@ -17,8 +17,7 @@
 // Every record is kept as a blob named by its BLAKE3 label; one tag names the newest list, written only if it still
 // names the list read (two windows never lose a save). Nothing here sends anything anywhere.
 
-import { toBlocks, fromBlocks } from "./kappa-blocks.mjs";
-import { labelOfCid } from "./kappa-cid.mjs";
+import { kappa } from "./hash.mjs";
 export const SKILL_SCHEMA = "hologram.skill/1";
 export const SKILL_REPOSITORY = "holospace/skills";
 export const MOST = Object.freeze({ bytes: 4096, words: 16, holes: 8, calls: 8, args: 8, word: 40, value: 200, tool: 64 });
@@ -171,12 +170,19 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   let head = null, list = null, writing = Promise.resolve();
   const runs = []; // the last runs of this session, for making skills: { words, calls, from, tainted }
   const proposed = new Map(); // label -> record, shown to the person before it is kept
-  let dropped = []; // records the one-time conversion could not carry over, shown to the person
+  // Every read of a kept text goes through here: its bytes are used only when their BLAKE3 is the label they are read
+  // by, whatever the store does (QKeep.addressFact: a different address is refused, a missing one is not read).
+  async function readText(label) {
+    const bytes = await store.getBlob(label);
+    if (!bytes || kappa(bytes) !== label) refuse("skill.address", `${label} is not the text read under it`);
+    return dec.decode(bytes);
+  }
+  const DROPPED = `${name}.dropped`;
   async function load() {
     if (list) return list;
     head = (await store.getTag(SKILL_REPOSITORY, name)) ?? null;
     if (!head) return (list = []);
-    const text = dec.decode(await store.getBlob(head));
+    const text = await readText(head);
     // A Kept text under the tag: converted. The old JSON list is read only when there is none, once (QKeep.convertAnswer).
     if (text.startsWith("\\begin{lexlean}")) return (list = keptOf(text).map((label) => ({ label })));
     // Conditional on the head read: where another window converted first, its list is read instead.
@@ -189,7 +195,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     const now = new Map(), aliases = [], out = [];
     for (const e of Array.isArray(old) ? old : []) {
       try {
-        const was = dec.decode(await store.getBlob(e.label));
+        const was = await readText(e.label);
         const r = was.startsWith("\\begin{lexlean}") ? recordOfLexlean(was, tools()) : JSON.parse(was);
         if (r.schema === "hologram.alias/1") { aliases.push([e, r]); continue; }
         const { label } = await store.putBlob(enc.encode(lexleanOf(shapeOf(r, tools()))));
@@ -202,9 +208,11 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
       now.set(e.label, (await store.putBlob(enc.encode(aliasText({ words: r.words, label: skill, as: r.as ?? "" })))).label);
     }
     const labels = [...new Set(now.values())];
+    // What was dropped is kept beside the list before the list moves on, so it is shown until the person dismisses it.
+    await store.setTag(SKILL_REPOSITORY, DROPPED, (await store.putBlob(enc.encode(droppedText(out)))).label);
     const { label } = await store.putBlob(enc.encode(keptText(labels)));
     await store.setTag(SKILL_REPOSITORY, name, label, { expect: head });
-    head = label; dropped = out;
+    head = label;
     return labels.map((l) => ({ label: l }));
   }
   // The store's conditional write reads, then writes: windows of one browser also take one lock, so they never race.
@@ -224,7 +232,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   // A record never changes under its label (it is the BLAKE3 of the text), so each is read and parsed once.
   const parsed = new Map();
   async function recordOf(entry) { if (parsed.has(entry.label)) return parsed.get(entry.label); const r = await readRecord(entry); parsed.set(entry.label, r); return r; }
-  async function readRecord(entry) { const text = dec.decode(await store.getBlob(entry.label)); return text.includes(`"${ALIAS_SCHEMA}"`) ? aliasOf(text) : recordOfLexlean(text, tools()); }
+  async function readRecord(entry) { const text = await readText(entry.label); return ALIAS_LINE.test(text) ? aliasOf(text) : recordOfLexlean(text, tools()); }
   /** Keep a record (shaped again here, never trusted); gives its label. A record that shadows a phrase is refused. */
   async function save(record) {
     const kept = shapeOf(record, tools());
@@ -323,8 +331,10 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
       const target = isAlias(record) ? await recordOf({ label: record.label }).catch(() => null) : record;
       return { ...e, record, said: target ? `${isAlias(record) ? `${record.words} = ` : ""}${said(target)}` : "" };
     })),
-    /** What the one-time conversion of the old list could not carry over: { label, said, why }. */
-    dropped: () => dropped.slice(),
+    /** What the one-time conversion of the old list could not carry over, one line each, until the person dismisses it. */
+    async dropped() { await load(); const at = await store.getTag(SKILL_REPOSITORY, DROPPED); return at ? droppedOf(await readText(at)) : []; },
+    /** The person has seen what was dropped: it is no longer shown. Its old bytes stay until they remove them. */
+    async dismissDropped() { await store.setTag(SKILL_REPOSITORY, DROPPED, (await store.putBlob(enc.encode(droppedText([])))).label); },
     save, remove, match, fitting, fromRun, byLabel, nearest, alias, setSeeds,
     seeds: () => seeds.slice(),
     pending: () => [...proposed].map(([label, record]) => ({ label, record, said: said(record) })),
@@ -536,7 +546,8 @@ export function recordOfLexlean(text, tools) {
 // ---- The kept list and aliases as LexLean records (Skill.QKeep: Kept and Alias) ----------------------------------------
 // Each is one module text, written one way and read only in that way, like a skill's. An address is the skill's BLAKE3,
 // spelled 0x and 64 lower-case hex digits; a list holds an address at most once.
-export const KEPT_SCHEMA = "hologram.kept/1", ALIAS_SCHEMA = "hologram.alias/2";
+export const KEPT_SCHEMA = "hologram.kept/1", ALIAS_SCHEMA = "hologram.alias/2", DROPPED_SCHEMA = "hologram.dropped/1";
+const ALIAS_LINE = new RegExp(`^definition\\{name: schema, parameters: \\[\\], result: String, body: "${ALIAS_SCHEMA}"\\}$`, "m");
 const moduleText = (defs) => ["\\begin{lexlean}{Skill}", "\\useglossary{lexlean.std.bool@1.2.0}", "\\useglossary{lexlean.std.nat@1.2.0}",
   "\\useglossary{prism.arch@1.0.0}", "\\title{Text application model}", "\\begin{semanticmodule}",
   ...defs.map(([name, result, body]) => `definition{name: ${name}, parameters: [], result: ${result}, body: ${body}}`), "\\end{semanticmodule}", "\\end{lexlean}", ""].join("\n");
@@ -553,6 +564,9 @@ export function keptOf(text) {
 }
 /** The Alias text: `words` run the skill under `label` with the words `as` ("" for none). */
 export const aliasText = ({ words, label, as }) => moduleText([["schema", "String", lit(ALIAS_SCHEMA, numbered)], ["word", "String", lit(words, numbered)], ["skill", "Bytes", bytesOf(label)], ["fill", "String", lit(as, numbered)]]);
+/** What the conversion dropped, as text: one line each, the old label, how it was said, and why. */
+const droppedText = (items) => moduleText([["schema", "String", lit(DROPPED_SCHEMA, numbered)], ["dropped", "(List String)", listOf("String", items.map((i) => lit(`${i.label} ${i.said ?? ""}: ${i.why}`.replace(/[\u0000-\u001f\u007f]/g, " "), numbered)))]]);
+const droppedOf = (text) => [...(/^definition\{name: dropped, parameters: \[\], result: \(List String\), body: (.*)\}$/m.exec(text)?.[1] ?? "").matchAll(/"((?:[^"\\]|\\["\\]|\\u[0-9a-f]{4})*)"/g)].map((m) => unlit(m[1]));
 /** The alias an Alias text holds, { schema, words, label, as }; any other text is refused. */
 export function aliasOf(text) {
   const str = (name) => { const m = new RegExp(`^definition\\{name: ${name}, parameters: \\[\\], result: String, body: "((?:[^"\\\\]|\\\\["\\\\]|\\\\u[0-9a-f]{4})*)"\\}$`, "m").exec(text); return m ? unlit(m[1]) : refuse("skill.text", `no ${name}`); };
@@ -612,21 +626,3 @@ export function sayResult(result, most = 20) {
   if (keys.length === 1 && list) return sayResult(result[list], most);
   return keys.slice(0, most).map((k) => (Array.isArray(result[k]) ? `${k}:\n${sayResult(result[k], 10).split("\n").map((l) => `  ${l}`).join("\n")}` : typeof result[k] === "object" && result[k] !== null ? `${k}: ${item(result[k])}` : `${k}: ${short(plain(result[k]))}`)).join("\n");
 }
-
-// ---- Skills as κ-addressed blocks (the UOR Containers format; kappa-blocks.mjs, kappa-cid.mjs) ---------------------
-// A skill's canonical LexLean text is one object: cut into DAG-CBOR blocks, named by the CID of its first block. The
-// index of published skills is the Kept text (publication), one index only. Blocks are kept in the device's store under the plain BLAKE3 of their bytes, which is the digest their CID names.
-
-/** Keep an object's bytes as blocks in `store`; gives the CID of its first block. */
-export async function putBlocks(store, bytes) {
-  const { root, blocks } = toBlocks(bytes);
-  for (const [cid, block] of blocks) { const { label } = await store.putBlob(block); if (label !== labelOfCid(cid).label) refuse("blocks.store", "the store named a block by another digest"); }
-  return root;
-}
-/** An object's bytes from its CID, each block read from `store` and checked against its κ. */
-export const getBlocks = (store, root) => fromBlocks(root, async (cid) => store.getBlob(labelOfCid(cid).label).catch(() => null));
-
-/** A skill as blocks: gives the CID of its LexLean text. */
-export const putSkill = (store, record) => putBlocks(store, enc.encode(lexleanOf(record)));
-/** A skill from its CID: its LexLean text read back, checked block by block, and parsed strictly. */
-export async function getSkill(store, cid, tools) { return recordOfLexlean(dec.decode(await getBlocks(store, cid)), tools); }

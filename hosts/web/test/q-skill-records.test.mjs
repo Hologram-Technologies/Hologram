@@ -339,13 +339,3 @@ test("seeds, aliases, nearest words and choices: every tool is a skill at once, 
   // search the list by words
   assert.match((await say("skill.list", { words: "theme" })).result.skills[0].said, /^theme set/);
 });
-
-test("a skill is a κ-addressed block chain: put, pulled back by CID, checked", async () => {
-  const { putSkill, getSkill } = await import("../q-skills.mjs");
-  const { labelOfCid } = await import("../kappa-cid.mjs");
-  const store = storeNow();
-  const r = recordFromAsk({ words: "docs <t>", calls: [{ tool: "web.open", input: { url: "<t>" } }] }, { from: "person", tools: TOOLS });
-  const cid = await putSkill(store, r);
-  assert.equal(labelOfCid(cid).codec, "dag-cbor");
-  assert.deepEqual(await getSkill(store, cid, TOOLS), shapeOf(r, TOOLS));
-});
