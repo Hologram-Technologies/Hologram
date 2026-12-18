@@ -136,7 +136,7 @@ export async function openSite({ channel, mirrors = [], gateways = [], keep = ne
   const isHeads = Number(toHex(blake3(new Uint8Array(got.value))) === labelOfCid(named.head).label.slice("blake3:".length));
   const [listK, headK] = [[0, 0], [1, 2 - isHeads]][read];
   const measured = { measure: () => wholeOf(named.head, blocks.keeping), recorded: () => true };
-  const whole = await measured[await files({ same, oneStore, readFailed })]();
+  const whole = await measured[await files({ step, oneStore, readFailed })]();
   const facts = { step, listK, headK, whole, other: !same && CID.test(lastHead) };
   const notTaken = async () => { const r = { tip: named.cid, why: await why(facts) }; refused.push(r); return r; };
   const does = {

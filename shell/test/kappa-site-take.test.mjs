@@ -126,9 +126,12 @@ test("the rule's answer for every case of its three facts (the hub's opensAnswer
 
 test("the note is believed only in one store with no failed read: every other case measures (the hub's measureAnswer)", async () => {
   const { files } = await import("../kappa-decide.mjs");
-  assert.equal(await files({ same: true, oneStore: true, readFailed: false }), "recorded");
-  for (const f of [{ same: false, oneStore: true, readFailed: false }, { same: true, oneStore: false, readFailed: false }, { same: true, oneStore: true, readFailed: true }, { same: true }])
+  assert.equal(await files({ step: 2, oneStore: true, readFailed: false }), "recorded");
+  for (const f of [{ step: 1, oneStore: true, readFailed: false }, { step: 6, oneStore: true, readFailed: false }, { step: 2, oneStore: false, readFailed: false }, { step: 2, oneStore: true, readFailed: true }, { step: 2 }])
     assert.equal(await files(f), "measure", JSON.stringify(f));
+  const { ask } = await import("../kappa-decide.mjs");
+  for (const bad of [[0x66, 2, 3, 2], [0x66, 8, 1, 2], [0x74, 1, 1, 1, 3, 1], [0x74, 0, 1, 1, 1, 2], [0x77, 1, 1, 1, 3]])
+    assert.equal(await ask(Uint8Array.from(bad)), "refuse: malformed", "a value outside its range is refused at the route: " + bad);
 });
 
 test("planted: a block of the current release is lost from the one store; the read fails, and the next opening measures and opens nothing broken", async () => {

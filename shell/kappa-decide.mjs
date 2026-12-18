@@ -64,9 +64,9 @@ export const why = ({ step, listK, headK, whole }) => ask(join(Uint8Array.of(0x7
 /**
  * Whether the files of the release named must be measured (the hub's Kappa.Release.measureAnswer): "recorded" only
  * for the release already current, when its note and its blocks are kept in one store and no read has failed since;
- * otherwise "measure".
+ * otherwise "measure". `step` is the hub's number, as for `take`.
  */
-export const files = ({ same, oneStore, readFailed }) => ask(join(Uint8Array.of(0x66), yn(same, oneStore, readFailed)));
+export const files = ({ step, oneStore, readFailed }) => ask(join(Uint8Array.of(0x66, step), yn(oneStore, readFailed)));
 /** Whether a newer release is looked for now (ChannelStep.looksAgain): "look" or "wait". Times in milliseconds. */
 export const looks = ({ opened, elapsed, look }) => ask(join(Uint8Array.of(0x6f), bits(opened), u64(elapsed), u64(look)));
 /** What a loader page does `since` milliseconds after it last reloaded (ChannelStep.loaderReloads): "reload" or "outside". */

@@ -18,13 +18,13 @@ const LOOK = Math.max(0, Number.parseInt(params.get("look"), 10) | 0);
 
 // The checkpoint, between visits: Cache Storage keyed by name, bytes or text.
 const keep = {
-  async get(k) { const c = await caches.open("kappa-site"); const r = await c.match("https://kappa.local/" + encodeURIComponent(k)); return r?.[k.startsWith("blob:") ? "bytes" : "text"](); },
+  async get(k) { const c = await caches.open("kappa-site"); const r = await c.match("https://kappa.local/" + encodeURIComponent(k)); if (!r) return undefined; return k.startsWith("blob:") ? new Uint8Array(await r.arrayBuffer()) : await r.text(); },
   async set(k, v) { const c = await caches.open("kappa-site"); await c.put("https://kappa.local/" + encodeURIComponent(k), new Response(v)); },
 };
 
 // The blocks this device holds, in the same Cache Storage: a release once whole opens with no mirror at all.
 const held = {
-  async get(cid) { const r = await (await caches.open("kappa-site")).match("https://kappa.local/block/" + cid); return r?.bytes(); },
+  async get(cid) { const r = await (await caches.open("kappa-site")).match("https://kappa.local/block/" + cid); if (!r) return undefined; return new Uint8Array(await r.arrayBuffer()); },
   async set(cid, bytes) { await (await caches.open("kappa-site")).put("https://kappa.local/block/" + cid, new Response(bytes)); },
 };
 
