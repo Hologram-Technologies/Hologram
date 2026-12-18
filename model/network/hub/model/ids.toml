@@ -3832,3 +3832,38 @@ level = "build"
 suite = "words"
 statement = "The words a person reads are one list, each word with one plain meaning, and an unknown term request answers nothing"
 theorems = ["Words.Terms.TRM_01_the_term_list_has_this_many_words", "Words.Terms.TRM_01_and_an_unknown_request_answers_nothing", "Words.Terms.TRM_01_and_a_request_past_the_last_answers_nothing"]
+
+[[id]]
+id = "QKP-01"
+level = "build"
+suite = "q-keep"
+statement = "A skill's text is read only when its address checks: the address stated for it is the BLAKE3 the reader computes of its bytes, and a text with no address or a different one is never read"
+theorems = ["Skill.QKeep.QKP_01_a_text_whose_address_does_not_check_is_never_read", "Skill.QKeep.QKP_01_the_same_address_checks", "Skill.QKeep.QKP_01_a_different_address_is_refused", "Skill.QKeep.QKP_01_a_text_with_no_stated_address_is_not_read", "Skill.QKeep.QKP_01_an_address_that_is_not_whole_is_not_read"]
+
+[[id]]
+id = "QKP-02"
+level = "build"
+suite = "q-keep"
+statement = "A skill is kept only when its address checks, it is in the one spelling, the model admits it and the person said yes; a proposal without the yes waits"
+theorems = ["Skill.QKeep.QKP_02_a_skill_is_kept_only_when_its_address_checks", "Skill.QKeep.QKP_02_a_skill_is_kept_only_in_the_one_spelling", "Skill.QKeep.QKP_02_a_skill_is_kept_only_when_the_model_admits_it", "Skill.QKeep.QKP_02_a_proposal_is_kept_only_on_the_persons_yes", "Skill.QKeep.QKP_02_a_proposal_without_the_yes_waits"]
+
+[[id]]
+id = "QKP-03"
+level = "build"
+suite = "q-keep"
+statement = "Only a kept skill whose address checks runs, and an alias names a skill only by the address of a kept skill"
+theorems = ["Skill.QKeep.QKP_03_only_a_kept_skill_whose_address_checks_runs", "Skill.QKeep.QKP_03_a_proposal_never_runs", "Skill.QKeep.QKP_03_a_kept_address_is_found_in_the_kept_list", "Skill.QKeep.QKP_03_an_address_not_on_the_kept_list_is_not_kept", "Skill.QKeep.QKP_03_an_alias_names_a_kept_skill_by_its_address", "Skill.QKeep.QKP_03_an_alias_to_a_skill_not_kept_names_nothing"]
+
+[[id]]
+id = "QKP-04"
+level = "build"
+suite = "q-keep"
+statement = "Only a kept skill is published, and it is published under the same address it is kept by"
+theorems = ["Skill.QKeep.QKP_04_only_a_kept_skill_is_published", "Skill.QKeep.QKP_04_a_skill_is_published_under_the_address_it_is_kept_by"]
+
+[[id]]
+id = "QKP-05"
+level = "build"
+suite = "q-keep"
+statement = "An old skill record is converted once: rewritten only when the model admits it, otherwise dropped and shown, and after conversion nothing of the old form is read"
+theorems = ["Skill.QKeep.QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it", "Skill.QKeep.QKP_05_after_conversion_nothing_of_the_old_form_is_read", "Skill.QKeep.QKP_05_an_old_record_the_model_refuses_is_dropped_and_shown"]
