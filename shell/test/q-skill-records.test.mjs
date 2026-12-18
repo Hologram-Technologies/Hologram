@@ -15,9 +15,39 @@ const docsB = run("docs rust", [["web.open", { url: "rust" }], ["web.part", { pa
 test("two runs that differ in one word teach a skill that answers new words, and both runs replay", () => {
   const r = skillFromRuns(docsA, docsB, TOOLS);
   assert.equal(said(r), 'docs <1> -> web.open url=<1>; web.part part=0');
-  assert.deepEqual(expand(r, "Docs Python."), [{ name: "web.open", input: { url: "python" } }, { name: "web.part", input: { part: 0 } }]);
+  // a fixed word is compared in lower case; a blank carries the word as typed
+  assert.deepEqual(expand(r, "Docs Python."), [{ name: "web.open", input: { url: "Python" } }, { name: "web.part", input: { part: 0 } }]);
   assert.equal(expand(r, "docs"), null);
   assert.equal(expand(r, "read docs python"), null);
+});
+
+test("a skill keeps at least one fixed word and uses every blank, made from runs or asked for (QSkill.soundPattern)", () => {
+  // words that differ everywhere teach nothing: no fixed word is left
+  assert.equal(skillFromRuns(run("lean", [["web.open", { url: "lean" }]]), run("rust", [["web.open", { url: "rust" }]]), TOOLS), null);
+  assert.throws(() => recordFromAsk({ words: "<x>", calls: [{ tool: "web.open", input: { url: "<x>" } }] }, { from: "agent", tools: TOOLS }), (e) => e.code === "skill.words");
+  // a blank no call uses is refused, whether made from runs or asked for
+  assert.equal(skillFromRuns(run("docs lean", [["web.part", { part: 0 }]]), run("docs rust", [["web.part", { part: 0 }]]), TOOLS), null);
+  assert.throws(() => recordFromAsk({ words: "docs <x>", calls: [{ tool: "web.part", input: { part: 0 } }] }, { from: "agent", tools: TOOLS }), (e) => e.code === "skill.unused");
+  assert.throws(() => shapeOf({ schema: SKILL_SCHEMA, words: [{ lit: "docs" }, { hole: 0 }, { hole: 1 }], calls: [{ tool: "web.open", args: [{ name: "url", slot: { hole: 1 } }] }], from: "person", tainted: false }, TOOLS), (e) => e.code === "skill.unused");
+  // one fixed word and every blank used is kept
+  assert.equal(said(recordFromAsk({ words: "docs <x>", calls: [{ tool: "web.open", input: { url: "<x>" } }] }, { from: "agent", tools: TOOLS })), "docs <1> -> web.open url=<1>");
+});
+
+test("a blank carries the word as typed, also when the skill is made: capitals in the differing words are kept", () => {
+  const r = skillFromRuns(run("print Notes.txt", [["web.open", { url: "Notes.txt" }]]), run("print Plan.md", [["web.open", { url: "Plan.md" }]]), TOOLS);
+  assert.equal(said(r), "print <1> -> web.open url=<1>");
+  assert.deepEqual(expand(r, "PRINT README.md"), [{ name: "web.open", input: { url: "README.md" } }]);
+  // words that differ only in case are a blank no call uses: no skill, as the model refuses it
+  assert.equal(skillFromRuns(run("open README.md", [["web.open", { url: "README.md" }]]), run("Open plan.md", [["web.open", { url: "plan.md" }]]), TOOLS), null);
+});
+
+test("only words that fit a skill exactly run it: one word apart, or a word of like meaning, runs nothing (QSkill.runExact)", async () => {
+  const skills = openSkills({ store: storeNow(), tools: () => TOOLS });
+  await skills.save(recordFromAsk({ words: "show docs <x>", calls: [{ tool: "web.open", input: { url: "<x>" } }] }, { from: "person", tools: TOOLS }));
+  assert.deepEqual((await skills.match("Show docs Lean")).calls, [{ name: "web.open", input: { url: "Lean" } }]);
+  assert.equal(await skills.match("show notes lean"), null, "one fixed word apart");
+  assert.equal(await skills.match("list docs lean"), null, "a word of like meaning");
+  assert.equal(await skills.match("display the docs lean"), null);
 });
 
 test("a number that changes with the words becomes a number hole, and only a number fits it", () => {
@@ -287,9 +317,9 @@ test("seeds, aliases, nearest words and choices: every tool is a skill at once, 
   const relisted = (await again.call([{ id: "y", name: "skill.list", input: {} }], { allowed: "write", consent: new Set() }))[0].result.seeds;
   assert.deepEqual(relisted.map((s) => s.label).sort(), listed.map((s) => s.label).sort());
   // a kept skill comes before a seed with the same words
-  await say("skill.save", { words: "machine look <m>", calls: [{ tool: "web.part", input: { part: 0 } }] });
+  await say("skill.save", { words: "machine look <m>", calls: [{ tool: "machine.look", input: { id: "<m>", since: "kept" } }] });
   await say("skill.run", { words: "machine look desktop" });
-  assert.equal(calls.at(-1)[0], "web.part");
+  assert.deepEqual(calls.at(-1), ["machine.look", { id: "desktop", since: "kept" }]);
   // an alias: other words for a skill, kept as its own κ object
   const look = listed.find((s) => s.said.startsWith("machine look")).label;
   assert.equal((await say("skill.alias", { words: "show my desktop", label: look, as: "machine look desktop" })).answer, "ok");

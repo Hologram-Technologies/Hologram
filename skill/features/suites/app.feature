@@ -44,3 +44,9 @@ Feature: app
     Given the Holospace shell's test q-skills-hub.test.mjs
     When it is run by node
     Then what it measures is reported in docs/Q-HARNESS.md, and nothing more is asserted
+
+  @SKILL-08 @build
+  Scenario: A skill has at least one fixed word and every blank is used by one of its calls, whether made from two runs or received; a blank stands where the typed words of two runs differ, and a word that differs only in case makes none; at run time a blank carries the word as typed, fixed words are compared in their folded form, and a request runs a skill only when every fixed word matches and it has as many words
+    Given the model in app/src/Skill/QSkill.lex.tex
+    When prism-code check has Lean's kernel prove Skill.QSkill.a_skill_with_no_fixed_word_is_not_admitted, Skill.QSkill.a_blank_that_no_call_uses_is_not_admitted, Skill.QSkill.a_fixed_word_and_every_blank_used_is_still_admitted, Skill.QSkill.a_blank_carries_the_word_as_typed, Skill.QSkill.a_request_one_word_apart_runs_nothing, Skill.QSkill.a_pattern_with_no_words_is_never_sound, Skill.QSkill.a_capital_shared_by_both_runs_stays_a_fixed_word_compared_folded, Skill.QSkill.a_word_that_differs_only_in_case_between_runs_makes_nothing
+    Then a skill has at least one fixed word and every blank is used by one of its calls, whether made from two runs or received; a blank stands where the typed words of two runs differ, and a word that differs only in case makes none; at run time a blank carries the word as typed, fixed words are compared in their folded form, and a request runs a skill only when every fixed word matches and it has as many words
