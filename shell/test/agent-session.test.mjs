@@ -232,6 +232,17 @@ test("a run's question carries each call's whole input; each call has a key of i
   assert.equal(ran.length, 2);
 });
 
+test("a yes is used once: a second call with the same input is asked again, and runs only on its own yes", async () => {
+  const { ran, exec } = runs();
+  const same = { command: `${NET}/same` };
+  const { s } = await world([toolsReply(["t1", "run_command", same], ["t2", "run_command", same]), textReply("done")], { exec });
+  const asked = [];
+  await s.run("fetch it twice", { ask: async (calls) => { asked.push(calls.map((c) => c.id)); return new Set([calls[0].id]); } });
+  assert.equal(asked[0].length, 2, "both calls are asked");
+  assert.notEqual(asked[0][0], asked[0][1], "each under a key of its own");
+  assert.equal(ran.length, 1, "the yes to the first is not a yes to the second, though its input is the same");
+});
+
 test("what runs after a yes is what was shown, whatever happens to the input meanwhile", async () => {
   const { ran, exec } = runs();
   const { s } = await world([], { exec });

@@ -398,9 +398,9 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
         const ran = [], runs = found.calls.map(({ name, input }) => ({ name, input }));
         // A yes is kept with what its question showed (the calls, as text): it counts when that is what runs now.
         const agreed = caller?.consent?.get?.(c.id) === JSON.stringify(runs);
+        // An act of a skill from a model, an agent or untrusted text is the person's to allow before any call of the skill runs.
+        for (const x of found.calls) if (callAsks(found.record, x.name) && !agreed) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran, runs } };
         for (const [i, x] of found.calls.entries()) {
-          // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
-          if (callAsks(found.record, x.name) && !agreed) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran, runs } };
           const [r] = own(x.name) ? [await one({ id: `${c.id}.${i}`, name: x.name, input: x.input }, caller)] : await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
           ran.push({ name: x.name, answer: r?.answer ?? "none", ...(r?.result !== undefined ? { result: r.result } : {}) });
           if (r?.answer !== "ok" || r.result?.error) return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), stopped: x.name, ran } };

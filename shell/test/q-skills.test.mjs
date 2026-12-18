@@ -177,6 +177,15 @@ test("skills: a yes to a kept skill holds for that skill and those values, and o
   assert.deepEqual(ran, []);
   assert.equal((await call("skill.run", { words: "go zig" }, other.result.runs)).answer, "ok");
   assert.deepEqual(ran, [{ words: "zig" }]);
+  // A call that needs no yes, before one that does, waits for it too, and runs once.
+  ran.length = 0;
+  await kept.save({ schema: "hologram.skill/1", words: [{ lit: "read" }, { hole: 0 }], calls: [{ tool: "web.open", args: [{ name: "url", slot: { hole: 0 } }] }, { tool: "web.follow", args: [{ name: "words", slot: { hole: 0 } }] }], from: "agent", tainted: false });
+  const both = await call("skill.run", { words: "read docs" }, false);
+  assert.equal(both.answer, "ask");
+  assert.deepEqual(both.result.ran, []);
+  assert.deepEqual(ran, []);
+  assert.equal((await call("skill.run", { words: "read docs" }, both.result.runs)).answer, "ok");
+  assert.deepEqual(ran, [{ url: "docs" }, { words: "docs" }]);
   const alias = await call("skill.alias", { words: "my docs", label, as: "go docs" }, false);
   assert.equal(alias.answer, "ask");
   assert.deepEqual(alias.result.runs, [{ name: "web.follow", input: { words: "docs" } }]);
