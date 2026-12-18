@@ -113,5 +113,9 @@ theorem{name: KO_10_nothing_is_one_empty_block, parameters: [], statement: ((((b
 
 theorem{name: KO_11_a_length_takes_its_shortest_head, parameters: [], statement: (((((headWidth 23) =? 0) && ((headWidth 24) =? 1)) && ((((headWidth 255) =? 1) && ((headWidth 256) =? 2)) && (((headWidth 65536) =? 4) && ((headWidth 4294967296) =? 8)))) = true), proof: reflexivity{}, axioms: []}
 
+definition{name: breaks_the_first_block_of_every_chain_holds_at_least_one_byte_and_at_most_a_full_block, parameters: [size : Nat], result: Bool, body: ((0 <? size) && (not ((0 <? (firstPayload size)) && ((firstPayload size) <=? 262144))))}
+
+theorem{name: KO_10_the_first_block_of_every_chain_holds_at_least_one_byte_and_at_most_a_full_block, parameters: [size : Nat], statement: ((breaks_the_first_block_of_every_chain_holds_at_least_one_byte_and_at_most_a_full_block size) = false), proof: linear_arithmetic{definitions: [blocksFor, breaks_the_first_block_of_every_chain_holds_at_least_one_byte_and_at_most_a_full_block, firstPayload]}, axioms: [Quot.sound, propext]}
+
 \end{semanticmodule}
 \end{lexlean}

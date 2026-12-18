@@ -112,5 +112,11 @@ theorem{name: KR_04_true_false_and_null_are_read, parameters: [], statement: (((
 
 theorem{name: KR_04_text_is_read, parameters: [info : Nat], statement: ((isKnown 3 info) = true), proof: reflexivity{}, axioms: []}
 
+theorem{name: KR_01_a_length_of_4294967295_fits_a_head_of_4_more_bytes, parameters: [], statement: ((isShortest 26 4294967295) = true), proof: decide{}, axioms: []}
+
+definition{name: breaks_every_length_is_read_only_from_the_head_its_size_needs, parameters: [info : Nat, size : Nat], result: Bool, body: ((isShortest info size) && (not (((size <? 24) && (info <? 24)) || (((not (size <? 24)) && ((size <? 256) && (info =? 24))) || (((not (size <? 256)) && ((size <? 65536) && (info =? 25))) || (((not (size <? 65536)) && ((size <? 4294967296) && (info =? 26))) || ((not (size <? 4294967296)) && (info =? 27))))))))}
+
+theorem{name: KR_01_every_length_is_read_only_from_the_head_its_size_needs, parameters: [info : Nat, size : Nat], statement: ((breaks_every_length_is_read_only_from_the_head_its_size_needs info size) = false), proof: linear_arithmetic{definitions: [Kappa.Object::headWidth, breaks_every_length_is_read_only_from_the_head_its_size_needs, isShortest, widthOf]}, axioms: [Quot.sound, propext]}
+
 \end{semanticmodule}
 \end{lexlean}

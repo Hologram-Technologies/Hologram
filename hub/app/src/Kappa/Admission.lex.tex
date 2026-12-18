@@ -83,5 +83,35 @@ theorem{name: KA_17_several_uncertain_claims_name_no_single_reason, parameters: 
 
 theorem{name: KA_16_no_record_says_so, parameters: [], statement: ((openingLabel 2 0 0) = "No proof record"), proof: reflexivity{}, axioms: []}
 
+definition{name: breaks_no_app_with_a_refuted_claim_opens, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((0 <? refuted) && (opens recorded claims proved refuted uncertain))}
+
+theorem{name: KA_11_no_app_with_a_refuted_claim_opens, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_no_app_with_a_refuted_claim_opens recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_no_app_with_a_refuted_claim_opens, openingOf, opens]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_every_app_with_no_refuted_claim_opens, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((refuted =? 0) && (not (opens recorded claims proved refuted uncertain)))}
+
+theorem{name: KA_11_every_app_with_no_refuted_claim_opens, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_every_app_with_no_refuted_claim_opens recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_every_app_with_no_refuted_claim_opens, openingOf, opens]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_an_app_with_every_claim_proved_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: (((openingOf recorded claims proved refuted uncertain) =? 4) && (not ((proved =? claims) && ((0 <? proved) && ((refuted =? 0) && (uncertain =? 0))))))}
+
+theorem{name: KA_11_only_an_app_with_every_claim_proved_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_only_an_app_with_every_claim_proved_is_shown_as_proved recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_only_an_app_with_every_claim_proved_is_shown_as_proved, openingOf, opens]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_no_app_without_a_record_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((not recorded) && ((openingOf recorded claims proved refuted uncertain) =? 4))}
+
+theorem{name: KA_13_no_app_without_a_record_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_no_app_without_a_record_is_shown_as_proved recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_no_app_without_a_record_is_shown_as_proved, openingOf, opens]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_no_app_that_claims_nothing_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], result: Bool, body: ((claims =? 0) && ((openingOf recorded claims proved refuted uncertain) =? 4))}
+
+theorem{name: KA_15_no_app_that_claims_nothing_is_shown_as_proved, parameters: [recorded : Bool, claims : Nat, proved : Nat, refuted : Nat, uncertain : Nat], statement: ((breaks_no_app_that_claims_nothing_is_shown_as_proved recorded claims proved refuted uncertain) = false), proof: linear_arithmetic{definitions: [Kappa.Verdict::claimsHold, breaks_no_app_that_claims_nothing_is_shown_as_proved, openingOf, opens]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KA_16_reason_2_is_shown, parameters: [], statement: ((openingLabel 5 1 2) = "Uncertain: neither the claim nor its opposite was proved"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KA_16_reason_6_is_shown, parameters: [], statement: ((openingLabel 5 1 6) = "Uncertain: this checker does not support this kind of proof"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KA_16_reason_7_is_shown, parameters: [], statement: ((openingLabel 5 1 7) = "Uncertain: its proof rests on axioms the claim does not declare"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KA_16_reason_8_is_shown, parameters: [], statement: ((openingLabel 5 1 8) = "Uncertain: the check did not finish"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KA_16_reason_9_is_shown, parameters: [], statement: ((openingLabel 5 1 9) = "Uncertain: no proof was accepted"), proof: reflexivity{}, axioms: []}
+
 \end{semanticmodule}
 \end{lexlean}

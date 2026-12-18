@@ -1402,7 +1402,7 @@ id = "APP-11"
 level = "build"
 suite = "app"
 statement = "A record passing every check is admitted"
-theorems = ["Kappa.App.APP_11_a_record_passing_every_check_is_admitted"]
+theorems = ["Kappa.App.APP_11_a_record_passing_every_check_is_admitted", "Kappa.App.APP_11_a_record_passing_every_check_is_admitted_with_the_other_projection", "Kappa.App.APP_11_every_record_passing_every_check_is_admitted", "Kappa.App.APP_11_no_record_failing_a_check_is_admitted"]
 
 [[id]]
 id = "APP-12"
@@ -1416,13 +1416,13 @@ id = "APP-13"
 level = "build"
 suite = "app"
 statement = "A record may lower a bound and never raise it"
-theorems = ["Kappa.App.APP_13_a_bound_above_the_default_is_refused"]
+theorems = ["Kappa.App.APP_13_a_bound_above_the_default_is_refused", "Kappa.App.APP_13_every_bound_above_the_limit_is_refused", "Kappa.App.APP_13_every_bound_at_or_under_the_limit_is_taken"]
 
 [[id]]
 id = "APP-14"
 level = "build"
 suite = "app"
-statement = "Each refusal has one name the frame and every host key on"
+statement = "Each of the eleven refusals has one name"
 theorems = ["Kappa.App.APP_14_refusal_101_is_named_malformed", "Kappa.App.APP_14_refusal_102_is_named_unsigned", "Kappa.App.APP_14_refusal_103_is_named_signer", "Kappa.App.APP_14_refusal_104_is_named_stale", "Kappa.App.APP_14_refusal_105_is_named_removed", "Kappa.App.APP_14_refusal_106_is_named_holo_kappa", "Kappa.App.APP_14_refusal_107_is_named_holo_unverified", "Kappa.App.APP_14_refusal_108_is_named_claims", "Kappa.App.APP_14_refusal_109_is_named_asks", "Kappa.App.APP_14_refusal_110_is_named_projection", "Kappa.App.APP_14_refusal_111_is_named_not_asked"]
 
 [[id]]
@@ -2088,7 +2088,7 @@ id = "KO-10"
 level = "build"
 suite = "kappa-object"
 statement = "Only the first block of a chain is short, and nothing is one empty block"
-theorems = ["Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short", "Kappa.Object.KO_10_nothing_is_one_empty_block"]
+theorems = ["Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short", "Kappa.Object.KO_10_nothing_is_one_empty_block", "Kappa.Object.KO_10_the_first_block_of_every_chain_holds_at_least_one_byte_and_at_most_a_full_block"]
 
 [[id]]
 id = "KO-11"
@@ -2200,7 +2200,7 @@ id = "KF-06"
 level = "build"
 suite = "kappa-object"
 statement = "Fields that disagree are refused, and fields that pass every rule hold"
-theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold"]
+theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold", "Kappa.Shape.KF_06_fields_that_disagree_are_refused_whatever_the_numbers_are", "Kappa.Shape.KF_06_fields_hold_only_when_every_rule_passes"]
 
 [[id]]
 id = "KA-01"
@@ -2276,8 +2276,8 @@ theorems = ["Kappa.Admission.KA_10_two_claims_show_as_proved_exactly_when_togeth
 id = "KA-11"
 level = "build"
 suite = "kappa-admission"
-statement = "An app with every claim proved opens, and one with a refuted claim does not"
-theorems = ["Kappa.Admission.KA_11_all_claims_proved_opens", "Kappa.Admission.KA_11_one_refuted_claim_does_not_open"]
+statement = "An app opens exactly when no claim is refuted, and only one with every claim proved is shown as proved"
+theorems = ["Kappa.Admission.KA_11_all_claims_proved_opens", "Kappa.Admission.KA_11_one_refuted_claim_does_not_open", "Kappa.Admission.KA_11_no_app_with_a_refuted_claim_opens", "Kappa.Admission.KA_11_every_app_with_no_refuted_claim_opens", "Kappa.Admission.KA_11_only_an_app_with_every_claim_proved_is_shown_as_proved"]
 
 [[id]]
 id = "KA-12"
@@ -2291,7 +2291,7 @@ id = "KA-13"
 level = "build"
 suite = "kappa-admission"
 statement = "An app with no proof record opens, and is not shown as proved"
-theorems = ["Kappa.Admission.KA_13_no_record_opens", "Kappa.Admission.KA_13_no_record_is_not_shown_as_proved"]
+theorems = ["Kappa.Admission.KA_13_no_record_opens", "Kappa.Admission.KA_13_no_record_is_not_shown_as_proved", "Kappa.Admission.KA_13_no_app_without_a_record_is_shown_as_proved"]
 
 [[id]]
 id = "KA-14"
@@ -2305,14 +2305,14 @@ id = "KA-15"
 level = "build"
 suite = "kappa-admission"
 statement = "An app that makes no claims is not shown as proved"
-theorems = ["Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved"]
+theorems = ["Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved", "Kappa.Admission.KA_15_no_app_that_claims_nothing_is_shown_as_proved"]
 
 [[id]]
 id = "KA-16"
 level = "build"
 suite = "kappa-admission"
 statement = "The label says why a claim is uncertain, and says when there is no record or the reason is not known"
-theorems = ["Kappa.Admission.KA_16_uncertain_says_its_reason", "Kappa.Admission.KA_16_a_later_reason_is_shown_too", "Kappa.Admission.KA_16_an_unknown_reason_says_so", "Kappa.Admission.KA_16_no_record_says_so"]
+theorems = ["Kappa.Admission.KA_16_uncertain_says_its_reason", "Kappa.Admission.KA_16_a_later_reason_is_shown_too", "Kappa.Admission.KA_16_an_unknown_reason_says_so", "Kappa.Admission.KA_16_no_record_says_so", "Kappa.Admission.KA_16_reason_2_is_shown", "Kappa.Admission.KA_16_reason_6_is_shown", "Kappa.Admission.KA_16_reason_7_is_shown", "Kappa.Admission.KA_16_reason_8_is_shown", "Kappa.Admission.KA_16_reason_9_is_shown"]
 
 [[id]]
 id = "KA-17"
@@ -2633,8 +2633,8 @@ theorems = ["Kappa.Run.KU_34_an_image_whose_needs_could_not_be_read_never_runs",
 id = "KR-01"
 level = "build"
 suite = "kappa-read"
-statement = "A length is read only from its shortest head"
-theorems = ["Kappa.Read.KR_01_a_length_of_23_fits_a_head_of_0_more_bytes", "Kappa.Read.KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_24_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_is_refused_in_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_256_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_is_refused_in_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes"]
+statement = "A length is read only from the head its size needs"
+theorems = ["Kappa.Read.KR_01_a_length_of_23_fits_a_head_of_0_more_bytes", "Kappa.Read.KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_24_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_is_refused_in_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_256_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_is_refused_in_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967295_fits_a_head_of_4_more_bytes", "Kappa.Read.KR_01_every_length_is_read_only_from_the_head_its_size_needs"]
 
 [[id]]
 id = "KR-02"
@@ -2787,14 +2787,14 @@ theorems = ["Kappa.Verdict.VD_07_claims_hold_only_when_one_is_proved_and_none_is
 id = "VD-08"
 level = "build"
 suite = "kappa-verdict"
-statement = "Each state has one wording, and anything else has none"
+statement = "Proved and refuted have one wording each, and a state that is none of the four has none"
 theorems = ["Kappa.Verdict.VD_08_proved_is_the_word_for_the_first_state", "Kappa.Verdict.VD_08_refuted_says_what_was_proved", "Kappa.Verdict.VD_08_a_state_that_is_none_of_the_four_has_no_word"]
 
 [[id]]
 id = "VD-09"
 level = "build"
 suite = "kappa-verdict"
-statement = "No verdict always says why"
+statement = "No verdict says why for each of its five reasons"
 theorems = ["Kappa.Verdict.VD_09_no_verdict_30_says_why", "Kappa.Verdict.VD_09_no_verdict_31_says_why", "Kappa.Verdict.VD_09_no_verdict_32_says_why", "Kappa.Verdict.VD_09_no_verdict_33_says_why", "Kappa.Verdict.VD_09_no_verdict_34_says_why"]
 
 [[id]]
@@ -2816,7 +2816,7 @@ id = "VD-12"
 level = "build"
 suite = "kappa-verdict"
 statement = "An attestation counts as a proof only when its status is verified"
-theorems = ["Kappa.Verdict.VD_12_an_attestation_of_a_verified_claim_is_a_proof", "Kappa.Verdict.VD_12_an_attestation_of_a_refutation_is_not", "Kappa.Verdict.VD_12_an_attestation_with_another_status_is_not"]
+theorems = ["Kappa.Verdict.VD_12_an_attestation_of_a_verified_claim_is_a_proof", "Kappa.Verdict.VD_12_an_attestation_of_a_refutation_is_not", "Kappa.Verdict.VD_12_an_attestation_with_another_status_is_not", "Kappa.Verdict.VD_12_no_other_status_counts_as_a_proof"]
 
 [[id]]
 id = "BLD-01"

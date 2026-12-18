@@ -64,10 +64,13 @@ Feature: kappa-admission
     Then model/ids.toml names each of them for this claim
 
   @KA-11 @build
-  Scenario: An app with every claim proved opens, and one with a refuted claim does not
+  Scenario: An app opens exactly when no claim is refuted, and only one with every claim proved is shown as proved
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Admission.KA_11_all_claims_proved_opens
     And prism-code check has Lean's kernel prove Kappa.Admission.KA_11_one_refuted_claim_does_not_open
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_11_no_app_with_a_refuted_claim_opens
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_11_every_app_with_no_refuted_claim_opens
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_11_only_an_app_with_every_claim_proved_is_shown_as_proved
     Then model/ids.toml names each of them for this claim
 
   @KA-12 @build
@@ -82,6 +85,7 @@ Feature: kappa-admission
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Admission.KA_13_no_record_opens
     And prism-code check has Lean's kernel prove Kappa.Admission.KA_13_no_record_is_not_shown_as_proved
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_13_no_app_without_a_record_is_shown_as_proved
     Then model/ids.toml names each of them for this claim
 
   @KA-14 @build
@@ -94,6 +98,7 @@ Feature: kappa-admission
   Scenario: An app that makes no claims is not shown as proved
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_15_no_app_that_claims_nothing_is_shown_as_proved
     Then model/ids.toml names each of them for this claim
 
   @KA-16 @build
@@ -103,6 +108,11 @@ Feature: kappa-admission
     And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_a_later_reason_is_shown_too
     And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_an_unknown_reason_says_so
     And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_no_record_says_so
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_reason_2_is_shown
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_reason_6_is_shown
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_reason_7_is_shown
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_reason_8_is_shown
+    And prism-code check has Lean's kernel prove Kappa.Admission.KA_16_reason_9_is_shown
     Then model/ids.toml names each of them for this claim
 
   @KA-17 @build
