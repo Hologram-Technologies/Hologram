@@ -29,16 +29,24 @@ export async function closureOf(entry, root = HERE) {
       if (next.startsWith("..")) throw new Error(`${rel} imports outside the shell: ${spec}`);
       todo.push(next);
     }
+    // A file a module reads at run time, named beside itself (new URL("./x", import.meta.url)): the rules app the
+    // channel decision is asked of. Without it a browser cannot decide, so the loader carries it too.
+    for (const m of text.matchAll(/new URL\(\s*["'](\.{1,2}\/[^"']+)["']\s*,\s*import\.meta\.url\s*\)/g)) {
+      const next = normalize(join(dirname(rel), m[1])).replace(/\\/g, "/");
+      if (next.startsWith("..")) throw new Error(`${rel} reads outside the shell: ${m[1]}`);
+      if (!out.has(next)) out.set(next, await readFile(join(root, next)));
+    }
   }
   return out;
 }
 
-const loaderScript = ({ channel, mirrors, gateways }) => `<script type="module">
-const cfg = ${JSON.stringify({ channel, mirrors, gateways })};
+const loaderScript = ({ channel, mirrors, gateways, look }) => `<script type="module">
+const cfg = ${JSON.stringify({ channel, mirrors, gateways, ...(look === undefined ? {} : { look }) })};
 const say = (t) => { const m = document.getElementById("m"); if (m) m.textContent = t; };
 if (!("serviceWorker" in navigator)) say("This browser cannot check this site by itself. Open it in a current browser or the Hologram app.");
 else {
   const q = new URLSearchParams({ channel: cfg.channel, mirrors: JSON.stringify(cfg.mirrors), gateways: JSON.stringify(cfg.gateways) });
+  if (cfg.look !== undefined) q.set("look", String(cfg.look));
   // This mirror's base: the known mirror this address is under, else the origin's root.
   const root = new URL(cfg.mirrors.find((m) => location.href.startsWith(m)) ?? location.origin + "/");
   navigator.serviceWorker.register(new URL("kappa-site-sw.mjs?" + q, root), { type: "module", scope: root.pathname })
@@ -47,12 +55,12 @@ else {
     .catch((e) => say("Could not start the checker: " + e.message));
 }
 </script>`;
-const page = ({ title, channel, mirrors, gateways }) => `<!doctype html>
+const page = ({ title, channel, mirrors, gateways, look }) => `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title}</title><meta name="color-scheme" content="dark light">
 <style>html,body{height:100%;margin:0}body{display:grid;place-items:center;font:15px/1.5 system-ui,sans-serif;background:#111;color:#bbb}p{margin:0}</style></head>
 <body><p id="m">Opening ${title}…</p>
-${loaderScript({ channel, mirrors, gateways })}</body></html>
+${loaderScript({ channel, mirrors, gateways, look })}</body></html>
 `;
 
 /**
@@ -61,16 +69,17 @@ ${loaderScript({ channel, mirrors, gateways })}</body></html>
  * the mirror keeps, `mirrors` the base URLs of all mirrors (each ends in "/"), `gateways` IPFS trustless gateways.
  * `pages` (path -> bytes), when given, are the site's HTML pages served plainly with the loader added, for readers
  * without JavaScript and for crawlers; assets and data stay blocks only, so a mirror grows by the HTML alone.
+ * `look` (milliseconds), when given, is how often the worker looks for a newer promotion; it looks once a minute.
  */
-export async function mirrorBuild({ channel, tip, blocks, mirrors = [], gateways = [], title = "holohub", pages = new Map() }) {
+export async function mirrorBuild({ channel, tip, blocks, mirrors = [], gateways = [], title = "holohub", pages = new Map(), look }) {
   const loader = new Map();
   for (const [rel, bytes] of await closureOf("kappa-site-sw.mjs")) loader.set(".kappa/loader/" + rel, bytes);
   loader.set("kappa-site-sw.mjs", enc.encode(`import "./.kappa/loader/kappa-site-sw.mjs";\n`));
-  const html = enc.encode(page({ title, channel, mirrors, gateways }));
+  const html = enc.encode(page({ title, channel, mirrors, gateways, look }));
   loader.set("index.html", html); loader.set("404.html", html);
   // Each page's own HTML at its own path, with the loader added at the top of <head>: a visitor with no JavaScript, or a
   // crawler, reads the page as published (not checked); every other visitor is moved to the checked object at once.
-  const script = loaderScript({ channel, mirrors, gateways });
+  const script = loaderScript({ channel, mirrors, gateways, look });
   for (const [path, bytes] of pages) {
     if (!path.endsWith(".html")) continue;
     const text = new TextDecoder().decode(bytes);

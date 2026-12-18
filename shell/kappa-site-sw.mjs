@@ -12,6 +12,19 @@ const CHANNEL = params.get("channel");
 const MIRRORS = (() => { try { return JSON.parse(params.get("mirrors") ?? "[]").filter((m) => /^https?:\/\/.+\/$/.test(m)); } catch { return []; } })();
 const GATEWAYS = (() => { try { return JSON.parse(params.get("gateways") ?? "[]").filter((g) => /^https:\/\/[^/]+$/.test(g)); } catch { return []; } })();
 const HOME = new URL("./", self.location.href).href;
+// How often a newer promotion is looked for: once a minute, unless the loader page names another interval.
+const LOOK = (() => { const n = Number(params.get("look") ?? 60000); return Number.isFinite(n) && n >= 0 ? n : 60000; })();
+
+// The rules app the channel decision is asked of (kappa-decide.mjs) is a file beside the loader. It is kept when first
+// read, so the worker can decide with no network. The app checks its own digests when it loads, as before.
+const RULES = new URL("./kappa-rules/kappa-storage.holo", import.meta.url).href;
+const network = self.fetch.bind(self);
+self.fetch = async (input, init) => {
+  if ((typeof input === "string" ? input : input?.url ?? String(input)) !== RULES) return network(input, init);
+  const cache = await caches.open("kappa-site");
+  try { const r = await network(input, init); if (r.ok) { await cache.put(RULES, r.clone()); return r; } } catch { /* no network: the copy kept */ }
+  return (await cache.match(RULES)) ?? new Response(null, { status: 504 });
+};
 
 // The checkpoint, between visits: Cache Storage keyed by name, bytes or text.
 const keep = {
@@ -19,13 +32,19 @@ const keep = {
   async set(k, v) { const c = await caches.open("kappa-site"); await c.put("https://kappa.local/" + encodeURIComponent(k), new Response(v)); },
 };
 
+// The blocks this device holds, in the same Cache Storage: a release once whole opens with no mirror at all.
+const held = {
+  async get(cid) { const r = await (await caches.open("kappa-site")).match("https://kappa.local/block/" + cid); return r ? new Uint8Array(await r.arrayBuffer()) : undefined; },
+  async set(cid, bytes) { await (await caches.open("kappa-site")).put("https://kappa.local/block/" + cid, new Response(bytes)); },
+};
+
 let opening = null, openedAt = 0;
 function site() {
-  // Look for a newer promotion at most once a minute; each look is checked like the first.
-  if (!opening || Date.now() - openedAt > 60000) {
+  // Look for a newer promotion at most once every LOOK ms; each look is checked like the first.
+  if (!opening || Date.now() - openedAt > LOOK) {
     openedAt = Date.now();
     const was = opening;
-    opening = ready.then(() => openSite({ channel: CHANNEL, mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, keep }))
+    opening = ready.then(() => openSite({ channel: CHANNEL, mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, keep, held }))
       .catch((e) => (was ? was : Promise.reject(e)));
   }
   return opening;
@@ -43,7 +62,7 @@ self.addEventListener("fetch", (event) => {
       const s = await site();
       for (const key of keysFor("/" + rel)) {
         const f = await s.file(key);
-        if (f) return new Response(f.bytes, { status: 200, headers: { "content-type": f.type, "x-kappa-version": s.version, "x-kappa-seq": String(s.seq) } });
+        if (f) return new Response(f.bytes, { status: 200, headers: { "content-type": f.type, "x-kappa-version": s.version, "x-kappa-seq": String(s.seq), "x-kappa-taken": s.taken ?? "", "x-kappa-refused": s.refused.map((r) => r.why).join(",") } });
       }
       const missing = await s.file("404.html");
       return new Response(missing?.bytes ?? "Not in this site", { status: 404, headers: { "content-type": missing?.type ?? "text/plain; charset=utf-8" } });

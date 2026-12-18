@@ -69,6 +69,7 @@ test("a mirror carries the loader, the blocks and, when asked, each page's own H
   const closure = await closureOf("kappa-site-sw.mjs");
   for (const rel of closure.keys()) assert.ok(m.has(".kappa/loader/" + rel), rel);
   assert.ok(closure.has("kappa-channel.mjs") && closure.has("kappa-sources.mjs") && closure.has("hash.mjs"));
+  assert.ok(closure.has("kappa-rules/kappa-storage.holo"), "the rules app the channel decision is asked of travels with the loader");
   const home = dec.decode(m.get("index.html"));
   assert.match(home, /<head><script type="module">/); assert.match(home, /hello/, "the page's own text, for readers without JavaScript");
   assert.equal(m.has("hub.css"), false, "assets stay blocks only");
