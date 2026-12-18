@@ -4,6 +4,7 @@
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Text}
 \importmodule{Kappa.Object}
+\importmodule{Kappa.Made}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: payloadAt, parameters: [size : Nat, k : Nat], result: Nat, body: (if (k =? 0) then (Kappa.Object::firstPayload size) else 262144)}
@@ -56,7 +57,7 @@ definition{name: namesDiffer, parameters: [ms : (List Member)], result: Bool, bo
 
 definition{name: membersRefusal, parameters: [declared : (List Member), found : (List Member)], result: Nat, body: (if (not ((namesDiffer declared) && (namesDiffer found))) then 9 else (if (allHeld declared found) then (if (allHeld found declared) then 0 else 11) else 10))}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else "")))))))))))}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else (if (code =? 12) then "container.plan-repeat" else (if (code =? 13) then "container.window" else (if (code =? 14) then "container.own-records" else (if (code =? 15) then "container.second-holder-early" else (if (code =? 16) then "container.class-unknown" else (if (code =? 17) then "container.range-not-served" else (if (code =? 18) then "container.over-cap" else (if (code =? 19) then "container.not-kept-yet" else (if (code =? 20) then "container.child-unsigned" else (if (code =? 21) then "container.table-not-folding" else "")))))))))))))))))))))}
 
 definition{name: threeBlocks, parameters: [], result: (List Block), body: (cons (record Block {kappa := 0x01, isItsKappa := true, size := 5, next := 0x02}) (cons (record Block {kappa := 0x02, isItsKappa := true, size := 262144, next := 0x03}) (cons (record Block {kappa := 0x03, isItsKappa := true, size := 262144, next := 0x}) (nil Block))))}
 
@@ -99,6 +100,92 @@ theorem{name: KN_15_an_extra_member_is_refused, parameters: [], statement: ((ref
 theorem{name: KN_16_a_repeated_member_is_refused, parameters: [], statement: ((refusalName (membersRefusal (cons (record Member {name := 0x61, target := 0x02}) (oneMember)) (oneMember))) = "container.member-repeated"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KN_17_the_exact_member_set_is_accepted, parameters: [], statement: ((membersRefusal (twoMembers) (twoMembers)) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: isHeld, parameters: [held : (List Nat), a : Nat], result: Bool, body: (match held | List.nil => false | List.cons h more => (if (h =? a) then true else (isHeld more a))), recursive_argument: held}
+
+definition{name: giveStep, parameters: [aHeld : Bool, window : Nat], result: Nat, body: (if aHeld then 0 else (if (window =? 0) then 2 else 1))}
+
+definition{name: next, parameters: [plan : (List Nat), held : (List Nat), window : Nat], result: (List Nat), body: (match plan | List.nil => (nil Nat) | List.cons a more => (if ((giveStep (isHeld held a) window) =? 0) then (next more held window) else (if ((giveStep (isHeld held a) window) =? 1) then (cons a (next more held (prim subtract window 1 : Nat))) else (nil Nat)))), recursive_argument: plan}
+
+definition{name: hasRepeat, parameters: [l : (List Nat)], result: Bool, body: (match l | List.nil => false | List.cons h more => (if (isHeld more h) then true else (hasRepeat more))), recursive_argument: l}
+
+definition{name: planRefusal, parameters: [plan : (List Nat), window : Nat], result: Nat, body: (if (hasRepeat plan) then 12 else (if ((window =? 0) || (64 <? window)) then 13 else 0))}
+
+definition{name: askRefusal, parameters: [askClass : Nat, ownDevice : Nat, sealed : Nat, inFlight : Nat], result: Nat, body: (if (askClass =? 1) then 0 else (if (askClass =? 2) then (if (inFlight =? 0) then 0 else 15) else (if (askClass =? 3) then (if ((Kappa.Made::madeLeaveAnswer sealed ownDevice) =? 1) then 0 else 14) else 16)))}
+
+definition{name: rangeRefusal, parameters: [partialAnswer : Nat, rangeExact : Nat, rangeHidden : Nat, lengthExact : Nat], result: Nat, body: (if ((partialAnswer =? 1) && ((rangeExact =? 1) || ((rangeHidden =? 1) && (lengthExact =? 1)))) then 0 else 17)}
+
+definition{name: capRefusal, parameters: [sent : Nat, asked : Nat, cap : Nat], result: Nat, body: (if ((sent + asked) <=? cap) then 0 else 18)}
+
+definition{name: shareRefusal, parameters: [kept : Nat], result: Nat, body: (if (kept =? 1) then 0 else 19)}
+
+definition{name: childRefusal, parameters: [namedBySignedParent : Nat], result: Nat, body: (if (namedBySignedParent =? 1) then 0 else 20)}
+
+definition{name: tableRefusal, parameters: [foldsToTensor : Nat], result: Nat, body: (if (foldsToTensor =? 1) then 0 else 21)}
+
+definition{name: breaksCap, parameters: [sent : Nat, asked : Nat, cap : Nat], result: Bool, body: (((capRefusal sent asked cap) =? 0) && (cap <? (sent + asked)))}
+
+definition{name: breaksShare, parameters: [kept : Nat], result: Bool, body: (((shareRefusal kept) =? 0) && (not (kept =? 1)))}
+
+definition{name: breaksChild, parameters: [f : Nat], result: Bool, body: (((childRefusal f) =? 0) && (not (f =? 1)))}
+
+definition{name: breaksTable, parameters: [f : Nat], result: Bool, body: (((tableRefusal f) =? 0) && (not (f =? 1)))}
+
+definition{name: breaksWindow, parameters: [window : Nat], result: Bool, body: (((planRefusal (nil Nat) window) =? 0) && ((window =? 0) || (64 <? window)))}
+
+definition{name: askExpected, parameters: [askClass : Nat, ownDevice : Nat, sealed : Nat, inFlight : Nat], result: Nat, body: (if (askClass =? 1) then 0 else (if (askClass =? 2) then (if (inFlight =? 0) then 0 else 15) else (if (askClass =? 3) then (if ((ownDevice =? 1) && (sealed =? 1)) then 0 else 14) else 16)))}
+
+definition{name: askI, parameters: [askClass : Nat, ownDevice : Nat, sealed : Nat, ifuel : Nat], result: Nat, body: (match ifuel | Nat.zero => 0 | Nat.succ i => ((if ((askRefusal askClass ownDevice sealed i) =? (askExpected askClass ownDevice sealed i)) then 0 else 1) + (askI askClass ownDevice sealed i))), recursive_argument: ifuel}
+
+definition{name: askS, parameters: [askClass : Nat, ownDevice : Nat, sfuel : Nat], result: Nat, body: (match sfuel | Nat.zero => 0 | Nat.succ s => ((askI askClass ownDevice s 4) + (askS askClass ownDevice s))), recursive_argument: sfuel}
+
+definition{name: askO, parameters: [askClass : Nat, ofuel : Nat], result: Nat, body: (match ofuel | Nat.zero => 0 | Nat.succ o => ((askS askClass o 3) + (askO askClass o))), recursive_argument: ofuel}
+
+definition{name: askBroken, parameters: [cfuel : Nat], result: Nat, body: (match cfuel | Nat.zero => 0 | Nat.succ c => ((askO c 3) + (askBroken c))), recursive_argument: cfuel}
+
+theorem{name: KN_18_the_plan_asks_for_the_first_blocks_not_held_in_its_order, parameters: [], statement: ((next (cons 1 (cons 2 (cons 3 (nil Nat)))) (cons 2 (nil Nat)) 2) = (cons 1 (cons 3 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_18_and_no_more_than_the_window, parameters: [], statement: ((next (cons 1 (cons 2 (cons 3 (cons 4 (nil Nat))))) (nil Nat) 2) = (cons 1 (cons 2 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_18_and_nothing_once_every_block_is_held, parameters: [], statement: ((next (cons 1 (cons 2 (cons 3 (nil Nat)))) (cons 3 (cons 2 (cons 1 (nil Nat)))) 5) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_18_and_nothing_from_an_empty_plan, parameters: [held : (List Nat), window : Nat], statement: ((next (nil Nat) held window) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_18_resuming_asks_only_what_is_still_missing, parameters: [], statement: ((next (cons 1 (cons 2 (cons 3 (cons 4 (nil Nat))))) (cons 1 (cons 2 (nil Nat))) 4) = (cons 3 (cons 4 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_19_a_plan_naming_a_block_twice_is_refused, parameters: [], statement: ((refusalName (planRefusal (cons 1 (cons 2 (cons 1 (nil Nat)))) 4)) = "container.plan-repeat"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_19_a_window_outside_one_to_64_is_never_accepted, parameters: [window : Nat], statement: ((breaksWindow window) = false), proof: linear_arithmetic{definitions: [breaksWindow, hasRepeat, planRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_19_and_a_window_of_64_is, parameters: [], statement: ((planRefusal (cons 1 (cons 2 (nil Nat))) 64) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_20_everyone_s_objects_may_be_asked_of_any_holder, parameters: [o : Nat, s : Nat, f : Nat], statement: ((askRefusal 1 o s f) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_20_a_publisher_s_image_from_one_holder_at_a_time, parameters: [o : Nat, s : Nat], statement: ((askRefusal 2 o s 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_20_and_a_second_holder_only_once_none_is_in_flight, parameters: [], statement: ((refusalName (askRefusal 2 1 1 1)) = "container.second-holder-early"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_20_a_person_s_own_records_follow_the_leaving_rule, parameters: [], statement: ((((askRefusal 3 1 1 0) =? 0) && ((askRefusal 3 2 1 0) =? 14)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_20_and_a_holder_not_known_to_be_their_own_device_is_refused, parameters: [], statement: ((refusalName (askRefusal 3 0 1 0)) = "container.own-records"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_20_a_class_not_named_is_refused, parameters: [], statement: ((refusalName (askRefusal 0 1 1 0)) = "container.class-unknown"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_20_every_ask_case_answers_as_the_table_says, parameters: [], statement: ((askBroken 8) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_21_a_range_answer_without_its_facts_is_refused_before_its_body, parameters: [a : Nat, b : Nat, c : Nat], statement: ((refusalName (rangeRefusal 0 a b c)) = "container.range-not-served"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_21_a_partial_answer_with_the_range_asked_is_read, parameters: [b : Nat, c : Nat], statement: ((rangeRefusal 1 1 b c) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_21_or_with_the_range_hidden_and_the_length_asked, parameters: [], statement: ((rangeRefusal 1 0 1 1) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_22_no_request_passes_the_byte_cap, parameters: [sent : Nat, asked : Nat, cap : Nat], statement: ((breaksCap sent asked cap) = false), proof: linear_arithmetic{definitions: [breaksCap, capRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_23_a_shared_piece_is_given_out_only_once_kept, parameters: [kept : Nat], statement: ((breaksShare kept) = false), proof: linear_arithmetic{definitions: [breaksShare, shareRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_24_a_child_is_used_only_when_its_signed_parent_names_it, parameters: [f : Nat], statement: ((breaksChild f) = false), proof: linear_arithmetic{definitions: [breaksChild, childRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_24_a_piece_table_is_used_only_when_it_folds_to_its_tensor, parameters: [f : Nat], statement: ((breaksTable f) = false), proof: linear_arithmetic{definitions: [breaksTable, tableRefusal]}, axioms: [Quot.sound, propext]}
 
 \end{semanticmodule}
 \end{lexlean}
