@@ -45,7 +45,11 @@ jobs:
         run: lexlean lock --check
       - name: Prove every theorem and project every production root
         working-directory: compute/model
-        run: lexlean production build --request production/request.json
+        run: |
+          # The request stores the rust-std target's digest once, on its first root; every other root's copy is derived
+          # here. LexLean refuses the request if that digest is not its own target's.
+          node -e 'const r = JSON.parse(require("fs").readFileSync("production/request.json", "utf8")), d = r.roots[0].targets[0].digest; for (const x of r.roots) x.targets = x.targets.map((t) => ({ digest: d, ...t })); console.log(JSON.stringify(r, null, 2))' > "$RUNNER_TEMP/request.json"
+          lexlean production build --request "$RUNNER_TEMP/request.json"
       - name: Projected κ, chunk κ and seal against the shell
         run: |
           packages=$(ls -d "$PWD"/compute/model/.lexlean/production/*/packages/rust-std | head -1)

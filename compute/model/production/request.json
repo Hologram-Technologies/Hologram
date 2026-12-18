@@ -26,7 +26,6 @@
       "root": "HologramCompute.Block.Wire.blockHead",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -39,7 +38,6 @@
       "root": "HologramCompute.Block.Wire.chainAccepted",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -52,7 +50,6 @@
       "root": "HologramCompute.Holo.Frame.assemble",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -65,7 +62,6 @@
       "root": "HologramCompute.Holo.Frame.readable",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -78,7 +74,6 @@
       "root": "HologramCompute.Holo.Frame.sealed",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -91,7 +86,6 @@
       "root": "HologramCompute.Identity.Derive.derive",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -104,7 +98,6 @@
       "root": "HologramCompute.Identity.Kappa.chunkKappa",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -117,7 +110,6 @@
       "root": "HologramCompute.Identity.Kappa.kappa",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -130,7 +122,6 @@
       "root": "HologramCompute.Kernel.DotBytes.dotFrom",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -143,7 +134,6 @@
       "root": "HologramCompute.Kernel.DotI8.dotI8",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -156,7 +146,6 @@
       "root": "HologramCompute.Kernel.MatVec.matVecBf16",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -169,7 +158,6 @@
       "root": "HologramCompute.Kernel.Norm.rmsNorm",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -182,7 +170,6 @@
       "root": "HologramCompute.Kernel.Softmax.softmax",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -195,7 +182,6 @@
       "root": "HologramCompute.Number.Bf16.fixedAt",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -208,7 +194,6 @@
       "root": "HologramCompute.Number.F16.fixedAt",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -221,7 +206,6 @@
       "root": "HologramCompute.Number.F32.fixedAt",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -234,7 +218,6 @@
       "root": "HologramCompute.Number.F8e4m3.fixedAt",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -247,7 +230,6 @@
       "root": "HologramCompute.Space.Capability.admits",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -260,7 +242,6 @@
       "root": "HologramCompute.Space.Lifecycle.step",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -273,7 +254,6 @@
       "root": "HologramCompute.State.Bytes.littleEndian",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
