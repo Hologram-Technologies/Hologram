@@ -3545,3 +3545,192 @@ level = "build"
 suite = "kappa-machine"
 statement = "A need at a machine at rest makes it wait for room, and a second need starts no second machine. Left out: two needs at the same moment, unless the state is read and stored in one step"
 theorems = ["Kappa.Machine.KMA_15_a_second_need_starts_no_second_machine", "Kappa.Machine.KMA_15_a_need_leaves_a_machine_that_runs_or_is_on_its_way_as_it_is", "Kappa.Machine.KMA_15_every_machine_at_rest_is_started_by_a_need", "Kappa.Machine.KMA_15_a_first_need_waits_for_room"]
+
+[[id]]
+id = "KDV-01"
+level = "build"
+suite = "kappa-device"
+statement = "At least one thread always works, the page keeps the threads set aside for it, and every other thread is used. Left out: whether the browser tells the true number of threads, and how many the page needs"
+theorems = ["Kappa.Device.KDV_01_a_device_with_no_thread_to_spare_still_has_one_for_work", "Kappa.Device.KDV_01_and_otherwise_every_thread_the_page_does_not_keep_works", "Kappa.Device.KDV_01_there_is_always_one_thread_for_work", "Kappa.Device.KDV_01_the_page_keeps_its_threads_and_no_more"]
+
+[[id]]
+id = "KDV-02"
+level = "build"
+suite = "kappa-device"
+statement = "Memory for work is what the device tells, or a small fixed amount where it tells nothing, and one wish names at most four times the pieces told, or 256 pieces where nothing is told. The unit is a piece of 16 MB. Left out: how much memory is free, which no browser tells; a device that tells nothing counts as a missing fact and gets the small amount"
+theorems = ["Kappa.Device.KDV_02_memory_not_told_is_never_read_as_plenty", "Kappa.Device.KDV_02_and_memory_told_is_taken_as_told", "Kappa.Device.KDV_02_where_nothing_is_told_one_wish_names_at_most_256_pieces", "Kappa.Device.KDV_02_and_otherwise_at_most_four_times_the_pieces_told"]
+
+[[id]]
+id = "KDV-03"
+level = "build"
+suite = "kappa-device"
+statement = "Above the quarter only one who is alone, within the ceiling, and known not to have been refused; what is reached then is exactly the least asked for; and two tabs that ended in such a try count as a refusal. Left out: why a tab ended; a missing answer on whether memory was refused counts as refused"
+theorems = ["Kappa.Device.KDV_03_two_tabs_that_ended_in_a_try_count_as_a_refusal", "Kappa.Device.KDV_03_and_fewer_do_not", "Kappa.Device.KDV_03_one_who_is_alone_within_the_ceiling_and_not_refused_may_pass_the_quarter", "Kappa.Device.KDV_03_and_anyone_else_may_not", "Kappa.Device.KDV_03_what_is_reached_above_the_quarter_is_exactly_the_least", "Kappa.Device.KDV_03_and_otherwise_exactly_the_quarter", "Kappa.Device.KDV_03_a_missing_answer_on_refusal_never_passes_the_quarter", "Kappa.Device.KDV_03_after_two_ended_tabs_nothing_above_the_quarter_is_tried"]
+
+[[id]]
+id = "KDV-04"
+level = "build"
+suite = "kappa-device"
+statement = "The limit moves by exactly one step: down at trouble and never below nothing, up only when there is known to be no trouble and somebody waits, never past the top, and otherwise it stays. Left out: how trouble is noticed, and the size of a step; a missing answer on trouble never raises the limit"
+theorems = ["Kappa.Device.KDV_04_trouble_never_lowers_the_limit_below_nothing", "Kappa.Device.KDV_04_trouble_lowers_the_limit_by_exactly_one_step", "Kappa.Device.KDV_04_with_no_trouble_and_somebody_waiting_the_limit_rises_by_exactly_one_step", "Kappa.Device.KDV_04_but_never_past_the_top", "Kappa.Device.KDV_04_and_otherwise_the_limit_stays", "Kappa.Device.KDV_04_or_falls_to_the_top", "Kappa.Device.KDV_04_the_limit_never_passes_the_top", "Kappa.Device.KDV_04_a_missing_answer_on_trouble_never_raises_the_limit"]
+
+[[id]]
+id = "KDV-05"
+level = "build"
+suite = "kappa-device"
+statement = "What is free is exactly the limit less what is held, the part for machines is the limit less the others, a share given back is free again, and nothing is promised twice. Left out: that everyone reports what it holds"
+theorems = ["Kappa.Device.KDV_05_with_the_limit_used_up_nothing_is_free", "Kappa.Device.KDV_05_and_otherwise_exactly_the_limit_less_what_is_held", "Kappa.Device.KDV_05_with_the_limit_held_by_others_machines_get_nothing", "Kappa.Device.KDV_05_and_otherwise_exactly_the_limit_less_the_others", "Kappa.Device.KDV_05_giving_back_all_leaves_nothing_held", "Kappa.Device.KDV_05_and_otherwise_exactly_the_rest", "Kappa.Device.KDV_05_a_wish_that_fits_is_met_whole", "Kappa.Device.KDV_05_one_that_does_not_gets_all_that_is_free_if_that_is_enough_to_work", "Kappa.Device.KDV_05_and_otherwise_nothing", "Kappa.Device.KDV_05_nothing_is_promised_twice"]
+
+[[id]]
+id = "KDV-06"
+level = "build"
+suite = "kappa-device"
+statement = "The reply is full, part, wait or never, each in exactly its case; the worse of two replies counts; and work starts on exactly a full or a part reply. Left out: whether the least a job names is true"
+theorems = ["Kappa.Device.KDV_06_a_wish_that_fits_is_answered_full", "Kappa.Device.KDV_06_enough_to_work_is_answered_part", "Kappa.Device.KDV_06_what_the_limit_could_give_is_answered_wait", "Kappa.Device.KDV_06_and_what_it_never_could_is_answered_never", "Kappa.Device.KDV_06_of_two_replies_the_larger_counts", "Kappa.Device.KDV_06_whichever_it_is", "Kappa.Device.KDV_06_work_starts_on_a_full_or_a_part_reply", "Kappa.Device.KDV_06_and_on_no_other", "Kappa.Device.KDV_06_a_missing_reply_starts_nothing"]
+
+[[id]]
+id = "KDV-07"
+level = "build"
+suite = "kappa-device"
+statement = "The graphics chip is used only where it is there, the way is open, it gave the same answer here and was faster here. Left out: how the same answer and the time were found; any of the four facts missing means the chip is not used"
+theorems = ["Kappa.Device.KDV_07_the_chip_is_used_when_all_four_are_known_to_hold", "Kappa.Device.KDV_07_and_never_otherwise"]
+
+[[id]]
+id = "KDV-08"
+level = "build"
+suite = "kappa-device"
+statement = "The person goes first, then Q and agents, then background work, and what is none of these has no place. Left out: fairness among many waiting starts, which the room rules decide; who is the person, which the session rules decide"
+theorems = ["Kappa.Device.KDV_08_the_person_goes_first", "Kappa.Device.KDV_08_then_q_and_agents", "Kappa.Device.KDV_08_then_background_work", "Kappa.Device.KDV_08_and_what_is_none_of_these_has_no_place"]
+
+[[id]]
+id = "KDV-09"
+level = "build"
+suite = "kappa-device"
+statement = "The store is never filled past its margin, a store not told gives nothing, all that is left above the margin is free, and a save is taken whole or not at all. Left out: that the figures of the browser are true, and what is saved; a store the browser does not tell is a missing fact and gives nothing"
+theorems = ["Kappa.Device.KDV_09_a_store_not_told_gives_nothing", "Kappa.Device.KDV_09_a_store_at_its_margin_gives_nothing", "Kappa.Device.KDV_09_and_otherwise_all_that_is_left_above_the_margin_is_free", "Kappa.Device.KDV_09_a_save_that_fits_is_taken_whole", "Kappa.Device.KDV_09_and_one_that_does_not_is_not_taken_at_all", "Kappa.Device.KDV_09_the_store_is_never_filled_past_its_margin"]
+
+[[id]]
+id = "KDV-10"
+level = "build"
+suite = "kappa-device"
+statement = "A store is called kept only when the browser is known to have promised to keep it; one not promised, or with no answer on the promise, is called a store that may go; and one not told is called none. Left out: whether the browser keeps its promise"
+theorems = ["Kappa.Device.KDV_10_a_store_not_told_is_called_none", "Kappa.Device.KDV_10_a_promised_store_is_called_kept", "Kappa.Device.KDV_10_and_any_other_is_called_a_store_that_may_go"]
+
+[[id]]
+id = "KDV-11"
+level = "build"
+suite = "kappa-device"
+statement = "A device not known to be online has no link, a link is open only when it is known not to be metered, and any other link is a saving link. Left out: speed and delay, which are measured, and whether the word of the browser is true; a missing answer on online is no link, and a missing answer on metered is a saving link"
+theorems = ["Kappa.Device.KDV_11_not_known_to_be_online_is_no_link", "Kappa.Device.KDV_11_online_and_known_not_to_be_metered_is_open", "Kappa.Device.KDV_11_and_any_other_link_is_saving"]
+
+[[id]]
+id = "KDV-12"
+level = "build"
+suite = "kappa-device"
+statement = "Nothing is fetched without a link; what the person asks for and small work go on any link; large work nobody is known to have asked for waits on a saving link; an open link carries everything on at most the given number of lanes, a saving link on one. Left out: what a machine may reach, which the room rules decide, and what counts as small; an app the person opens counts as asked for; a release fetched ahead does not"
+theorems = ["Kappa.Device.KDV_12_nothing_is_fetched_without_a_link", "Kappa.Device.KDV_12_what_the_person_asks_for_is_fetched_on_any_link", "Kappa.Device.KDV_12_everything_goes_on_an_open_link", "Kappa.Device.KDV_12_small_work_goes_on_any_link", "Kappa.Device.KDV_12_and_large_work_nobody_asked_for_waits_on_a_saving_link", "Kappa.Device.KDV_12_no_lane_without_a_link", "Kappa.Device.KDV_12_one_lane_on_a_saving_link", "Kappa.Device.KDV_12_one_lane_where_no_number_is_given", "Kappa.Device.KDV_12_and_otherwise_all_the_lanes_given"]
+
+[[id]]
+id = "KDV-13"
+level = "build"
+suite = "kappa-device"
+statement = "Threads are never promised twice, a wish that fits is met whole, a larger wish gets all that is free, and no machine gets more threads than it wished. Left out: fairness between machines, which the room rules decide"
+theorems = ["Kappa.Device.KDV_13_with_every_thread_in_use_none_is_free", "Kappa.Device.KDV_13_and_otherwise_exactly_the_rest", "Kappa.Device.KDV_13_a_wish_for_threads_that_fits_is_met_whole", "Kappa.Device.KDV_13_and_a_larger_wish_gets_all_that_is_free", "Kappa.Device.KDV_13_threads_are_never_promised_twice", "Kappa.Device.KDV_13_no_machine_gets_more_threads_than_it_wished"]
+
+[[id]]
+id = "KDV-14"
+level = "build"
+suite = "kappa-device"
+statement = "A machine as it is described fits this device only with at least one thread and one piece of memory, no more threads than the device has for work and no more memory than one wish may name, and each refusal has its own answer. Left out: reading a description, which the HCI machine rules do, and turning its memory into pieces; a description that leaves out threads or memory is refused as naming nothing"
+theorems = ["Kappa.Device.KDV_14_a_description_that_names_no_threads_or_no_memory_is_refused_as_such", "Kappa.Device.KDV_14_too_many_threads_is_said_before_too_much_memory", "Kappa.Device.KDV_14_too_much_memory_is_refused_as_such", "Kappa.Device.KDV_14_and_a_described_machine_within_both_fits"]
+
+[[id]]
+id = "KDV-15"
+level = "build"
+suite = "kappa-device"
+statement = "Each refusal of a described machine has exactly one name, and no other number has a name. Left out: numbers this rule set does not give, which are tried and not proved"
+theorems = ["Kappa.Device.KDV_15_answer_1_is_named_names_nothing", "Kappa.Device.KDV_15_answer_2_is_named_too_many_threads", "Kappa.Device.KDV_15_answer_3_is_named_too_much_memory", "Kappa.Device.KDV_15_answer_0_is_named_nothing", "Kappa.Device.KDV_15_answer_4_is_named_nothing"]
+
+[[id]]
+id = "KRO-01"
+level = "build"
+suite = "kappa-room"
+statement = "A machine gives way for room only while it runs and is known to be neither in front nor at work, with no unsaved work and no sleep left unanswered for this start; an agent never displaces the machine of the person; a temporary one is dropped, one that may be kept sleeps, and any other stays. Left out: whether the facts handed in are true, and unsaved work the machine does not report; any missing fact means the machine stays"
+theorems = ["Kappa.Room.KRO_01_a_machine_that_is_not_running_never_gives_way", "Kappa.Room.KRO_01_a_machine_not_known_to_be_out_of_front_and_idle_never_gives_way", "Kappa.Room.KRO_01_a_machine_with_unsaved_work_or_an_unanswered_sleep_never_gives_way", "Kappa.Room.KRO_01_an_agent_never_displaces_the_persons_machine", "Kappa.Room.KRO_01_a_temporary_machine_is_dropped", "Kappa.Room.KRO_01_a_machine_that_may_be_kept_sleeps", "Kappa.Room.KRO_01_and_a_machine_that_may_not_be_kept_stays", "Kappa.Room.KRO_01_a_missing_fact_never_lets_a_machine_give_way", "Kappa.Room.KRO_01_no_machine_gives_way_to_one_ranked_below_its_owner"]
+
+[[id]]
+id = "KRO-02"
+level = "build"
+suite = "kappa-room"
+statement = "Of two machines that may give way, a temporary one goes before one that is kept, and otherwise the one unused longer goes first; two machines are never each before the other. Left out: how long a machine was unused, which is handed in"
+theorems = ["Kappa.Room.KRO_02_a_temporary_machine_goes_before_one_that_is_kept", "Kappa.Room.KRO_02_a_kept_machine_never_goes_before_a_temporary_one", "Kappa.Room.KRO_02_otherwise_the_one_unused_longer_goes_first", "Kappa.Room.KRO_02_and_no_other_goes_first", "Kappa.Room.KRO_02_two_machines_are_never_each_before_the_other"]
+
+[[id]]
+id = "KRO-03"
+level = "build"
+suite = "kappa-room"
+statement = "The person goes first, but after three of the starts of the person in a row the other line is decided next; the other line passes the person only then or when the person is known not to wait; a start whose turn it is never waits once it can be decided; and the count moves by at most one and never passes four. Left out: who counts as the person, which the session rules decide, and the order of kinds, which is the device rule; with a missing answer on who waits nobody is passed"
+theorems = ["Kappa.Room.KRO_03_after_three_of_the_persons_starts_the_other_line_is_decided_next", "Kappa.Room.KRO_03_before_that_the_person_goes_first", "Kappa.Room.KRO_03_with_the_person_known_not_to_wait_the_other_line_is_decided", "Kappa.Room.KRO_03_and_otherwise_nobody_is_chosen", "Kappa.Room.KRO_03_the_other_line_passes_the_person_only_when_its_turn_has_come_or_the_person_does_not_wait", "Kappa.Room.KRO_03_only_a_start_that_waits_and_can_be_decided_is_chosen", "Kappa.Room.KRO_03_a_decision_for_the_other_line_starts_the_count_again", "Kappa.Room.KRO_03_with_the_other_line_known_to_be_empty_the_count_starts_again", "Kappa.Room.KRO_03_a_decision_for_the_person_adds_exactly_one", "Kappa.Room.KRO_03_and_otherwise_the_count_stays", "Kappa.Room.KRO_03_the_count_never_passes_four"]
+
+[[id]]
+id = "KRO-04"
+level = "build"
+suite = "kappa-room"
+statement = "A start is asked about only when it is known not to be withdrawn, its app is known to have no machine, its cost is known, no running machine is of unknown cost, and it is first in its line; each refusal has its own answer. Left out: whether a start was withdrawn or the app has a machine, which the record of Kappa.Machine says; any of these answers missing means the start waits"
+theorems = ["Kappa.Room.KRO_04_a_withdrawn_start_is_never_started", "Kappa.Room.KRO_04_an_app_never_gets_a_second_machine", "Kappa.Room.KRO_04_a_machine_of_unknown_cost_is_refused", "Kappa.Room.KRO_04_a_start_with_any_answer_missing_or_not_first_in_line_waits", "Kappa.Room.KRO_04_and_otherwise_the_start_is_asked_about", "Kappa.Room.KRO_04_a_missing_answer_never_lets_a_start_be_asked_about"]
+
+[[id]]
+id = "KRO-05"
+level = "build"
+suite = "kappa-room"
+statement = "Whether a machine can ever run on this device is the answer of the device rule and no second one: a machine that names nothing, wants more threads than the device has for work or more memory than one wish may name is refused at once and never waits. Left out: the threads for work and the ceiling, which are the answers of the device rule, and reading the description"
+theorems = ["Kappa.Room.KRO_05_a_machine_the_device_rule_says_names_nothing_is_refused_as_of_unknown_cost", "Kappa.Room.KRO_05_a_machine_the_device_rule_says_has_too_many_threads_is_refused_at_once", "Kappa.Room.KRO_05_a_machine_the_device_rule_says_is_too_large_is_refused_at_once", "Kappa.Room.KRO_05_and_what_the_device_rule_says_fits_is_not_refused_for_its_size", "Kappa.Room.KRO_05_the_room_refuses_for_size_exactly_what_the_device_rule_refuses"]
+
+[[id]]
+id = "KRO-06"
+level = "build"
+suite = "kappa-room"
+statement = "With memory and threads free a start is told to start; unless no machine is known to be on its way to sleep it waits for that; unless the limit is known not to rise it waits; sleep is asked for only when it can make enough of both; and no room is said only when it cannot. Left out: which machines give way, which the rule above decides one by one; with a missing answer on a sleep under way or on a limit that may rise the start waits"
+theorems = ["Kappa.Room.KRO_06_a_start_with_memory_and_threads_free_is_told_to_start", "Kappa.Room.KRO_06_unless_no_machine_is_going_to_sleep_the_start_waits_for_it", "Kappa.Room.KRO_06_unless_the_limit_cannot_rise_the_start_waits", "Kappa.Room.KRO_06_sleep_is_asked_for_when_it_can_make_enough", "Kappa.Room.KRO_06_and_no_room_is_said_only_when_sleep_cannot_make_enough", "Kappa.Room.KRO_06_a_start_never_takes_more_memory_or_threads_than_are_free", "Kappa.Room.KRO_06_no_machine_is_put_to_sleep_or_refused_while_the_limit_may_still_rise", "Kappa.Room.KRO_06_two_starts_never_both_take_the_last_room"]
+
+[[id]]
+id = "KRO-07"
+level = "build"
+suite = "kappa-room"
+statement = "The answer to a start is the first of the three that is not a yes: whether it is asked about, its size, then the room; and only a start that is allowed takes room. Left out: nothing; it only puts the three answers in order"
+theorems = ["Kappa.Room.KRO_07_what_keeps_a_start_from_being_asked_about_is_said_first", "Kappa.Room.KRO_07_then_its_size", "Kappa.Room.KRO_07_then_the_room", "Kappa.Room.KRO_07_a_start_that_is_allowed_adds_exactly_its_own_memory", "Kappa.Room.KRO_07_and_any_other_answer_takes_nothing"]
+
+[[id]]
+id = "KRO-08"
+level = "build"
+suite = "kappa-room"
+statement = "Split work never passes a machine ahead of it: a job waits for a machine ahead only while that machine is known not to run and the job is known to end, and otherwise leaves the part of that machine free. Left out: who is ahead, which is handed in as places in the line; with a missing answer the job leaves the room free"
+theorems = ["Kappa.Room.KRO_08_a_machine_earlier_in_line_or_older_at_the_same_place_is_ahead_of_a_job", "Kappa.Room.KRO_08_and_no_other_machine_is", "Kappa.Room.KRO_08_a_job_waits_for_a_machine_ahead_that_does_not_run_while_the_job_will_end", "Kappa.Room.KRO_08_and_in_no_other_case", "Kappa.Room.KRO_08_with_no_machine_known_to_be_ahead_a_job_may_take_all_that_is_free", "Kappa.Room.KRO_08_a_job_takes_nothing_where_the_part_ahead_needs_all_that_is_free", "Kappa.Room.KRO_08_and_otherwise_exactly_what_is_free_less_the_part_ahead", "Kappa.Room.KRO_08_a_job_leaves_room_for_the_machine_ahead_of_it"]
+
+[[id]]
+id = "KRO-09"
+level = "build"
+suite = "kappa-room"
+statement = "A machine inside another is cut from the share of its parent: it starts only while the children together stay within that share, and its depth changes nothing else. Left out: that a parent and its children are recorded, which Kappa.Machine does not do yet, and what a child may reach, which the rights rules decide; with a missing answer on whether there is a parent the machine waits"
+theorems = ["Kappa.Room.KRO_09_a_machine_known_to_have_no_parent_is_not_judged_here", "Kappa.Room.KRO_09_with_no_answer_on_a_parent_the_machine_waits", "Kappa.Room.KRO_09_a_child_of_unknown_cost_is_refused", "Kappa.Room.KRO_09_a_child_within_what_its_parent_has_left_may_start", "Kappa.Room.KRO_09_and_a_child_that_asks_for_more_is_refused", "Kappa.Room.KRO_09_the_children_together_never_pass_their_parents_share"]
+
+[[id]]
+id = "KRO-10"
+level = "build"
+suite = "kappa-room"
+statement = "The room refuses a destination it does not name before the link is looked at; with no link nothing is reached; a connection not known to stay inside, of a kind the host cannot carry itself, is made only through a device on the same log of the person, never a hired relay; and a machine never gets more of the link than it wished or than is free. Left out: which address may be reached, which the rights rules decide; the yes of the person, which is the reach rule of Kappa.Machine, so not refused here is not yet a go; for content by address, which holder is asked and in what order, which the pull plan of Kappa.Container decides; and enforcement on real destinations, which is open. A missing answer on whether a connection is outside counts as outside"
+theorems = ["Kappa.Room.KRO_10_nothing_is_reached_unless_the_room_names_it", "Kappa.Room.KRO_10_nothing_is_reached_without_a_link", "Kappa.Room.KRO_10_a_connection_the_host_cannot_carry_goes_only_through_one_of_the_persons_own_devices", "Kappa.Room.KRO_10_and_otherwise_the_room_does_not_refuse_it", "Kappa.Room.KRO_10_an_unnamed_destination_is_refused_whatever_the_link_is", "Kappa.Room.KRO_10_a_relay_or_a_missing_answer_does_not_carry_an_outside_connection", "Kappa.Room.KRO_10_what_is_not_named_gets_no_part_of_the_link", "Kappa.Room.KRO_10_and_what_is_named_gets_exactly_the_grant_of_the_device_rule", "Kappa.Room.KRO_10_a_machine_never_gets_more_of_the_link_than_it_wished_or_than_is_free"]
+
+[[id]]
+id = "KRO-11"
+level = "build"
+suite = "kappa-room"
+statement = "A described machine is placed on this device when it fits and there is known to be room, else on another of the own devices of the person that it is known to fit, else it waits here if it fits here, else it is placed nowhere; and a hired holder is used only where the room names it. Left out: whether another device is on the log of the person, which the session rules decide, and moving the machine, which the leave rule of Kappa.Machine decides; any missing answer places the machine nowhere else"
+theorems = ["Kappa.Room.KRO_11_a_machine_that_fits_here_with_room_runs_here", "Kappa.Room.KRO_11_else_it_goes_to_another_of_the_persons_own_devices_that_it_fits", "Kappa.Room.KRO_11_else_it_waits_here_if_it_fits_here", "Kappa.Room.KRO_11_and_otherwise_it_is_placed_nowhere", "Kappa.Room.KRO_11_a_hired_holder_is_used_only_where_the_room_names_it", "Kappa.Room.KRO_11_this_device_the_persons_own_devices_and_public_holders_are_holders", "Kappa.Room.KRO_11_and_no_other_number_is_a_holder"]
+
+[[id]]
+id = "KRO-12"
+level = "build"
+suite = "kappa-room"
+statement = "Each refusal the room rules give has exactly one name. Left out: numbers this rule set does not give, which are tried and not proved"
+theorems = ["Kappa.Room.KRO_12_answer_201_is_named_too_large", "Kappa.Room.KRO_12_answer_202_is_named_withdrawn", "Kappa.Room.KRO_12_answer_203_is_named_has_a_machine", "Kappa.Room.KRO_12_answer_204_is_named_no_room", "Kappa.Room.KRO_12_answer_205_is_named_cost_unknown", "Kappa.Room.KRO_12_answer_207_is_named_too_many_threads", "Kappa.Room.KRO_12_answer_209_is_named_more_than_the_parent_has", "Kappa.Room.KRO_12_answer_210_is_named_not_named", "Kappa.Room.KRO_12_answer_211_is_named_no_link", "Kappa.Room.KRO_12_answer_212_is_named_no_second_device", "Kappa.Room.KRO_12_answer_0_is_named_nothing", "Kappa.Room.KRO_12_answer_206_is_named_nothing", "Kappa.Room.KRO_12_answer_208_is_named_nothing"]

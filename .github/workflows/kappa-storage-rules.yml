@@ -2,14 +2,17 @@
 # into kappa-storage.holo, which shell/kappa-decide.mjs loads and asks. The JavaScript beside it fetches, hash-checks
 # and stores; where it must choose, it asks the app. This job proves every theorem with Lean's kernel, replays the
 # app's acceptance vectors, and requires the committed kappa-storage.holo to be exactly the build of the model.
+# The take rule is the hub's own module (hub/app/src/Kappa/Release.lex.tex), placed here for the build and never
+# committed here, so there is one text of it: a change to the hub's rule changes this build, and the comparison fails
+# until the app is built again.
 name: kappa storage rules
 
 on:
   pull_request:
-    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, .github/workflows/kappa-storage-rules.yml]
+    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, hub/app/src/Kappa/Release.lex.tex, .github/workflows/kappa-storage-rules.yml]
   push:
     branches: [main]
-    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, .github/workflows/kappa-storage-rules.yml]
+    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, hub/app/src/Kappa/Release.lex.tex, .github/workflows/kappa-storage-rules.yml]
 
 permissions:
   contents: read
@@ -27,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Place the hub's take rule for the build
+        run: mkdir -p shell/kappa-rules/src/Kappa && cp hub/app/src/Kappa/Release.lex.tex shell/kappa-rules/src/Kappa/Release.lex.tex
       - name: Prove, build and replay (prism-code 0.11.14, the single gate)
         working-directory: shell/kappa-rules
         run: |

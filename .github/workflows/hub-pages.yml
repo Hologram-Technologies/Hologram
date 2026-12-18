@@ -62,7 +62,7 @@ jobs:
         working-directory: hub/site
         run: |
           set -euo pipefail
-          version=$(node -p "require('../../shell/toolchain/listing.json').prismCode.version")
+          version=$(node -p "require('../../../shell/toolchain/listing.json').prismCode.version")
           npx -y "prism-code@$version" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
           node -e '
             const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), s = d.summary ?? {};
@@ -121,12 +121,12 @@ jobs:
 
       # ---- the agents' entry: llms.txt and .well-known/mcp.json
       - name: Build the agents' entry, verify it and ask it for holohub.io's two files
-        # Made as gethologram.ai's are (pages.yml): each file is the answer of entry/'s model for its path, so no copy of
+        # Made as gethologram.ai's are (pages.yml): each file is the answer of model/foundation/entry/'s model for its path, so no copy of
         # either is committed. A path the model does not hold is answered too, so each answer is held to what it must be.
-        working-directory: entry
+        working-directory: model/foundation/entry
         run: |
           set -euo pipefail
-          version=$(node -p "require('../shell/toolchain/listing.json').prismCode.version")
+          version=$(node -p "require('../../../shell/toolchain/listing.json').prismCode.version")
           npx -y "prism-code@$version" build --json > "$RUNNER_TEMP/entry-build.json" || { cat "$RUNNER_TEMP/entry-build.json"; exit 1; }
           npx -y "prism-code@$version" verify --json > "$RUNNER_TEMP/entry-verify.json" || { cat "$RUNNER_TEMP/entry-verify.json"; exit 1; }
           mkdir -p "$RUNNER_TEMP/entry/.well-known"
@@ -293,7 +293,7 @@ jobs:
             let short = 0;
             for (const name of ["llms.txt", ".well-known/mcp.json"]) {
               const [here, answer] = await Promise.all([dir, entry].map((at) => readFile(join(at, name)).catch(() => null)));
-              if (!answer?.length || !here?.equals(answer)) { short++; console.log(`::error::${name} is not the answer entry/ gave`); }
+              if (!answer?.length || !here?.equals(answer)) { short++; console.log(`::error::${name} is not the answer model/foundation/entry/ gave`); }
             }
             for (const [name, n] of [...before].sort()) {
               const here = now.get(name) ?? 0;
