@@ -87,24 +87,19 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   const live = await mirrorOf(workspace, { root });
   // Saved in the project, and only the disk beside it refused (dev.mjs): the step goes on to its end, then says so.
   let notOnDisk = null;
-  const landed = (error) => { if (!error || !("landed" in Object(error))) throw error; notOnDisk = error; return error.landed; };
+  const landed = (error) => { if (!("landed" in Object(error))) throw error; notOnDisk = error; return error.landed; };
   /**
    * The one way a Keep, a promote or their Undo reaches the person's stored project (agent-branch.mjs save), before the
    * live copy follows: everything in one change, over the version the person was shown, or nothing at all.
    */
   const save = async (writes, done) => {
-    if (writes.length === 0) return;
     const meanwhile = () => { throw Object.assign(new Error(`Nothing was ${done}: you saved something meanwhile. Look at the change again.`), { code: "agent.conflict" }); };
-    if (version !== undefined) { version = await workspace.writeFiles(writes, { expect: version }).catch((error) => (error?.code === "fs.conflict" ? meanwhile() : landed(error))); return; }
-    // A machine's folder, or one on the disk: no label for the whole, so each file is compared with the copy before the
-    // first is written. What is saved between that and the write is still written over, and a write that fails leaves
-    // those before it.
-    for (const [path] of writes) {
-      const there = await workspace.readFile(path).catch((error) => (error?.code === "fs.absent" ? null : Promise.reject(error)));
-      const have = bytesAt(live, `${root}/${path}`);
-      if (there === null || have === null ? there !== have : !sameBytes(there, have)) meanwhile();
-    }
-    await workspace.writeFiles(writes).catch(landed);
+    const files = [], gone = [];
+    for (const [path, bytes] of writes) if (bytes === null) gone.push(path); else files.push([path, bytes]);
+    // A machine's folder, or one on the disk, has no label for the whole and so no version to compare with: what is
+    // saved there meanwhile is written over, as before. An open gap, written down.
+    if (version === undefined) { await workspace.writeFiles(files).catch(landed); for (const path of gone) await workspace.delete(path).catch(() => null); return; }
+    version = await workspace.writeFiles(files, { expect: version, gone }).catch((error) => (error?.code === "fs.conflict" ? meanwhile() : landed(error)));
   };
   const branch = await openBranch({ kernels, store, live, session, root, save });
   // Trust and the granted models are read from the settings when they are needed, so a yes the person gives, or a

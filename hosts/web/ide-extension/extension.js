@@ -102,17 +102,10 @@ function activate(context) {
     const line = vscode.window.activeTextEditor?.selection.active.line ?? 0;
     return f.hunks.find((h) => line >= h.to[0] - 1 && line <= Math.max(h.to[1], h.to[0] + 1)) ?? f.hunks[0];
   };
-  // A file is kept or undone only as it was shown: the person or the agent may have written in it since.
-  async function asShown() {
-    const shown = JSON.stringify(review);
-    await refreshReview();
-    if (JSON.stringify(review) !== shown) throw new Error("Nothing was kept or undone: the files changed after this was shown. Look at the change again.");
-    return shown;
-  }
-  // What was shown goes with the press and is compared again where it is saved; whatever came of it, the review is drawn anew.
+  // A file is kept or undone only as it was shown: the person or the agent may have written in it since. What was shown
+  // goes with the press and is compared once, where it is saved; whatever came of it, the review is drawn anew.
   async function decide(path, action, open) {
-    const shown = await asShown();
-    try { await call("ai.file", { path, action, shown }); } finally { await refreshReview({ open }); }
+    try { await call("ai.file", { path, action, shown: JSON.stringify(review) }); } finally { await refreshReview({ open }); }
   }
   async function decideHunk(action, path, id) {
     const f = path ? review.find((x) => x.path === path) : current();

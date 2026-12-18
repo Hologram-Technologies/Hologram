@@ -183,9 +183,14 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     return writes;
   }
 
-  /** Putting back what was there before is no write: the apply word judges it as a restore. */
-  async function mayRestore() {
-    const answer = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
+  /**
+   * Whether what will be written over is still what the person's answer was given on is one decision, the apply word's
+   * (a stale base is a conflict, before every rule but the first). `current` is that fact, handed in; `why` is what the
+   * person is told when it is not. `as` is who asks for what: by default putting back what was there, which is no write.
+   */
+  async function standing(current, why, as = { principal: "agent", action: "restore", target: "branch", accept: "none" }) {
+    const answer = await ask(kernels, "apply", { ...as, base: current ? "current" : "stale", grant: "none" });
+    if (answer === "conflict") refuse("agent.conflict", why, { answer });
     if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
   }
 
@@ -197,11 +202,13 @@ export async function openBranch({ kernels, store, live, session, root = "/works
    * and all of `what` is given back in one step.
    */
   async function giveBack(what) {
-    await mayRestore();
-    // No wait from here to the last write: what is compared is what is written over.
     const bytesOf = (tree, path) => (tree.fs.exists(full(path)) ? tree.fs.readFile(full(path)) : null);
-    const moved = what.find(([path, seen]) => [live, vfs].some((tree, i) => { const bytes = bytesOf(tree, path); return (bytes && labelOf(bytes)) !== seen[i]; }));
-    if (moved) refuse("agent.conflict", `${moved[0]} changed while it was being undone; look at the change again`);
+    const labelAt = (tree, path) => (tree.fs.exists(full(path)) ? labelOf(tree.fs.readFile(full(path))) : null);
+    const labelsNow = () => JSON.stringify(what.map(([path]) => [live, vfs].map((tree) => labelAt(tree, path))));
+    const now = labelsNow();
+    await standing(now === JSON.stringify(what.map(([, seen]) => seen)), "Nothing was undone: the files changed while they were being undone. Look at the change again.");
+    // Nothing may have moved while the word was asked: from here to the last write there is no wait.
+    if (labelsNow() !== now) refuse("agent.conflict", "Nothing was undone: the files changed while they were being undone. Look at the change again.");
     const linesOf = (tree, path) => dec.decode(bytesOf(tree, path)).split("\n");
     try {
       for (const [path, , hunk] of what) {
@@ -216,7 +223,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   /** Puts checkpoint `n` back into the branch: every file of it re-read from the store by its κ (the store re-hashes). */
   async function restore(n) {
     const point = points[n] ?? refuse("agent.checkpoint", `there is no checkpoint ${n}`);
-    await mayRestore();
+    await standing(true, "");
     const record = JSON.parse(dec.decode(await store.getBlob(point.label)));
     // The projects are found again from the files put back: a write in between may have found them from the old ones.
     const writes = await towards(vfs, record.files);
@@ -333,7 +340,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     vfs, base: base.label, repository,
     write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
     remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
-    checkpoint, restore, giveBack, diff, judged, keep, promote, undoPromote,
+    checkpoint, restore, giveBack, standing, diff, judged, keep, promote, undoPromote,
     /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */
     snapshot: keepLive,
     checkpoints: () => points.slice(),

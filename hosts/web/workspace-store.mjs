@@ -72,7 +72,7 @@ export function storeFolder(store, name) {
   const under = (path) => [...nodes.keys()].filter((key) => key === path || key.startsWith(`${path}/`));
   const parents = (path) => path.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"));
 
-  const call = (kind, { op, path, to, data, files, expect }) => inTurn(async () => {
+  const call = (kind, { op, path, to, data, files, gone = [], expect }) => inTurn(async () => {
     if (kind !== "fs") refuse("fs.request", `unknown request ${kind}`);
     await load();
     // A change made from one version is saved over that one only: the tag was read just now, in this request's own turn, and moves only from there.
@@ -143,12 +143,12 @@ export function storeFolder(store, name) {
       // Many files, one manifest and one move of the tag: all of them are saved, or none is.
       const next = new Map(nodes);
       const pending = [];
-      // A null is a file that goes, never a folder that now stands under its name. These go first, so that what was a file may become a folder.
-      for (const [gone] of files.filter(([, content]) => content === null)) {
-        if (!next.get(gone) && isFolder(gone)) refuse("fs.is-folder", `${gone} is a folder`);
-        next.delete(gone);
+      // `gone`: files that go, never a folder that now stands under one's name. They go first, so that what was a file may become a folder.
+      for (const path of gone) {
+        if (!next.get(path) && isFolder(path)) refuse("fs.is-folder", `${path} is a folder`);
+        next.delete(path);
       }
-      for (const [at, content] of files.filter(([, content]) => content !== null)) {
+      for (const [at, content] of files) {
         for (const parent of parents(at)) if (next.get(parent)) refuse("fs.exists", `${parent} is a file`);
         if ([...next.keys()].some((key) => key.startsWith(`${at}/`))) refuse("fs.is-folder", `${at} is a folder`);
         const bytes = new Uint8Array(content);

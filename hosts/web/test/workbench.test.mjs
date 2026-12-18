@@ -198,16 +198,16 @@ test("a change saved over the version it was made from: over any other it is ref
   const text = async (path) => dec.decode(await fs.readFile(path));
   assert.equal(await fs.writeFiles({ "a.txt": enc.encode("a"), "b/c.txt": enc.encode("c") }, { expect: null }), await folder.label(), "over a workspace never saved");
   const seen = await folder.label();
-  assert.equal(await fs.writeFiles([["a.txt", enc.encode("A")], ["b/c.txt", null], ["b", enc.encode("a file now")]], { expect: seen }), await folder.label());
+  assert.equal(await fs.writeFiles([["a.txt", enc.encode("A")], ["b", enc.encode("a file now")]], { expect: seen, gone: ["b/c.txt"] }), await folder.label());
   assert.deepEqual([await text("a.txt"), await text("b")], ["A", "a file now"]);
   // Another tab saves a file of its own: nothing of the change is written, not even the files it did not touch.
   const mine = await folder.label();
   await other.writeFile("theirs.txt", enc.encode("theirs"));
-  await assert.rejects(fs.writeFiles([["a.txt", enc.encode("AA")], ["b", null]], { expect: mine }), refuses("fs.conflict"));
+  await assert.rejects(fs.writeFiles([["a.txt", enc.encode("AA")]], { expect: mine, gone: ["b"] }), refuses("fs.conflict"));
   assert.deepEqual([await text("a.txt"), await text("b"), await text("theirs.txt")], ["A", "a file now", "theirs"]);
   // A removal names a file, never the folder that stands there now.
   await fs.writeFile("d/e.txt", enc.encode("e"));
-  await assert.rejects(fs.writeFiles([["a.txt", enc.encode("AA")], ["d", null]]), refuses("fs.is-folder"));
+  await assert.rejects(fs.writeFiles([["a.txt", enc.encode("AA")]], { expect: await folder.label(), gone: ["d"] }), refuses("fs.is-folder"));
   assert.deepEqual([await text("a.txt"), await text("d/e.txt")], ["A", "e"]);
 });
 
@@ -221,7 +221,7 @@ test("a change the store stops halfway leaves the folder as it was, for this tab
   const before = await folder.label();
   for (const taken of [0, 1, 2, 3, 4]) {
     room = taken; // none, one file, both files, and then each part of the manifest
-    await assert.rejects(fs.writeFiles([["a.txt", enc.encode("A")], ["b.txt", null], ["c.txt", enc.encode("C")]], { expect: before }), refuses("store.quota"));
+    await assert.rejects(fs.writeFiles([["a.txt", enc.encode("A")], ["c.txt", enc.encode("C")]], { expect: before, gone: ["b.txt"] }), refuses("store.quota"));
     room = Infinity;
     assert.deepEqual([await folder.label(), dec.decode(await fs.readFile("a.txt")), (await walk(fs)).map((entry) => entry.path)], [before, "a", ["a.txt", "b.txt"]], `after ${taken} blobs`);
   }

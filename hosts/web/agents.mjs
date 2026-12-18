@@ -702,10 +702,10 @@ async function fromPanel(m) {
       post({ type: "files", files: entries.filter((e) => !e.dir && !e.path.split("/").some((part) => skip.has(part))).map((e) => e.path) });
     } else if (m.type === "review") await review();
     else if (m.type === "keepAll" || m.type === "undoAll") {
-      const files = await door("ai.review", {});
-      // Kept or undone is what was shown, and nothing else: the person, the editor or Q may have written since.
-      const shown = JSON.stringify(files); // held here: a look meanwhile makes state.seen a newer one
-      if (shown !== state.seen) { tell("Nothing was kept or undone: the files changed after this was shown. Look at the change again."); return review(); }
+      // Kept or undone is what was on the screen, and nothing else: the person, the editor or Q may have written since.
+      // It goes with the press and is compared where it is saved (agent-review.mjs file), once; held here, since a look
+      // meanwhile makes state.seen a newer one.
+      const shown = state.seen, files = JSON.parse(shown);
       // Keeping is a two-way door: the live files are kept by their label before the first is accepted, so Undo puts
       // back exactly what was there.
       const { undo: before } = await door("ai.snapshotLive", {});
