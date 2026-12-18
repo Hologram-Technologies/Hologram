@@ -45,7 +45,7 @@ const run = (cmd, argv, cwd = ROOT) => {
 
 /** The pinned kernels: where each is built from and the generator that renders its router, if one does. */
 export const KERNELS = Object.freeze([
-  { name: "launch", dir: ".", render: null, check: null },
+  { name: "launch", dir: "model/holospace", render: null, check: null },
   { name: "work", dir: "work", render: null, check: null },
   { name: "runtime", dir: "runtime", render: null, check: "runtime", router: "app/src/HolospaceRuntime.lex.tex" },
   { name: "agent", dir: "agent", render: "agent_kernel.py", check: "agent" },
@@ -58,7 +58,7 @@ export const KERNELS = Object.freeze([
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
 export const DERIVED = Object.freeze([
   "shell/kernels/*.holo", "shell/kernels/kernel.json", "shell/kernel-modules.json", "shell/*.bundle.mjs",
-  "CONFORMANCE.md", "*/CONFORMANCE.md",
+  "*/CONFORMANCE.md", "model/*/CONFORMANCE.md",
   "agent/app/src/HolospaceAgent.lex.tex", "voice/app/src/HolospaceVoice.lex.tex", "net/app/src/HolospaceNet.lex.tex", "fleet/app/src/HolospaceFleet.lex.tex",
   "names/app/src/HolospaceNames.lex.tex",
 ]);
@@ -67,8 +67,7 @@ export const derived = (path) => DERIVED.some((glob) => new RegExp(`^${glob.repl
 const pins = () => JSON.parse(readFileSync(join(ROOT, "shell/kernels/kernel.json"), "utf8"));
 const entryOf = (json, name) => (name === "launch" ? json : json.onDemand.find((k) => k.name === name));
 const baseFile = (path) => { try { return sh("git", ["show", `${base}:${path}`]); } catch { return null; } };
-// The launch kernel's project is the repository's root: its model is app/, model/, features/ and prism.toml.
-const sourcesOf = (dir) => (dir === "." ? ["app", "model", "features", "prism.toml"] : [dir]);
+const sourcesOf = (dir) => [dir];
 const sameAsBase = (dir) => sourcesOf(dir).every((p) => spawnSync("git", ["diff", "--quiet", base, "--", p], { cwd: ROOT }).status === 0);
 
 function resolve() {
@@ -163,8 +162,7 @@ function generatorOf(k, root = ROOT) {
   }
   return [...seen].sort().map((f) => `${WORDS_DIR}/${f}`);
 }
-// The launch kernel's build writes the repository's own CONFORMANCE.md, outside its sources.
-const kappaPaths = (k, root = ROOT) => [...sourcesOf(k.dir), ...(k.dir === "." ? ["CONFORMANCE.md"] : []), ...generatorOf(k, root)];
+const kappaPaths = (k, root = ROOT) => [...sourcesOf(k.dir), ...generatorOf(k, root)];
 /** git's tree of the working tree as it stands, ignored files left out, written from a copy of the index. */
 function worktreeTree(root) {
   const tmp = mkdtempSync(join(tmpdir(), "derive-kappa-"));
