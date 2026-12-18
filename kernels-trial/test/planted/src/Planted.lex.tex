@@ -1,0 +1,23 @@
+\begin{lexlean}{Planted}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: double,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (n + n),
+  executable: true,
+  production: {effects: [overflow], targets: [rust-std]}
+}
+
+theorem{
+  name: twice_two,
+  parameters: [],
+  statement: ((double 2) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
