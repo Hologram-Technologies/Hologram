@@ -189,5 +189,9 @@ theorem{name: VD_12_an_attestation_of_a_refutation_is_not, parameters: [], state
 
 theorem{name: VD_12_an_attestation_with_another_status_is_not, parameters: [], statement: ((attestationProves 0) = false), proof: decide{}, axioms: []}
 
+definition{name: breaks_no_other_status_counts_as_a_proof, parameters: [status : Nat], result: Bool, body: ((attestationProves status) && (not (status =? 1)))}
+
+theorem{name: VD_12_no_other_status_counts_as_a_proof, parameters: [status : Nat], statement: ((breaks_no_other_status_counts_as_a_proof status) = false), proof: linear_arithmetic{definitions: [attestationProves, breaks_no_other_status_counts_as_a_proof]}, axioms: [Quot.sound, propext]}
+
 \end{semanticmodule}
 \end{lexlean}

@@ -1,0 +1,524 @@
+\begin{lexlean}{Kappa.Machine}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Made}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: backTo, parameters: [kept : Nat], result: Nat, body: (if (kept =? 1) then 2 else (if (kept =? 2) then 4 else 1))}
+
+definition{name: needState, parameters: [state : Nat], result: Nat, body: (if ((state =? 1) || ((state =? 2) || (state =? 4))) then 7 else (if ((state =? 3) || ((state =? 6) || (state =? 7))) then state else 171))}
+
+definition{name: needFor, parameters: [state : Nat, appHere : Nat], result: Nat, body: (if (not (appHere =? 1)) then 193 else (needState state))}
+
+definition{name: roomState, parameters: [state : Nat], result: Nat, body: (if (state =? 7) then 6 else 171)}
+
+definition{name: brokeState, parameters: [state : Nat, kept : Nat], result: Nat, body: (if ((state =? 3) || (state =? 6)) then (backTo kept) else 171)}
+
+definition{name: shutState, parameters: [state : Nat], result: Nat, body: (if (state =? 3) then 4 else 171)}
+
+definition{name: withdrawState, parameters: [state : Nat, kept : Nat], result: Nat, body: (if (state =? 7) then (backTo kept) else 171)}
+
+definition{name: startsOne, parameters: [state : Nat], result: Nat, body: (if ((state =? 1) || ((state =? 2) || (state =? 4))) then 1 else 0)}
+
+definition{name: startAnswer, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Nat, body: (if (not (ownApp =? 1)) then 172 else (if (not (state =? 6)) then 171 else (if (not (holder =? 1)) then 173 else (if (not (sameImage =? 1)) then 192 else (if (not (allHere =? 1)) then 174 else (if (not (allMatch =? 1)) then 175 else (if (not (engineAwake =? 1)) then 6 else 3)))))))}
+
+definition{name: sleepAnswer, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Nat, body: (if (not (state =? 3)) then 171 else (if (not (sealed =? 1)) then 179 else (if (not (piecesKept =? 1)) then 177 else (if (not (recordKept =? 1)) then 178 else 2))))}
+
+definition{name: removeAnswer, parameters: [state : Nat, personYes : Nat, temporary : Nat], result: Nat, body: (if (not ((state =? 1) || ((state =? 2) || (state =? 4)))) then 171 else (if ((not (personYes =? 1)) && (not (temporary =? 1))) then 191 else 5))}
+
+definition{name: engineAnswer, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], result: Nat, body: (if (not (insideApp =? 0)) then (if (nativeReady =? 1) then 1 else 189) else (if (browserReady =? 1) then 2 else 190))}
+
+definition{name: asksPerson, parameters: [kind : Nat], result: Nat, body: (if ((4 <? kind) && (kind <? 9)) then 0 else 1)}
+
+definition{name: recordInForce, parameters: [newWhole : Nat, old : Nat, new : Nat], result: Nat, body: (if (newWhole =? 1) then new else old)}
+
+definition{name: writeAnswer, parameters: [mine : Nat, current : Nat], result: Nat, body: (if (mine =? current) then 1 else 180)}
+
+definition{name: takeAnswer, parameters: [personYes : Nat, current : Nat], result: Nat, body: (if (personYes =? 1) then (current + 1) else 0)}
+
+definition{name: reachAnswer, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Nat, body: (if (not ((0 <? kind) && (kind <? 6))) then 184 else (if (not (saidYes =? 1)) then 181 else (if (not (byPerson =? 1)) then 182 else (if (not (forThisApp =? 1)) then 183 else (if (not (asksMore =? 0)) then 185 else 1)))))}
+
+definition{name: messageAnswer, parameters: [kind : Nat], result: Nat, body: (if ((0 <? kind) && (kind <? 5)) then 1 else 186)}
+
+definition{name: wordOf, parameters: [fromMachine : Nat, claim : Nat], result: Nat, body: (if (fromMachine =? 0) then claim else 1)}
+
+definition{name: coverAnswer, parameters: [fromMachine : Nat, questionShown : Nat], result: Nat, body: (if ((not (fromMachine =? 0)) && (not (questionShown =? 0))) then 187 else 1)}
+
+definition{name: leaveAnswer, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], result: Nat, body: (if ((Kappa.Made::leaveAnswer private sealed ownDevice) =? 1) then 1 else 188)}
+
+definition{name: leaveWith, parameters: [shareAnswer : Nat, private : Nat, sealed : Nat, ownDevice : Nat], result: Nat, body: (if (not ((leaveAnswer private sealed ownDevice) =? 1)) then (leaveAnswer private sealed ownDevice) else (if (shareAnswer =? 0) then 1 else 194))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 171) then "machine.step" else (if (code =? 172) then "machine.another-app" else (if (code =? 173) then "machine.awake-elsewhere" else (if (code =? 174) then "machine.piece-missing" else (if (code =? 175) then "machine.piece-wrong" else (if (code =? 177) then "machine.pieces-not-kept" else (if (code =? 178) then "machine.record-not-kept" else (if (code =? 179) then "machine.not-sealed" else (if (code =? 180) then "machine.old-holder" else (if (code =? 181) then "machine.no-yes" else (if (code =? 182) then "machine.not-the-person" else (if (code =? 183) then "machine.yes-for-another-app" else (if (code =? 184) then "machine.reach-unknown" else (if (code =? 185) then "machine.asks-for-more" else (if (code =? 186) then "machine.message-unknown" else (if (code =? 187) then "machine.covers-a-question" else (if (code =? 188) then "machine.private" else (if (code =? 189) then "machine.app-engine-not-ready" else (if (code =? 190) then "machine.no-engine" else (if (code =? 191) then "machine.person-decides" else (if (code =? 192) then "machine.another-setup" else (if (code =? 193) then "machine.app-gone" else (if (code =? 194) then "machine.not-shared" else "")))))))))))))))))))))))}
+
+definition{name: breaks_a_need_ends_waiting_on_its_way_or_running, parameters: [state : Nat], result: Bool, body: (not (((needState state) =? 3) || (((needState state) =? 6) || (((needState state) =? 7) || ((needState state) =? 171)))))}
+
+theorem{name: KMA_01_a_need_ends_waiting_on_its_way_or_running, parameters: [state : Nat], statement: ((breaks_a_need_ends_waiting_on_its_way_or_running state) = false), proof: linear_arithmetic{definitions: [breaks_a_need_ends_waiting_on_its_way_or_running, needState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_need_never_runs_a_machine_by_itself, parameters: [state : Nat], result: Bool, body: (((needState state) =? 3) && (not (state =? 3)))}
+
+theorem{name: KMA_01_a_need_never_runs_a_machine_by_itself, parameters: [state : Nat], statement: ((breaks_a_need_never_runs_a_machine_by_itself state) = false), proof: linear_arithmetic{definitions: [breaks_a_need_never_runs_a_machine_by_itself, needState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_need_never_takes_room_by_itself, parameters: [state : Nat], result: Bool, body: (((needState state) =? 6) && (not (state =? 6)))}
+
+theorem{name: KMA_01_a_need_never_takes_room_by_itself, parameters: [state : Nat], statement: ((breaks_a_need_never_takes_room_by_itself state) = false), proof: linear_arithmetic{definitions: [breaks_a_need_never_takes_room_by_itself, needState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_waiting_machine_is_given_room, parameters: [state : Nat], result: Bool, body: (((roomState state) =? 6) && (not (state =? 7)))}
+
+theorem{name: KMA_01_only_a_waiting_machine_is_given_room, parameters: [state : Nat], statement: ((breaks_only_a_waiting_machine_is_given_room state) = false), proof: linear_arithmetic{definitions: [breaks_only_a_waiting_machine_is_given_room, roomState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_room_answers_starting_or_a_refusal, parameters: [state : Nat], result: Bool, body: (not (((roomState state) =? 6) || ((roomState state) =? 171)))}
+
+theorem{name: KMA_01_room_answers_starting_or_a_refusal, parameters: [state : Nat], statement: ((breaks_room_answers_starting_or_a_refusal state) = false), proof: linear_arithmetic{definitions: [breaks_room_answers_starting_or_a_refusal, roomState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_running_machine_shuts_down, parameters: [state : Nat], result: Bool, body: (((shutState state) =? 4) && (not (state =? 3)))}
+
+theorem{name: KMA_01_only_a_running_machine_shuts_down, parameters: [state : Nat], statement: ((breaks_only_a_running_machine_shuts_down state) = false), proof: linear_arithmetic{definitions: [breaks_only_a_running_machine_shuts_down, shutState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_shutting_down_answers_stopped_or_a_refusal, parameters: [state : Nat], result: Bool, body: (not (((shutState state) =? 4) || ((shutState state) =? 171)))}
+
+theorem{name: KMA_01_shutting_down_answers_stopped_or_a_refusal, parameters: [state : Nat], statement: ((breaks_shutting_down_answers_stopped_or_a_refusal state) = false), proof: linear_arithmetic{definitions: [breaks_shutting_down_answers_stopped_or_a_refusal, shutState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_broken_off_is_never_called_running, parameters: [state : Nat, kept : Nat], result: Bool, body: (((brokeState state kept) =? 3) || (((brokeState state kept) =? 6) || ((brokeState state kept) =? 7)))}
+
+theorem{name: KMA_01_a_machine_broken_off_is_never_called_running, parameters: [state : Nat, kept : Nat], statement: ((breaks_a_machine_broken_off_is_never_called_running state kept) = false), proof: linear_arithmetic{definitions: [backTo, breaks_a_machine_broken_off_is_never_called_running, brokeState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_running_or_starting_machine_breaks_off, parameters: [state : Nat, kept : Nat], result: Bool, body: ((not ((state =? 3) || (state =? 6))) && (not ((brokeState state kept) =? 171)))}
+
+theorem{name: KMA_01_only_a_running_or_starting_machine_breaks_off, parameters: [state : Nat, kept : Nat], statement: ((breaks_only_a_running_or_starting_machine_breaks_off state kept) = false), proof: linear_arithmetic{definitions: [backTo, breaks_only_a_running_or_starting_machine_breaks_off, brokeState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_withdrawn_need_never_starts, parameters: [state : Nat, kept : Nat], result: Bool, body: (((withdrawState state kept) =? 3) || (((withdrawState state kept) =? 6) || ((withdrawState state kept) =? 7)))}
+
+theorem{name: KMA_01_a_withdrawn_need_never_starts, parameters: [state : Nat, kept : Nat], statement: ((breaks_a_withdrawn_need_never_starts state kept) = false), proof: linear_arithmetic{definitions: [backTo, breaks_a_withdrawn_need_never_starts, withdrawState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_waiting_need_is_withdrawn, parameters: [state : Nat, kept : Nat], result: Bool, body: ((not (state =? 7)) && (not ((withdrawState state kept) =? 171)))}
+
+theorem{name: KMA_01_only_a_waiting_need_is_withdrawn, parameters: [state : Nat, kept : Nat], statement: ((breaks_only_a_waiting_need_is_withdrawn state kept) = false), proof: linear_arithmetic{definitions: [backTo, breaks_only_a_waiting_need_is_withdrawn, withdrawState]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_01_a_start_broken_off_is_asleep_again, parameters: [], statement: ((brokeState 6 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_run_broken_off_is_asleep_again, parameters: [], statement: ((brokeState 3 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_withdrawn_need_is_asleep_again, parameters: [], statement: ((withdrawState 7 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_start_broken_off_is_stopped_again, parameters: [], statement: ((brokeState 6 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_run_broken_off_is_stopped_again, parameters: [], statement: ((brokeState 3 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_withdrawn_need_is_stopped_again, parameters: [], statement: ((withdrawState 7 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_start_broken_off_is_new_again, parameters: [], statement: ((brokeState 6 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_run_broken_off_is_new_again, parameters: [], statement: ((brokeState 3 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_withdrawn_need_is_new_again, parameters: [], statement: ((withdrawState 7 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_removed_machine_is_refused_by_needState, parameters: [], statement: ((needState 5) = 171), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_removed_machine_is_refused_by_roomState, parameters: [], statement: ((roomState 5) = 171), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_removed_machine_is_refused_by_shutState, parameters: [], statement: ((shutState 5) = 171), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_removed_machine_is_refused_by_brokeState, parameters: [], statement: ((brokeState 5 1) = 171), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_removed_machine_is_refused_by_withdrawState, parameters: [], statement: ((withdrawState 5 1) = 171), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_need_in_any_other_state_is_refused, parameters: [state : Nat], result: Bool, body: ((not ((state =? 1) || ((state =? 2) || ((state =? 3) || ((state =? 4) || ((state =? 6) || (state =? 7))))))) && (not ((needState state) =? 171)))}
+
+theorem{name: KMA_01_a_need_in_any_other_state_is_refused, parameters: [state : Nat], statement: ((breaks_a_need_in_any_other_state_is_refused state) = false), proof: linear_arithmetic{definitions: [breaks_a_need_in_any_other_state_is_refused, needState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_breaking_off_answers_new_asleep_stopped_or_a_refusal, parameters: [state : Nat, kept : Nat], result: Bool, body: (not (((brokeState state kept) =? 1) || (((brokeState state kept) =? 2) || (((brokeState state kept) =? 4) || ((brokeState state kept) =? 171)))))}
+
+theorem{name: KMA_01_breaking_off_answers_new_asleep_stopped_or_a_refusal, parameters: [state : Nat, kept : Nat], statement: ((breaks_breaking_off_answers_new_asleep_stopped_or_a_refusal state kept) = false), proof: linear_arithmetic{definitions: [backTo, breaks_breaking_off_answers_new_asleep_stopped_or_a_refusal, brokeState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_withdrawing_answers_new_asleep_stopped_or_a_refusal, parameters: [state : Nat, kept : Nat], result: Bool, body: (not (((withdrawState state kept) =? 1) || (((withdrawState state kept) =? 2) || (((withdrawState state kept) =? 4) || ((withdrawState state kept) =? 171)))))}
+
+theorem{name: KMA_01_withdrawing_answers_new_asleep_stopped_or_a_refusal, parameters: [state : Nat, kept : Nat], statement: ((breaks_withdrawing_answers_new_asleep_stopped_or_a_refusal state kept) = false), proof: linear_arithmetic{definitions: [backTo, breaks_withdrawing_answers_new_asleep_stopped_or_a_refusal, withdrawState]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_01_room_given_starts_a_waiting_machine, parameters: [], statement: ((roomState 7) = 6), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_01_a_running_machine_shuts_down, parameters: [], statement: ((shutState 3) = 4), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_second_need_starts_no_second_machine, parameters: [state : Nat], result: Bool, body: ((startsOne (needState state)) =? 1)}
+
+theorem{name: KMA_15_a_second_need_starts_no_second_machine, parameters: [state : Nat], statement: ((breaks_a_second_need_starts_no_second_machine state) = false), proof: linear_arithmetic{definitions: [breaks_a_second_need_starts_no_second_machine, needState, startsOne]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_need_leaves_a_machine_that_runs_or_is_on_its_way_as_it_is, parameters: [state : Nat], result: Bool, body: (((state =? 3) || ((state =? 6) || (state =? 7))) && (not ((needState state) =? state)))}
+
+theorem{name: KMA_15_a_need_leaves_a_machine_that_runs_or_is_on_its_way_as_it_is, parameters: [state : Nat], statement: ((breaks_a_need_leaves_a_machine_that_runs_or_is_on_its_way_as_it_is state) = false), proof: linear_arithmetic{definitions: [breaks_a_need_leaves_a_machine_that_runs_or_is_on_its_way_as_it_is, needState]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_every_machine_at_rest_is_started_by_a_need, parameters: [state : Nat], result: Bool, body: (((state =? 1) || ((state =? 2) || (state =? 4))) && (not ((startsOne state) =? 1)))}
+
+theorem{name: KMA_15_every_machine_at_rest_is_started_by_a_need, parameters: [state : Nat], statement: ((breaks_every_machine_at_rest_is_started_by_a_need state) = false), proof: linear_arithmetic{definitions: [breaks_every_machine_at_rest_is_started_by_a_need, startsOne]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_first_need_waits_for_room, parameters: [state : Nat], result: Bool, body: (((startsOne state) =? 1) && (not ((needState state) =? 7)))}
+
+theorem{name: KMA_15_a_first_need_waits_for_room, parameters: [state : Nat], statement: ((breaks_a_first_need_waits_for_room state) = false), proof: linear_arithmetic{definitions: [breaks_a_first_need_waits_for_room, needState, startsOne]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_another_apps_machine_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3) && (not (ownApp =? 1)))}
+
+theorem{name: KMA_02_another_apps_machine_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_another_apps_machine_never_runs state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_another_apps_machine_never_runs, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_held_elsewhere_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3) && (not (holder =? 1)))}
+
+theorem{name: KMA_02_a_machine_held_elsewhere_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_held_elsewhere_never_runs state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_held_elsewhere_never_runs, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_in_another_setup_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3) && (not (sameImage =? 1)))}
+
+theorem{name: KMA_02_a_machine_in_another_setup_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_in_another_setup_never_runs state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_in_another_setup_never_runs, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_whose_engine_has_not_answered_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3) && (not (engineAwake =? 1)))}
+
+theorem{name: KMA_02_a_machine_whose_engine_has_not_answered_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_whose_engine_has_not_answered_never_runs state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_whose_engine_has_not_answered_never_runs, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_with_a_missing_piece_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3) && (not (allHere =? 1)))}
+
+theorem{name: KMA_02_a_machine_with_a_missing_piece_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_with_a_missing_piece_never_runs state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_with_a_missing_piece_never_runs, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_with_a_wrong_piece_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3) && (not (allMatch =? 1)))}
+
+theorem{name: KMA_02_a_machine_with_a_wrong_piece_never_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_with_a_wrong_piece_never_runs state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_with_a_wrong_piece_never_runs, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_starting_answers_running_still_starting_or_a_named_refusal, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: (not (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3) || (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 6) || (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 171) || (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 172) || (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 173) || (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 174) || (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 175) || ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 192)))))))))}
+
+theorem{name: KMA_02_starting_answers_running_still_starting_or_a_named_refusal, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_starting_answers_running_still_starting_or_a_named_refusal state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_starting_answers_running_still_starting_or_a_named_refusal, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_starting_machine_comes_to_run, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: (((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3) && (not (state =? 6)))}
+
+theorem{name: KMA_02_only_a_starting_machine_comes_to_run, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_only_a_starting_machine_comes_to_run state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_only_a_starting_machine_comes_to_run, startAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_02_a_whole_machine_runs, parameters: [], statement: ((startAnswer 6 1 1 1 1 1 1) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_02_a_whole_machine_waits_for_its_engine, parameters: [], statement: ((startAnswer 6 1 1 1 1 1 0) = 6), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_no_machine_sleeps_without_its_pieces_kept, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: (((sleepAnswer state piecesKept recordKept sealed) =? 2) && (not (piecesKept =? 1)))}
+
+theorem{name: KMA_03_no_machine_sleeps_without_its_pieces_kept, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_no_machine_sleeps_without_its_pieces_kept state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_no_machine_sleeps_without_its_pieces_kept, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_no_machine_sleeps_without_its_record_kept, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: (((sleepAnswer state piecesKept recordKept sealed) =? 2) && (not (recordKept =? 1)))}
+
+theorem{name: KMA_03_no_machine_sleeps_without_its_record_kept, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_no_machine_sleeps_without_its_record_kept state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_no_machine_sleeps_without_its_record_kept, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_no_machine_sleeps_unsealed, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: (((sleepAnswer state piecesKept recordKept sealed) =? 2) && (not (sealed =? 1)))}
+
+theorem{name: KMA_03_no_machine_sleeps_unsealed, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_no_machine_sleeps_unsealed state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_no_machine_sleeps_unsealed, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_an_awake_machine_goes_to_sleep, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: (((sleepAnswer state piecesKept recordKept sealed) =? 2) && (not (state =? 3)))}
+
+theorem{name: KMA_03_only_an_awake_machine_goes_to_sleep, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_only_an_awake_machine_goes_to_sleep state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_only_an_awake_machine_goes_to_sleep, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_03_a_machine_kept_whole_sleeps, parameters: [], statement: ((sleepAnswer 3 1 1 1) = 2), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_record_that_is_not_whole_never_replaces_the_last, parameters: [newWhole : Nat, old : Nat, new : Nat], result: Bool, body: ((not (newWhole =? 1)) && (not ((recordInForce newWhole old new) =? old)))}
+
+theorem{name: KMA_04_a_record_that_is_not_whole_never_replaces_the_last, parameters: [newWhole : Nat, old : Nat, new : Nat], statement: ((breaks_a_record_that_is_not_whole_never_replaces_the_last newWhole old new) = false), proof: linear_arithmetic{definitions: [breaks_a_record_that_is_not_whole_never_replaces_the_last, recordInForce]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_04_a_whole_record_replaces_the_last, parameters: [old : Nat, new : Nat], statement: ((recordInForce 1 old new) = new), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_after_a_take_over_no_earlier_holder_writes, parameters: [mine : Nat, current : Nat], result: Bool, body: ((mine <=? current) && ((writeAnswer mine (takeAnswer 1 current)) =? 1))}
+
+theorem{name: KMA_05_after_a_take_over_no_earlier_holder_writes, parameters: [mine : Nat, current : Nat], statement: ((breaks_after_a_take_over_no_earlier_holder_writes mine current) = false), proof: linear_arithmetic{definitions: [breaks_after_a_take_over_no_earlier_holder_writes, takeAnswer, writeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_the_current_holder_writes, parameters: [mine : Nat, current : Nat], result: Bool, body: (((writeAnswer mine current) =? 1) && (not (mine =? current)))}
+
+theorem{name: KMA_05_only_the_current_holder_writes, parameters: [mine : Nat, current : Nat], statement: ((breaks_only_the_current_holder_writes mine current) = false), proof: linear_arithmetic{definitions: [breaks_only_the_current_holder_writes, writeAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_05_nobody_takes_over_without_the_persons_yes, parameters: [current : Nat], statement: ((takeAnswer 0 current) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_nothing_is_reached_without_a_yes, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 1) && (not (saidYes =? 1)))}
+
+theorem{name: KMA_06_nothing_is_reached_without_a_yes, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_nothing_is_reached_without_a_yes kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_nothing_is_reached_without_a_yes, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_is_reached_by_a_yes_not_given_by_the_person, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 1) && (not (byPerson =? 1)))}
+
+theorem{name: KMA_06_nothing_is_reached_by_a_yes_not_given_by_the_person, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_nothing_is_reached_by_a_yes_not_given_by_the_person kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_nothing_is_reached_by_a_yes_not_given_by_the_person, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_is_reached_by_a_yes_given_to_another_app, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 1) && (not (forThisApp =? 1)))}
+
+theorem{name: KMA_06_nothing_is_reached_by_a_yes_given_to_another_app, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_nothing_is_reached_by_a_yes_given_to_another_app kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_nothing_is_reached_by_a_yes_given_to_another_app, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_version_that_asks_for_more_reaches_nothing_until_asked_again, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 1) && (not (asksMore =? 0)))}
+
+theorem{name: KMA_06_a_version_that_asks_for_more_reaches_nothing_until_asked_again, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_a_version_that_asks_for_more_reaches_nothing_until_asked_again kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_a_version_that_asks_for_more_reaches_nothing_until_asked_again, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_06_a_new_machine_reaches_nothing, parameters: [], statement: ((refusalName (reachAnswer 1 0 0 0 0)) = "machine.no-yes"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_06_what_the_person_allowed_is_reached, parameters: [], statement: ((reachAnswer 1 1 1 1 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_06_an_unknown_kind_is_refused, parameters: [], statement: ((refusalName (reachAnswer 6 1 1 1 0)) = "machine.reach-unknown"), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_only_the_four_listed_messages_cross, parameters: [kind : Nat], result: Bool, body: (((messageAnswer kind) =? 1) && (not ((kind =? 1) || ((kind =? 2) || ((kind =? 3) || (kind =? 4))))))}
+
+theorem{name: KMA_07_only_the_four_listed_messages_cross, parameters: [kind : Nat], statement: ((breaks_only_the_four_listed_messages_cross kind) = false), proof: linear_arithmetic{definitions: [breaks_only_the_four_listed_messages_cross, messageAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_what_a_machine_says_is_never_called_proved, parameters: [fromMachine : Nat, claim : Nat], result: Bool, body: ((not (fromMachine =? 0)) && ((wordOf fromMachine claim) =? 3))}
+
+theorem{name: KMA_08_what_a_machine_says_is_never_called_proved, parameters: [fromMachine : Nat, claim : Nat], statement: ((breaks_what_a_machine_says_is_never_called_proved fromMachine claim) = false), proof: linear_arithmetic{definitions: [breaks_what_a_machine_says_is_never_called_proved, wordOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_never_covers_a_question, parameters: [fromMachine : Nat, questionShown : Nat], result: Bool, body: (((coverAnswer fromMachine questionShown) =? 1) && ((not (fromMachine =? 0)) && (not (questionShown =? 0))))}
+
+theorem{name: KMA_08_a_machine_never_covers_a_question, parameters: [fromMachine : Nat, questionShown : Nat], statement: ((breaks_a_machine_never_covers_a_question fromMachine questionShown) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_never_covers_a_question, coverAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_private_state_never_leaves_unsealed, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], result: Bool, body: (((leaveAnswer private sealed ownDevice) =? 1) && ((not (private =? 0)) && (not (sealed =? 1))))}
+
+theorem{name: KMA_09_private_state_never_leaves_unsealed, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], statement: ((breaks_private_state_never_leaves_unsealed private sealed ownDevice) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_private_state_never_leaves_unsealed, leaveAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_private_state_never_leaves_to_another_persons_device, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], result: Bool, body: (((leaveAnswer private sealed ownDevice) =? 1) && ((not (private =? 0)) && (not (ownDevice =? 1))))}
+
+theorem{name: KMA_09_private_state_never_leaves_to_another_persons_device, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], statement: ((breaks_private_state_never_leaves_to_another_persons_device private sealed ownDevice) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_private_state_never_leaves_to_another_persons_device, leaveAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_work_is_never_deleted_without_the_persons_yes, parameters: [state : Nat, personYes : Nat, temporary : Nat], result: Bool, body: (((removeAnswer state personYes temporary) =? 5) && ((not (personYes =? 1)) && (not (temporary =? 1))))}
+
+theorem{name: KMA_10_work_is_never_deleted_without_the_persons_yes, parameters: [state : Nat, personYes : Nat, temporary : Nat], statement: ((breaks_work_is_never_deleted_without_the_persons_yes state personYes temporary) = false), proof: linear_arithmetic{definitions: [breaks_work_is_never_deleted_without_the_persons_yes, removeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_that_runs_or_is_on_its_way_is_never_deleted, parameters: [state : Nat, personYes : Nat, temporary : Nat], result: Bool, body: (((removeAnswer state personYes temporary) =? 5) && (not ((state =? 1) || ((state =? 2) || (state =? 4)))))}
+
+theorem{name: KMA_10_a_machine_that_runs_or_is_on_its_way_is_never_deleted, parameters: [state : Nat, personYes : Nat, temporary : Nat], statement: ((breaks_a_machine_that_runs_or_is_on_its_way_is_never_deleted state personYes temporary) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_that_runs_or_is_on_its_way_is_never_deleted, removeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_inside_the_app_the_browser_engine_is_never_used, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], result: Bool, body: ((not (insideApp =? 0)) && ((engineAnswer insideApp nativeReady browserReady) =? 2))}
+
+theorem{name: KMA_12_inside_the_app_the_browser_engine_is_never_used, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], statement: ((breaks_inside_the_app_the_browser_engine_is_never_used insideApp nativeReady browserReady) = false), proof: linear_arithmetic{definitions: [breaks_inside_the_app_the_browser_engine_is_never_used, engineAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_outside_the_app_its_engine_is_never_used, parameters: [nativeReady : Nat, browserReady : Nat], result: Bool, body: ((engineAnswer 0 nativeReady browserReady) =? 1)}
+
+theorem{name: KMA_12_outside_the_app_its_engine_is_never_used, parameters: [nativeReady : Nat, browserReady : Nat], statement: ((breaks_outside_the_app_its_engine_is_never_used nativeReady browserReady) = false), proof: linear_arithmetic{definitions: [breaks_outside_the_app_its_engine_is_never_used, engineAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_engine_that_is_not_ready_is_never_used, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], result: Bool, body: ((((engineAnswer insideApp nativeReady browserReady) =? 1) && (not (nativeReady =? 1))) || (((engineAnswer insideApp nativeReady browserReady) =? 2) && (not (browserReady =? 1))))}
+
+theorem{name: KMA_12_an_engine_that_is_not_ready_is_never_used, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], statement: ((breaks_an_engine_that_is_not_ready_is_never_used insideApp nativeReady browserReady) = false), proof: linear_arithmetic{definitions: [breaks_an_engine_that_is_not_ready_is_never_used, engineAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_outside_the_automatic_list_is_decided_without_the_person, parameters: [kind : Nat], result: Bool, body: (((asksPerson kind) =? 0) && (not ((kind =? 5) || ((kind =? 6) || ((kind =? 7) || (kind =? 8))))))}
+
+theorem{name: KMA_13_nothing_outside_the_automatic_list_is_decided_without_the_person, parameters: [kind : Nat], statement: ((breaks_nothing_outside_the_automatic_list_is_decided_without_the_person kind) = false), proof: linear_arithmetic{definitions: [asksPerson, breaks_nothing_outside_the_automatic_list_is_decided_without_the_person]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_no_setting_size_image_or_moment_is_asked, parameters: [kind : Nat], result: Bool, body: (((kind =? 5) || ((kind =? 6) || ((kind =? 7) || (kind =? 8)))) && ((asksPerson kind) =? 1))}
+
+theorem{name: KMA_13_no_setting_size_image_or_moment_is_asked, parameters: [kind : Nat], statement: ((breaks_no_setting_size_image_or_moment_is_asked kind) = false), proof: linear_arithmetic{definitions: [asksPerson, breaks_no_setting_size_image_or_moment_is_asked]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_whose_app_is_gone_takes_no_need, parameters: [state : Nat, appHere : Nat], result: Bool, body: ((not (appHere =? 1)) && (not ((needFor state appHere) =? 193)))}
+
+theorem{name: KMA_14_a_machine_whose_app_is_gone_takes_no_need, parameters: [state : Nat, appHere : Nat], statement: ((breaks_a_machine_whose_app_is_gone_takes_no_need state appHere) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_whose_app_is_gone_takes_no_need, needFor, needState]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_14_the_same_app_added_again_gets_its_machine_back, parameters: [state : Nat], statement: ((needFor state 1) = (needState state)), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_nothing_leaves_that_the_sharing_rule_refuses, parameters: [shareAnswer : Nat, private : Nat, sealed : Nat, ownDevice : Nat], result: Bool, body: (((leaveWith shareAnswer private sealed ownDevice) =? 1) && (not (shareAnswer =? 0)))}
+
+theorem{name: KMA_09_nothing_leaves_that_the_sharing_rule_refuses, parameters: [shareAnswer : Nat, private : Nat, sealed : Nat, ownDevice : Nat], statement: ((breaks_nothing_leaves_that_the_sharing_rule_refuses shareAnswer private sealed ownDevice) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_nothing_leaves_that_the_sharing_rule_refuses, leaveAnswer, leaveWith]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_leaves_that_this_rule_refuses, parameters: [shareAnswer : Nat, private : Nat, sealed : Nat, ownDevice : Nat], result: Bool, body: (((leaveWith shareAnswer private sealed ownDevice) =? 1) && (not ((leaveAnswer private sealed ownDevice) =? 1)))}
+
+theorem{name: KMA_09_nothing_leaves_that_this_rule_refuses, parameters: [shareAnswer : Nat, private : Nat, sealed : Nat, ownDevice : Nat], statement: ((breaks_nothing_leaves_that_this_rule_refuses shareAnswer private sealed ownDevice) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_nothing_leaves_that_this_rule_refuses, leaveAnswer, leaveWith]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_09_a_sealed_state_goes_to_the_persons_own_device, parameters: [], statement: ((leaveWith 0 1 1 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_09_a_state_that_is_not_private_still_needs_the_sharing_rule, parameters: [], statement: ((leaveWith 1 0 0 0) = 194), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_another_apps_machine_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: ((not (ownApp =? 1)) && (not ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 172)))}
+
+theorem{name: KMA_02_another_apps_machine_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_another_apps_machine_is_refused_as_such state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_another_apps_machine_is_refused_as_such, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_that_is_not_starting_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: ((ownApp =? 1) && ((not (state =? 6)) && (not ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 171))))}
+
+theorem{name: KMA_02_a_machine_that_is_not_starting_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_that_is_not_starting_is_refused_as_such state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_that_is_not_starting_is_refused_as_such, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_held_elsewhere_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: ((ownApp =? 1) && ((state =? 6) && ((not (holder =? 1)) && (not ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 173)))))}
+
+theorem{name: KMA_02_a_machine_held_elsewhere_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_held_elsewhere_is_refused_as_such state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_held_elsewhere_is_refused_as_such, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_in_another_setup_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: ((ownApp =? 1) && ((state =? 6) && ((holder =? 1) && ((not (sameImage =? 1)) && (not ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 192))))))}
+
+theorem{name: KMA_02_a_machine_in_another_setup_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_in_another_setup_is_refused_as_such state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_in_another_setup_is_refused_as_such, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_missing_piece_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: ((ownApp =? 1) && ((state =? 6) && ((holder =? 1) && ((sameImage =? 1) && ((not (allHere =? 1)) && (not ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 174)))))))}
+
+theorem{name: KMA_02_a_missing_piece_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_missing_piece_is_refused_as_such state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_missing_piece_is_refused_as_such, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_wrong_piece_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: ((ownApp =? 1) && ((state =? 6) && ((holder =? 1) && ((sameImage =? 1) && ((allHere =? 1) && ((not (allMatch =? 1)) && (not ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 175))))))))}
+
+theorem{name: KMA_02_a_wrong_piece_is_refused_as_such, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_wrong_piece_is_refused_as_such state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_wrong_piece_is_refused_as_such, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_whose_engine_has_not_answered_is_still_starting, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: ((ownApp =? 1) && ((state =? 6) && ((holder =? 1) && ((sameImage =? 1) && ((allHere =? 1) && ((allMatch =? 1) && ((not (engineAwake =? 1)) && (not ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 6)))))))))}
+
+theorem{name: KMA_02_a_machine_whose_engine_has_not_answered_is_still_starting, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_whose_engine_has_not_answered_is_still_starting state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_whose_engine_has_not_answered_is_still_starting, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_that_passes_every_question_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], result: Bool, body: ((ownApp =? 1) && ((state =? 6) && ((holder =? 1) && ((sameImage =? 1) && ((allHere =? 1) && ((allMatch =? 1) && ((engineAwake =? 1) && (not ((startAnswer state ownApp holder sameImage allHere allMatch engineAwake) =? 3)))))))))}
+
+theorem{name: KMA_02_a_machine_that_passes_every_question_runs, parameters: [state : Nat, ownApp : Nat, holder : Nat, sameImage : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat], statement: ((breaks_a_machine_that_passes_every_question_runs state ownApp holder sameImage allHere allMatch engineAwake) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_that_passes_every_question_runs, startAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_that_does_not_run_is_refused_as_such, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: ((not (state =? 3)) && (not ((sleepAnswer state piecesKept recordKept sealed) =? 171)))}
+
+theorem{name: KMA_03_a_machine_that_does_not_run_is_refused_as_such, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_a_machine_that_does_not_run_is_refused_as_such state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_that_does_not_run_is_refused_as_such, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unsealed_state_is_refused_as_such, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: ((state =? 3) && ((not (sealed =? 1)) && (not ((sleepAnswer state piecesKept recordKept sealed) =? 179))))}
+
+theorem{name: KMA_03_an_unsealed_state_is_refused_as_such, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_an_unsealed_state_is_refused_as_such state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_an_unsealed_state_is_refused_as_such, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_pieces_not_kept_are_refused_as_such, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: ((state =? 3) && ((sealed =? 1) && ((not (piecesKept =? 1)) && (not ((sleepAnswer state piecesKept recordKept sealed) =? 177)))))}
+
+theorem{name: KMA_03_pieces_not_kept_are_refused_as_such, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_pieces_not_kept_are_refused_as_such state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_pieces_not_kept_are_refused_as_such, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_record_not_kept_is_refused_as_such, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: ((state =? 3) && ((sealed =? 1) && ((piecesKept =? 1) && ((not (recordKept =? 1)) && (not ((sleepAnswer state piecesKept recordKept sealed) =? 178))))))}
+
+theorem{name: KMA_03_a_record_not_kept_is_refused_as_such, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_a_record_not_kept_is_refused_as_such state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_a_record_not_kept_is_refused_as_such, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_that_passes_every_question_sleeps, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], result: Bool, body: ((state =? 3) && ((sealed =? 1) && ((piecesKept =? 1) && ((recordKept =? 1) && (not ((sleepAnswer state piecesKept recordKept sealed) =? 2))))))}
+
+theorem{name: KMA_03_a_machine_that_passes_every_question_sleeps, parameters: [state : Nat, piecesKept : Nat, recordKept : Nat, sealed : Nat], statement: ((breaks_a_machine_that_passes_every_question_sleeps state piecesKept recordKept sealed) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_that_passes_every_question_sleeps, sleepAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_not_at_rest_is_refused_as_such, parameters: [state : Nat, personYes : Nat, temporary : Nat], result: Bool, body: ((not ((state =? 1) || ((state =? 2) || (state =? 4)))) && (not ((removeAnswer state personYes temporary) =? 171)))}
+
+theorem{name: KMA_10_a_machine_not_at_rest_is_refused_as_such, parameters: [state : Nat, personYes : Nat, temporary : Nat], statement: ((breaks_a_machine_not_at_rest_is_refused_as_such state personYes temporary) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_not_at_rest_is_refused_as_such, removeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_without_a_yes_the_person_decides, parameters: [state : Nat, personYes : Nat, temporary : Nat], result: Bool, body: (((state =? 1) || ((state =? 2) || (state =? 4))) && ((not (personYes =? 1)) && ((not (temporary =? 1)) && (not ((removeAnswer state personYes temporary) =? 191)))))}
+
+theorem{name: KMA_10_without_a_yes_the_person_decides, parameters: [state : Nat, personYes : Nat, temporary : Nat], statement: ((breaks_without_a_yes_the_person_decides state personYes temporary) = false), proof: linear_arithmetic{definitions: [breaks_without_a_yes_the_person_decides, removeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_with_the_persons_yes_a_machine_at_rest_is_deleted, parameters: [state : Nat, personYes : Nat, temporary : Nat], result: Bool, body: (((state =? 1) || ((state =? 2) || (state =? 4))) && ((personYes =? 1) && (not ((removeAnswer state personYes temporary) =? 5))))}
+
+theorem{name: KMA_10_with_the_persons_yes_a_machine_at_rest_is_deleted, parameters: [state : Nat, personYes : Nat, temporary : Nat], statement: ((breaks_with_the_persons_yes_a_machine_at_rest_is_deleted state personYes temporary) = false), proof: linear_arithmetic{definitions: [breaks_with_the_persons_yes_a_machine_at_rest_is_deleted, removeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_temporary_machine_at_rest_is_deleted, parameters: [state : Nat, personYes : Nat, temporary : Nat], result: Bool, body: (((state =? 1) || ((state =? 2) || (state =? 4))) && ((temporary =? 1) && (not ((removeAnswer state personYes temporary) =? 5))))}
+
+theorem{name: KMA_10_a_temporary_machine_at_rest_is_deleted, parameters: [state : Nat, personYes : Nat, temporary : Nat], statement: ((breaks_a_temporary_machine_at_rest_is_deleted state personYes temporary) = false), proof: linear_arithmetic{definitions: [breaks_a_temporary_machine_at_rest_is_deleted, removeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_inside_the_app_its_ready_engine_is_used, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], result: Bool, body: ((not (insideApp =? 0)) && ((nativeReady =? 1) && (not ((engineAnswer insideApp nativeReady browserReady) =? 1))))}
+
+theorem{name: KMA_12_inside_the_app_its_ready_engine_is_used, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], statement: ((breaks_inside_the_app_its_ready_engine_is_used insideApp nativeReady browserReady) = false), proof: linear_arithmetic{definitions: [breaks_inside_the_app_its_ready_engine_is_used, engineAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_inside_the_app_an_engine_not_ready_is_refused_as_such, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], result: Bool, body: ((not (insideApp =? 0)) && ((not (nativeReady =? 1)) && (not ((engineAnswer insideApp nativeReady browserReady) =? 189))))}
+
+theorem{name: KMA_12_inside_the_app_an_engine_not_ready_is_refused_as_such, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], statement: ((breaks_inside_the_app_an_engine_not_ready_is_refused_as_such insideApp nativeReady browserReady) = false), proof: linear_arithmetic{definitions: [breaks_inside_the_app_an_engine_not_ready_is_refused_as_such, engineAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_outside_the_app_the_ready_browser_engine_is_used, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], result: Bool, body: ((insideApp =? 0) && ((browserReady =? 1) && (not ((engineAnswer insideApp nativeReady browserReady) =? 2))))}
+
+theorem{name: KMA_12_outside_the_app_the_ready_browser_engine_is_used, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], statement: ((breaks_outside_the_app_the_ready_browser_engine_is_used insideApp nativeReady browserReady) = false), proof: linear_arithmetic{definitions: [breaks_outside_the_app_the_ready_browser_engine_is_used, engineAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_outside_the_app_an_engine_not_ready_is_refused_as_such, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], result: Bool, body: ((insideApp =? 0) && ((not (browserReady =? 1)) && (not ((engineAnswer insideApp nativeReady browserReady) =? 190))))}
+
+theorem{name: KMA_12_outside_the_app_an_engine_not_ready_is_refused_as_such, parameters: [insideApp : Nat, nativeReady : Nat, browserReady : Nat], statement: ((breaks_outside_the_app_an_engine_not_ready_is_refused_as_such insideApp nativeReady browserReady) = false), proof: linear_arithmetic{definitions: [breaks_outside_the_app_an_engine_not_ready_is_refused_as_such, engineAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_anything_else_is_asked, parameters: [kind : Nat], result: Bool, body: ((not ((kind =? 5) || ((kind =? 6) || ((kind =? 7) || (kind =? 8))))) && (not ((asksPerson kind) =? 1)))}
+
+theorem{name: KMA_13_anything_else_is_asked, parameters: [kind : Nat], statement: ((breaks_anything_else_is_asked kind) = false), proof: linear_arithmetic{definitions: [asksPerson, breaks_anything_else_is_asked]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_current_holder_writes, parameters: [mine : Nat, current : Nat], result: Bool, body: ((mine =? current) && (not ((writeAnswer mine current) =? 1)))}
+
+theorem{name: KMA_05_the_current_holder_writes, parameters: [mine : Nat, current : Nat], statement: ((breaks_the_current_holder_writes mine current) = false), proof: linear_arithmetic{definitions: [breaks_the_current_holder_writes, writeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_any_other_holder_is_refused_as_such, parameters: [mine : Nat, current : Nat], result: Bool, body: ((not (mine =? current)) && (not ((writeAnswer mine current) =? 180)))}
+
+theorem{name: KMA_05_any_other_holder_is_refused_as_such, parameters: [mine : Nat, current : Nat], statement: ((breaks_any_other_holder_is_refused_as_such mine current) = false), proof: linear_arithmetic{definitions: [breaks_any_other_holder_is_refused_as_such, writeAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_05_a_take_over_is_the_next_number, parameters: [current : Nat], statement: ((takeAnswer 1 current) = (current + 1)), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_an_unknown_kind_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: ((not ((kind =? 1) || ((kind =? 2) || ((kind =? 3) || ((kind =? 4) || (kind =? 5)))))) && (not ((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 184)))}
+
+theorem{name: KMA_06_an_unknown_kind_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_an_unknown_kind_is_refused_as_such kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_an_unknown_kind_is_refused_as_such, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_missing_yes_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((kind =? 1) || ((kind =? 2) || ((kind =? 3) || ((kind =? 4) || (kind =? 5))))) && ((not (saidYes =? 1)) && (not ((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 181))))}
+
+theorem{name: KMA_06_a_missing_yes_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_a_missing_yes_is_refused_as_such kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_a_missing_yes_is_refused_as_such, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_yes_not_given_by_the_person_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((kind =? 1) || ((kind =? 2) || ((kind =? 3) || ((kind =? 4) || (kind =? 5))))) && ((saidYes =? 1) && ((not (byPerson =? 1)) && (not ((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 182)))))}
+
+theorem{name: KMA_06_a_yes_not_given_by_the_person_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_a_yes_not_given_by_the_person_is_refused_as_such kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_a_yes_not_given_by_the_person_is_refused_as_such, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_yes_for_another_app_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((kind =? 1) || ((kind =? 2) || ((kind =? 3) || ((kind =? 4) || (kind =? 5))))) && ((saidYes =? 1) && ((byPerson =? 1) && ((not (forThisApp =? 1)) && (not ((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 183))))))}
+
+theorem{name: KMA_06_a_yes_for_another_app_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_a_yes_for_another_app_is_refused_as_such kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_a_yes_for_another_app_is_refused_as_such, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_version_that_asks_for_more_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((kind =? 1) || ((kind =? 2) || ((kind =? 3) || ((kind =? 4) || (kind =? 5))))) && ((saidYes =? 1) && ((byPerson =? 1) && ((forThisApp =? 1) && ((not (asksMore =? 0)) && (not ((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 185)))))))}
+
+theorem{name: KMA_06_a_version_that_asks_for_more_is_refused_as_such, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_a_version_that_asks_for_more_is_refused_as_such kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_a_version_that_asks_for_more_is_refused_as_such, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_every_listed_kind_is_reached_after_its_yes, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], result: Bool, body: (((kind =? 1) || ((kind =? 2) || ((kind =? 3) || ((kind =? 4) || (kind =? 5))))) && ((saidYes =? 1) && ((byPerson =? 1) && ((forThisApp =? 1) && ((asksMore =? 0) && (not ((reachAnswer kind saidYes byPerson forThisApp asksMore) =? 1)))))))}
+
+theorem{name: KMA_06_every_listed_kind_is_reached_after_its_yes, parameters: [kind : Nat, saidYes : Nat, byPerson : Nat, forThisApp : Nat, asksMore : Nat], statement: ((breaks_every_listed_kind_is_reached_after_its_yes kind saidYes byPerson forThisApp asksMore) = false), proof: linear_arithmetic{definitions: [breaks_every_listed_kind_is_reached_after_its_yes, reachAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_each_listed_message_crosses, parameters: [kind : Nat], result: Bool, body: (((kind =? 1) || ((kind =? 2) || ((kind =? 3) || (kind =? 4)))) && (not ((messageAnswer kind) =? 1)))}
+
+theorem{name: KMA_07_each_listed_message_crosses, parameters: [kind : Nat], statement: ((breaks_each_listed_message_crosses kind) = false), proof: linear_arithmetic{definitions: [breaks_each_listed_message_crosses, messageAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_any_other_message_is_refused_as_such, parameters: [kind : Nat], result: Bool, body: ((not ((kind =? 1) || ((kind =? 2) || ((kind =? 3) || (kind =? 4))))) && (not ((messageAnswer kind) =? 186)))}
+
+theorem{name: KMA_07_any_other_message_is_refused_as_such, parameters: [kind : Nat], statement: ((breaks_any_other_message_is_refused_as_such kind) = false), proof: linear_arithmetic{definitions: [breaks_any_other_message_is_refused_as_such, messageAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_what_a_machine_says_counts_as_said, parameters: [fromMachine : Nat, claim : Nat], result: Bool, body: ((not (fromMachine =? 0)) && (not ((wordOf fromMachine claim) =? 1)))}
+
+theorem{name: KMA_08_what_a_machine_says_counts_as_said, parameters: [fromMachine : Nat, claim : Nat], statement: ((breaks_what_a_machine_says_counts_as_said fromMachine claim) = false), proof: linear_arithmetic{definitions: [breaks_what_a_machine_says_counts_as_said, wordOf]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_08_what_hologram_says_keeps_its_word, parameters: [claim : Nat], statement: ((wordOf 0 claim) = claim), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_machine_over_a_question_is_refused_as_such, parameters: [fromMachine : Nat, questionShown : Nat], result: Bool, body: ((not (fromMachine =? 0)) && ((not (questionShown =? 0)) && (not ((coverAnswer fromMachine questionShown) =? 187))))}
+
+theorem{name: KMA_08_a_machine_over_a_question_is_refused_as_such, parameters: [fromMachine : Nat, questionShown : Nat], statement: ((breaks_a_machine_over_a_question_is_refused_as_such fromMachine questionShown) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_over_a_question_is_refused_as_such, coverAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_without_a_question_a_machine_may_be_shown, parameters: [fromMachine : Nat, questionShown : Nat], result: Bool, body: ((questionShown =? 0) && (not ((coverAnswer fromMachine questionShown) =? 1)))}
+
+theorem{name: KMA_08_without_a_question_a_machine_may_be_shown, parameters: [fromMachine : Nat, questionShown : Nat], statement: ((breaks_without_a_question_a_machine_may_be_shown fromMachine questionShown) = false), proof: linear_arithmetic{definitions: [breaks_without_a_question_a_machine_may_be_shown, coverAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_holograms_own_windows_may_be_shown, parameters: [fromMachine : Nat, questionShown : Nat], result: Bool, body: ((fromMachine =? 0) && (not ((coverAnswer fromMachine questionShown) =? 1)))}
+
+theorem{name: KMA_08_holograms_own_windows_may_be_shown, parameters: [fromMachine : Nat, questionShown : Nat], statement: ((breaks_holograms_own_windows_may_be_shown fromMachine questionShown) = false), proof: linear_arithmetic{definitions: [breaks_holograms_own_windows_may_be_shown, coverAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unsealed_private_state_is_refused_as_such, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], result: Bool, body: ((not (private =? 0)) && ((not (sealed =? 1)) && (not ((leaveAnswer private sealed ownDevice) =? 188))))}
+
+theorem{name: KMA_09_an_unsealed_private_state_is_refused_as_such, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], statement: ((breaks_an_unsealed_private_state_is_refused_as_such private sealed ownDevice) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_an_unsealed_private_state_is_refused_as_such, leaveAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_private_state_for_another_device_is_refused_as_such, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], result: Bool, body: ((not (private =? 0)) && ((not (ownDevice =? 1)) && (not ((leaveAnswer private sealed ownDevice) =? 188))))}
+
+theorem{name: KMA_09_a_private_state_for_another_device_is_refused_as_such, parameters: [private : Nat, sealed : Nat, ownDevice : Nat], statement: ((breaks_a_private_state_for_another_device_is_refused_as_such private sealed ownDevice) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_a_private_state_for_another_device_is_refused_as_such, leaveAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_11_170_has_no_name, parameters: [], statement: ((refusalName 170) = ""), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_176_has_no_name, parameters: [], statement: ((refusalName 176) = ""), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_195_has_no_name, parameters: [], statement: ((refusalName 195) = ""), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_171_has_its_name, parameters: [], statement: ((refusalName 171) = "machine.step"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_172_has_its_name, parameters: [], statement: ((refusalName 172) = "machine.another-app"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_173_has_its_name, parameters: [], statement: ((refusalName 173) = "machine.awake-elsewhere"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_174_has_its_name, parameters: [], statement: ((refusalName 174) = "machine.piece-missing"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_175_has_its_name, parameters: [], statement: ((refusalName 175) = "machine.piece-wrong"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_177_has_its_name, parameters: [], statement: ((refusalName 177) = "machine.pieces-not-kept"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_178_has_its_name, parameters: [], statement: ((refusalName 178) = "machine.record-not-kept"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_179_has_its_name, parameters: [], statement: ((refusalName 179) = "machine.not-sealed"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_180_has_its_name, parameters: [], statement: ((refusalName 180) = "machine.old-holder"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_181_has_its_name, parameters: [], statement: ((refusalName 181) = "machine.no-yes"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_182_has_its_name, parameters: [], statement: ((refusalName 182) = "machine.not-the-person"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_183_has_its_name, parameters: [], statement: ((refusalName 183) = "machine.yes-for-another-app"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_184_has_its_name, parameters: [], statement: ((refusalName 184) = "machine.reach-unknown"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_185_has_its_name, parameters: [], statement: ((refusalName 185) = "machine.asks-for-more"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_186_has_its_name, parameters: [], statement: ((refusalName 186) = "machine.message-unknown"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_187_has_its_name, parameters: [], statement: ((refusalName 187) = "machine.covers-a-question"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_188_has_its_name, parameters: [], statement: ((refusalName 188) = "machine.private"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_189_has_its_name, parameters: [], statement: ((refusalName 189) = "machine.app-engine-not-ready"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_190_has_its_name, parameters: [], statement: ((refusalName 190) = "machine.no-engine"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_191_has_its_name, parameters: [], statement: ((refusalName 191) = "machine.person-decides"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_192_has_its_name, parameters: [], statement: ((refusalName 192) = "machine.another-setup"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_193_has_its_name, parameters: [], statement: ((refusalName 193) = "machine.app-gone"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_194_has_its_name, parameters: [], statement: ((refusalName 194) = "machine.not-shared"), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

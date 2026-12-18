@@ -407,8 +407,8 @@ theorems = ["Accounts.Sign.a_standing_grant_signs_only_qs_own_changes"]
 id = "STO-01"
 level = "build"
 suite = "storage"
-statement = "A receipt never keeps more bytes than it paid for"
-theorems = ["Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for", "Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for"]
+statement = "A receipt never keeps new bytes beyond what it paid for; a block it already counted is kept without paying again"
+theorems = ["Storage.Holder.STO_01_a_new_block_is_kept_exactly_when_its_receipt_pays_for_it", "Storage.Holder.STO_01_a_receipt_pays_for_no_byte_past_its_sum", "Storage.Holder.STO_01_a_receipt_never_keeps_more_than_it_paid_for", "Storage.Holder.STO_01_a_receipt_keeps_up_to_exactly_what_it_paid_for"]
 failure = "store: past what was paid"
 negative = "STO-01"
 
@@ -423,8 +423,8 @@ theorems = ["Storage.Holder.STO_02_a_block_already_counted_costs_nothing_again"]
 id = "STO-03"
 level = "build"
 suite = "storage"
-statement = "Nothing is kept without payment"
-theorems = ["Storage.Holder.STO_03_nothing_is_kept_without_payment"]
+statement = "No new byte is kept without payment"
+theorems = ["Storage.Holder.STO_01_a_new_block_is_kept_exactly_when_its_receipt_pays_for_it", "Storage.Holder.STO_03_a_receipt_of_nothing_pays_for_nothing", "Storage.Holder.STO_03_nothing_is_kept_without_payment"]
 
 [[id]]
 id = "STO-04"
@@ -1051,8 +1051,8 @@ theorems = ["Hci.BackupTarget.HCI_02_an_unreadable_record_is_never_signed", "Hci
 id = "HCI-03"
 level = "build"
 suite = "hci"
-statement = "A backup is signed only when enough storage backends hold every block"
-theorems = ["Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed", "Hci.BackupTarget.HCI_03_a_complete_backup_on_enough_backends_is_signed"]
+statement = "A backup is signed only when every block it lists is held and at least as many storage backends as asked for hold it; what each backend holds is told to the rule, not proved"
+theorems = ["Hci.BackupTarget.HCI_03_a_signed_backup_holds_every_listed_block", "Hci.BackupTarget.HCI_03_a_signed_backup_lists_a_block", "Hci.BackupTarget.HCI_03_a_signed_backup_is_on_enough_backends", "Hci.BackupTarget.HCI_03_a_signed_backup_asks_for_a_backend", "Hci.BackupTarget.HCI_03_a_backup_on_too_few_backends_is_never_signed", "Hci.BackupTarget.HCI_03_a_complete_backup_on_enough_backends_is_signed"]
 
 [[id]]
 id = "HCI-04"
@@ -1401,8 +1401,8 @@ theorems = ["Kappa.App.APP_10_a_projection_that_does_not_match_is_refused", "Kap
 id = "APP-11"
 level = "build"
 suite = "app"
-statement = "A record passing every check is admitted"
-theorems = ["Kappa.App.APP_11_a_record_passing_every_check_is_admitted"]
+statement = "A record that fails a check is refused whatever else holds, and one passing every check is admitted with either of the two projections tried"
+theorems = ["Kappa.App.APP_11_a_record_passing_every_check_is_admitted", "Kappa.App.APP_11_a_record_passing_every_check_is_admitted_with_the_other_projection", "Kappa.App.APP_11_a_record_malformed_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_unsigned_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_not_signed_by_a_person_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_stale_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_removed_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_with_no_holo_named_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_with_a_holo_not_verified_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_with_no_register_named_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_whose_contract_did_not_pass_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_whose_register_is_outside_its_folder_is_refused_whatever_else_holds", "Kappa.App.APP_11_a_record_asking_beyond_its_grant_is_refused_whatever_else_holds"]
 
 [[id]]
 id = "APP-12"
@@ -1416,13 +1416,13 @@ id = "APP-13"
 level = "build"
 suite = "app"
 statement = "A record may lower a bound and never raise it"
-theorems = ["Kappa.App.APP_13_a_bound_above_the_default_is_refused"]
+theorems = ["Kappa.App.APP_13_a_bound_above_the_default_is_refused", "Kappa.App.APP_13_every_bound_above_the_limit_is_refused", "Kappa.App.APP_13_every_bound_at_or_under_the_limit_is_taken"]
 
 [[id]]
 id = "APP-14"
 level = "build"
 suite = "app"
-statement = "Each refusal has one name the frame and every host key on"
+statement = "Each of the eleven refusals has one name"
 theorems = ["Kappa.App.APP_14_refusal_101_is_named_malformed", "Kappa.App.APP_14_refusal_102_is_named_unsigned", "Kappa.App.APP_14_refusal_103_is_named_signer", "Kappa.App.APP_14_refusal_104_is_named_stale", "Kappa.App.APP_14_refusal_105_is_named_removed", "Kappa.App.APP_14_refusal_106_is_named_holo_kappa", "Kappa.App.APP_14_refusal_107_is_named_holo_unverified", "Kappa.App.APP_14_refusal_108_is_named_claims", "Kappa.App.APP_14_refusal_109_is_named_asks", "Kappa.App.APP_14_refusal_110_is_named_projection", "Kappa.App.APP_14_refusal_111_is_named_not_asked"]
 
 [[id]]
@@ -1471,8 +1471,8 @@ theorems = ["Hci.Disk.HCI_48_a_clone_shares_the_snapshot_and_never_the_head", "H
 id = "HCI-49"
 level = "build"
 suite = "hci"
-statement = "No block reachable from a kept snapshot or a head is released"
-theorems = ["Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released"]
+statement = "No block counted as reached by a kept snapshot or a head is released; the counts are told to the rule, and backups, copies and a read under way are not in it"
+theorems = ["Hci.Disk.HCI_49_a_block_that_is_reached_is_never_released", "Hci.Disk.HCI_49_no_block_a_kept_snapshot_or_a_head_reaches_is_released"]
 
 [[id]]
 id = "HCI-50"
@@ -1648,6 +1648,104 @@ level = "build"
 suite = "kappa-improve"
 statement = "Each refusal has one name"
 theorems = ["Kappa.Improve.IMP_15_refusal_121_is_named_verdict", "Kappa.Improve.IMP_15_refusal_122_is_named_asks", "Kappa.Improve.IMP_15_refusal_123_is_named_bounds", "Kappa.Improve.IMP_15_refusal_124_is_named_rule", "Kappa.Improve.IMP_15_refusal_125_is_named_private", "Kappa.Improve.IMP_15_refusal_126_is_named_supersede"]
+
+[[id]]
+id = "IMP-16"
+level = "build"
+suite = "kappa-improve"
+statement = "A change is refused when its maker saw the cases it is measured on, when it is not checked and built, or when it measured worse"
+theorems = ["Kappa.Improve.IMP_16_a_change_whose_maker_saw_the_cases_it_is_measured_on_is_refused", "Kappa.Improve.IMP_16_a_change_that_is_not_checked_and_built_is_refused", "Kappa.Improve.IMP_16_a_change_that_measured_worse_is_refused"]
+
+[[id]]
+id = "IMP-17"
+level = "build"
+suite = "kappa-improve"
+statement = "A change to the judge itself is always refused, whoever proposes it, a person too"
+theorems = ["Kappa.Improve.IMP_17_a_change_to_the_judge_is_always_refused", "Kappa.Improve.IMP_17_a_person_who_proposes_a_change_to_the_judge_is_refused_too"]
+
+[[id]]
+id = "IMP-18"
+level = "build"
+suite = "kappa-improve"
+statement = "Without the person's yes nothing is kept that did not measure better, or while self-improvement is off, or in a tainted session, or proposed from outside"
+theorems = ["Kappa.Improve.IMP_18_without_the_persons_yes_a_change_not_measured_better_is_never_kept", "Kappa.Improve.IMP_18_without_the_persons_yes_nothing_is_kept_while_self_improvement_is_off", "Kappa.Improve.IMP_18_without_the_persons_yes_nothing_is_kept_in_a_tainted_session", "Kappa.Improve.IMP_18_without_the_persons_yes_nothing_proposed_from_outside_is_kept"]
+
+[[id]]
+id = "IMP-19"
+level = "build"
+suite = "kappa-improve"
+statement = "One example each: a checked change measured better is kept unasked with self-improvement on, one the person says yes to is kept, and one with self-improvement off is asked"
+theorems = ["Kappa.Improve.IMP_19_a_checked_change_measured_better_is_kept_unasked_with_self_improvement_on", "Kappa.Improve.IMP_19_a_checked_change_the_person_says_yes_to_is_kept", "Kappa.Improve.IMP_19_a_checked_change_with_self_improvement_off_is_asked"]
+
+[[id]]
+id = "IMP-20"
+level = "build"
+suite = "kappa-improve"
+statement = "The keep decision always answers keep, ask or refuse"
+theorems = ["Kappa.Improve.IMP_20_the_keep_decision_answers_keep_ask_or_refuse"]
+
+[[id]]
+id = "IMP-21"
+level = "build"
+suite = "kappa-improve"
+statement = "What comes into force as a step was kept by the same judge, is a step Session accepts, and never changes the judge"
+theorems = ["Kappa.Improve.IMP_21_what_comes_into_force_was_kept_by_the_same_judge", "Kappa.Improve.IMP_21_what_comes_into_force_session_accepts", "Kappa.Improve.IMP_21_nothing_that_changes_the_judge_comes_into_force"]
+
+[[id]]
+id = "IMP-22"
+level = "build"
+suite = "kappa-improve"
+statement = "The judge takes who asks from Session: without the person's yes nothing from an asker that is not known, or from an agent that claims a click, is kept, and a change to the judge is refused whoever asks"
+theorems = ["Kappa.Improve.IMP_22_without_the_persons_yes_nothing_from_an_asker_that_is_not_known_is_kept", "Kappa.Improve.IMP_22_without_the_persons_yes_nothing_from_an_agent_that_claims_a_click_is_kept", "Kappa.Improve.IMP_22_a_change_to_the_judge_is_refused_whoever_asks", "Kappa.Improve.IMP_22_an_agents_checked_change_measured_better_is_kept_with_self_improvement_on"]
+
+[[id]]
+id = "KSN-52"
+level = "build"
+suite = "kappa-session"
+statement = "A request counts as a person's only with a person's PrismID and a click or a sentence that Hologram's own page saw; without them, or with a key that is not known, it counts as outside text"
+theorems = ["Kappa.Session.KSN_52_only_a_persons_key_with_a_click_or_a_sentence_counts_as_a_person", "Kappa.Session.KSN_52_a_persons_key_with_no_click_and_no_sentence_counts_as_outside_text", "Kappa.Session.KSN_52_a_key_that_is_not_known_counts_as_outside_text"]
+
+[[id]]
+id = "KSN-53"
+level = "build"
+suite = "kappa-session"
+statement = "An agent's PrismID never counts as a person's, and with a click or a sentence it counts as outside text"
+theorems = ["Kappa.Session.KSN_53_an_agents_key_never_counts_as_a_person", "Kappa.Session.KSN_53_an_agents_key_with_a_click_or_a_sentence_counts_as_outside_text"]
+
+[[id]]
+id = "KSN-54"
+level = "build"
+suite = "kappa-session"
+statement = "Who asks is always a person, an agent or outside text, with one example each"
+theorems = ["Kappa.Session.KSN_54_who_asks_is_a_person_an_agent_or_outside_text", "Kappa.Session.KSN_54_a_persons_key_with_a_click_is_a_person", "Kappa.Session.KSN_54_a_persons_key_with_a_sentence_is_a_person", "Kappa.Session.KSN_54_an_agents_key_is_an_agent", "Kappa.Session.KSN_54_no_key_is_outside_text"]
+
+[[id]]
+id = "KSN-55"
+level = "build"
+suite = "kappa-session"
+statement = "The same asker means the same PrismID, and an asker that is not known is the same as nobody"
+theorems = ["Kappa.Session.KSN_55_the_same_asker_has_the_same_prismid", "Kappa.Session.KSN_55_an_asker_that_is_not_known_is_the_same_as_nobody", "Kappa.Session.KSN_55_one_prismid_is_one_asker", "Kappa.Session.KSN_55_two_prismids_are_two_askers"]
+
+[[id]]
+id = "SPC-01"
+level = "build"
+suite = "kappa-space"
+statement = "A yes counts only from the person the agent acts for: never from an agent's key, never from the agent's own PrismID, never from another person, and never when no person is known"
+theorems = ["Kappa.Space.SPC_01_a_yes_counts_only_from_a_person", "Kappa.Space.SPC_01_a_yes_counts_only_from_the_person_the_agent_acts_for", "Kappa.Space.SPC_01_an_agents_key_never_says_yes", "Kappa.Space.SPC_01_the_agents_own_prismid_never_says_yes", "Kappa.Space.SPC_01_with_no_person_known_no_yes_counts"]
+
+[[id]]
+id = "SPC-02"
+level = "build"
+suite = "kappa-space"
+statement = "A yes always counts or is refused with its reason, with one example each"
+theorems = ["Kappa.Space.SPC_02_a_yes_counts_or_is_refused_with_its_reason", "Kappa.Space.SPC_02_the_persons_own_click_is_a_yes", "Kappa.Space.SPC_02_an_agents_answer_is_refused", "Kappa.Space.SPC_02_another_persons_click_is_refused", "Kappa.Space.SPC_02_outside_text_is_refused"]
+
+[[id]]
+id = "SPC-03"
+level = "build"
+suite = "kappa-space"
+statement = "An agent holds at most what its person holds and at most what it was lent, and nothing after the end or when no end is known"
+theorems = ["Kappa.Space.SPC_03_an_agent_never_holds_more_than_its_person", "Kappa.Space.SPC_03_an_agent_never_holds_more_than_it_was_lent", "Kappa.Space.SPC_03_an_agent_holds_nothing_after_the_end", "Kappa.Space.SPC_03_an_agent_holds_nothing_when_no_end_is_known", "Kappa.Space.SPC_03_a_person_who_may_write_lends_reading_until_the_end"]
 
 [[id]]
 id = "HCI-60"
@@ -1989,7 +2087,7 @@ theorems = ["Kappa.Object.KO_09_a_value_over_262144_bytes_is_refused"]
 id = "KO-10"
 level = "build"
 suite = "kappa-object"
-statement = "Only the first block of a chain is short, and nothing is one empty block"
+statement = "For the sizes tried, only the first block of a chain is short, and nothing is one empty block"
 theorems = ["Kappa.Object.KO_10_only_the_first_block_of_a_chain_is_short", "Kappa.Object.KO_10_nothing_is_one_empty_block"]
 
 [[id]]
@@ -2101,8 +2199,8 @@ theorems = ["Kappa.Shape.KF_05_a_refusal_of_a_rule_comes_before_one_of_the_whole
 id = "KF-06"
 level = "build"
 suite = "kappa-object"
-statement = "Fields that disagree are refused, and fields that pass every rule hold"
-theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold"]
+statement = "Fields that agree hold only when both numbers pass; that fields that disagree are refused is shown for the case tried"
+theorems = ["Kappa.Shape.KF_06_fields_that_disagree_are_refused", "Kappa.Shape.KF_06_fields_that_pass_every_rule_hold", "Kappa.Shape.KF_06_fields_that_agree_hold_only_when_both_numbers_pass"]
 
 [[id]]
 id = "KA-01"
@@ -2178,8 +2276,8 @@ theorems = ["Kappa.Admission.KA_10_two_claims_show_as_proved_exactly_when_togeth
 id = "KA-11"
 level = "build"
 suite = "kappa-admission"
-statement = "An app with every claim proved opens, and one with a refuted claim does not"
-theorems = ["Kappa.Admission.KA_11_all_claims_proved_opens", "Kappa.Admission.KA_11_one_refuted_claim_does_not_open"]
+statement = "An app opens exactly when no claim is refuted, and only one with every claim proved is shown as proved"
+theorems = ["Kappa.Admission.KA_11_all_claims_proved_opens", "Kappa.Admission.KA_11_one_refuted_claim_does_not_open", "Kappa.Admission.KA_11_no_app_with_a_refuted_claim_opens", "Kappa.Admission.KA_11_every_app_with_no_refuted_claim_opens", "Kappa.Admission.KA_11_only_an_app_with_every_claim_proved_is_shown_as_proved"]
 
 [[id]]
 id = "KA-12"
@@ -2192,7 +2290,7 @@ theorems = ["Kappa.Admission.KA_12_an_uncertain_claim_opens", "Kappa.Admission.K
 id = "KA-13"
 level = "build"
 suite = "kappa-admission"
-statement = "An app with no proof record opens, and is not shown as proved"
+statement = "An app with no proof record and no claims opens, and is not shown as proved"
 theorems = ["Kappa.Admission.KA_13_no_record_opens", "Kappa.Admission.KA_13_no_record_is_not_shown_as_proved"]
 
 [[id]]
@@ -2207,14 +2305,14 @@ id = "KA-15"
 level = "build"
 suite = "kappa-admission"
 statement = "An app that makes no claims is not shown as proved"
-theorems = ["Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved"]
+theorems = ["Kappa.Admission.KA_15_an_app_that_claims_nothing_is_not_shown_as_proved", "Kappa.Admission.KA_15_no_app_that_claims_nothing_is_shown_as_proved"]
 
 [[id]]
 id = "KA-16"
 level = "build"
 suite = "kappa-admission"
 statement = "The label says why a claim is uncertain, and says when there is no record or the reason is not known"
-theorems = ["Kappa.Admission.KA_16_uncertain_says_its_reason", "Kappa.Admission.KA_16_a_later_reason_is_shown_too", "Kappa.Admission.KA_16_an_unknown_reason_says_so", "Kappa.Admission.KA_16_no_record_says_so"]
+theorems = ["Kappa.Admission.KA_16_uncertain_says_its_reason", "Kappa.Admission.KA_16_a_later_reason_is_shown_too", "Kappa.Admission.KA_16_an_unknown_reason_says_so", "Kappa.Admission.KA_16_no_record_says_so", "Kappa.Admission.KA_16_reason_2_is_shown", "Kappa.Admission.KA_16_reason_6_is_shown", "Kappa.Admission.KA_16_reason_7_is_shown", "Kappa.Admission.KA_16_reason_8_is_shown", "Kappa.Admission.KA_16_reason_9_is_shown"]
 
 [[id]]
 id = "KA-17"
@@ -2395,8 +2493,8 @@ theorems = ["Kappa.Run.KU_08_an_image_for_another_processor_is_refused_before_it
 id = "KU-09"
 level = "build"
 suite = "kappa-run"
-statement = "In the example named, a need the reader does not know is refused, not skipped"
-theorems = ["Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped"]
+statement = "In the examples named, a need the reader does not know is refused, not skipped, and so is one for privileged access"
+theorems = ["Kappa.Run.KU_09_an_unknown_need_is_refused_and_not_skipped", "Kappa.Run.KU_09_an_image_that_asks_for_privileged_access_is_refused"]
 
 [[id]]
 id = "KU-10"
@@ -2535,8 +2633,8 @@ theorems = ["Kappa.Run.KU_34_an_image_whose_needs_could_not_be_read_never_runs",
 id = "KR-01"
 level = "build"
 suite = "kappa-read"
-statement = "A length is read only from its shortest head"
-theorems = ["Kappa.Read.KR_01_a_length_of_23_fits_a_head_of_0_more_bytes", "Kappa.Read.KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_24_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_is_refused_in_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_256_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_is_refused_in_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes"]
+statement = "A length is read only from the head its size needs"
+theorems = ["Kappa.Read.KR_01_a_length_of_23_fits_a_head_of_0_more_bytes", "Kappa.Read.KR_01_a_length_of_23_is_refused_in_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_24_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_fits_a_head_of_1_more_bytes", "Kappa.Read.KR_01_a_length_of_255_is_refused_in_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_256_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_fits_a_head_of_2_more_bytes", "Kappa.Read.KR_01_a_length_of_65535_is_refused_in_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_65536_fits_a_head_of_4_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967295_is_refused_in_a_head_of_8_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967296_fits_a_head_of_8_more_bytes", "Kappa.Read.KR_01_a_length_of_4294967295_fits_a_head_of_4_more_bytes", "Kappa.Read.KR_01_every_length_is_read_only_from_the_head_its_size_needs"]
 
 [[id]]
 id = "KR-02"
@@ -2558,6 +2656,83 @@ level = "build"
 suite = "kappa-read"
 statement = "Text, true, false and null are read; a tag that is no link and a number with a fraction are refused"
 theorems = ["Kappa.Read.KR_04_a_tag_that_is_no_link_is_refused", "Kappa.Read.KR_04_a_number_with_a_fraction_is_refused", "Kappa.Read.KR_04_true_false_and_null_are_read", "Kappa.Read.KR_04_text_is_read"]
+
+[[id]]
+id = "KSP-01"
+level = "build"
+suite = "kappa-split"
+statement = "A cut puts every number of a range in one of its two parts, and only one"
+theorems = ["Kappa.Split.KSP_01_a_cut_puts_every_number_in_one_of_its_two_parts_and_only_one"]
+
+[[id]]
+id = "KSP-02"
+level = "build"
+suite = "kappa-split"
+statement = "A cut never goes past the end of its range"
+theorems = ["Kappa.Split.KSP_02_no_part_goes_past_the_end"]
+
+[[id]]
+id = "KSP-03"
+level = "build"
+suite = "kappa-split"
+statement = "While something is left, a cut of at least one number leaves less to do"
+theorems = ["Kappa.Split.KSP_03_while_something_is_left_a_cut_of_at_least_one_leaves_less_to_do"]
+
+[[id]]
+id = "KSP-04"
+level = "build"
+suite = "kappa-split"
+statement = "A part is added to the sum as it is at that moment"
+theorems = ["Kappa.Split.KSP_04_a_part_is_added_to_the_sum_of_this_moment"]
+
+[[id]]
+id = "KSP-05"
+level = "build"
+suite = "kappa-split"
+statement = "A part already marked done adds nothing"
+theorems = ["Kappa.Split.KSP_05_a_part_marked_done_adds_nothing"]
+
+[[id]]
+id = "KSP-06"
+level = "build"
+suite = "kappa-split"
+statement = "A failed part adds nothing"
+theorems = ["Kappa.Split.KSP_06_a_failed_part_adds_nothing"]
+
+[[id]]
+id = "KSP-07"
+level = "build"
+suite = "kappa-split"
+statement = "A failed part stays missing"
+theorems = ["Kappa.Split.KSP_07_a_failed_part_stays_missing"]
+
+[[id]]
+id = "KSP-08"
+level = "build"
+suite = "kappa-split"
+statement = "A good part is missing no longer"
+theorems = ["Kappa.Split.KSP_08_a_good_part_is_missing_no_longer"]
+
+[[id]]
+id = "KSP-09"
+level = "build"
+suite = "kappa-split"
+statement = "No sum is given while a part is missing"
+theorems = ["Kappa.Split.KSP_09_no_answer_while_a_part_is_missing"]
+
+[[id]]
+id = "KSP-10"
+level = "build"
+suite = "kappa-split"
+statement = "A failed part is handed out again"
+theorems = ["Kappa.Split.KSP_10_a_failed_part_is_handed_out_again"]
+
+[[id]]
+id = "KSP-11"
+level = "build"
+suite = "kappa-split"
+statement = "The order in which two parts come back does not change the sum"
+theorems = ["Kappa.Split.KSP_11_the_order_of_two_parts_does_not_matter"]
 
 [[id]]
 id = "VD-01"
@@ -2612,14 +2787,14 @@ theorems = ["Kappa.Verdict.VD_07_claims_hold_only_when_one_is_proved_and_none_is
 id = "VD-08"
 level = "build"
 suite = "kappa-verdict"
-statement = "Each state has one wording, and anything else has none"
+statement = "Proved and refuted have one wording each, and a state that is none of the four has none"
 theorems = ["Kappa.Verdict.VD_08_proved_is_the_word_for_the_first_state", "Kappa.Verdict.VD_08_refuted_says_what_was_proved", "Kappa.Verdict.VD_08_a_state_that_is_none_of_the_four_has_no_word"]
 
 [[id]]
 id = "VD-09"
 level = "build"
 suite = "kappa-verdict"
-statement = "No verdict always says why"
+statement = "No verdict says why for each of its five reasons"
 theorems = ["Kappa.Verdict.VD_09_no_verdict_30_says_why", "Kappa.Verdict.VD_09_no_verdict_31_says_why", "Kappa.Verdict.VD_09_no_verdict_32_says_why", "Kappa.Verdict.VD_09_no_verdict_33_says_why", "Kappa.Verdict.VD_09_no_verdict_34_says_why"]
 
 [[id]]
@@ -2641,7 +2816,7 @@ id = "VD-12"
 level = "build"
 suite = "kappa-verdict"
 statement = "An attestation counts as a proof only when its status is verified"
-theorems = ["Kappa.Verdict.VD_12_an_attestation_of_a_verified_claim_is_a_proof", "Kappa.Verdict.VD_12_an_attestation_of_a_refutation_is_not", "Kappa.Verdict.VD_12_an_attestation_with_another_status_is_not"]
+theorems = ["Kappa.Verdict.VD_12_an_attestation_of_a_verified_claim_is_a_proof", "Kappa.Verdict.VD_12_an_attestation_of_a_refutation_is_not", "Kappa.Verdict.VD_12_an_attestation_with_another_status_is_not", "Kappa.Verdict.VD_12_no_other_status_counts_as_a_proof"]
 
 [[id]]
 id = "BLD-01"
@@ -2775,3 +2950,598 @@ level = "build"
 suite = "build-task"
 statement = "Each refusal says why and what to do next, in one line; a code has a name and a line exactly when it is a refusal of this model"
 theorems = ["Build.Task.BLD_19_a_code_has_a_row_exactly_when_it_is_a_refusal", "Build.Task.BLD_19_a_code_with_no_row_has_no_name", "Build.Task.BLD_19_a_code_with_no_row_has_no_line", "Build.Task.BLD_19_refusal_141_not_a_model_says_why_and_what_next", "Build.Task.BLD_19_refusal_142_frozen_says_why_and_what_next", "Build.Task.BLD_19_refusal_143_no_branch_says_why_and_what_next", "Build.Task.BLD_19_refusal_144_not_shown_says_why_and_what_next", "Build.Task.BLD_19_refusal_145_unproved_says_why_and_what_next", "Build.Task.BLD_19_refusal_146_source_says_why_and_what_next", "Build.Task.BLD_19_refusal_148_no_model_says_why_and_what_next", "Build.Task.BLD_19_refusal_149_request_says_why_and_what_next"]
+
+[[id]]
+id = "MDE-01"
+level = "build"
+suite = "kappa-made"
+statement = "A stored result is used only when the program, the input and the result's own address all match"
+theorems = ["Kappa.Made.MDE_01_a_stored_output_is_used_only_when_the_maker_matches", "Kappa.Made.MDE_01_a_stored_output_is_used_only_when_the_input_matches", "Kappa.Made.MDE_01_a_stored_output_is_used_only_when_the_output_matches", "Kappa.Made.MDE_01_a_matching_output_made_here_is_used"]
+
+[[id]]
+id = "MDE-02"
+level = "build"
+suite = "kappa-made"
+statement = "A check is never answered from a stored result"
+theorems = ["Kappa.Made.MDE_02_a_verify_is_never_reused"]
+
+[[id]]
+id = "MDE-03"
+level = "build"
+suite = "kappa-made"
+statement = "A step that changes something outside is never answered from a stored result; only a making without effects, or a suggestion, is"
+theorems = ["Kappa.Made.MDE_03_a_step_with_effects_is_never_reused", "Kappa.Made.MDE_03_only_a_pure_making_or_a_suggestion_is_reused"]
+
+[[id]]
+id = "MDE-04"
+level = "build"
+suite = "kappa-made"
+statement = "One known wrong result bars the program that made it, and nothing stored by a barred program is used"
+theorems = ["Kappa.Made.MDE_04_a_barred_maker_is_never_used", "Kappa.Made.MDE_04_one_known_wrong_output_bars_a_maker", "Kappa.Made.MDE_04_a_maker_with_no_known_wrong_output_is_not_barred"]
+
+[[id]]
+id = "MDE-05"
+level = "build"
+suite = "kappa-made"
+statement = "A suggestion is used again only on the device that made it"
+theorems = ["Kappa.Made.MDE_05_a_suggestion_is_reused_only_where_it_was_made", "Kappa.Made.MDE_05_a_suggestion_from_the_persons_other_device_is_refused"]
+
+[[id]]
+id = "MDE-06"
+level = "build"
+suite = "kappa-made"
+statement = "A stored result is used only when it was made on this device or signed by the person's own device"
+theorems = ["Kappa.Made.MDE_06_an_entry_is_used_only_when_made_here_or_signed_by_the_persons_device", "Kappa.Made.MDE_06_an_entry_signed_by_the_persons_device_is_used", "Kappa.Made.MDE_06_a_peers_unsigned_entry_is_refused"]
+
+[[id]]
+id = "MDE-07"
+level = "build"
+suite = "kappa-made"
+statement = "When program, input, app and person match, a making whose stored address differs is refused by name"
+theorems = ["Kappa.Made.MDE_07_a_stored_output_with_another_address_is_refused_by_name"]
+
+[[id]]
+id = "MDE-08"
+level = "build"
+suite = "kappa-made"
+statement = "For a making by a program that is not barred, a result of another program or for another input counts as missing, not as a refusal"
+theorems = ["Kappa.Made.MDE_08_another_maker_is_a_miss_not_a_refusal", "Kappa.Made.MDE_08_another_input_is_a_miss_not_a_refusal"]
+
+[[id]]
+id = "MDE-09"
+level = "build"
+suite = "kappa-made"
+statement = "A record made from private input leaves only sealed and only to the person's own device"
+theorems = ["Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_sealed", "Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_to_the_persons_device", "Kappa.Made.MDE_09_a_record_from_public_input_may_leave", "Kappa.Made.MDE_09_an_unsealed_private_record_is_refused"]
+
+[[id]]
+id = "MDE-10"
+level = "build"
+suite = "kappa-made"
+statement = "A suggestion that was not checked has no effect"
+theorems = ["Kappa.Made.MDE_10_an_unchecked_suggestion_has_no_effect", "Kappa.Made.MDE_10_a_checked_suggestion_may_act"]
+
+[[id]]
+id = "MDE-11"
+level = "build"
+suite = "kappa-made"
+statement = "The answer is always use, make again, or a refusal with a name; in the example named, a kind that is not known is refused"
+theorems = ["Kappa.Made.MDE_11_the_reuse_decision_answers_use_make_again_or_a_named_refusal", "Kappa.Made.MDE_11_an_unknown_kind_is_refused"]
+
+[[id]]
+id = "MDE-12"
+level = "build"
+suite = "kappa-made"
+statement = "Each refusal has its own name"
+theorems = ["Kappa.Made.MDE_12_refusal_151_is_named_maker_barred", "Kappa.Made.MDE_12_refusal_152_is_named_verify_again", "Kappa.Made.MDE_12_refusal_153_is_named_has_effects", "Kappa.Made.MDE_12_refusal_154_is_named_kind", "Kappa.Made.MDE_12_refusal_155_is_named_output", "Kappa.Made.MDE_12_refusal_156_is_named_suggestion_elsewhere", "Kappa.Made.MDE_12_refusal_157_is_named_unvouched", "Kappa.Made.MDE_12_refusal_158_is_named_private", "Kappa.Made.MDE_12_refusal_159_is_named_unchecked"]
+
+[[id]]
+id = "MDE-13"
+level = "build"
+suite = "kappa-made"
+statement = "A stored result is used only in the app and for the person it was made for; for anyone else it counts as missing, unless the program that made it is barred"
+theorems = ["Kappa.Made.MDE_13_a_stored_output_is_used_only_in_the_app_and_for_the_person_it_was_made_for", "Kappa.Made.MDE_13_anothers_stored_output_is_made_again_unless_its_maker_is_barred", "Kappa.Made.MDE_13_anothers_stored_making_answers_as_if_it_were_not_there", "Kappa.Made.MDE_13_anothers_stored_suggestion_answers_as_if_it_were_not_there"]
+
+[[id]]
+id = "MDE-14"
+level = "build"
+suite = "kappa-made"
+statement = "What a person's devices made leaves only sealed and only to the person's own device, whatever it was made from; it is judged as private by the one leaving rule"
+theorems = ["Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed", "Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device", "Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule", "Kappa.Made.MDE_14_a_sealed_result_to_the_persons_own_device_leaves", "Kappa.Made.MDE_14_an_unsealed_result_is_refused", "Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused", "Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused"]
+
+[[id]]
+id = "RLS-01"
+level = "build"
+suite = "kappa-release"
+statement = "Only a release or a step back is published"
+theorems = ["Kappa.Release.RLS_01_only_a_release_or_a_step_back_is_published"]
+
+[[id]]
+id = "RLS-02"
+level = "build"
+suite = "kappa-release"
+statement = "Nothing is published unless every file is held under its own address"
+theorems = ["Kappa.Release.RLS_02_nothing_is_published_unless_every_file_is_held_under_its_own_address"]
+
+[[id]]
+id = "RLS-03"
+level = "build"
+suite = "kappa-release"
+statement = "Nothing is published that does not follow from the signed history"
+theorems = ["Kappa.Release.RLS_03_nothing_is_published_outside_the_signed_history"]
+
+[[id]]
+id = "RLS-04"
+level = "build"
+suite = "kappa-release"
+statement = "Once something is published the release number always rises, also for a step back"
+theorems = ["Kappa.Release.RLS_04_the_number_always_rises_also_for_a_step_back"]
+
+[[id]]
+id = "RLS-05"
+level = "build"
+suite = "kappa-release"
+statement = "Nothing is published without enough signatures, and a key set that needs none publishes nothing"
+theorems = ["Kappa.Release.RLS_05_nothing_is_published_without_enough_signatures", "Kappa.Release.RLS_05_a_key_set_that_needs_no_signature_publishes_nothing"]
+
+[[id]]
+id = "RLS-06"
+level = "build"
+suite = "kappa-release"
+statement = "A withdrawn release is never published"
+theorems = ["Kappa.Release.RLS_06_a_withdrawn_release_is_never_published"]
+
+[[id]]
+id = "RLS-07"
+level = "build"
+suite = "kappa-release"
+statement = "A new release is published only when its tests passed"
+theorems = ["Kappa.Release.RLS_07_a_new_release_is_published_only_when_its_tests_passed"]
+
+[[id]]
+id = "RLS-08"
+level = "build"
+suite = "kappa-release"
+statement = "A step back names only a release that was published before"
+theorems = ["Kappa.Release.RLS_08_a_step_back_names_only_what_was_published_before"]
+
+[[id]]
+id = "RLS-09"
+level = "build"
+suite = "kappa-release"
+statement = "The answer is always publish, already current, or a refusal with a name"
+theorems = ["Kappa.Release.RLS_09_the_answer_is_publish_or_a_named_refusal"]
+
+[[id]]
+id = "RLS-10"
+level = "build"
+suite = "kappa-release"
+statement = "One example each: a tested and signed release and a step back are published; a step back with too few signatures, played again, never published, withdrawn or unable to read newer data is refused, and so is a release that leaves out a withdrawn one"
+theorems = ["Kappa.Release.RLS_10_a_tested_release_signed_by_two_of_two_is_published", "Kappa.Release.RLS_10_a_step_back_to_a_published_release_is_published", "Kappa.Release.RLS_10_a_step_back_with_one_of_two_signatures_is_refused", "Kappa.Release.RLS_10_the_old_signed_step_played_again_is_refused", "Kappa.Release.RLS_10_a_step_back_to_a_release_never_published_is_refused", "Kappa.Release.RLS_10_a_step_back_to_a_withdrawn_release_is_refused", "Kappa.Release.RLS_10_a_step_back_that_cannot_read_newer_data_is_refused", "Kappa.Release.RLS_10_a_release_that_leaves_out_a_withdrawn_one_is_refused"]
+
+[[id]]
+id = "RLS-11"
+level = "build"
+suite = "kappa-release"
+statement = "Each refusal has its own name"
+theorems = ["Kappa.Release.RLS_11_refusal_161_is_named_kind", "Kappa.Release.RLS_11_refusal_162_is_named_files", "Kappa.Release.RLS_11_refusal_163_is_named_history", "Kappa.Release.RLS_11_refusal_164_is_named_not_newer", "Kappa.Release.RLS_11_refusal_165_is_named_unsigned", "Kappa.Release.RLS_11_refusal_166_is_named_withdrawn", "Kappa.Release.RLS_11_refusal_167_is_named_untested", "Kappa.Release.RLS_11_refusal_168_is_named_never_published", "Kappa.Release.RLS_11_refusal_169_is_named_data", "Kappa.Release.RLS_11_refusal_170_is_named_withdrawn_dropped", "Kappa.Release.RLS_11_refusal_261_is_named_state_unknown", "Kappa.Release.RLS_11_refusal_262_is_named_not_the_signed_build", "Kappa.Release.RLS_11_refusal_263_is_named_conflict", "Kappa.Release.RLS_11_refusal_264_is_named_not_first", "Kappa.Release.RLS_11_refusal_265_is_named_skips", "Kappa.Release.RLS_11_refusal_266_is_named_promotion_missing", "Kappa.Release.RLS_11_refusal_267_is_named_untrusted", "Kappa.Release.RLS_11_refusal_268_is_named_step_unknown", "Kappa.Release.RLS_11_refusal_269_is_named_list_not_promoted"]
+
+[[id]]
+id = "RLS-12"
+level = "build"
+suite = "kappa-release"
+statement = "A step back is published only when the older release can read what the newer one saved"
+theorems = ["Kappa.Release.RLS_12_a_step_back_is_published_only_when_it_can_read_what_the_newer_release_saved"]
+
+[[id]]
+id = "RLS-13"
+level = "build"
+suite = "kappa-release"
+statement = "A release once withdrawn stays on the list of withdrawn releases"
+theorems = ["Kappa.Release.RLS_13_a_release_once_withdrawn_stays_on_the_list"]
+
+[[id]]
+id = "RLS-14"
+level = "build"
+suite = "kappa-release"
+statement = "When nothing is published yet, only the first number is published"
+theorems = ["Kappa.Release.RLS_14_the_first_release_carries_the_first_number"]
+
+[[id]]
+id = "RLS-15"
+level = "build"
+suite = "kappa-release"
+statement = "The same release asked again is answered as already current, whatever else holds, and is never published again"
+theorems = ["Kappa.Release.RLS_15_the_same_release_is_never_published_again", "Kappa.Release.RLS_15_already_current_is_answered_only_for_the_release_that_is_live", "Kappa.Release.RLS_15_the_live_release_asked_again_is_already_current_whatever_else_holds"]
+
+[[id]]
+id = "RLS-16"
+level = "build"
+suite = "kappa-release"
+statement = "Nothing is published unless what is built is what was signed"
+theorems = ["Kappa.Release.RLS_16_nothing_is_published_unless_what_is_built_is_what_was_signed"]
+
+[[id]]
+id = "RLS-17"
+level = "build"
+suite = "kappa-release"
+statement = "Nothing is published unless its number is carried by one release only"
+theorems = ["Kappa.Release.RLS_17_nothing_is_published_while_two_releases_carry_one_number"]
+
+[[id]]
+id = "RLS-18"
+level = "build"
+suite = "kappa-release"
+statement = "Releases are published one step at a time: the number is exactly one above the one before"
+theorems = ["Kappa.Release.RLS_18_the_number_is_exactly_one_above_the_one_before"]
+
+[[id]]
+id = "RLS-19"
+level = "build"
+suite = "kappa-release"
+statement = "A fact nobody handed in, read as 0, never publishes"
+theorems = ["Kappa.Release.RLS_19_a_fact_nobody_handed_in_never_publishes"]
+
+[[id]]
+id = "RLS-20"
+level = "build"
+suite = "kappa-release"
+statement = "One example each: a first release with number 0 is published; a first release with another number, a release built from something else, a number carried by two releases, a skipped number and a missing state are refused; the live release asked again is already current"
+theorems = ["Kappa.Release.RLS_20_a_first_release_with_number_0_is_published", "Kappa.Release.RLS_20_a_first_release_with_number_1_is_refused", "Kappa.Release.RLS_20_a_release_built_from_something_else_is_refused", "Kappa.Release.RLS_20_a_number_carried_by_two_releases_is_refused", "Kappa.Release.RLS_20_a_skipped_number_is_refused", "Kappa.Release.RLS_20_a_missing_state_is_refused", "Kappa.Release.RLS_20_the_live_release_asked_again_is_already_current", "Kappa.Release.RLS_20_a_step_back_before_anything_is_published_is_refused"]
+
+[[id]]
+id = "RLS-21"
+level = "build"
+suite = "kappa-release"
+statement = "A device takes a release only on a signed step that moved, and keeps the one it holds only on a step that is already current"
+theorems = ["Kappa.Release.RLS_21_a_release_is_taken_only_on_a_step_that_moved", "Kappa.Release.RLS_21_the_held_release_is_kept_only_on_a_step_already_current"]
+
+[[id]]
+id = "RLS-22"
+level = "build"
+suite = "kappa-release"
+statement = "A device takes or keeps nothing unless the file list is the one the signed step names, and never a list without an address"
+theorems = ["Kappa.Release.RLS_22_nothing_is_taken_or_kept_unless_the_list_is_the_one_the_signed_step_names", "Kappa.Release.RLS_22_a_list_without_an_address_is_never_taken_or_kept"]
+
+[[id]]
+id = "RLS-23"
+level = "build"
+suite = "kappa-release"
+statement = "A device takes or keeps nothing unless every file matches the list"
+theorems = ["Kappa.Release.RLS_23_nothing_is_taken_or_kept_unless_every_file_matches_the_list"]
+
+[[id]]
+id = "RLS-24"
+level = "build"
+suite = "kappa-release"
+statement = "An older step, two successors, an untrusted key, a missing step and an unsigned step are each refused by their own name, whatever else holds"
+theorems = ["Kappa.Release.RLS_24_each_failed_step_is_refused_by_its_own_name_whatever_else_holds"]
+
+[[id]]
+id = "RLS-25"
+level = "build"
+suite = "kappa-release"
+statement = "A step answer nobody handed in, read as 0, and one nobody knows are refused on every input"
+theorems = ["Kappa.Release.RLS_25_a_step_answer_nobody_handed_in_or_knows_is_refused"]
+
+[[id]]
+id = "RLS-26"
+level = "build"
+suite = "kappa-release"
+statement = "The device's answer is always take, keep, or a refusal with a name"
+theorems = ["Kappa.Release.RLS_26_the_answer_is_take_keep_or_a_named_refusal"]
+
+[[id]]
+id = "RLS-27"
+level = "build"
+suite = "kappa-release"
+statement = "Whenever a device takes or keeps and the publish rule publishes, the list is the one the signed step names, every file is held and matches, the build is the signed one, one release carries the number and the signatures suffice"
+theorems = ["Kappa.Release.RLS_27_what_a_device_takes_is_what_the_publish_rule_published"]
+
+[[id]]
+id = "RLS-28"
+level = "build"
+suite = "kappa-release"
+statement = "One example each: a moved step with the named list and every file is taken, and the same release asked again is kept; a list the step does not name, a list without an address, a changed file, an older step, two successors, an untrusted key, a missing step, an unsigned step and a missing step answer are refused"
+theorems = ["Kappa.Release.RLS_28_a_moved_step_with_the_named_list_and_every_file_is_taken", "Kappa.Release.RLS_28_the_same_release_asked_again_is_kept", "Kappa.Release.RLS_28_a_list_the_signed_step_does_not_name_is_refused", "Kappa.Release.RLS_28_a_list_without_an_address_is_refused", "Kappa.Release.RLS_28_a_changed_file_under_the_current_release_is_refused", "Kappa.Release.RLS_28_an_older_step_is_refused", "Kappa.Release.RLS_28_two_successors_are_refused", "Kappa.Release.RLS_28_an_untrusted_key_is_refused", "Kappa.Release.RLS_28_a_missing_step_is_refused", "Kappa.Release.RLS_28_an_unsigned_step_is_refused", "Kappa.Release.RLS_28_a_missing_step_answer_is_refused"]
+
+[[id]]
+id = "RLS-29"
+level = "build"
+suite = "kappa-release"
+statement = "A device opens a release newly only when the take rule says take, and goes on with the one it holds only when the take rule says keep; either way the list is the one the signed step names and every file matches"
+theorems = ["Kappa.Release.RLS_29_a_release_is_opened_newly_only_when_it_is_taken", "Kappa.Release.RLS_29_the_held_release_goes_on_only_when_it_is_kept", "Kappa.Release.RLS_29_what_opens_as_taken_or_kept_is_the_named_list_with_every_file"]
+
+[[id]]
+id = "RLS-30"
+level = "build"
+suite = "kappa-release"
+statement = "When the release asked for is refused, a device opens another release it holds whole, and nothing when it holds none; a missing fact about the other release opens nothing"
+theorems = ["Kappa.Release.RLS_30_another_release_opens_only_when_the_one_asked_is_refused_and_another_is_held_whole", "Kappa.Release.RLS_30_nothing_opens_only_when_the_one_asked_is_refused_and_no_other_is_held_whole", "Kappa.Release.RLS_30_a_missing_fact_about_the_other_release_never_opens_it", "Kappa.Release.RLS_30_the_answer_is_take_keep_another_or_nothing"]
+
+[[id]]
+id = "RLS-31"
+level = "build"
+suite = "kappa-release"
+statement = "Files are believed whole without measuring only for the release already current, when its note and its blocks are kept in one store and no read has failed since; in every other case, and when a fact is missing, they are measured"
+theorems = ["Kappa.Release.RLS_31_the_note_is_believed_only_for_the_current_release_in_one_store_with_no_failed_read", "Kappa.Release.RLS_31_a_release_not_yet_current_is_always_measured", "Kappa.Release.RLS_31_a_missing_fact_means_measure", "Kappa.Release.RLS_31_the_answer_is_measure_or_believe"]
+
+[[id]]
+id = "RLS-32"
+level = "build"
+suite = "kappa-release"
+statement = "One example each: a new whole release opens as taken and the current one as kept; a new release with a file missing leaves the other whole one open, or nothing when there is none; a current release with a changed file is not opened as kept; after a failed read, and with note and blocks in two stores, the files are measured"
+theorems = ["Kappa.Release.RLS_32_a_new_whole_release_opens_as_taken", "Kappa.Release.RLS_32_the_current_whole_release_opens_as_kept", "Kappa.Release.RLS_32_a_new_release_with_a_file_missing_leaves_the_other_open", "Kappa.Release.RLS_32_a_new_release_with_a_file_missing_and_no_other_opens_nothing", "Kappa.Release.RLS_32_a_current_release_with_a_changed_file_is_not_kept", "Kappa.Release.RLS_32_an_unsigned_step_with_no_other_release_opens_nothing", "Kappa.Release.RLS_32_the_current_release_in_one_store_with_no_failed_read_is_believed", "Kappa.Release.RLS_32_after_a_failed_read_the_files_are_measured", "Kappa.Release.RLS_32_with_note_and_blocks_in_two_stores_the_files_are_measured", "Kappa.Release.RLS_32_a_new_release_is_measured"]
+
+[[id]]
+id = "OCI-01"
+level = "build"
+suite = "oci"
+statement = "An image named by a tag with no pinned digest is refused first"
+theorems = ["Oci.Image.OCI_01_a_tag_with_no_digest_is_refused_first"]
+
+[[id]]
+id = "OCI-02"
+level = "build"
+suite = "oci"
+statement = "A manifest that is not well formed is refused"
+theorems = ["Oci.Image.OCI_02_a_manifest_that_is_not_well_formed_is_refused"]
+
+[[id]]
+id = "OCI-03"
+level = "build"
+suite = "oci"
+statement = "A manifest whose bytes are not its digest is refused"
+theorems = ["Oci.Image.OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refused"]
+
+[[id]]
+id = "OCI-04"
+level = "build"
+suite = "oci"
+statement = "An image with no build the machine runs is refused, and of the builds it has WebAssembly is chosen first, then linux/amd64, then linux/riscv64"
+theorems = ["Oci.Image.OCI_04_an_image_with_no_build_the_machine_runs_is_refused", "Oci.Image.OCI_04_a_webassembly_build_is_chosen_first", "Oci.Image.OCI_04_amd64_is_chosen_before_riscv64", "Oci.Image.OCI_04_riscv64_is_chosen_when_amd64_is_absent"]
+
+[[id]]
+id = "OCI-05"
+level = "build"
+suite = "oci"
+statement = "A config whose bytes are not its digest is refused"
+theorems = ["Oci.Image.OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused"]
+
+[[id]]
+id = "OCI-06"
+level = "build"
+suite = "oci"
+statement = "A manifest that names no layer is refused, and in the example named one whose layer count differs from its config is refused"
+theorems = ["Oci.Image.OCI_06_a_manifest_naming_no_layer_is_refused", "Oci.Image.OCI_06_layers_and_config_must_name_the_same_count"]
+
+[[id]]
+id = "OCI-07"
+level = "build"
+suite = "oci"
+statement = "A missing layer is refused first"
+theorems = ["Oci.Image.OCI_07_a_missing_layer_is_refused_first"]
+
+[[id]]
+id = "OCI-08"
+level = "build"
+suite = "oci"
+statement = "A layer of the wrong size is refused"
+theorems = ["Oci.Image.OCI_08_a_layer_of_the_wrong_size_is_refused"]
+
+[[id]]
+id = "OCI-09"
+level = "build"
+suite = "oci"
+statement = "A layer whose bytes are not its digest is refused"
+theorems = ["Oci.Image.OCI_09_a_layer_whose_bytes_are_not_its_digest_is_refused"]
+
+[[id]]
+id = "OCI-10"
+level = "build"
+suite = "oci"
+statement = "A layer in a form that cannot be unpacked is refused"
+theorems = ["Oci.Image.OCI_10_a_layer_in_a_form_that_cannot_be_unpacked_is_refused"]
+
+[[id]]
+id = "OCI-11"
+level = "build"
+suite = "oci"
+statement = "An unpacked layer that is not the config's diff_id is refused"
+theorems = ["Oci.Image.OCI_11_an_unpacked_layer_that_is_not_the_configs_diff_id_is_refused"]
+
+[[id]]
+id = "OCI-12"
+level = "build"
+suite = "oci"
+statement = "In the example named, stored blocks that are not the recorded label are refused, and a layer that passes every check is accepted"
+theorems = ["Oci.Image.OCI_12_stored_blocks_that_are_not_the_recorded_kappa_are_refused", "Oci.Image.OCI_12_a_layer_passing_every_check_is_accepted"]
+
+[[id]]
+id = "OCI-13"
+level = "build"
+suite = "oci"
+statement = "In the examples named, a refused manifest, one refused layer or a layer not yet checked refuses the whole image"
+theorems = ["Oci.Image.OCI_13_a_refused_manifest_refuses_the_image_whatever_its_layers", "Oci.Image.OCI_13_one_refused_layer_refuses_the_image_by_that_layers_name", "Oci.Image.OCI_13_an_image_with_a_layer_not_yet_checked_is_refused_as_missing", "Oci.Image.OCI_13_an_image_with_every_layer_checked_is_accepted"]
+
+[[id]]
+id = "OCI-15"
+level = "build"
+suite = "oci"
+statement = "In the examples named, an image is shown as what was checked: not checked, digest checked, digest and signature checked, or refused"
+theorems = ["Oci.Image.OCI_15_an_image_that_was_not_checked_is_shown_as_not_checked", "Oci.Image.OCI_15_a_checked_image_with_no_signature_reads_digest_checked", "Oci.Image.OCI_15_a_signature_is_named_only_when_it_was_checked", "Oci.Image.OCI_15_a_refused_image_is_shown_as_refused", "Oci.Image.OCI_15_a_refused_image_is_never_drawn"]
+
+[[id]]
+id = "OCI-16"
+level = "build"
+suite = "oci"
+statement = "The two refusals named here, a missing layer and a wrong digest, each have their own name"
+theorems = ["Oci.Image.OCI_16_refusal_7_is_named_missing", "Oci.Image.OCI_16_refusal_9_is_named_digest"]
+
+[[id]]
+id = "OCI-17"
+level = "build"
+suite = "oci"
+statement = "In the examples named, a conversion is accepted only when redone here or signed by a signer the policy names"
+theorems = ["Oci.Image.OCI_17_a_conversion_with_no_signature_that_was_not_redone_here_is_refused", "Oci.Image.OCI_17_a_conversion_signed_by_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_17_a_conversion_redone_here_needs_no_signature", "Oci.Image.OCI_17_a_conversion_of_a_refused_image_is_refused_by_the_images_name"]
+
+[[id]]
+id = "OCI-18"
+level = "build"
+suite = "oci"
+statement = "In the examples named, a converted image never reads digest checked"
+theorems = ["Oci.Image.OCI_18_a_signed_conversion_reads_converted_by_signer_and_never_digest_checked", "Oci.Image.OCI_18_a_conversion_redone_here_reads_converted_here", "Oci.Image.OCI_18_an_unsigned_conversion_is_never_drawn"]
+
+[[id]]
+id = "OCI-19"
+level = "build"
+suite = "oci"
+statement = "A failed block refuses the image whoever signed it, and in the examples named an unfinished check is accepted only when a signer the policy names vouches for it"
+theorems = ["Oci.Image.OCI_19_a_failed_block_refuses_the_image_whoever_signed", "Oci.Image.OCI_19_an_unsigned_record_with_a_block_not_yet_passed_is_refused", "Oci.Image.OCI_19_an_incomplete_record_from_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_19_an_incomplete_record_from_a_named_signer_is_accepted"]
+
+[[id]]
+id = "OCI-20"
+level = "build"
+suite = "oci"
+statement = "In the examples named, only the last block passing reads digest checked"
+theorems = ["Oci.Image.OCI_20_an_incomplete_check_never_reads_digest_checked", "Oci.Image.OCI_20_an_unsigned_incomplete_check_reads_in_progress", "Oci.Image.OCI_20_only_the_last_block_passing_reads_digest_checked", "Oci.Image.OCI_20_a_failed_block_reads_refused"]
+
+[[id]]
+id = "OCI-22"
+level = "build"
+suite = "oci"
+statement = "A gzip or zstd layer is refused by name where the host has no unpacker for it, and a plain tar layer needs none"
+theorems = ["Oci.Image.OCI_22_a_gzip_layer_is_unpacked_only_by_the_named_host", "Oci.Image.OCI_22_a_zstd_layer_where_the_engine_has_no_zstd_is_refused_by_name", "Oci.Image.OCI_22_a_plain_tar_layer_needs_no_unpacker", "Oci.Image.OCI_22_a_layer_in_an_unknown_form_is_refused_as_media"]
+
+[[id]]
+id = "OCI-23"
+level = "build"
+suite = "oci"
+statement = "In the example named, an image over its cap of blocks or of bytes is refused, and one at its caps is let through"
+theorems = ["Oci.Image.OCI_23_an_image_naming_more_blocks_than_its_cap_is_refused", "Oci.Image.OCI_23_an_image_naming_more_bytes_than_its_cap_is_refused", "Oci.Image.OCI_23_an_image_at_its_caps_is_let_through"]
+
+[[id]]
+id = "OCI-24"
+level = "build"
+suite = "oci"
+statement = "A block already kept is never fetched again, and a peer is asked before the registry"
+theorems = ["Oci.Image.OCI_24_a_block_already_kept_is_never_fetched_again", "Oci.Image.OCI_24_a_peer_is_asked_before_the_registry", "Oci.Image.OCI_24_the_registry_is_asked_only_when_no_copy_and_no_peer_has_it"]
+
+[[id]]
+id = "OCI-25"
+level = "build"
+suite = "oci"
+statement = "A tag becomes a digest only by the person's pin, the registry or, in the examples named, a named signer's index; a peer alone and two sources that disagree are refused"
+theorems = ["Oci.Image.OCI_25_a_pinned_digest_is_trusted_and_nothing_else_is_asked", "Oci.Image.OCI_25_a_tag_resolved_by_a_peer_alone_is_refused", "Oci.Image.OCI_25_two_sources_that_disagree_are_refused", "Oci.Image.OCI_25_an_index_from_a_signer_the_policy_does_not_name_is_refused", "Oci.Image.OCI_25_the_record_names_which_resolution_was_trusted"]
+
+[[id]]
+id = "OCI-27"
+level = "build"
+suite = "oci"
+statement = "An image with one layer refused for its digest never runs, whatever the permissions say"
+theorems = ["Oci.Image.OCI_27_an_image_with_one_refused_layer_never_runs"]
+
+[[id]]
+id = "KMA-01"
+level = "build"
+suite = "kappa-machine"
+statement = "A machine moves only by listed steps: a need ends waiting, starting, running or refused, only a waiting machine is given room, only a running one shuts down, only a running or starting one breaks off, only a waiting need is withdrawn, and each of these refuses a removed machine. Left out: whether the state handed in is the true one"
+theorems = ["Kappa.Machine.KMA_01_a_need_ends_waiting_on_its_way_or_running", "Kappa.Machine.KMA_01_a_need_never_runs_a_machine_by_itself", "Kappa.Machine.KMA_01_a_need_never_takes_room_by_itself", "Kappa.Machine.KMA_01_only_a_waiting_machine_is_given_room", "Kappa.Machine.KMA_01_room_answers_starting_or_a_refusal", "Kappa.Machine.KMA_01_only_a_running_machine_shuts_down", "Kappa.Machine.KMA_01_shutting_down_answers_stopped_or_a_refusal", "Kappa.Machine.KMA_01_a_machine_broken_off_is_never_called_running", "Kappa.Machine.KMA_01_only_a_running_or_starting_machine_breaks_off", "Kappa.Machine.KMA_01_a_withdrawn_need_never_starts", "Kappa.Machine.KMA_01_only_a_waiting_need_is_withdrawn", "Kappa.Machine.KMA_01_a_start_broken_off_is_asleep_again", "Kappa.Machine.KMA_01_a_run_broken_off_is_asleep_again", "Kappa.Machine.KMA_01_a_withdrawn_need_is_asleep_again", "Kappa.Machine.KMA_01_a_start_broken_off_is_stopped_again", "Kappa.Machine.KMA_01_a_run_broken_off_is_stopped_again", "Kappa.Machine.KMA_01_a_withdrawn_need_is_stopped_again", "Kappa.Machine.KMA_01_a_start_broken_off_is_new_again", "Kappa.Machine.KMA_01_a_run_broken_off_is_new_again", "Kappa.Machine.KMA_01_a_withdrawn_need_is_new_again", "Kappa.Machine.KMA_01_a_removed_machine_is_refused_by_needState", "Kappa.Machine.KMA_01_a_removed_machine_is_refused_by_roomState", "Kappa.Machine.KMA_01_a_removed_machine_is_refused_by_shutState", "Kappa.Machine.KMA_01_a_removed_machine_is_refused_by_brokeState", "Kappa.Machine.KMA_01_a_removed_machine_is_refused_by_withdrawState", "Kappa.Machine.KMA_01_a_need_in_any_other_state_is_refused", "Kappa.Machine.KMA_01_breaking_off_answers_new_asleep_stopped_or_a_refusal", "Kappa.Machine.KMA_01_withdrawing_answers_new_asleep_stopped_or_a_refusal", "Kappa.Machine.KMA_01_room_given_starts_a_waiting_machine", "Kappa.Machine.KMA_01_a_running_machine_shuts_down"]
+
+[[id]]
+id = "KMA-02"
+level = "build"
+suite = "kappa-machine"
+statement = "A machine comes to run only from starting, for its own app, held here, in the setup it was saved from, with every piece here and right and its engine awake; every other case is still starting or refused under its own name. Left out: how these facts are found, and whether a saved memory was used before"
+theorems = ["Kappa.Machine.KMA_02_another_apps_machine_never_runs", "Kappa.Machine.KMA_02_a_machine_held_elsewhere_never_runs", "Kappa.Machine.KMA_02_a_machine_in_another_setup_never_runs", "Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_never_runs", "Kappa.Machine.KMA_02_a_machine_with_a_missing_piece_never_runs", "Kappa.Machine.KMA_02_a_machine_with_a_wrong_piece_never_runs", "Kappa.Machine.KMA_02_starting_answers_running_still_starting_or_a_named_refusal", "Kappa.Machine.KMA_02_only_a_starting_machine_comes_to_run", "Kappa.Machine.KMA_02_a_whole_machine_runs", "Kappa.Machine.KMA_02_a_whole_machine_waits_for_its_engine", "Kappa.Machine.KMA_02_another_apps_machine_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_that_is_not_starting_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_held_elsewhere_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_in_another_setup_is_refused_as_such", "Kappa.Machine.KMA_02_a_missing_piece_is_refused_as_such", "Kappa.Machine.KMA_02_a_wrong_piece_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_is_still_starting", "Kappa.Machine.KMA_02_a_machine_that_passes_every_question_runs"]
+
+[[id]]
+id = "KMA-03"
+level = "build"
+suite = "kappa-machine"
+statement = "A running machine goes to sleep only when its state is sealed and its pieces and its record are kept; every other case is refused under its own name. Left out: how a state is sealed and how it is stored"
+theorems = ["Kappa.Machine.KMA_03_no_machine_sleeps_without_its_pieces_kept", "Kappa.Machine.KMA_03_no_machine_sleeps_without_its_record_kept", "Kappa.Machine.KMA_03_no_machine_sleeps_unsealed", "Kappa.Machine.KMA_03_only_an_awake_machine_goes_to_sleep", "Kappa.Machine.KMA_03_a_machine_kept_whole_sleeps", "Kappa.Machine.KMA_03_a_machine_that_does_not_run_is_refused_as_such", "Kappa.Machine.KMA_03_an_unsealed_state_is_refused_as_such", "Kappa.Machine.KMA_03_pieces_not_kept_are_refused_as_such", "Kappa.Machine.KMA_03_a_record_not_kept_is_refused_as_such", "Kappa.Machine.KMA_03_a_machine_that_passes_every_question_sleeps"]
+
+[[id]]
+id = "KMA-04"
+level = "build"
+suite = "kappa-machine"
+statement = "A new record takes the place of the last one only when it is whole. Left out: how it is found out that a record is whole"
+theorems = ["Kappa.Machine.KMA_04_a_record_that_is_not_whole_never_replaces_the_last", "Kappa.Machine.KMA_04_a_whole_record_replaces_the_last"]
+
+[[id]]
+id = "KMA-05"
+level = "build"
+suite = "kappa-machine"
+statement = "Only the current holder's number writes, a take-over needs the person's yes and gives the next number, and after it no earlier number writes. Left out: that the number is read and stored in one step"
+theorems = ["Kappa.Machine.KMA_05_after_a_take_over_no_earlier_holder_writes", "Kappa.Machine.KMA_05_only_the_current_holder_writes", "Kappa.Machine.KMA_05_nobody_takes_over_without_the_persons_yes", "Kappa.Machine.KMA_05_the_current_holder_writes", "Kappa.Machine.KMA_05_any_other_holder_is_refused_as_such", "Kappa.Machine.KMA_05_a_take_over_is_the_next_number"]
+
+[[id]]
+id = "KMA-06"
+level = "build"
+suite = "kappa-machine"
+statement = "A machine reaches one of the five listed kinds of thing only after a yes given by the person, for this app, for a version that asks for no more; every other case is refused under its own name. Left out: which address or folder, and that the yes came from the person"
+theorems = ["Kappa.Machine.KMA_06_nothing_is_reached_without_a_yes", "Kappa.Machine.KMA_06_nothing_is_reached_by_a_yes_not_given_by_the_person", "Kappa.Machine.KMA_06_nothing_is_reached_by_a_yes_given_to_another_app", "Kappa.Machine.KMA_06_a_version_that_asks_for_more_reaches_nothing_until_asked_again", "Kappa.Machine.KMA_06_a_new_machine_reaches_nothing", "Kappa.Machine.KMA_06_what_the_person_allowed_is_reached", "Kappa.Machine.KMA_06_an_unknown_kind_is_refused", "Kappa.Machine.KMA_06_an_unknown_kind_is_refused_as_such", "Kappa.Machine.KMA_06_a_missing_yes_is_refused_as_such", "Kappa.Machine.KMA_06_a_yes_not_given_by_the_person_is_refused_as_such", "Kappa.Machine.KMA_06_a_yes_for_another_app_is_refused_as_such", "Kappa.Machine.KMA_06_a_version_that_asks_for_more_is_refused_as_such", "Kappa.Machine.KMA_06_every_listed_kind_is_reached_after_its_yes"]
+
+[[id]]
+id = "KMA-07"
+level = "build"
+suite = "kappa-machine"
+statement = "Exactly the four listed kinds of message cross from a machine; any other is refused. Left out: what a message says"
+theorems = ["Kappa.Machine.KMA_07_only_the_four_listed_messages_cross", "Kappa.Machine.KMA_07_each_listed_message_crosses", "Kappa.Machine.KMA_07_any_other_message_is_refused_as_such"]
+
+[[id]]
+id = "KMA-08"
+level = "build"
+suite = "kappa-machine"
+statement = "What a machine says counts as said, never as proved, and no window of a machine is shown while a question of Hologram is on the screen. Left out: how it is found out where a message or a window comes from"
+theorems = ["Kappa.Machine.KMA_08_what_a_machine_says_is_never_called_proved", "Kappa.Machine.KMA_08_a_machine_never_covers_a_question", "Kappa.Machine.KMA_08_what_a_machine_says_counts_as_said", "Kappa.Machine.KMA_08_what_hologram_says_keeps_its_word", "Kappa.Machine.KMA_08_a_machine_over_a_question_is_refused_as_such", "Kappa.Machine.KMA_08_without_a_question_a_machine_may_be_shown", "Kappa.Machine.KMA_08_holograms_own_windows_may_be_shown"]
+
+[[id]]
+id = "KMA-09"
+level = "build"
+suite = "kappa-machine"
+statement = "A private state leaves only sealed and only to the person's own device, and nothing leaves that the fleet's sharing rule refuses: 0 is that rule's yes and every other number is refused. Left out: how a state is marked private, whose device it is, and that a missing answer never arrives as 0, which the code that calls this rule must see to"
+theorems = ["Kappa.Machine.KMA_09_private_state_never_leaves_unsealed", "Kappa.Machine.KMA_09_private_state_never_leaves_to_another_persons_device", "Kappa.Machine.KMA_09_nothing_leaves_that_the_sharing_rule_refuses", "Kappa.Machine.KMA_09_nothing_leaves_that_this_rule_refuses", "Kappa.Machine.KMA_09_a_sealed_state_goes_to_the_persons_own_device", "Kappa.Machine.KMA_09_a_state_that_is_not_private_still_needs_the_sharing_rule", "Kappa.Machine.KMA_09_an_unsealed_private_state_is_refused_as_such", "Kappa.Machine.KMA_09_a_private_state_for_another_device_is_refused_as_such"]
+
+[[id]]
+id = "KMA-10"
+level = "build"
+suite = "kappa-machine"
+statement = "Only a machine at rest is deleted, and only with the person's yes or when it is marked temporary. Left out: that the yes came from the person, and that the mark was set when the machine was made"
+theorems = ["Kappa.Machine.KMA_10_work_is_never_deleted_without_the_persons_yes", "Kappa.Machine.KMA_10_a_machine_that_runs_or_is_on_its_way_is_never_deleted", "Kappa.Machine.KMA_10_a_machine_not_at_rest_is_refused_as_such", "Kappa.Machine.KMA_10_without_a_yes_the_person_decides", "Kappa.Machine.KMA_10_with_the_persons_yes_a_machine_at_rest_is_deleted", "Kappa.Machine.KMA_10_a_temporary_machine_at_rest_is_deleted"]
+
+[[id]]
+id = "KMA-11"
+level = "build"
+suite = "kappa-machine"
+statement = "Each refusal of a machine has its own name. Left out: the sentence a person reads"
+theorems = ["Kappa.Machine.KMA_11_170_has_no_name", "Kappa.Machine.KMA_11_176_has_no_name", "Kappa.Machine.KMA_11_195_has_no_name", "Kappa.Machine.KMA_11_refusal_171_has_its_name", "Kappa.Machine.KMA_11_refusal_172_has_its_name", "Kappa.Machine.KMA_11_refusal_173_has_its_name", "Kappa.Machine.KMA_11_refusal_174_has_its_name", "Kappa.Machine.KMA_11_refusal_175_has_its_name", "Kappa.Machine.KMA_11_refusal_177_has_its_name", "Kappa.Machine.KMA_11_refusal_178_has_its_name", "Kappa.Machine.KMA_11_refusal_179_has_its_name", "Kappa.Machine.KMA_11_refusal_180_has_its_name", "Kappa.Machine.KMA_11_refusal_181_has_its_name", "Kappa.Machine.KMA_11_refusal_182_has_its_name", "Kappa.Machine.KMA_11_refusal_183_has_its_name", "Kappa.Machine.KMA_11_refusal_184_has_its_name", "Kappa.Machine.KMA_11_refusal_185_has_its_name", "Kappa.Machine.KMA_11_refusal_186_has_its_name", "Kappa.Machine.KMA_11_refusal_187_has_its_name", "Kappa.Machine.KMA_11_refusal_188_has_its_name", "Kappa.Machine.KMA_11_refusal_189_has_its_name", "Kappa.Machine.KMA_11_refusal_190_has_its_name", "Kappa.Machine.KMA_11_refusal_191_has_its_name", "Kappa.Machine.KMA_11_refusal_192_has_its_name", "Kappa.Machine.KMA_11_refusal_193_has_its_name", "Kappa.Machine.KMA_11_refusal_194_has_its_name"]
+
+[[id]]
+id = "KMA-12"
+level = "build"
+suite = "kappa-machine"
+statement = "Inside the installed app its own engine is used, outside it the browser's; one that is not ready is refused and never replaced by the other. Left out: how it is found out that an engine is ready"
+theorems = ["Kappa.Machine.KMA_12_inside_the_app_the_browser_engine_is_never_used", "Kappa.Machine.KMA_12_outside_the_app_its_engine_is_never_used", "Kappa.Machine.KMA_12_an_engine_that_is_not_ready_is_never_used", "Kappa.Machine.KMA_12_inside_the_app_its_ready_engine_is_used", "Kappa.Machine.KMA_12_inside_the_app_an_engine_not_ready_is_refused_as_such", "Kappa.Machine.KMA_12_outside_the_app_the_ready_browser_engine_is_used", "Kappa.Machine.KMA_12_outside_the_app_an_engine_not_ready_is_refused_as_such"]
+
+[[id]]
+id = "KMA-13"
+level = "build"
+suite = "kappa-machine"
+statement = "Setting, size, image and moment are never asked of the person; every other kind of decision is. Left out: whether a question was given its right kind"
+theorems = ["Kappa.Machine.KMA_13_nothing_outside_the_automatic_list_is_decided_without_the_person", "Kappa.Machine.KMA_13_no_setting_size_image_or_moment_is_asked", "Kappa.Machine.KMA_13_anything_else_is_asked"]
+
+[[id]]
+id = "KMA-14"
+level = "build"
+suite = "kappa-machine"
+statement = "A machine whose app is gone takes no need, and the same app added again gets it back. Left out: deleting the app, and whether it is the same app"
+theorems = ["Kappa.Machine.KMA_14_a_machine_whose_app_is_gone_takes_no_need", "Kappa.Machine.KMA_14_the_same_app_added_again_gets_its_machine_back"]
+
+[[id]]
+id = "KMA-15"
+level = "build"
+suite = "kappa-machine"
+statement = "A need at a machine at rest makes it wait for room, and a second need starts no second machine. Left out: two needs at the same moment, unless the state is read and stored in one step"
+theorems = ["Kappa.Machine.KMA_15_a_second_need_starts_no_second_machine", "Kappa.Machine.KMA_15_a_need_leaves_a_machine_that_runs_or_is_on_its_way_as_it_is", "Kappa.Machine.KMA_15_every_machine_at_rest_is_started_by_a_need", "Kappa.Machine.KMA_15_a_first_need_waits_for_room"]

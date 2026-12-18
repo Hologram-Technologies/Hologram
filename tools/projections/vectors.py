@@ -4,7 +4,7 @@ The seven app words (HK-984 to HK-990) are projected by LexLean to Rust (docs/pr
 judge to rust-core and rust-std, each dispatch to rust-std. The gate holds three answers equal on every request:
 
   the rule table (kgen.K.judge, the spec the model was rendered from),
-  the certified crates (native/projections, run by `cargo test`),
+  the certified crates (hosts/desktop/projections, run by `cargo test`),
   the pinned runtime kernel's WebAssembly guest (tools/projections/guest.mjs).
 
 A case is a word, its labels as the model's codes (each value's index in its field, as kgen renders the constants), the

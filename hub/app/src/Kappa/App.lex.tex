@@ -37,5 +37,37 @@ theorem{name: APP_14_refusal_108_is_named_claims, parameters: [], statement: ((r
 theorem{name: APP_14_refusal_109_is_named_asks, parameters: [], statement: ((refusalName 109) = "asks"), proof: reflexivity{}, axioms: []}
 theorem{name: APP_14_refusal_110_is_named_projection, parameters: [], statement: ((refusalName 110) = "projection"), proof: reflexivity{}, axioms: []}
 theorem{name: APP_14_refusal_111_is_named_not_asked, parameters: [], statement: ((refusalName 111) = "not-asked"), proof: reflexivity{}, axioms: []}
+definition{name: breaks_every_bound_above_the_limit_is_refused, parameters: [limit : Nat, asked : Nat], result: Bool, body: ((limit <? asked) && (not ((boundRefusal limit asked) =? 109)))}
+
+theorem{name: APP_13_every_bound_above_the_limit_is_refused, parameters: [limit : Nat, asked : Nat], statement: ((breaks_every_bound_above_the_limit_is_refused limit asked) = false), proof: linear_arithmetic{definitions: [boundRefusal, breaks_every_bound_above_the_limit_is_refused]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_every_bound_at_or_under_the_limit_is_taken, parameters: [limit : Nat, asked : Nat], result: Bool, body: ((asked <=? limit) && (not ((boundRefusal limit asked) =? 0)))}
+
+theorem{name: APP_13_every_bound_at_or_under_the_limit_is_taken, parameters: [limit : Nat, asked : Nat], statement: ((breaks_every_bound_at_or_under_the_limit_is_taken limit asked) = false), proof: linear_arithmetic{definitions: [boundRefusal, breaks_every_bound_at_or_under_the_limit_is_taken]}, axioms: [Quot.sound, propext]}
+
+theorem{name: APP_11_a_record_passing_every_check_is_admitted_with_the_other_projection, parameters: [], statement: ((admissionRefusal true true true true true true true true true true true 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_malformed_is_refused_whatever_else_holds, parameters: [signed : Bool, signerIsPerson : Bool, current : Bool, notRemoved : Bool, holoNamed : Bool, holoVerified : Bool, registerNamed : Bool, contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal false signed signerIsPerson current notRemoved holoNamed holoVerified registerNamed contractPassed registerInFolder asksWithinGrant projection) = 101), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_unsigned_is_refused_whatever_else_holds, parameters: [signerIsPerson : Bool, current : Bool, notRemoved : Bool, holoNamed : Bool, holoVerified : Bool, registerNamed : Bool, contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true false signerIsPerson current notRemoved holoNamed holoVerified registerNamed contractPassed registerInFolder asksWithinGrant projection) = 102), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_not_signed_by_a_person_is_refused_whatever_else_holds, parameters: [current : Bool, notRemoved : Bool, holoNamed : Bool, holoVerified : Bool, registerNamed : Bool, contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true true false current notRemoved holoNamed holoVerified registerNamed contractPassed registerInFolder asksWithinGrant projection) = 103), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_stale_is_refused_whatever_else_holds, parameters: [notRemoved : Bool, holoNamed : Bool, holoVerified : Bool, registerNamed : Bool, contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true true true false notRemoved holoNamed holoVerified registerNamed contractPassed registerInFolder asksWithinGrant projection) = 104), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_removed_is_refused_whatever_else_holds, parameters: [holoNamed : Bool, holoVerified : Bool, registerNamed : Bool, contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true true true true false holoNamed holoVerified registerNamed contractPassed registerInFolder asksWithinGrant projection) = 105), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_with_no_holo_named_is_refused_whatever_else_holds, parameters: [holoVerified : Bool, registerNamed : Bool, contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true true true true true false holoVerified registerNamed contractPassed registerInFolder asksWithinGrant projection) = 106), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_with_a_holo_not_verified_is_refused_whatever_else_holds, parameters: [registerNamed : Bool, contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true true true true true true false registerNamed contractPassed registerInFolder asksWithinGrant projection) = 107), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_with_no_register_named_is_refused_whatever_else_holds, parameters: [contractPassed : Bool, registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true true true true true true true false contractPassed registerInFolder asksWithinGrant projection) = 108), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_whose_contract_did_not_pass_is_refused_whatever_else_holds, parameters: [registerInFolder : Bool, asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true true true true true true true true false registerInFolder asksWithinGrant projection) = 108), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_whose_register_is_outside_its_folder_is_refused_whatever_else_holds, parameters: [asksWithinGrant : Bool, projection : Nat], statement: ((admissionRefusal true true true true true true true true true false asksWithinGrant projection) = 108), proof: reflexivity{}, axioms: []}
+
+theorem{name: APP_11_a_record_asking_beyond_its_grant_is_refused_whatever_else_holds, parameters: [projection : Nat], statement: ((admissionRefusal true true true true true true true true true true false projection) = 109), proof: reflexivity{}, axioms: []}
+
 \end{semanticmodule}
 \end{lexlean}

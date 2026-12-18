@@ -309,3 +309,27 @@ Feature: kappa-session
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Session.app_steps_keep_every_step_rule, Kappa.Session.an_accepted_app_step_is_signed_by_the_person_or_by_q, Kappa.Session.the_verifier_keeps_no_app
     Then prism-code build replays the session vectors
+
+  @KSN-52 @build
+  Scenario: A request counts as a person's only with a person's PrismID and a click or a sentence that Hologram's own page saw; without them, or with a key that is not known, it counts as outside text
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.KSN_52_only_a_persons_key_with_a_click_or_a_sentence_counts_as_a_person, Kappa.Session.KSN_52_a_persons_key_with_no_click_and_no_sentence_counts_as_outside_text, Kappa.Session.KSN_52_a_key_that_is_not_known_counts_as_outside_text
+    Then prism-code build replays the session vectors
+
+  @KSN-53 @build
+  Scenario: An agent's PrismID never counts as a person's, and with a click or a sentence it counts as outside text
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.KSN_53_an_agents_key_never_counts_as_a_person, Kappa.Session.KSN_53_an_agents_key_with_a_click_or_a_sentence_counts_as_outside_text
+    Then prism-code build replays the session vectors
+
+  @KSN-54 @build
+  Scenario: Who asks is always a person, an agent or outside text, with one example each
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.KSN_54_who_asks_is_a_person_an_agent_or_outside_text, Kappa.Session.KSN_54_a_persons_key_with_a_click_is_a_person, Kappa.Session.KSN_54_a_persons_key_with_a_sentence_is_a_person, Kappa.Session.KSN_54_an_agents_key_is_an_agent, Kappa.Session.KSN_54_no_key_is_outside_text
+    Then prism-code build replays the session vectors
+
+  @KSN-55 @build
+  Scenario: The same asker means the same PrismID, and an asker that is not known is the same as nobody
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Session.KSN_55_the_same_asker_has_the_same_prismid, Kappa.Session.KSN_55_an_asker_that_is_not_known_is_the_same_as_nobody, Kappa.Session.KSN_55_one_prismid_is_one_asker, Kappa.Session.KSN_55_two_prismids_are_two_askers
+    Then prism-code build replays the session vectors

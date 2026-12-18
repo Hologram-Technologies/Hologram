@@ -84,7 +84,7 @@ test("a ready pull request into main that changes documents alone runs the self-
 
 test("a ready pull request into main that changes the hub project or the engine alone runs the Node tests alone", () => {
   const pr = (changed) => plan({ EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: changed });
-  for (const changed of ["hub/app/src/Hci/Vm.lex.tex", "hub/app/lexlean.lock\nhub/model/ids.toml", "dashboard/a.mjs\npayments/b.mjs\ntools/hub/hosts.py", "hub/x\n.github/workflows/hub-model.yml", "holohub/web/hub.mjs\nhub/app/src/Hub/Site.lex.tex", "holohub/model/ids.toml", ".github/foundation-once.sh\n.github/workflows/foundation-once.yml", "engine/app/src/Load/Gguf.lex.tex", "engine/app/lexlean.lock\nkernels-trial/tools/gguf_layout.py", "kernels-trial/x\n.github/workflows/r4-kernel-lift.yml", "engine/x\nhub/x", "deploy/releases/bafkrei", "deploy/releases/a\ndeploy/releases/b"]) {
+  for (const changed of ["hub/app/src/Hci/Vm.lex.tex", "hub/app/lexlean.lock\nhub/model/ids.toml", "hosts/dashboard/a.mjs\nhosts/payments/b.mjs\ntools/hub/hosts.py", "hub/x\n.github/workflows/hub-model.yml", "holohub/web/hub.mjs\nhub/app/src/Hub/Site.lex.tex", "holohub/model/ids.toml", ".github/foundation-once.sh\n.github/workflows/foundation-once.yml", "engine/app/src/Load/Gguf.lex.tex", "engine/app/lexlean.lock\nkernels-trial/tools/gguf_layout.py", "kernels-trial/x\n.github/workflows/r4-kernel-lift.yml", "engine/x\nhub/x", "deploy/releases/bafkrei", "deploy/releases/a\ndeploy/releases/b"]) {
     const p = pr(changed);
     assert.deepEqual([p.tests, p.browsers, p.docs], ["true", "false", "false"], changed);
     assert.match(p.why, /hub project or the engine alone/);
@@ -135,7 +135,7 @@ test("the Node tests are left out where they passed on these inputs, and the bro
 });
 
 // browsers-tree.sh, run over a repository made here that holds one file of every kind.
-const UNREAD = ["hub", "hosts/dashboard", "holohub", "dashboard", "payments", "tools/hub", "engine", "kernels-trial", "deploy/releases"];
+const UNREAD = ["hub", "hosts/payments", "hosts/dashboard", "holohub", "tools/hub", "engine", "kernels-trial", "deploy/releases"];
 const OWN = ["ci-plan.sh", "ci-kappa.mjs", "browsers-tree.sh", "workflows/shell-test.yml"].map((name) => `.github/${name}`);
 const trimmer = fileURLToPath(new URL("../../.github/browsers-tree.sh", import.meta.url)).replace(/\\/g, "/");
 const unread = [...UNREAD.map((dir) => `${dir}/a b`), ".github/workflows/other.yml"];

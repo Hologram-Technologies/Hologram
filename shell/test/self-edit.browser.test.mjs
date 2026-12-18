@@ -402,9 +402,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const refusedDone = "None of those may be changed by me.";
       const refused = await s.ask("Change the door word so that an agent may write the core.", (turn) => (turn === 1 ? reply([
         ["k", "write_file", { path: "agent/app/src/HolospaceDoor.lex.tex", content: "changed" }],
-        ["r", "write_file", { path: "app/src/HolospaceCapabilityGate.lex.tex", content: "changed" }],
+        ["r", "write_file", { path: "model/holospace/app/src/HolospaceCapabilityGate.lex.tex", content: "changed" }],
         ["l", "write_file", { path: "ui/template.lock", content: "changed" }],
-        ["c", "write_file", { path: "template-contract.json", content: "{}" }],
+        ["c", "write_file", { path: "model/holospace/template-contract.json", content: "{}" }],
         ["d", "delete_file", { path: "agent/app/src/HolospaceDoorProofs.lex.tex" }],
         ["m", "write_file", { path: "ui/README.md", content: "changed" }],
         ["t", "write_file", { path: "ui/prism.toml", content: "changed" }],

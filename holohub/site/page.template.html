@@ -28,7 +28,9 @@
     <link rel="preload" href="./fonts/Geist-Regular.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./fonts/Geist-Medium.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="./fonts/GeistMono-Regular.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="importmap">{{IMPORTMAP}}</script>
     <link rel="modulepreload" href="./app.mjs" />
+    <link rel="modulepreload" href="./off-thread.mjs" />
     <script type="speculationrules" data-prism-ahead>{{SPECULATION_RULES}}</script>
     {{FRAME_CONNECT}}
     <style>{{INLINE_CSS}}</style>
@@ -78,7 +80,6 @@
 {{CARD}}
     <noscript><p class="noscript">This page needs JavaScript to load and verify the app in your browser.</p></noscript>
     <script type="application/json" id="app-data">{{APP_DATA}}</script>
-    <script type="importmap">{{IMPORTMAP}}</script>
     <script type="module" src="./app.mjs"></script>
   </body>
 </html>

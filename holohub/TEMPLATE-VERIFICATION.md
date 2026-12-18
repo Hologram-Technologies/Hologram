@@ -692,7 +692,7 @@ Text nor Video), a family keeps the version glued to its name ("Qwen 3.8", not
 The holo grew from 81,413 bytes to 88,280 as the screens took the new facets,
 the parameter stops and the theme panel's words. GitHub Pages serves it
 gzipped, so what a visitor downloads went from 22,901 bytes to 23,085: the
-proof page's Lighthouse budget (122,880 bytes of transfer, 100 ms of total
+proof page's Lighthouse budget (327,680 bytes of transfer, 100 ms of total
 blocking time) is measured on that.
 
 The theme panel is the Prism frame's, reached through the frame's Unsplash
