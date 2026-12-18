@@ -186,6 +186,19 @@ definition{
 }
 
 definition{
+  name: wordSlotsExact,
+  parameters: [fa : (List Nat), ta : (List Nat), tb : (List Nat), k : Nat, i : Nat],
+  result: (List Slot),
+  body: (match ta
+    | List.nil => (nil Slot)
+    | List.cons x r => (match tb
+      | List.nil => (nil Slot)
+      | List.cons y q => (if (x =? y) then (cons (ctor Slot.lit (nth fa i)) (wordSlotsExact fa r q k (i + 1))) else (cons (ctor Slot.hole k) (wordSlotsExact fa r q (k + 1) (i + 1)))))),
+  recursive_argument: ta,
+  executable: true
+}
+
+definition{
   name: holeAt,
   parameters: [a : (List Nat), b : (List Nat), x : Nat, y : Nat, k : Nat],
   result: Nat,
@@ -321,12 +334,20 @@ definition{
 }
 
 definition{
+  name: admittedExact,
+  parameters: [table : (List Nat), fixed : (List (List Nat)), fa : (List Nat), ta : (List Nat), ca : (List Call), fb : (List Nat), tb : (List Nat), cb : (List Call)],
+  result: Bool,
+  body: (match ta
+    | List.nil => false
+    | List.cons h r => ((((((((len ta) =? (len tb)) && (((len fa) =? (len ta)) && ((len fb) =? (len tb)))) && (sameShape ca cb table ta tb)) && (0 <? (holes (wordSlotsExact fa ta tb 0 0)))) && (not (shadows fixed (wordSlotsExact fa ta tb 0 0)))) && (soundPattern (wordSlotsExact fa ta tb 0 0) (callSlots ca cb ta tb))) && ((eqList (runExact (ctor Skill.s (wordSlotsExact fa ta tb 0 0) (callSlots ca cb ta tb)) fa ta) (flatCalls ca)) && (eqList (runExact (ctor Skill.s (wordSlotsExact fa ta tb 0 0) (callSlots ca cb ta tb)) fb tb) (flatCalls cb))))),
+  executable: true
+}
+
+definition{
   name: admitted,
   parameters: [table : (List Nat), fixed : (List (List Nat)), a : (List Nat), ca : (List Call), b : (List Nat), cb : (List Call)],
   result: Bool,
-  body: (match a
-    | List.nil => false
-    | List.cons h r => (((((((len a) =? (len b)) && (sameShape ca cb table a b)) && (0 <? (holes (wordSlots a b 0)))) && (not (shadows fixed (wordSlots a b 0)))) && (soundPattern (wordSlots a b 0) (callSlots ca cb a b))) && ((eqList (runFlat (fromRuns a ca b cb) a) (flatCalls ca)) && (eqList (runFlat (fromRuns a ca b cb) b) (flatCalls cb))))),
+  body: (admittedExact table fixed a a ca b b cb),
   executable: true
 }
 
@@ -638,6 +659,21 @@ theorem{
   name: a_pattern_with_no_words_is_never_sound,
   parameters: [cs : (List Call)],
   statement: ((soundPattern (nil Slot) cs) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+theorem{
+  name: a_capital_shared_by_both_runs_stays_a_fixed_word_compared_folded,
+  parameters: [],
+  statement: (((admittedExact (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (cons 51 (cons 52 (cons 53 (nil Nat)))) (cons 50 (cons 52 (cons 53 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 53) (nil Slot))) (nil Call)) (cons 51 (cons 52 (cons 54 (nil Nat)))) (cons 50 (cons 52 (cons 54 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 54) (nil Slot))) (nil Call))) && (eqList (runExact (ctor Skill.s (wordSlotsExact (cons 51 (cons 52 (cons 53 (nil Nat)))) (cons 50 (cons 52 (cons 53 (nil Nat)))) (cons 50 (cons 52 (cons 54 (nil Nat)))) 0 0) (callSlots (cons (ctor Call.c 1 (cons (ctor Slot.lit 53) (nil Slot))) (nil Call)) (cons (ctor Call.c 1 (cons (ctor Slot.lit 54) (nil Slot))) (nil Call)) (cons 50 (cons 52 (cons 53 (nil Nat)))) (cons 50 (cons 52 (cons 54 (nil Nat)))))) (cons 51 (cons 52 (cons 55 (nil Nat)))) (cons 50 (cons 52 (cons 55 (nil Nat))))) (cons 1 (cons 1 (cons 55 (nil Nat)))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_word_that_differs_only_in_case_between_runs_makes_nothing,
+  parameters: [],
+  statement: ((not (admittedExact (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))) (cons (cons 30 (nil Nat)) (cons (cons 31 (cons 32 (nil Nat))) (nil (List Nat)))) (cons 60 (cons 65 (cons 61 (nil Nat)))) (cons 60 (cons 65 (cons 62 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 62) (nil Slot))) (nil Call)) (cons 60 (cons 65 (cons 63 (nil Nat)))) (cons 64 (cons 65 (cons 63 (nil Nat)))) (cons (ctor Call.c 1 (cons (ctor Slot.lit 63) (nil Slot))) (nil Call)))) = true),
   proof: reflexivity{},
   axioms: []
 }
