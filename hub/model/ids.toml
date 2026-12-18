@@ -3739,8 +3739,8 @@ theorems = ["Kappa.Room.KRO_12_answer_201_is_named_too_large", "Kappa.Room.KRO_1
 id = "LAY-01"
 level = "build"
 suite = "words"
-statement = "The repository's folders move in two runs, the imported folders first and the project and host folders second, and there is no third run"
-theorems = ["Words.Layout.LAY_01_the_moves_come_in_two_runs_the_imported_folders_first", "Words.Layout.LAY_01_and_the_project_and_host_folders_second", "Words.Layout.LAY_01_and_there_is_no_third_run"]
+statement = "The repository's folders move in two runs, the folders that sit inside a moved folder first (the third-party code and the storage rules) and the project and host folders second, and there is no third run"
+theorems = ["Words.Layout.LAY_01_the_moves_come_in_two_runs_the_folders_inside_a_moved_folder_first", "Words.Layout.LAY_01_and_the_project_and_host_folders_second", "Words.Layout.LAY_01_and_there_is_no_third_run"]
 
 [[id]]
 id = "LAY-02"

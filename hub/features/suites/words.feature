@@ -6,7 +6,7 @@ Feature: words
   @LAY-01 @build
   Scenario: The repository's folders move in two runs
     Given the model in app/src/Words/
-    When prism-code check has Lean's kernel prove Words.Layout.LAY_01_the_moves_come_in_two_runs_the_imported_folders_first
+    When prism-code check has Lean's kernel prove Words.Layout.LAY_01_the_moves_come_in_two_runs_the_folders_inside_a_moved_folder_first
     Then prism-code build replays the hub vectors
 
   @LAY-02 @build
