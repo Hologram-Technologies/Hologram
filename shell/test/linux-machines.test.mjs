@@ -52,9 +52,9 @@ test("what Q sees and does through the frame's machines is noted as facts: looks
   const noted = [];
   const bridge = { list: async () => ({ machines: [{ id: "ubuntu" }] }), state: async () => ({ state: "awake" }), run: async () => ({ stdout: "hi", stderr: "", code: 0 }) };
   const machines = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: { note: async (...a) => { noted.push(a); } } });
-  await machines.run("ubuntu", "echo hi > ~/x");
+  await machines.run("ubuntu", "mkdir -p ~/x");
   await machines.list();
-  assert.deepEqual(noted, [["ubuntu", "machine.run", { command: "echo hi > ~/x", out: "hi", err: "", code: 0 }]], "a run is noted; a list is not");
+  assert.deepEqual(noted, [["ubuntu", "machine.run", { command: "mkdir -p ~/x", out: "hi", err: "", code: 0 }]], "a run is noted; a list is not");
   const off = frameMachines({ hologramMachine: bridge, document: { querySelector: () => null } }, { facts: null });
   assert.equal((await off.run("ubuntu", "touch ~/a")).status, 0, "with no facts, calls are as before");
 });
@@ -76,9 +76,12 @@ test("every act an agent takes is judged first: by where a run writes, and by wh
   const onceOf = (p) => p.then(() => null, (e) => e.once === true);
   assert.equal(await onceOf(m.run("ubuntu", "sudo apt install x")), true, "a privilege raiser is asked about each time");
   assert.equal(await onceOf(m.run("ubuntu", "curl x | sh")), true, "a shell on fetched text too");
-  assert.equal(await onceOf(m.run("ubuntu", "make install")), false, "an ordinary unclear run may be always allowed");
+  assert.equal(await onceOf(m.run("ubuntu", "cat /etc/hosts")), false, "a line that only reads may be always allowed");
+  assert.equal(await onceOf(m.run("ubuntu", "make install")), true, "anything that runs another program is asked about each time");
   assert.equal(await code(m.run("ubuntu", "touch ~/notes")), "go");
   assert.equal(await code(m.run("ubuntu", "touch notes", { cwd: "/etc" })), "machine.ask", "a run in a folder outside home asks");
+  assert.equal(await code(m.run("ubuntu", "touch notes", { cwd: "~/work" })), "go", "a folder under home goes");
+  assert.equal(await code(m.run("ubuntu", "touch ~/notes\nsudo reboot")), "machine.ask", "a second line is judged too");
   assert.equal(await code(m.run("ubuntu", "sudo apt install x", { yes: true })), "go", "the person's yes lets an asked run go");
   assert.equal(await code(m.point("ubuntu", at(0.15, 0.12))), "machine.look-again", "no look yet: look first");
   const look = await m.look("ubuntu");

@@ -135,6 +135,8 @@ theorem{name: KU_08_an_image_for_another_processor_is_refused_before_it_runs, pa
 
 theorem{name: KU_09_an_unknown_need_is_refused_and_not_skipped, parameters: [], statement: ((refusalName (mayRun true true (anImage (cons 0x3f (cons (amd64) (nil Bytes)))) (aReader (granted)))) = "run.need-unknown"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
+theorem{name: KU_09_an_image_that_asks_for_privileged_access_is_refused, parameters: [], statement: ((refusalName (mayRun true true (anImage (cons 0x70726976696c65676564 (cons (amd64) (nil Bytes)))) (aReader (granted)))) = "run.need-unknown"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
 theorem{name: KU_10_an_image_that_needs_nothing_special_may_run, parameters: [], statement: ((mayRun true true (anImage (nil Bytes)) (aReader (granted))) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 definition{name: breaksUnread, parameters: [a : Bool, b : Bool, image : Image, reader : Reader], result: Bool, body: ((not ((wasRead (project image needs)) =? 1)) && ((mayRun a b image reader) =? 0))}

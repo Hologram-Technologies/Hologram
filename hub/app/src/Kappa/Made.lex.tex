@@ -1,0 +1,487 @@
+\begin{lexlean}{Kappa.Made}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: useStored,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: makeAgain,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: kindPure,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: kindVerify,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: kindEffect,
+  parameters: [],
+  result: Nat,
+  body: 3
+}
+
+definition{
+  name: kindSuggestion,
+  parameters: [],
+  result: Nat,
+  body: 4
+}
+
+definition{
+  name: originHere,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: originOwnDevice,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: barred,
+  parameters: [wrongOutputs : Nat],
+  result: Bool,
+  body: (0 <? wrongOutputs)
+}
+
+definition{
+  name: reuseAnswer,
+  parameters: [kind : Nat, makerBarred : Bool, makerSame : Nat, inputSame : Nat, outputSame : Nat, origin : Nat, scopeSame : Nat],
+  result: Nat,
+  body: (if makerBarred then 151 else (if (kind =? 2) then 152 else (if (kind =? 3) then 153 else (if (not ((kind =? 1) || (kind =? 4))) then 154 else (if (not ((scopeSame =? 1) && ((makerSame =? 1) && (inputSame =? 1)))) then 2 else (if (not (outputSame =? 1)) then 155 else (if ((kind =? 4) && (not (origin =? 1))) then 156 else (if (not ((origin =? 1) || (origin =? 2))) then 157 else 1))))))))
+}
+
+definition{
+  name: leaveAnswer,
+  parameters: [privateInput : Nat, sealed : Nat, ownDevice : Nat],
+  result: Nat,
+  body: (if (privateInput =? 0) then 1 else (if ((sealed =? 1) && (ownDevice =? 1)) then 1 else 158))
+}
+
+definition{
+  name: actAnswer,
+  parameters: [kind : Nat, passed : Bool],
+  result: Nat,
+  body: (if ((kind =? 4) && (not passed)) then 159 else 1)
+}
+
+definition{
+  name: refusalName,
+  parameters: [code : Nat],
+  result: String,
+  body: (if (code =? 151) then "made.maker-barred" else (if (code =? 152) then "made.verify-again" else (if (code =? 153) then "made.has-effects" else (if (code =? 154) then "made.kind" else (if (code =? 155) then "made.output" else (if (code =? 156) then "made.suggestion-elsewhere" else (if (code =? 157) then "made.unvouched" else (if (code =? 158) then "made.private" else (if (code =? 159) then "made.unchecked" else "")))))))))
+}
+
+definition{
+  name: breaks_a_stored_output_is_used_only_when_the_maker_matches,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (((reuseAnswer kind b m i o origin s) =? 1) && (not (m =? 1)))
+}
+
+theorem{
+  name: MDE_01_a_stored_output_is_used_only_when_the_maker_matches,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_a_stored_output_is_used_only_when_the_maker_matches kind b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_stored_output_is_used_only_when_the_maker_matches, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_stored_output_is_used_only_when_the_input_matches,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (((reuseAnswer kind b m i o origin s) =? 1) && (not (i =? 1)))
+}
+
+theorem{
+  name: MDE_01_a_stored_output_is_used_only_when_the_input_matches,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_a_stored_output_is_used_only_when_the_input_matches kind b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_stored_output_is_used_only_when_the_input_matches, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_stored_output_is_used_only_when_the_output_matches,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (((reuseAnswer kind b m i o origin s) =? 1) && (not (o =? 1)))
+}
+
+theorem{
+  name: MDE_01_a_stored_output_is_used_only_when_the_output_matches,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_a_stored_output_is_used_only_when_the_output_matches kind b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_stored_output_is_used_only_when_the_output_matches, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: MDE_01_a_matching_output_made_here_is_used,
+  parameters: [],
+  statement: ((reuseAnswer 1 false 1 1 1 1 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_02_a_verify_is_never_reused,
+  parameters: [m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((reuseAnswer 2 false m i o origin s) = 152),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_03_a_step_with_effects_is_never_reused,
+  parameters: [m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((reuseAnswer 3 false m i o origin s) = 153),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_only_a_pure_making_or_a_suggestion_is_reused,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (((reuseAnswer kind b m i o origin s) =? 1) && (not ((kind =? 1) || (kind =? 4))))
+}
+
+theorem{
+  name: MDE_03_only_a_pure_making_or_a_suggestion_is_reused,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_only_a_pure_making_or_a_suggestion_is_reused kind b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_only_a_pure_making_or_a_suggestion_is_reused, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: MDE_04_a_barred_maker_is_never_used,
+  parameters: [kind : Nat, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((reuseAnswer kind true m i o origin s) = 151),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_04_one_known_wrong_output_bars_a_maker,
+  parameters: [],
+  statement: ((barred 1) = true),
+  proof: decide{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_04_a_maker_with_no_known_wrong_output_is_not_barred,
+  parameters: [],
+  statement: ((barred 0) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: breaks_a_suggestion_is_reused_only_where_it_was_made,
+  parameters: [b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (((reuseAnswer 4 b m i o origin s) =? 1) && (not (origin =? 1)))
+}
+
+theorem{
+  name: MDE_05_a_suggestion_is_reused_only_where_it_was_made,
+  parameters: [b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_a_suggestion_is_reused_only_where_it_was_made b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_suggestion_is_reused_only_where_it_was_made, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: MDE_05_a_suggestion_from_the_persons_other_device_is_refused,
+  parameters: [],
+  statement: ((reuseAnswer 4 false 1 1 1 2 1) = 156),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_anothers_entry_is_used_only_when_vouched,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (((reuseAnswer kind b m i o origin s) =? 1) && (not ((origin =? 1) || (origin =? 2))))
+}
+
+theorem{
+  name: MDE_06_an_entry_is_used_only_when_made_here_or_signed_by_the_persons_device,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_anothers_entry_is_used_only_when_vouched kind b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_anothers_entry_is_used_only_when_vouched, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: MDE_06_an_entry_signed_by_the_persons_device_is_used,
+  parameters: [],
+  statement: ((reuseAnswer 1 false 1 1 1 2 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_06_a_peers_unsigned_entry_is_refused,
+  parameters: [],
+  statement: ((reuseAnswer 1 false 1 1 1 3 1) = 157),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_07_a_stored_output_with_another_address_is_refused_by_name,
+  parameters: [origin : Nat],
+  statement: ((reuseAnswer 1 false 1 1 0 origin 1) = 155),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_08_another_maker_is_a_miss_not_a_refusal,
+  parameters: [i : Nat, o : Nat, origin : Nat],
+  statement: ((reuseAnswer 1 false 0 i o origin 1) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_08_another_input_is_a_miss_not_a_refusal,
+  parameters: [o : Nat, origin : Nat],
+  statement: ((reuseAnswer 1 false 1 0 o origin 1) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_a_record_from_private_input_leaves_only_sealed,
+  parameters: [p : Nat, s : Nat, d : Nat],
+  result: Bool,
+  body: (((leaveAnswer p s d) =? 1) && ((not (p =? 0)) && (not (s =? 1))))
+}
+
+theorem{
+  name: MDE_09_a_record_from_private_input_leaves_only_sealed,
+  parameters: [p : Nat, s : Nat, d : Nat],
+  statement: ((breaks_a_record_from_private_input_leaves_only_sealed p s d) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_record_from_private_input_leaves_only_sealed, leaveAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_record_from_private_input_leaves_only_to_the_persons_device,
+  parameters: [p : Nat, s : Nat, d : Nat],
+  result: Bool,
+  body: (((leaveAnswer p s d) =? 1) && ((not (p =? 0)) && (not (d =? 1))))
+}
+
+theorem{
+  name: MDE_09_a_record_from_private_input_leaves_only_to_the_persons_device,
+  parameters: [p : Nat, s : Nat, d : Nat],
+  statement: ((breaks_a_record_from_private_input_leaves_only_to_the_persons_device p s d) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_record_from_private_input_leaves_only_to_the_persons_device, leaveAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: MDE_09_a_record_from_public_input_may_leave,
+  parameters: [p : Nat, s : Nat, d : Nat],
+  statement: ((leaveAnswer 0 s d) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_09_an_unsealed_private_record_is_refused,
+  parameters: [d : Nat],
+  statement: ((leaveAnswer 1 0 d) = 158),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_10_an_unchecked_suggestion_has_no_effect,
+  parameters: [],
+  statement: ((actAnswer 4 false) = 159),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_10_a_checked_suggestion_may_act,
+  parameters: [],
+  statement: ((actAnswer 4 true) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_the_reuse_decision_is_total,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (not (((reuseAnswer kind b m i o origin s) =? 1) || (((reuseAnswer kind b m i o origin s) =? 2) || (((reuseAnswer kind b m i o origin s) =? 151) || (((reuseAnswer kind b m i o origin s) =? 152) || (((reuseAnswer kind b m i o origin s) =? 153) || (((reuseAnswer kind b m i o origin s) =? 154) || (((reuseAnswer kind b m i o origin s) =? 155) || (((reuseAnswer kind b m i o origin s) =? 156) || ((reuseAnswer kind b m i o origin s) =? 157))))))))))
+}
+
+theorem{
+  name: MDE_11_the_reuse_decision_answers_use_make_again_or_a_named_refusal,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_the_reuse_decision_is_total kind b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_reuse_decision_is_total, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: MDE_11_an_unknown_kind_is_refused,
+  parameters: [],
+  statement: ((reuseAnswer 5 false 1 1 1 1 1) = 154),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaks_a_stored_output_is_used_only_in_the_app_and_for_the_person_it_was_made_for,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (((reuseAnswer kind b m i o origin s) =? 1) && (not (s =? 1)))
+}
+
+theorem{
+  name: MDE_13_a_stored_output_is_used_only_in_the_app_and_for_the_person_it_was_made_for,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_a_stored_output_is_used_only_in_the_app_and_for_the_person_it_was_made_for kind b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_stored_output_is_used_only_in_the_app_and_for_the_person_it_was_made_for, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_anothers_stored_output_is_made_again_unless_its_maker_is_barred,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  result: Bool,
+  body: (((not (s =? 1)) && ((kind =? 1) || (kind =? 4))) && (not (((reuseAnswer kind b m i o origin s) =? 2) || ((reuseAnswer kind b m i o origin s) =? 151))))
+}
+
+theorem{
+  name: MDE_13_anothers_stored_output_is_made_again_unless_its_maker_is_barred,
+  parameters: [kind : Nat, b : Bool, m : Nat, i : Nat, o : Nat, origin : Nat, s : Nat],
+  statement: ((breaks_anothers_stored_output_is_made_again_unless_its_maker_is_barred kind b m i o origin s) = false),
+  proof: linear_arithmetic{definitions: [breaks_anothers_stored_output_is_made_again_unless_its_maker_is_barred, reuseAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: MDE_13_anothers_stored_making_answers_as_if_it_were_not_there,
+  parameters: [m : Nat, i : Nat, o : Nat, origin : Nat],
+  statement: ((reuseAnswer 1 false m i o origin 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_13_anothers_stored_suggestion_answers_as_if_it_were_not_there,
+  parameters: [m : Nat, i : Nat, o : Nat, origin : Nat],
+  statement: ((reuseAnswer 4 false m i o origin 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_151_is_named_maker_barred,
+  parameters: [],
+  statement: ((refusalName 151) = "made.maker-barred"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_152_is_named_verify_again,
+  parameters: [],
+  statement: ((refusalName 152) = "made.verify-again"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_153_is_named_has_effects,
+  parameters: [],
+  statement: ((refusalName 153) = "made.has-effects"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_154_is_named_kind,
+  parameters: [],
+  statement: ((refusalName 154) = "made.kind"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_155_is_named_output,
+  parameters: [],
+  statement: ((refusalName 155) = "made.output"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_156_is_named_suggestion_elsewhere,
+  parameters: [],
+  statement: ((refusalName 156) = "made.suggestion-elsewhere"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_157_is_named_unvouched,
+  parameters: [],
+  statement: ((refusalName 157) = "made.unvouched"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_158_is_named_private,
+  parameters: [],
+  statement: ((refusalName 158) = "made.private"),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_12_refusal_159_is_named_unchecked,
+  parameters: [],
+  statement: ((refusalName 159) = "made.unchecked"),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -13,7 +13,7 @@ on:
       - "runtime/app/**"
       - "tools/projections/**"
       - "tools/kernel-words/**"
-      - "native/projections/**"
+      - "hosts/desktop/projections/**"
       - "shell/test/specs/app*.json"
       - "ui/app/src/HologramWindow.lex.tex"
       - "ui/app/src/HologramBrowser.lex.tex"
@@ -157,30 +157,30 @@ jobs:
             if (outputs.length !== 21 || bad.length) { console.error(`${outputs.length} outputs, ${bad.length} not certified`); process.exit(1); }
             require("fs").writeFileSync("/tmp/certified.txt", outputs.map((o) => o.package.directory).join("\n") + "\n");
             console.log(`${outputs.length} outputs, each certified`);' "$bundle"
-          mkdir -p native/projections/generated
+          mkdir -p hosts/desktop/projections/generated
           while read -r dir; do
             target=$(basename "$(dirname "$dir")")
-            cp -r "$bundle/$dir" "native/projections/generated/${target}-$(basename "$dir")"
+            cp -r "$bundle/$dir" "hosts/desktop/projections/generated/${target}-$(basename "$dir")"
           done < /tmp/certified.txt
-          ls native/projections/generated
-          test "$(ls native/projections/generated | wc -l)" -eq 21
+          ls hosts/desktop/projections/generated
+          test "$(ls hosts/desktop/projections/generated | wc -l)" -eq 21
       - name: The gate, natively (every request of every word)
-        working-directory: native/projections
+        working-directory: hosts/desktop/projections
         run: |
-          python3 ../../tools/projections/vectors.py ../.. cases.json
+          python3 ../../../tools/projections/vectors.py ../../.. cases.json
           (cd gate-core && cargo test --release --offline)
           (cd gate-std && cargo test --release --offline)
       - name: The gate, as WebAssembly
-        working-directory: native/projections/wasm
+        working-directory: hosts/desktop/projections/wasm
         run: cargo build --release --offline --target wasm32-unknown-unknown
       - name: The runtime kernel's guest from this model
         working-directory: runtime
         run: npx -y prism-code@0.11.14 build
       - name: Three witnesses, one answer
         run: |
-          wasm=native/projections/wasm/target/wasm32-unknown-unknown/release/holospace_app_words.wasm
+          wasm=hosts/desktop/projections/wasm/target/wasm32-unknown-unknown/release/holospace_app_words.wasm
           ls -l "$wasm"
-          node tools/projections/guest.mjs native/projections/cases.json --holo runtime/app/.prism/build/holospace-runtime-kernel.holo --wasm "$wasm"
+          node tools/projections/guest.mjs hosts/desktop/projections/cases.json --holo runtime/app/.prism/build/holospace-runtime-kernel.holo --wasm "$wasm"
           mkdir -p out
           cp "$wasm" out/holospace-app-words.wasm
           cp /tmp/request.json out/request.json
@@ -196,7 +196,7 @@ jobs:
           name: holospace-app-words
           path: |
             out/
-            native/projections/generated/*/provenance.json
+            hosts/desktop/projections/generated/*/provenance.json
           if-no-files-found: error
 
   # The desktop core's judges, as certified Rust: the window's (ui/app/src/HologramWindow.lex.tex) and the Browser's
