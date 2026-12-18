@@ -483,5 +483,89 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+definition{
+  name: madeLeaveAnswer,
+  parameters: [sealed : Nat, ownDevice : Nat],
+  result: Nat,
+  body: (leaveAnswer 1 sealed ownDevice)
+}
+
+definition{
+  name: breaks_what_a_device_made_leaves_only_sealed,
+  parameters: [s : Nat, d : Nat],
+  result: Bool,
+  body: (((madeLeaveAnswer s d) =? 1) && (not (s =? 1)))
+}
+
+theorem{
+  name: MDE_14_what_a_device_made_leaves_only_sealed,
+  parameters: [s : Nat, d : Nat],
+  statement: ((breaks_what_a_device_made_leaves_only_sealed s d) = false),
+  proof: linear_arithmetic{definitions: [breaks_what_a_device_made_leaves_only_sealed, leaveAnswer, madeLeaveAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_what_a_device_made_leaves_only_to_the_persons_own_device,
+  parameters: [s : Nat, d : Nat],
+  result: Bool,
+  body: (((madeLeaveAnswer s d) =? 1) && (not (d =? 1)))
+}
+
+theorem{
+  name: MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device,
+  parameters: [s : Nat, d : Nat],
+  statement: ((breaks_what_a_device_made_leaves_only_to_the_persons_own_device s d) = false),
+  proof: linear_arithmetic{definitions: [breaks_what_a_device_made_leaves_only_to_the_persons_own_device, leaveAnswer, madeLeaveAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule,
+  parameters: [s : Nat, d : Nat],
+  result: Bool,
+  body: (not ((madeLeaveAnswer s d) =? (leaveAnswer 1 s d)))
+}
+
+theorem{
+  name: MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule,
+  parameters: [s : Nat, d : Nat],
+  statement: ((breaks_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule s d) = false),
+  proof: linear_arithmetic{definitions: [breaks_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule, leaveAnswer, madeLeaveAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: MDE_14_a_sealed_result_to_the_persons_own_device_leaves,
+  parameters: [],
+  statement: ((madeLeaveAnswer 1 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_14_an_unsealed_result_is_refused,
+  parameters: [],
+  statement: ((madeLeaveAnswer 2 1) = 158),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_14_a_result_whose_sealing_nobody_stated_is_refused,
+  parameters: [],
+  statement: ((madeLeaveAnswer 0 1) = 158),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: MDE_14_a_sealed_result_to_another_device_is_refused,
+  parameters: [],
+  statement: ((madeLeaveAnswer 1 2) = 158),
+  proof: reflexivity{},
+  axioms: []
+}
+
 \end{semanticmodule}
 \end{lexlean}

@@ -3043,6 +3043,13 @@ statement = "A stored result is used only in the app and for the person it was m
 theorems = ["Kappa.Made.MDE_13_a_stored_output_is_used_only_in_the_app_and_for_the_person_it_was_made_for", "Kappa.Made.MDE_13_anothers_stored_output_is_made_again_unless_its_maker_is_barred", "Kappa.Made.MDE_13_anothers_stored_making_answers_as_if_it_were_not_there", "Kappa.Made.MDE_13_anothers_stored_suggestion_answers_as_if_it_were_not_there"]
 
 [[id]]
+id = "MDE-14"
+level = "build"
+suite = "kappa-made"
+statement = "What a person's devices made leaves only sealed and only to the person's own device, whatever it was made from; it is judged as private by the one leaving rule"
+theorems = ["Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed", "Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device", "Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule", "Kappa.Made.MDE_14_a_sealed_result_to_the_persons_own_device_leaves", "Kappa.Made.MDE_14_an_unsealed_result_is_refused", "Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused", "Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused"]
+
+[[id]]
 id = "RLS-01"
 level = "build"
 suite = "kappa-release"
@@ -3237,6 +3244,34 @@ level = "build"
 suite = "kappa-release"
 statement = "One example each: a moved step with the named list and every file is taken, and the same release asked again is kept; a list the step does not name, a list without an address, a changed file, an older step, two successors, an untrusted key, a missing step, an unsigned step and a missing step answer are refused"
 theorems = ["Kappa.Release.RLS_28_a_moved_step_with_the_named_list_and_every_file_is_taken", "Kappa.Release.RLS_28_the_same_release_asked_again_is_kept", "Kappa.Release.RLS_28_a_list_the_signed_step_does_not_name_is_refused", "Kappa.Release.RLS_28_a_list_without_an_address_is_refused", "Kappa.Release.RLS_28_a_changed_file_under_the_current_release_is_refused", "Kappa.Release.RLS_28_an_older_step_is_refused", "Kappa.Release.RLS_28_two_successors_are_refused", "Kappa.Release.RLS_28_an_untrusted_key_is_refused", "Kappa.Release.RLS_28_a_missing_step_is_refused", "Kappa.Release.RLS_28_an_unsigned_step_is_refused", "Kappa.Release.RLS_28_a_missing_step_answer_is_refused"]
+
+[[id]]
+id = "RLS-29"
+level = "build"
+suite = "kappa-release"
+statement = "A device opens a release newly only when the take rule says take, and goes on with the one it holds only when the take rule says keep; either way the list is the one the signed step names and every file matches"
+theorems = ["Kappa.Release.RLS_29_a_release_is_opened_newly_only_when_it_is_taken", "Kappa.Release.RLS_29_the_held_release_goes_on_only_when_it_is_kept", "Kappa.Release.RLS_29_what_opens_as_taken_or_kept_is_the_named_list_with_every_file"]
+
+[[id]]
+id = "RLS-30"
+level = "build"
+suite = "kappa-release"
+statement = "When the release asked for is refused, a device opens another release it holds whole, and nothing when it holds none; a missing fact about the other release opens nothing"
+theorems = ["Kappa.Release.RLS_30_another_release_opens_only_when_the_one_asked_is_refused_and_another_is_held_whole", "Kappa.Release.RLS_30_nothing_opens_only_when_the_one_asked_is_refused_and_no_other_is_held_whole", "Kappa.Release.RLS_30_a_missing_fact_about_the_other_release_never_opens_it", "Kappa.Release.RLS_30_the_answer_is_take_keep_another_or_nothing"]
+
+[[id]]
+id = "RLS-31"
+level = "build"
+suite = "kappa-release"
+statement = "Files are believed whole without measuring only for the release already current, when its note and its blocks are kept in one store and no read has failed since; in every other case, and when a fact is missing, they are measured"
+theorems = ["Kappa.Release.RLS_31_the_note_is_believed_only_for_the_current_release_in_one_store_with_no_failed_read", "Kappa.Release.RLS_31_a_release_not_yet_current_is_always_measured", "Kappa.Release.RLS_31_a_missing_fact_means_measure", "Kappa.Release.RLS_31_the_answer_is_measure_or_believe"]
+
+[[id]]
+id = "RLS-32"
+level = "build"
+suite = "kappa-release"
+statement = "One example each: a new whole release opens as taken and the current one as kept; a new release with a file missing leaves the other whole one open, or nothing when there is none; a current release with a changed file is not opened as kept; after a failed read, and with note and blocks in two stores, the files are measured"
+theorems = ["Kappa.Release.RLS_32_a_new_whole_release_opens_as_taken", "Kappa.Release.RLS_32_the_current_whole_release_opens_as_kept", "Kappa.Release.RLS_32_a_new_release_with_a_file_missing_leaves_the_other_open", "Kappa.Release.RLS_32_a_new_release_with_a_file_missing_and_no_other_opens_nothing", "Kappa.Release.RLS_32_a_current_release_with_a_changed_file_is_not_kept", "Kappa.Release.RLS_32_an_unsigned_step_with_no_other_release_opens_nothing", "Kappa.Release.RLS_32_the_current_release_in_one_store_with_no_failed_read_is_believed", "Kappa.Release.RLS_32_after_a_failed_read_the_files_are_measured", "Kappa.Release.RLS_32_with_note_and_blocks_in_two_stores_the_files_are_measured", "Kappa.Release.RLS_32_a_new_release_is_measured"]
 
 [[id]]
 id = "OCI-01"
@@ -3516,158 +3551,102 @@ id = "KDV-01"
 level = "build"
 suite = "kappa-device"
 statement = "At least one thread always works, the page keeps the threads set aside for it, and every other thread is used. Left out: whether the browser tells the true number of threads, and how many the page needs"
-theorems = ["Kappa.Device.KDV_01_there_is_always_one_thread_for_work", "Kappa.Device.KDV_02_the_page_keeps_its_threads", "Kappa.Device.KDV_03_every_other_thread_is_used"]
+theorems = ["Kappa.Device.KDV_01_a_device_with_no_thread_to_spare_still_has_one_for_work", "Kappa.Device.KDV_01_and_otherwise_every_thread_the_page_does_not_keep_works", "Kappa.Device.KDV_01_there_is_always_one_thread_for_work", "Kappa.Device.KDV_01_the_page_keeps_its_threads_and_no_more"]
 
 [[id]]
 id = "KDV-02"
 level = "build"
 suite = "kappa-device"
-statement = "Memory for work is at most a quarter of what the device tells, a device that tells nothing is given a small fixed amount, and one wish names at most four times the pieces told, or 4 GB where nothing is told. The unit is a piece of 16 MB. Left out: how much memory is free, which no browser tells"
-theorems = ["Kappa.Device.KDV_04_at_most_a_quarter_of_the_memory_told", "Kappa.Device.KDV_05_memory_not_told_is_never_read_as_plenty", "Kappa.Device.KDV_31_a_single_wish_never_names_more_than_is_told_or_4_GB_where_nothing_is_told"]
+statement = "Memory for work is what the device tells, or a small fixed amount where it tells nothing, and one wish names at most four times the pieces told, or 256 pieces where nothing is told. The unit is a piece of 16 MB. Left out: how much memory is free, which no browser tells; a device that tells nothing counts as a missing fact and gets the small amount"
+theorems = ["Kappa.Device.KDV_02_memory_not_told_is_never_read_as_plenty", "Kappa.Device.KDV_02_and_memory_told_is_taken_as_told", "Kappa.Device.KDV_02_where_nothing_is_told_one_wish_names_at_most_256_pieces", "Kappa.Device.KDV_02_and_otherwise_at_most_four_times_the_pieces_told"]
 
 [[id]]
 id = "KDV-03"
 level = "build"
 suite = "kappa-device"
-statement = "The limit never passes the top, trouble lowers it and never raises it, and it rises a step while somebody waits. Left out: how trouble is noticed, and the size of a step"
-theorems = ["Kappa.Device.KDV_06_the_limit_never_passes_the_top", "Kappa.Device.KDV_07_trouble_lowers_the_limit", "Kappa.Device.KDV_08_the_limit_rises_while_somebody_waits", "Kappa.Device.KDV_30_trouble_never_raises_the_limit"]
+statement = "Above the quarter only one who is alone, within the ceiling, and known not to have been refused; what is reached then is exactly the least asked for; and two tabs that ended in such a try count as a refusal. Left out: why a tab ended; a missing answer on whether memory was refused counts as refused"
+theorems = ["Kappa.Device.KDV_03_two_tabs_that_ended_in_a_try_count_as_a_refusal", "Kappa.Device.KDV_03_and_fewer_do_not", "Kappa.Device.KDV_03_one_who_is_alone_within_the_ceiling_and_not_refused_may_pass_the_quarter", "Kappa.Device.KDV_03_and_anyone_else_may_not", "Kappa.Device.KDV_03_what_is_reached_above_the_quarter_is_exactly_the_least", "Kappa.Device.KDV_03_and_otherwise_exactly_the_quarter", "Kappa.Device.KDV_03_a_missing_answer_on_refusal_never_passes_the_quarter", "Kappa.Device.KDV_03_after_two_ended_tabs_nothing_above_the_quarter_is_tried"]
 
 [[id]]
 id = "KDV-04"
 level = "build"
 suite = "kappa-device"
-statement = "Nothing is promised twice: what machines and others hold plus a new grant never passes the limit, the part for machines and the others fit together, and a share given back is free again. Left out: that everyone reports what it holds"
-theorems = ["Kappa.Device.KDV_09_nothing_is_promised_twice", "Kappa.Device.KDV_10_the_part_for_machines_and_the_others_fit_together", "Kappa.Device.KDV_15_a_share_given_back_is_free_again"]
+statement = "The limit moves by exactly one step: down at trouble and never below nothing, up only when there is known to be no trouble and somebody waits, never past the top, and otherwise it stays. Left out: how trouble is noticed, and the size of a step; a missing answer on trouble never raises the limit"
+theorems = ["Kappa.Device.KDV_04_trouble_never_lowers_the_limit_below_nothing", "Kappa.Device.KDV_04_trouble_lowers_the_limit_by_exactly_one_step", "Kappa.Device.KDV_04_with_no_trouble_and_somebody_waiting_the_limit_rises_by_exactly_one_step", "Kappa.Device.KDV_04_but_never_past_the_top", "Kappa.Device.KDV_04_and_otherwise_the_limit_stays", "Kappa.Device.KDV_04_or_falls_to_the_top", "Kappa.Device.KDV_04_the_limit_never_passes_the_top", "Kappa.Device.KDV_04_a_missing_answer_on_trouble_never_raises_the_limit"]
 
 [[id]]
 id = "KDV-05"
 level = "build"
 suite = "kappa-device"
-statement = "Who gets a part gets enough to work, who gets less than wished is told, nobody waits for what can never come, and work starts only with both threads and memory. Left out: whether the least a job names is true"
-theorems = ["Kappa.Device.KDV_11_who_gets_a_part_gets_enough_to_work", "Kappa.Device.KDV_12_who_gets_less_is_told", "Kappa.Device.KDV_13_nobody_waits_for_what_can_never_come", "Kappa.Device.KDV_14_work_starts_only_with_threads_and_memory"]
+statement = "What is free is exactly the limit less what is held, the part for machines is the limit less the others, a share given back is free again, and nothing is promised twice. Left out: that everyone reports what it holds"
+theorems = ["Kappa.Device.KDV_05_with_the_limit_used_up_nothing_is_free", "Kappa.Device.KDV_05_and_otherwise_exactly_the_limit_less_what_is_held", "Kappa.Device.KDV_05_with_the_limit_held_by_others_machines_get_nothing", "Kappa.Device.KDV_05_and_otherwise_exactly_the_limit_less_the_others", "Kappa.Device.KDV_05_giving_back_all_leaves_nothing_held", "Kappa.Device.KDV_05_and_otherwise_exactly_the_rest", "Kappa.Device.KDV_05_a_wish_that_fits_is_met_whole", "Kappa.Device.KDV_05_one_that_does_not_gets_all_that_is_free_if_that_is_enough_to_work", "Kappa.Device.KDV_05_and_otherwise_nothing", "Kappa.Device.KDV_05_nothing_is_promised_twice"]
 
 [[id]]
 id = "KDV-06"
 level = "build"
 suite = "kappa-device"
-statement = "No machine at work or in front is put to sleep for room, nothing sleeps while there is room, and an agent never sends the person's machine to sleep. Left out: unsaved work and a sleep that was not answered, which the room rules add"
-theorems = ["Kappa.Device.KDV_16_no_machine_at_work_or_in_front_is_put_to_sleep_for_room", "Kappa.Device.KDV_17_nothing_sleeps_while_there_is_room", "Kappa.Device.KDV_27_an_agent_never_sends_the_machine_of_the_person_to_sleep"]
+statement = "The reply is full, part, wait or never, each in exactly its case; the worse of two replies counts; and work starts on exactly a full or a part reply. Left out: whether the least a job names is true"
+theorems = ["Kappa.Device.KDV_06_a_wish_that_fits_is_answered_full", "Kappa.Device.KDV_06_enough_to_work_is_answered_part", "Kappa.Device.KDV_06_what_the_limit_could_give_is_answered_wait", "Kappa.Device.KDV_06_and_what_it_never_could_is_answered_never", "Kappa.Device.KDV_06_of_two_replies_the_larger_counts", "Kappa.Device.KDV_06_whichever_it_is", "Kappa.Device.KDV_06_work_starts_on_a_full_or_a_part_reply", "Kappa.Device.KDV_06_and_on_no_other", "Kappa.Device.KDV_06_a_missing_reply_starts_nothing"]
 
 [[id]]
 id = "KDV-07"
 level = "build"
 suite = "kappa-device"
-statement = "The graphics chip is used only where it is there, the way is open, it gave the same answer here and was faster here. Left out: how the same answer and the time were found"
-theorems = ["Kappa.Device.KDV_18_the_chip_only_with_the_same_answer_and_faster_here"]
+statement = "The graphics chip is used only where it is there, the way is open, it gave the same answer here and was faster here. Left out: how the same answer and the time were found; any of the four facts missing means the chip is not used"
+theorems = ["Kappa.Device.KDV_07_the_chip_is_used_when_all_four_are_known_to_hold", "Kappa.Device.KDV_07_and_never_otherwise"]
 
 [[id]]
 id = "KDV-08"
 level = "build"
 suite = "kappa-device"
-statement = "The person goes first, then Q and agents, then background work. Left out: fairness among many waiting starts, which the room rules decide"
-theorems = ["Kappa.Device.KDV_19_the_person_goes_first", "Kappa.Device.KDV_20_q_and_agents_go_before_the_background"]
+statement = "The person goes first, then Q and agents, then background work, and what is none of these has no place. Left out: fairness among many waiting starts, which the room rules decide; who is the person, which the session rules decide"
+theorems = ["Kappa.Device.KDV_08_the_person_goes_first", "Kappa.Device.KDV_08_then_q_and_agents", "Kappa.Device.KDV_08_then_background_work", "Kappa.Device.KDV_08_and_what_is_none_of_these_has_no_place"]
 
 [[id]]
 id = "KDV-09"
 level = "build"
 suite = "kappa-device"
-statement = "Never is said only when the device is too small for the machine; the machine rules are asked only with room and a place for one; no machine is put to sleep or refused while the limit can still rise; and a machine waits while all others are at work. Left out: which machine sleeps"
-theorems = ["Kappa.Device.KDV_21_never_is_said_only_when_the_device_is_too_small", "Kappa.Device.KDV_22_the_machine_rules_are_asked_only_with_room_for_one", "Kappa.Device.KDV_25_no_machine_is_put_to_sleep_or_refused_while_the_limit_can_still_rise", "Kappa.Device.KDV_26_a_machine_waits_while_all_others_are_at_work"]
+statement = "The store is never filled past its margin, a store not told gives nothing, all that is left above the margin is free, and a save is taken whole or not at all. Left out: that the figures of the browser are true, and what is saved; a store the browser does not tell is a missing fact and gives nothing"
+theorems = ["Kappa.Device.KDV_09_a_store_not_told_gives_nothing", "Kappa.Device.KDV_09_a_store_at_its_margin_gives_nothing", "Kappa.Device.KDV_09_and_otherwise_all_that_is_left_above_the_margin_is_free", "Kappa.Device.KDV_09_a_save_that_fits_is_taken_whole", "Kappa.Device.KDV_09_and_one_that_does_not_is_not_taken_at_all", "Kappa.Device.KDV_09_the_store_is_never_filled_past_its_margin"]
 
 [[id]]
 id = "KDV-10"
 level = "build"
 suite = "kappa-device"
-statement = "Nobody waits for a machine behind them or for work that never ends, and a job leaves room for the machine ahead of it. Left out: who is ahead, which is handed in"
-theorems = ["Kappa.Device.KDV_23_nobody_waits_for_a_machine_behind_him_or_for_what_never_ends", "Kappa.Device.KDV_24_a_job_leaves_room_for_the_machine_ahead_of_it"]
+statement = "A store is called kept only when the browser is known to have promised to keep it; one not promised, or with no answer on the promise, is called a store that may go; and one not told is called none. Left out: whether the browser keeps its promise"
+theorems = ["Kappa.Device.KDV_10_a_store_not_told_is_called_none", "Kappa.Device.KDV_10_a_promised_store_is_called_kept", "Kappa.Device.KDV_10_and_any_other_is_called_a_store_that_may_go"]
 
 [[id]]
 id = "KDV-11"
 level = "build"
 suite = "kappa-device"
-statement = "Above the quarter only one who is alone, within the ceiling, and never after a refusal; after a refusal the quarter holds; and after two tabs that ended in such a try nothing above the quarter is tried. Left out: why a tab ended"
-theorems = ["Kappa.Device.KDV_28_above_the_quarter_only_alone_within_the_ceiling_and_never_after_a_refusal", "Kappa.Device.KDV_29_after_a_refusal_the_quarter_holds", "Kappa.Device.KDV_32_after_two_tabs_that_ended_in_a_try_nothing_above_the_quarter_is_tried"]
+statement = "A device not known to be online has no link, a link is open only when it is known not to be metered, and any other link is a saving link. Left out: speed and delay, which are measured, and whether the word of the browser is true; a missing answer on online is no link, and a missing answer on metered is a saving link"
+theorems = ["Kappa.Device.KDV_11_not_known_to_be_online_is_no_link", "Kappa.Device.KDV_11_online_and_known_not_to_be_metered_is_open", "Kappa.Device.KDV_11_and_any_other_link_is_saving"]
 
 [[id]]
 id = "KDV-12"
 level = "build"
 suite = "kappa-device"
-statement = "The store is never filled past its margin, a store the browser does not tell gives nothing, all that is left above the margin is free, and a save is taken whole or not at all. Left out: that the browser's figures are true, and what is saved"
-theorems = ["Kappa.Device.KDV_33_the_store_is_never_filled_past_its_margin", "Kappa.Device.KDV_34_a_store_not_told_gives_nothing", "Kappa.Device.KDV_35_all_that_is_left_above_the_margin_is_free", "Kappa.Device.KDV_36_a_save_is_whole_or_not_at_all", "Kappa.Device.KDV_37_a_save_that_fits_is_taken_whole"]
+statement = "Nothing is fetched without a link; what the person asks for and small work go on any link; large work nobody is known to have asked for waits on a saving link; an open link carries everything on at most the given number of lanes, a saving link on one. Left out: what a machine may reach, which the room rules decide, and what counts as small; an app the person opens counts as asked for; a release fetched ahead does not"
+theorems = ["Kappa.Device.KDV_12_nothing_is_fetched_without_a_link", "Kappa.Device.KDV_12_what_the_person_asks_for_is_fetched_on_any_link", "Kappa.Device.KDV_12_everything_goes_on_an_open_link", "Kappa.Device.KDV_12_small_work_goes_on_any_link", "Kappa.Device.KDV_12_and_large_work_nobody_asked_for_waits_on_a_saving_link", "Kappa.Device.KDV_12_no_lane_without_a_link", "Kappa.Device.KDV_12_one_lane_on_a_saving_link", "Kappa.Device.KDV_12_one_lane_where_no_number_is_given", "Kappa.Device.KDV_12_and_otherwise_all_the_lanes_given"]
 
 [[id]]
 id = "KDV-13"
 level = "build"
 suite = "kappa-device"
-statement = "A store is called kept only when the browser promised to keep it, one not promised is called a store that may go, and one not told is called none. Left out: whether the browser keeps its promise"
-theorems = ["Kappa.Device.KDV_38_only_a_store_the_browser_promised_is_called_kept", "Kappa.Device.KDV_39_a_promised_store_is_called_kept", "Kappa.Device.KDV_40_a_store_not_promised_is_called_one_that_may_go", "Kappa.Device.KDV_41_a_store_not_told_is_called_none"]
+statement = "Threads are never promised twice, a wish that fits is met whole, a larger wish gets all that is free, and no machine gets more threads than it wished. Left out: fairness between machines, which the room rules decide"
+theorems = ["Kappa.Device.KDV_13_with_every_thread_in_use_none_is_free", "Kappa.Device.KDV_13_and_otherwise_exactly_the_rest", "Kappa.Device.KDV_13_a_wish_for_threads_that_fits_is_met_whole", "Kappa.Device.KDV_13_and_a_larger_wish_gets_all_that_is_free", "Kappa.Device.KDV_13_threads_are_never_promised_twice", "Kappa.Device.KDV_13_no_machine_gets_more_threads_than_it_wished"]
 
 [[id]]
 id = "KDV-14"
 level = "build"
 suite = "kappa-device"
-statement = "Offline is no link, a link the browser does not tell and a metered one are saving links, and open is said only of a link that is told, online and not metered. Left out: speed and delay, which are measured, and whether the browser's word is true"
-theorems = ["Kappa.Device.KDV_42_offline_is_no_link", "Kappa.Device.KDV_43_a_link_not_told_is_never_read_as_open", "Kappa.Device.KDV_44_a_metered_link_is_saving", "Kappa.Device.KDV_45_told_online_and_not_metered_is_open", "Kappa.Device.KDV_46_open_is_said_of_nothing_else"]
+statement = "A machine as it is described fits this device only with at least one thread and one piece of memory, no more threads than the device has for work and no more memory than one wish may name, and each refusal has its own answer. Left out: reading a description, which the HCI machine rules do, and turning its memory into pieces; a description that leaves out threads or memory is refused as naming nothing"
+theorems = ["Kappa.Device.KDV_14_a_description_that_names_no_threads_or_no_memory_is_refused_as_such", "Kappa.Device.KDV_14_too_many_threads_is_said_before_too_much_memory", "Kappa.Device.KDV_14_too_much_memory_is_refused_as_such", "Kappa.Device.KDV_14_and_a_described_machine_within_both_fits"]
 
 [[id]]
 id = "KDV-15"
 level = "build"
 suite = "kappa-device"
-statement = "Nothing is fetched without a link; what the person asks for and small work go on any link; large work nobody asked for waits on a saving link; an open link carries everything on at most the given number of lanes, a saving link on one. Left out: what a machine may reach, which the room rules decide, and what counts as small"
-theorems = ["Kappa.Device.KDV_47_nothing_is_fetched_without_a_link", "Kappa.Device.KDV_48_what_the_person_asks_for_is_fetched_on_any_link", "Kappa.Device.KDV_49_large_work_nobody_asked_for_waits_on_a_saving_link", "Kappa.Device.KDV_50_small_work_goes_on_any_link", "Kappa.Device.KDV_51_everything_goes_on_an_open_link", "Kappa.Device.KDV_52_no_lane_without_a_link", "Kappa.Device.KDV_53_one_lane_on_a_saving_link", "Kappa.Device.KDV_54_never_more_lanes_than_the_most", "Kappa.Device.KDV_55_all_lanes_on_an_open_link"]
-
-[[id]]
-id = "KDV-16"
-level = "build"
-suite = "kappa-device"
-statement = "Threads are never promised twice, a wish that fits is met whole, a larger wish gets all that is free, and no machine gets more threads than it wished. Left out: fairness between machines"
-theorems = ["Kappa.Device.KDV_56_threads_are_never_promised_twice", "Kappa.Device.KDV_57_a_wish_for_threads_that_fits_is_met_whole", "Kappa.Device.KDV_58_no_machine_gets_more_threads_than_it_wished", "Kappa.Device.KDV_59_a_larger_wish_gets_all_that_is_free"]
-
-[[id]]
-id = "KDV-17"
-level = "build"
-suite = "kappa-device"
-statement = "A machine as it is described fits this device only with at least one thread and one piece of memory, no more threads than the device has for work and no more memory than one wish may name, and each refusal has its own answer. Left out: reading a description, which the HCI machine rules do, and turning its memory into pieces"
-theorems = ["Kappa.Device.KDV_60_a_described_machine_fits_only_within_threads_and_ceiling", "Kappa.Device.KDV_61_a_described_machine_within_both_fits", "Kappa.Device.KDV_62_a_description_that_names_no_threads_or_no_memory_is_refused_as_such", "Kappa.Device.KDV_63_too_many_threads_is_said_before_too_much_memory", "Kappa.Device.KDV_64_too_much_memory_is_refused_as_such"]
-
-[[id]]
-id = "KDV-18"
-level = "build"
-suite = "kappa-device"
-statement = "The ceiling is exactly four times the pieces told, or 256 pieces where nothing is told; passing the quarter is open in exactly one case and reaches exactly the least asked for; and a refusal is counted from exactly two ended tabs. Left out: the same as the rows these complete"
-theorems = ["Kappa.Device.KDV_65_the_ceiling_is_exactly_four_times_the_pieces_told_or_256", "Kappa.Device.KDV_66_one_who_is_alone_within_the_ceiling_and_not_refused_may_pass_the_quarter", "Kappa.Device.KDV_67_anyone_else_may_not", "Kappa.Device.KDV_68_what_may_be_reached_above_the_quarter_is_exactly_the_least", "Kappa.Device.KDV_69_otherwise_exactly_the_quarter", "Kappa.Device.KDV_70_a_refusal_is_counted_from_exactly_two_ended_tabs"]
-
-[[id]]
-id = "KDV-19"
-level = "build"
-suite = "kappa-device"
-statement = "The limit moves by exactly one step: down at trouble and never below nothing, up while somebody waits and never past the top, and it stays where nobody waits. Left out: the size of a step"
-theorems = ["Kappa.Device.KDV_71_trouble_lowers_the_limit_by_exactly_one_step_and_never_below_nothing", "Kappa.Device.KDV_72_waiting_raises_the_limit_by_exactly_one_step_or_to_the_top", "Kappa.Device.KDV_73_with_no_trouble_and_nobody_waiting_the_limit_stays_or_falls_to_the_top"]
-
-[[id]]
-id = "KDV-20"
-level = "build"
-suite = "kappa-device"
-statement = "What is free is exactly the limit less what is held; a grant is the wish, all that is free, or nothing; the reply is full, part, wait or never, each in exactly its case; and work starts on exactly a full or part answer for both threads and memory. Left out: that everyone reports what it holds"
-theorems = ["Kappa.Device.KDV_74_what_is_free_is_exactly_the_limit_less_what_is_held", "Kappa.Device.KDV_75_the_part_for_machines_is_exactly_the_limit_less_the_others", "Kappa.Device.KDV_76_a_grant_is_the_wish_or_all_that_is_free_or_nothing", "Kappa.Device.KDV_77_the_reply_is_full_part_wait_or_never_each_in_exactly_its_case", "Kappa.Device.KDV_78_work_starts_on_exactly_a_full_or_a_part_answer", "Kappa.Device.KDV_79_the_worse_of_two_answers_is_exactly_the_larger"]
-
-[[id]]
-id = "KDV-21"
-level = "build"
-suite = "kappa-device"
-statement = "A machine is put to sleep for room in exactly one case, the chip is used in exactly one case, and background work is third while nobody has no place. Left out: the same as the rows these complete"
-theorems = ["Kappa.Device.KDV_80_a_machine_is_put_to_sleep_for_room_in_exactly_one_case", "Kappa.Device.KDV_81_the_chip_is_used_in_exactly_that_case", "Kappa.Device.KDV_82_background_work_is_third_and_nobody_has_no_place"]
-
-[[id]]
-id = "KDV-22"
-level = "build"
-suite = "kappa-device"
-statement = "A machine larger than the most is answered never, one that fits waits in exactly the listed cases and otherwise the machine rules are asked; who is ahead, who waits behind and what a job may take are each fixed in every case; and a link with no number given has one lane. Left out: the same as the rows these complete"
-theorems = ["Kappa.Device.KDV_83_a_machine_larger_than_the_most_is_answered_never", "Kappa.Device.KDV_84_a_machine_that_fits_the_device_waits_in_exactly_the_listed_cases", "Kappa.Device.KDV_85_in_every_other_case_the_machine_rules_are_asked", "Kappa.Device.KDV_86_a_machine_is_ahead_of_a_job_in_exactly_one_case", "Kappa.Device.KDV_87_a_job_waits_for_a_machine_in_exactly_one_case", "Kappa.Device.KDV_88_what_a_job_may_take_is_exactly_what_is_free_less_the_part_ahead", "Kappa.Device.KDV_89_with_a_link_and_no_number_given_there_is_one_lane"]
-
-[[id]]
-id = "KDV-23"
-level = "build"
-suite = "kappa-device"
-statement = "Each refusal of a described machine has exactly one name, and no other number has a name. Left out: numbers above four, which are tried and not proved"
-theorems = ["Kappa.Device.KDV_90_answer_0_is_named_nothing", "Kappa.Device.KDV_91_answer_1_is_named_names_nothing", "Kappa.Device.KDV_92_answer_2_is_named_too_many_threads", "Kappa.Device.KDV_93_answer_3_is_named_too_much_memory", "Kappa.Device.KDV_94_answer_4_is_named_nothing"]
+statement = "Each refusal of a described machine has exactly one name, and no other number has a name. Left out: numbers this rule set does not give, which are tried and not proved"
+theorems = ["Kappa.Device.KDV_15_answer_1_is_named_names_nothing", "Kappa.Device.KDV_15_answer_2_is_named_too_many_threads", "Kappa.Device.KDV_15_answer_3_is_named_too_much_memory", "Kappa.Device.KDV_15_answer_0_is_named_nothing", "Kappa.Device.KDV_15_answer_4_is_named_nothing"]
