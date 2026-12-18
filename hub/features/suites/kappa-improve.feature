@@ -129,3 +129,9 @@ Feature: kappa-improve
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Improve.IMP_21_what_comes_into_force_was_kept_by_the_same_judge, Kappa.Improve.IMP_21_what_comes_into_force_session_accepts, Kappa.Improve.IMP_21_nothing_that_changes_the_judge_comes_into_force
     Then prism-code build replays the hub vectors
+
+  @IMP-22 @build
+  Scenario: The judge takes who asks from Session: without the person's yes nothing from an asker that is not known, or from an agent that claims a click, is kept, and a change to the judge is refused whoever asks
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Improve.IMP_22_without_the_persons_yes_nothing_from_an_asker_that_is_not_known_is_kept, Kappa.Improve.IMP_22_without_the_persons_yes_nothing_from_an_agent_that_claims_a_click_is_kept, Kappa.Improve.IMP_22_a_change_to_the_judge_is_refused_whoever_asks, Kappa.Improve.IMP_22_an_agents_checked_change_measured_better_is_kept_with_self_improvement_on
+    Then prism-code build replays the hub vectors
