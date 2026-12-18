@@ -5,16 +5,16 @@
 
 **A self-verifying neural computer.**
 
-Hologram is a computer in your browser: compute, storage, networking and AI agents in one place.
+Hologram aims to be hyperconverged infrastructure in one model. Hyperconverged means compute, storage and networking run as one system. The aim is a sovereign hybrid cloud, where your own keys decide what runs on your devices and in the cloud you choose, under rules anyone can check.
 
-It is designed around one idea: **describe the whole computer in one model, prove its rules, and generate everything else.** Each piece is named by a hash of its bytes, so anyone can check it.
+It rests on one idea: **describe the whole system in one model, prove its rules, and generate everything else.** Each piece is named by a hash of its bytes, so anyone can check it.
 
-| | What you get today |
-| --- | --- |
-| **Compute** | Apps, Node.js and Linux, running in a tab |
-| **Storage** | Your files, kept in your browser |
-| **Networking** | Encrypted links between your tabs and devices |
-| **Agents** | Q, a built-in agent that calls only the AI models you allow |
+| | The aim | What works today |
+| --- | --- | --- |
+| **Compute** | Virtual machines and apps, on your devices or a hybrid cloud | Apps, Node.js and Linux, running in a browser tab |
+| **Storage** | Volumes, images and backups, named by their content | Your files, kept in your browser |
+| **Networking** | Encrypted networks between your devices and the cloud | Encrypted links between your tabs and devices |
+| **Agents**, programs that act for you | Q, which acts only with your rights | Q calls only the AI models you allow |
 
 ## Try it
 
@@ -35,6 +35,7 @@ Nothing to install.
 
 Early, not yet a product.
 
+- **The aim is not built yet.** Today Hologram runs in a browser tab; the table's middle column is where it is going.
 - **One model is the goal.** Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
 - **The rules are proved.** That the browser code follows them is tested, not proved.
 - **"Verified"** means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
@@ -44,14 +45,15 @@ See all [known limits](shell/README.md#known-limits).
 
 ## Check and build
 
-Requires Node.js 22 or later. Run at the root:
+Requires Node.js 22 or later. Hologram's own model is in `model/holospace`:
 
 ```sh
+cd model/holospace
 npx prism-code@0.11.14 check   # prove every theorem
 npx prism-code@0.11.14 build   # check, write the app, replay its examples
 ```
 
-Test the browser code:
+Test the browser code, from the repository's top folder:
 
 ```sh
 cd shell
