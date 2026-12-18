@@ -109,3 +109,15 @@ Feature: kappa-made
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_13_anothers_stored_making_answers_as_if_it_were_not_there
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_13_anothers_stored_suggestion_answers_as_if_it_were_not_there
     Then prism-code build replays the hub vectors
+
+  @MDE-14 @build
+  Scenario: What a person's devices made leaves only sealed and only to the person's own device, whatever it was made from; it is judged as private by the one leaving rule
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_a_sealed_result_to_the_persons_own_device_leaves
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_an_unsealed_result_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused
+    Then prism-code build replays the hub vectors

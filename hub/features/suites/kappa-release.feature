@@ -6,7 +6,9 @@ Feature: kappa-release
   newer release. Asked once for each step. Signatures count by the keys the step before names, never by
   those the new release names. Tested means the Node tests, the three browsers and the hub's proofs green on exactly
   the commit released. The same module says when a device takes a release: only the file list the signed step names,
-  with every file matching. A fact that is missing has a value that refuses. Nothing asks these rules yet.
+  with every file matching. A fact that is missing has a value that refuses. It also says what a
+  device opens when the release asked for is refused, and when its files are measured. Left out: that the other
+  release was measured whole, and that a failed read is noticed. Nothing asks these rules yet.
 
   @RLS-01 @build
   Scenario: Only a release or a step back is published
@@ -221,4 +223,45 @@ Feature: kappa-release
     And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_a_missing_step_is_refused
     And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_an_unsigned_step_is_refused
     And prism-code check has Lean's kernel prove Kappa.Release.RLS_28_a_missing_step_answer_is_refused
+    Then prism-code build replays the hub vectors
+
+  @RLS-29 @build
+  Scenario: A device opens a release newly only when the take rule says take, and goes on with the one it holds only when the take rule says keep; either way the list is the one the signed step names and every file matches
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_29_a_release_is_opened_newly_only_when_it_is_taken
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_29_the_held_release_goes_on_only_when_it_is_kept
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_29_what_opens_as_taken_or_kept_is_the_named_list_with_every_file
+    Then prism-code build replays the hub vectors
+
+  @RLS-30 @build
+  Scenario: When the release asked for is refused, a device opens another release it holds whole, and nothing when it holds none; a missing fact about the other release opens nothing
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_30_another_release_opens_only_when_the_one_asked_is_refused_and_another_is_held_whole
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_30_nothing_opens_only_when_the_one_asked_is_refused_and_no_other_is_held_whole
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_30_a_missing_fact_about_the_other_release_never_opens_it
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_30_the_answer_is_take_keep_another_or_nothing
+    Then prism-code build replays the hub vectors
+
+  @RLS-31 @build
+  Scenario: Files are believed whole without measuring only for the release already current, when its note and its blocks are kept in one store and no read has failed since; in every other case, and when a fact is missing, they are measured
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_31_the_note_is_believed_only_for_the_current_release_in_one_store_with_no_failed_read
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_31_a_release_not_yet_current_is_always_measured
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_31_a_missing_fact_means_measure
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_31_the_answer_is_measure_or_believe
+    Then prism-code build replays the hub vectors
+
+  @RLS-32 @build
+  Scenario: One example each: a new whole release opens as taken and the current one as kept; a new release with a file missing leaves the other whole one open, or nothing when there is none; a current release with a changed file is not opened as kept; after a failed read, and with note and blocks in two stores, the files are measured
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.RLS_32_a_new_whole_release_opens_as_taken
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_the_current_whole_release_opens_as_kept
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_a_new_release_with_a_file_missing_leaves_the_other_open
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_a_new_release_with_a_file_missing_and_no_other_opens_nothing
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_a_current_release_with_a_changed_file_is_not_kept
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_an_unsigned_step_with_no_other_release_opens_nothing
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_the_current_release_in_one_store_with_no_failed_read_is_believed
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_after_a_failed_read_the_files_are_measured
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_with_note_and_blocks_in_two_stores_the_files_are_measured
+    And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_a_new_release_is_measured
     Then prism-code build replays the hub vectors

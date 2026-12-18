@@ -3043,6 +3043,13 @@ statement = "A stored result is used only in the app and for the person it was m
 theorems = ["Kappa.Made.MDE_13_a_stored_output_is_used_only_in_the_app_and_for_the_person_it_was_made_for", "Kappa.Made.MDE_13_anothers_stored_output_is_made_again_unless_its_maker_is_barred", "Kappa.Made.MDE_13_anothers_stored_making_answers_as_if_it_were_not_there", "Kappa.Made.MDE_13_anothers_stored_suggestion_answers_as_if_it_were_not_there"]
 
 [[id]]
+id = "MDE-14"
+level = "build"
+suite = "kappa-made"
+statement = "What a person's devices made leaves only sealed and only to the person's own device, whatever it was made from; it is judged as private by the one leaving rule"
+theorems = ["Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed", "Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device", "Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule", "Kappa.Made.MDE_14_a_sealed_result_to_the_persons_own_device_leaves", "Kappa.Made.MDE_14_an_unsealed_result_is_refused", "Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused", "Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused"]
+
+[[id]]
 id = "RLS-01"
 level = "build"
 suite = "kappa-release"
@@ -3237,6 +3244,34 @@ level = "build"
 suite = "kappa-release"
 statement = "One example each: a moved step with the named list and every file is taken, and the same release asked again is kept; a list the step does not name, a list without an address, a changed file, an older step, two successors, an untrusted key, a missing step, an unsigned step and a missing step answer are refused"
 theorems = ["Kappa.Release.RLS_28_a_moved_step_with_the_named_list_and_every_file_is_taken", "Kappa.Release.RLS_28_the_same_release_asked_again_is_kept", "Kappa.Release.RLS_28_a_list_the_signed_step_does_not_name_is_refused", "Kappa.Release.RLS_28_a_list_without_an_address_is_refused", "Kappa.Release.RLS_28_a_changed_file_under_the_current_release_is_refused", "Kappa.Release.RLS_28_an_older_step_is_refused", "Kappa.Release.RLS_28_two_successors_are_refused", "Kappa.Release.RLS_28_an_untrusted_key_is_refused", "Kappa.Release.RLS_28_a_missing_step_is_refused", "Kappa.Release.RLS_28_an_unsigned_step_is_refused", "Kappa.Release.RLS_28_a_missing_step_answer_is_refused"]
+
+[[id]]
+id = "RLS-29"
+level = "build"
+suite = "kappa-release"
+statement = "A device opens a release newly only when the take rule says take, and goes on with the one it holds only when the take rule says keep; either way the list is the one the signed step names and every file matches"
+theorems = ["Kappa.Release.RLS_29_a_release_is_opened_newly_only_when_it_is_taken", "Kappa.Release.RLS_29_the_held_release_goes_on_only_when_it_is_kept", "Kappa.Release.RLS_29_what_opens_as_taken_or_kept_is_the_named_list_with_every_file"]
+
+[[id]]
+id = "RLS-30"
+level = "build"
+suite = "kappa-release"
+statement = "When the release asked for is refused, a device opens another release it holds whole, and nothing when it holds none; a missing fact about the other release opens nothing"
+theorems = ["Kappa.Release.RLS_30_another_release_opens_only_when_the_one_asked_is_refused_and_another_is_held_whole", "Kappa.Release.RLS_30_nothing_opens_only_when_the_one_asked_is_refused_and_no_other_is_held_whole", "Kappa.Release.RLS_30_a_missing_fact_about_the_other_release_never_opens_it", "Kappa.Release.RLS_30_the_answer_is_take_keep_another_or_nothing"]
+
+[[id]]
+id = "RLS-31"
+level = "build"
+suite = "kappa-release"
+statement = "Files are believed whole without measuring only for the release already current, when its note and its blocks are kept in one store and no read has failed since; in every other case, and when a fact is missing, they are measured"
+theorems = ["Kappa.Release.RLS_31_the_note_is_believed_only_for_the_current_release_in_one_store_with_no_failed_read", "Kappa.Release.RLS_31_a_release_not_yet_current_is_always_measured", "Kappa.Release.RLS_31_a_missing_fact_means_measure", "Kappa.Release.RLS_31_the_answer_is_measure_or_believe"]
+
+[[id]]
+id = "RLS-32"
+level = "build"
+suite = "kappa-release"
+statement = "One example each: a new whole release opens as taken and the current one as kept; a new release with a file missing leaves the other whole one open, or nothing when there is none; a current release with a changed file is not opened as kept; after a failed read, and with note and blocks in two stores, the files are measured"
+theorems = ["Kappa.Release.RLS_32_a_new_whole_release_opens_as_taken", "Kappa.Release.RLS_32_the_current_whole_release_opens_as_kept", "Kappa.Release.RLS_32_a_new_release_with_a_file_missing_leaves_the_other_open", "Kappa.Release.RLS_32_a_new_release_with_a_file_missing_and_no_other_opens_nothing", "Kappa.Release.RLS_32_a_current_release_with_a_changed_file_is_not_kept", "Kappa.Release.RLS_32_an_unsigned_step_with_no_other_release_opens_nothing", "Kappa.Release.RLS_32_the_current_release_in_one_store_with_no_failed_read_is_believed", "Kappa.Release.RLS_32_after_a_failed_read_the_files_are_measured", "Kappa.Release.RLS_32_with_note_and_blocks_in_two_stores_the_files_are_measured", "Kappa.Release.RLS_32_a_new_release_is_measured"]
 
 [[id]]
 id = "OCI-01"
