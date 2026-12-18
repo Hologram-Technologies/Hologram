@@ -2,6 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Release}
 \title{Text application model}
 \begin{semanticmodule}
 definition{
@@ -95,9 +96,7 @@ theorem{
   axioms: []
 }
 
-definition{name: takeAnswer, parameters: [step : Nat, listK : Nat, headK : Nat, whole : Nat], result: Nat, body: (if (step =? 4) then 263 else (if (step =? 3) then 164 else (if (step =? 6) then 266 else (if (step =? 7) then 165 else (if (step =? 5) then 267 else (if (not ((step =? 1) || (step =? 2))) then 268 else (if ((listK =? 0) || (not (listK =? headK))) then 269 else (if (not (whole =? 1)) then 162 else (if (step =? 2) then 2 else 1))))))))), executable: true}
-
-definition{name: deviceOpens, parameters: [same : Bool, whole : Bool, hasHeld : Bool], result: Nat, body: (if ((takeAnswer (if same then 2 else 1) 1 1 (if whole then 1 else 2)) =? 1) then 1 else (if ((takeAnswer (if same then 2 else 1) 1 1 (if whole then 1 else 2)) =? 2) then 0 else (if hasHeld then 2 else 3))), executable: true}
+definition{name: deviceOpens, parameters: [same : Bool, whole : Bool, hasHeld : Bool], result: Nat, body: (if ((Kappa.Release::takeAnswer (if same then 2 else 1) 1 1 (if whole then 1 else 2)) =? 1) then 1 else (if ((Kappa.Release::takeAnswer (if same then 2 else 1) 1 1 (if whole then 1 else 2)) =? 2) then 0 else (if hasHeld then 2 else 3)))}
 
 theorem{
   name: a_release_with_a_file_missing_is_never_opened_and_never_taken,
@@ -142,7 +141,7 @@ theorem{
 theorem{
   name: the_device_take_follows_the_hubs_take_rule,
   parameters: [],
-  statement: (((((takeAnswer 1 1 1 1) =? 1) && ((takeAnswer 2 1 1 1) =? 2)) && (((takeAnswer 1 1 1 2) =? 162) && ((takeAnswer 2 1 1 2) =? 162))) = true),
+  statement: (((((Kappa.Release::takeAnswer 1 1 1 1) =? 1) && ((Kappa.Release::takeAnswer 2 1 1 1) =? 2)) && (((Kappa.Release::takeAnswer 1 1 1 2) =? 162) && ((Kappa.Release::takeAnswer 2 1 1 2) =? 162))) = true),
   proof: reflexivity{},
   axioms: []
 }
