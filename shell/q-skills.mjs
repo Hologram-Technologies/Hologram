@@ -37,12 +37,10 @@ const FROM = Object.freeze(["person", "model", "agent"]);
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const enc = new TextEncoder(), dec = new TextDecoder();
 
-// A small fixed set of words that mean the same in a request: used only when nothing fits as written.
-const SAME = Object.freeze({ which: "what", show: "list", display: "list", get: "list", the: "my", our: "my", are: "is", have: "is", got: "is", machine: "machines", file: "files", skill: "skills", tab: "tabs", page: "pages" });
-export const canon = (w) => SAME[w] ?? w;
-
-/** Words as compared: lower case, spaces collapsed, ends trimmed, one end mark dropped (as agent-phrases.mjs). */
-export const wordsOf = (text) => String(text ?? "").toLowerCase().replace(/\s+/g, " ").trim().replace(/[.!?]$/, "").trim().split(" ").filter(Boolean);
+/** Words as typed: spaces collapsed, ends trimmed, one end mark dropped (as agent-phrases.mjs). A blank binds these. */
+export const typedOf = (text) => String(text ?? "").replace(/\s+/g, " ").trim().replace(/[.!?]$/, "").trim().split(" ").filter(Boolean);
+/** Words as compared with a skill's fixed words: the typed words folded to lower case, nothing else (QSkill's fold). */
+export const wordsOf = (text) => typedOf(text).map((w) => w.toLowerCase());
 const isHole = (s) => s && typeof s === "object" && Number.isInteger(s.hole);
 const holeText = /^<([a-z][a-z0-9-]{0,15})>$/;
 
@@ -62,6 +60,8 @@ export function shapeOf(r, tools) {
     else if (!(s && typeof s.lit === "string" && /^[^\s]{1,40}$/.test(s.lit) && s.lit === s.lit.toLowerCase())) refuse("skill.words", "a word is 1 to 40 characters, lower case, with no space");
   }
   if (holes > MOST.holes) refuse("skill.words", `a skill has at most ${MOST.holes} holes`);
+  // QSkill.soundPattern: at least one fixed word, so words alone never run a skill.
+  if (holes === r.words.length) refuse("skill.words", "a skill has at least one fixed word");
   if (!Array.isArray(r.calls) || r.calls.length < 1 || r.calls.length > MOST.calls) refuse("skill.calls", `a skill has 1 to ${MOST.calls} calls`);
   for (const c of r.calls) {
     if (!c || typeof c.tool !== "string" || c.tool.length < 1 || c.tool.length > MOST.tool) refuse("skill.calls", "a call names a tool");
@@ -75,6 +75,8 @@ export function shapeOf(r, tools) {
       else if (!(a.slot && ["string", "number", "boolean"].includes(typeof a.slot.lit) && String(a.slot.lit).length <= MOST.value)) refuse("skill.calls", `a value is at most ${MOST.value} characters`);
     }
   }
+  // QSkill.soundPattern: every blank is used by one of the calls.
+  for (let h = 0; h < holes; h += 1) if (!r.calls.some((c) => c.args.some((a) => isHole(a.slot) && a.slot.hole === h))) refuse("skill.unused", `<${h + 1}> is in the words but no call uses it`);
   if (!FROM.includes(r.from)) refuse("skill.from", "a skill says who it came from: person, model or agent");
   if (typeof r.tainted !== "boolean") refuse("skill.tainted", "a skill says whether untrusted text was read");
   const kept = { schema: SKILL_SCHEMA, words: r.words, calls: r.calls, from: r.from, tainted: r.tainted, received: r.received === true, ...(r.received === true || !r.traces ? {} : { traces: r.traces }) };
@@ -84,11 +86,11 @@ export function shapeOf(r, tools) {
 
 /** Whether the words would also be one of `fixed` (word lists the phrase book answers): such a skill is not kept. */
 export const shadows = (record, fixed) => fixed.some((f) => fits(record.words, f));
-const fits = (slots, words) => slots.length === words.length && slots.every((s, i) => (isHole(s) ? words[i].length > 0 : s.lit === words[i]));
+const fits = (slots, words) => slots.length === words.length && slots.every((s, i) => (isHole(s) ? words[i].length > 0 : s.lit === words[i].toLowerCase()));
 
-/** The calls the words stand for, or null when they do not fit: { name, input } each. */
+/** The calls the words stand for, or null when they do not fit: { name, input } each. A blank carries the word as typed. */
 export function expand(record, text) {
-  const words = Array.isArray(text) ? text : wordsOf(text);
+  const words = Array.isArray(text) ? text : typedOf(text);
   if (!fits(record.words, words)) return null;
   const bound = record.words.flatMap((s, i) => (isHole(s) ? [words[i]] : []));
   const value = (slot) => (!isHole(slot) ? slot.lit : slot.as === "number" ? Number(bound[slot.hole]) : bound[slot.hole]);
@@ -114,10 +116,12 @@ export const needsConfirm = (record) => !silentOk(record) || targetHoles(record)
  * value that differs must be the two runs' words at one differing place, which becomes that hole.
  */
 export function skillFromRuns(a, b, tools) {
-  const wa = wordsOf(a.words), wb = wordsOf(b.words);
+  const ta = typedOf(a.words), tb = typedOf(b.words), wa = ta.map((w) => w.toLowerCase()), wb = tb.map((w) => w.toLowerCase());
   if (wa.length !== wb.length || wa.length === 0 || !Array.isArray(a.calls) || !Array.isArray(b.calls) || a.calls.length !== b.calls.length || a.calls.length === 0) return null;
   const holeAt = new Map();
-  const words = wa.map((w, i) => (w === wb[i] ? { lit: w } : (holeAt.set(i, holeAt.size), { hole: holeAt.get(i) })));
+  // A blank is where the typed words differ, as the model is handed them: a difference only in case is a blank no call
+  // uses, and is refused. A fixed word is kept folded.
+  const words = wa.map((w, i) => (ta[i] === tb[i] ? { lit: w } : (holeAt.set(i, holeAt.size), { hole: holeAt.get(i) })));
   if (holeAt.size === 0) return null;
   const calls = [];
   for (let i = 0; i < a.calls.length; i += 1) {
@@ -128,7 +132,7 @@ export function skillFromRuns(a, b, tools) {
     for (const k of keys) {
       const u = x.input[k], v = y.input[k];
       if (u === v) { args.push({ name: k, slot: { lit: u } }); continue; }
-      const at = [...holeAt.keys()].find((p) => wa[p] === String(u) && wb[p] === String(v));
+      const at = [...holeAt.keys()].find((p) => ta[p] === String(u) && tb[p] === String(v));
       if (at === undefined) return null; // a value that changed without the words: no skill
       args.push({ name: k, slot: typeof u === "number" && typeof v === "number" ? { hole: holeAt.get(at), as: "number" } : { hole: holeAt.get(at) } });
     }
@@ -138,7 +142,7 @@ export function skillFromRuns(a, b, tools) {
   try { record = shapeOf({ schema: SKILL_SCHEMA, words, calls, from: leastCaller(a.from ?? "model", b.from ?? "model"), tainted: Boolean(a.tainted || b.tainted) }, tools); } catch { return null; }
   // Both runs must come back from the record exactly as they were made.
   const same = (run, w) => JSON.stringify(expand(record, w)) === JSON.stringify(run.calls.map((c) => ({ name: c.name, input: Object.fromEntries(Object.keys(c.input ?? {}).sort().map((k) => [k, c.input[k]])) })));
-  return same(a, wa) && same(b, wb) ? record : null;
+  return same(a, ta) && same(b, tb) ? record : null;
 }
 
 /** A record from an agent's ask: words with <holes>, and calls whose values may be "<hole>" exactly. */
@@ -223,32 +227,16 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   }
   /** Every skill the words fit: kept skills and aliases first, and seeds only when none of those fits. */
   async function fitting(text) {
-    const words = wordsOf(text), joined = words.join(" "), found = [];
+    // Fixed words are compared folded; a blank carries the word as typed. Only exact fits: no synonyms, no word apart
+    // (QSkill.runExact); a request that fits nothing is the person's or a model's to answer.
+    const typed = typedOf(text), joined = wordsOf(text).join(" "), found = [];
     for (const e of await keptEntries()) {
       if (e.alias) { if (e.alias.words === joined) { const hit = await byLabel(e.alias.label, e.alias.as); if (hit) found.push({ ...hit, via: e.label }); } continue; }
-      const calls = expand(e.record, words); if (calls) found.push({ label: e.label, record: e.record, calls });
+      const calls = expand(e.record, typed); if (calls) found.push({ label: e.label, record: e.record, calls });
     }
     if (found.length) return found;
-    for (const s of seeds) { const calls = expand(s.record, words); if (calls) found.push({ label: s.label, record: s.record, calls, seed: true }); }
-    if (found.length) return found;
-    // Loose, only when nothing fits exactly: first a small fixed set of synonyms on both sides, then a skill whose fixed
-    // words differ from these in one place. Either is used only when exactly one skill fits, and the answer says which.
-    const all = [...(await keptEntries()).filter((e) => e.record), ...seeds];
-    const syn = words.map(canon);
-    // A hole keeps the word as written; only fixed words are compared through the synonyms.
-    const bySyn = all.map((e) => ({ e, calls: e.record.words.length === words.length ? expand({ ...e.record, words: e.record.words.map((s) => (isHole(s) ? s : { lit: canon(String(s.lit)) })) }, e.record.words.map((s, i) => (isHole(s) ? words[i] : syn[i]))) : null })).filter((x) => x.calls);
-    if (bySyn.length === 1) return [{ label: bySyn[0].e.label, record: bySyn[0].e.record, calls: bySyn[0].calls, loose: "the same words" }];
-    const near = [];
-    for (const e of all) {
-      const slots = e.record.words;
-      if (slots.length !== syn.length || slots.filter((s) => !isHole(s)).length < 2) continue;
-      let off = -1, bad = false;
-      slots.forEach((s, i) => { if (!isHole(s) && canon(String(s.lit)) !== syn[i]) { if (off >= 0) bad = true; off = i; } });
-      if (bad || off < 0) continue;
-      const calls = expand(e.record, slots.map((s, i) => (i === off ? String(s.lit) : words[i])));
-      if (calls) near.push({ label: e.label, record: e.record, calls, loose: "one word apart" });
-    }
-    return near.length === 1 ? near : [];
+    for (const s of seeds) { const calls = expand(s.record, typed); if (calls) found.push({ label: s.label, record: s.record, calls, seed: true }); }
+    return found;
   }
   /** The one skill the words fit, with its calls; null for none, or for more than one (no guessing between skills). */
   async function match(text) { const found = await fitting(text); return found.length === 1 ? found[0] : null; }
@@ -259,7 +247,7 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     if (e) { try { const got = await recordOf(e); if (!isAlias(got)) r = shapeOf(got, tools()); } catch { return null; } }
     else r = seeds.find((s) => s.label === label)?.record ?? null;
     if (!r || r.received) return null;
-    const words = wordsOf(text).length || r.words.some(isHole) ? wordsOf(text) : r.words.map((s) => s.lit);
+    const words = typedOf(text).length || r.words.some(isHole) ? typedOf(text) : r.words.map((s) => s.lit);
     const calls = expand(r, words);
     return calls ? { label, record: r, calls } : null;
   }
@@ -381,7 +369,7 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
         const target = await skills.byLabel(String(c.input?.label ?? ""), String(c.input?.as ?? ""));
         if (!target) return { id: c.id, name: c.name, answer: "refuse", result: { why: "no skill has this label, or those words do not fit it" } };
         if (caller?.allowed === "read") return { id: c.id, name: c.name, answer: "refuse", result: { why: "keeping words writes: the person allows this caller only to read" } };
-        if (actClass(target.record) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { alias: String(c.input?.words ?? ""), skill: said(target.record) } };
+        if (actClass(target.record) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { alias: String(c.input?.words ?? ""), skill: said(target.record), runs: target.calls.map(({ name, input }) => ({ name, input })) } };
         const kept = await skills.alias(String(c.input?.words ?? ""), target.label, String(c.input?.as ?? ""));
         return { id: c.id, name: c.name, answer: "ok", result: { kept: kept.label, skill: said(target.record) } };
       }
@@ -395,10 +383,12 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
           // Nothing fits: the skills whose words share the most with these, with no model, so the caller can pick.
           return { id: c.id, name: c.name, answer: "ok", result: { none: true, note: "no skill has these words", nearest: skills.nearest ? await skills.nearest(String(c.input?.words ?? "")) : [] } };
         }
-        const ran = [];
+        const ran = [], runs = found.calls.map(({ name, input }) => ({ name, input }));
+        // A yes is kept with what its question showed (the calls, as text): it counts when that is what runs now.
+        const agreed = caller?.consent?.get?.(c.id) === JSON.stringify(runs);
+        // An act of a skill from a model, an agent or untrusted text is the person's to allow before any call of the skill runs.
+        for (const x of found.calls) if (callAsks(found.record, x.name) && !agreed) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran, runs } };
         for (const [i, x] of found.calls.entries()) {
-          // An act of a skill from a model, an agent or untrusted text is the person's to allow first.
-          if (callAsks(found.record, x.name) && !caller?.consent?.has?.(c.id)) return { id: c.id, name: c.name, answer: "ask", result: { skill: said(found.record), at: x.name, ran } };
           const [r] = own(x.name) ? [await one({ id: `${c.id}.${i}`, name: x.name, input: x.input }, caller)] : await tools.call([{ id: `${c.id}.${i}`, name: x.name, input: x.input }], caller);
           ran.push({ name: x.name, answer: r?.answer ?? "none", ...(r?.result !== undefined ? { result: r.result } : {}) });
           if (r?.answer !== "ok" || r.result?.error) return { id: c.id, name: c.name, answer: "ok", result: { skill: said(found.record), stopped: x.name, ran } };

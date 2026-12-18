@@ -187,7 +187,9 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
     }
     // A call the kernel answered ask (a command to run, a network tool after untrusted content) waits for the person:
     // the IDE is told { kind: "ask", calls } and answers with ai.consent { stream, ids } (the ids the person said Run to).
-    const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: asked.map(({ id, name }) => ({ id, name })) }); });
+    // Each call carries its whole input as it came, and a kept skill the calls it runs, written as they go over the
+    // channel: what is missing is left out, never made empty, and the card says then that it cannot show what would run.
+    const ask = (asked) => new Promise((resolve) => { waitingOf(ai).set(stream, resolve); tell({ kind: "ask", calls: JSON.parse(JSON.stringify(asked.map(({ id, name, input, result }) => ({ id, name, input, runs: result?.runs })))) }); });
     if (call === "ai.run") {
       // The context ring: what each request put in the model's window (agent-compact.mjs), numbers only.
       const num = (n) => (Number.isFinite(n) && n >= 0 ? Math.round(n) : 0);
