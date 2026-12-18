@@ -1,19 +1,19 @@
 // A local copy of holohub.io in the reader's language, with Q, for trying the words layer before the hub takes it.
 // Development only. Every path is read from https://holohub.io as it is, except:
-//   /words/*   this folder's web/ (the page module, its stylesheet, the admitted tables);
+//   /words/*   services/strings/ (the page module, its stylesheet, the admitted tables);
 //   /q/*       Q's panel and kernel, from a checkout of Q's branch (Q_REPO, default: this repository);
 //   /hub.mjs   the hub's page code with the hooks the words layer asks of it (see HOOKS below);
 //   any page   gets the words layer and Q before </head>; /sw.js is not served.
-// Usage: node words/tools/serve.mjs [port]   (default 8812)
+// Usage: node model/foundation/strings/tools/serve.mjs [port]   (default 8812)
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.resolve(here, "../..");
+const repo = path.resolve(here, "../../../..");
 const qRepo = path.resolve(process.env.Q_REPO ?? repo);
-const web = path.join(repo, "words/web");
+const web = path.join(repo, "services/strings");
 const UP = "https://holohub.io";
 const port = Number(process.argv[2] ?? 8812);
 const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".holo": "application/octet-stream", ".wasm": "application/wasm", ".json": "application/json" };
@@ -22,7 +22,7 @@ function local(p) {
   const inside = (root, rel) => { const f = path.resolve(root, decodeURIComponent(rel)); return f.startsWith(root + path.sep) ? f : null; };
   if (p.startsWith("/words/")) return inside(web, p.slice("/words/".length));
   // Hologram's own prism-code, the version the words kernel is built with (the hub's vendored copy is older).
-  if (p.startsWith("/words-vendor/")) return inside(path.join(web, "..", "..", "shell", "vendor"), p.slice("/words-vendor/".length));
+  if (p.startsWith("/words-vendor/")) return inside(path.join(repo, "shell", "vendor"), p.slice("/words-vendor/".length));
   if (p === "/q/qhub/holohub-q-kernel.holo") return path.join(qRepo, "qhub/app/.prism/build/holohub-q-kernel.holo");
   if (p.startsWith("/q/shell/")) return inside(path.join(qRepo, "shell"), p.slice("/q/shell/".length));
   return null;

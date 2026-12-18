@@ -34,7 +34,7 @@ const sites = { granted: [{ name: "Notes", origin: "https://notes.example", kind
 const apiKeys = [{ label: "hh_sk_...9f2c", name: "Notes app", hash: "Notes", created_at: new Date(Date.now() - 20 * 86400000).toISOString(), limit: 10, limit_remaining: 9.96, usage: 0.04, disabled: false }];
 const walletArg = process.argv.indexOf("--wallet");
 const realWallet = walletArg > 0 ? process.argv[walletArg + 1] : null;
-// --terms <checkout>: the Terms session's checkout, whose terms/web module draws "Your terms" (its own LexLean holo).
+// --terms <checkout>: the Terms session's checkout, whose services/legal module draws "Your terms" (its own LexLean holo).
 const termsArg = process.argv.indexOf("--terms");
 const termsRepo = termsArg > 0 ? process.argv[termsArg + 1] : null;
 const walletPage = `<!doctype html><meta charset="utf-8"><style>body{margin:0;font:14px system-ui;color:#f6f5f4}.s{background:#1e1c1b;border:1px solid #ffffff22;border-radius:14px;padding:18px}button{margin-top:12px;padding:8px 14px;border-radius:10px;border:0;background:#e93b01;color:#fff}input{width:100%;padding:8px;margin-top:6px;border-radius:8px;border:1px solid #ffffff33;background:#0003;color:#fff;box-sizing:border-box}</style>

@@ -21,8 +21,8 @@ import { sign } from '../host/objects.mjs';
 import { ask, fundingQuestion, platformFee, RAIL } from '../host/question.mjs';
 
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url));
-// Where the terms app's build is: the repository's own terms/ once it is merged, or TERMS_HOLO for a build elsewhere.
-const termsHolo = () => process.env.TERMS_HOLO ?? fileEnv.TERMS_HOLO ?? join(ROOT, 'terms/app/.prism/build/holohub-terms.holo');
+// Where the terms app's build is: the repository's own model/foundation/legal/ once it is merged, or TERMS_HOLO for a build elsewhere.
+const termsHolo = () => process.env.TERMS_HOLO ?? fileEnv.TERMS_HOLO ?? join(ROOT, 'model/foundation/legal/app/.prism/build/holohub-terms.holo');
 const PORT = Number(process.argv[2] ?? 8793);
 const VENDOR = process.argv[3];
 const RPC = 'https://sepolia.base.org';

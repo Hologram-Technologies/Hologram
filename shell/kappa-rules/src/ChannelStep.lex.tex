@@ -95,5 +95,95 @@ theorem{
   axioms: []
 }
 
+definition{name: looksAgain, parameters: [opened : Bool, elapsed : Nat, look : Nat], result: Bool, body: ((not opened) || (look <? elapsed)), executable: true}
+
+definition{name: loaderReloads, parameters: [since : Nat], result: Bool, body: (not (since <? 10000)), executable: true}
+
+theorem{
+  name: a_device_that_has_opened_nothing_always_looks,
+  parameters: [],
+  statement: ((((looksAgain false 0 60000) && (looksAgain false 0 0)) && (looksAgain false 999999 60000)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_newer_release_is_looked_for_only_after_the_interval_has_passed,
+  parameters: [],
+  statement: (((((not (looksAgain true 0 60000)) && (not (looksAgain true 59999 60000))) && (not (looksAgain true 60000 60000))) && (looksAgain true 60001 60000)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_loader_page_reloads_once_and_not_again_within_ten_seconds,
+  parameters: [],
+  statement: (((((not (loaderReloads 0)) && (not (loaderReloads 9999))) && (loaderReloads 10000)) && (loaderReloads 10001)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{name: oursAnswer, parameters: [get : Nat, home : Nat, loader : Nat, kept : Nat], result: Nat, body: (if ((get =? 2) || (home =? 2)) then 1 else (if ((loader =? 1) || (kept =? 1)) then 1 else (if ((((get =? 1) && (home =? 1)) && (loader =? 2)) && (kept =? 2)) then 2 else 3))), executable: true}
+
+definition{name: servesAnswer, parameters: [opened : Nat, f0 : Nat, f1 : Nat, f2 : Nat, page : Nat], result: Nat, body: (if (not (opened =? 1)) then 6 else (if (f0 =? 1) then 1 else (if (not (f0 =? 2)) then 6 else (if (f1 =? 1) then 2 else (if (not (f1 =? 2)) then 6 else (if (f2 =? 1) then 3 else (if (not (f2 =? 2)) then 6 else (if (page =? 1) then 4 else (if (page =? 2) then 5 else 6))))))))), executable: true}
+
+definition{name: afterLook, parameters: [opened : Nat, before : Nat], result: Nat, body: (if (opened =? 1) then 1 else (if (before =? 1) then 2 else 3)), executable: true}
+
+theorem{
+  name: a_request_that_is_not_the_sites_or_is_for_the_loaders_own_files_is_passed_on,
+  parameters: [],
+  statement: ((((((oursAnswer 2 1 2 2) =? 1) && ((oursAnswer 1 2 2 2) =? 1)) && ((oursAnswer 1 1 1 2) =? 1)) && ((oursAnswer 1 1 2 1) =? 1)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_request_is_answered_from_the_site_only_when_every_fact_is_told,
+  parameters: [],
+  statement: (((((((oursAnswer 1 1 2 2) =? 2) && ((oursAnswer 0 1 2 2) =? 3)) && ((oursAnswer 1 0 2 2) =? 3)) && ((oursAnswer 1 1 0 2) =? 3)) && ((oursAnswer 1 1 2 0) =? 3)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: nothing_is_served_from_a_site_that_did_not_open,
+  parameters: [],
+  statement: ((((servesAnswer 2 1 1 1 1) =? 6) && ((servesAnswer 0 1 2 2 2) =? 6)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_file_found_in_the_order_tried_is_served,
+  parameters: [],
+  statement: (((((servesAnswer 1 1 1 1 1) =? 1) && ((servesAnswer 1 2 1 1 2) =? 2)) && ((servesAnswer 1 2 2 1 2) =? 3)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_read_that_failed_never_shows_as_a_missing_page,
+  parameters: [],
+  statement: ((((((servesAnswer 1 0 1 2 1) =? 6) && ((servesAnswer 1 2 0 1 1) =? 6)) && ((servesAnswer 1 2 2 0 1) =? 6)) && ((servesAnswer 1 2 2 2 0) =? 6)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_page_not_in_the_site_gets_the_sites_own_missing_page_or_a_plain_one,
+  parameters: [],
+  statement: ((((servesAnswer 1 2 2 2 1) =? 4) && ((servesAnswer 1 2 2 2 2) =? 5)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_look_that_fails_keeps_the_site_opened_before,
+  parameters: [],
+  statement: ((((((((afterLook 1 1) =? 1) && ((afterLook 1 2) =? 1)) && ((afterLook 2 1) =? 2)) && ((afterLook 0 1) =? 2)) && ((afterLook 2 2) =? 3)) && ((afterLook 2 0) =? 3)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
 \end{semanticmodule}
 \end{lexlean}
