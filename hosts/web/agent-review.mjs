@@ -7,7 +7,7 @@
 // Keep writes that hunk into the live file; undo takes it out of the branch. A file is kept or undone as all its
 // pending hunks at once. Nothing here decides: it computes the hunks and the facts, and acts on the word.
 import { ask } from "./agent-kernel.mjs";
-import { filesOf } from "./agent-branch.mjs";
+import { filesOf, PERSON } from "./agent-branch.mjs";
 import { labelOf } from "./store.mjs";
 
 const enc = new TextEncoder();
@@ -76,10 +76,8 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
    * Files kept, [[path, seen, bytes]], by the branch's one step (agent-branch.mjs keep: only what its check passed on),
    * all or none, and only over the files the answers were given on: one that is another by now is never written over.
    */
-  const PERSON = { principal: "person", action: "promote", target: "live", accept: "yes" };
   async function keep(writes) {
-    const current = JSON.stringify(writes.map(([path]) => seenOf(path))) === JSON.stringify(writes.map(([, seen]) => seen));
-    await branch.standing(current, "Nothing was kept: a file changed meanwhile. Look at the change again.", PERSON);
+    await branch.standing(() => JSON.stringify(writes.map(([path]) => seenOf(path))), JSON.stringify(writes.map(([, seen]) => seen)), "Nothing was kept: a file changed meanwhile. Look at the change again.", PERSON);
     await branch.keep(writes.map(([path, , bytes]) => [path, bytes]));
     for (const [path] of writes) base.set(path, kappaOrNull(liveBytes(path)));
   }
@@ -117,10 +115,10 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
    * change that shows in no line (a picture's bytes) is one pending change of its own. Gives the answers.
    * `shown` is the review the person pressed on, files() as JSON: an answer given on another one counts for nothing.
    */
-  async function file(path, action, principal = "person", { shown = null } = {}) {
+  async function file(path, action, principal = "person", { shown = JSON.stringify(files()) } = {}) {
     // What the answers are given on is read now, before any wait.
     const asked = changed().filter((p) => ["", p].includes(path)).map((p) => [p, seenOf(p)]);
-    await branch.standing(shown === null || JSON.stringify(files()) === shown, "Nothing was kept or undone: the files changed after this was shown. Look at the change again.", PERSON);
+    await branch.standing(() => JSON.stringify(files()), shown, "Nothing was kept or undone: the files changed after this was shown. Look at the change again.", PERSON);
     const out = [], kept = [], undone = [];
     for (const [one, seen] of asked) {
       const answers = [], hunks = hunksFor(one);

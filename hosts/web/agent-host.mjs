@@ -96,9 +96,8 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
     const meanwhile = () => { throw Object.assign(new Error(`Nothing was ${done}: you saved something meanwhile. Look at the change again.`), { code: "agent.conflict" }); };
     const files = [], gone = [];
     for (const [path, bytes] of writes) if (bytes === null) gone.push(path); else files.push([path, bytes]);
-    // A machine's folder, or one on the disk, has no label for the whole and so no version to compare with: what is
-    // saved there meanwhile is written over, as before. An open gap, written down.
-    if (version === undefined) { await workspace.writeFiles(files).catch(landed); for (const path of gone) await workspace.delete(path).catch(() => null); return; }
+    // A machine's folder, or one on the disk, has no label for the whole (version undefined) and so no version to compare
+    // with: what is saved there meanwhile is written over, as before. An open gap, written down.
     version = await workspace.writeFiles(files, { expect: version, gone }).catch((error) => (error?.code === "fs.conflict" ? meanwhile() : landed(error)));
   };
   const branch = await openBranch({ kernels, store, live, session, root, save });
@@ -167,8 +166,8 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   };
   // Undo a promote (a two-way door, HK-92): the stored project and the live tree back to the one kept just before
   // it, only the files that differ (5.8 s when all were written, for Hologram's own 540; docs/SELF-EDIT-STRESS.md).
-  // With `as`, what was kept is compared in the same turn, so the copy is first brought up to what the person saved since.
-  const undoPromote = async (undo, options = {}) => { if (options.as) await refresh(); return saving(async () => {
+  // As a promote, it first brings the copy up to what the person saved since, so `as` is compared with that.
+  const undoPromote = async (undo, options = {}) => { await refresh(); return saving(async () => {
     const out = await s.branch.undoPromote(undo, options);
     // The review goes on from the tree the undo put back (agent-review.mjs rebase).
     if (out.answer === "apply") s.review?.rebase?.();

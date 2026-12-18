@@ -178,7 +178,7 @@ export function storeFolder(store, name) {
     // A folder that holds something is implied by its contents and is not listed on its own.
     for (const key of [...nodes.keys()]) if (nodes.get(key) === null && [...nodes.keys()].some((other) => other.startsWith(`${key}/`))) nodes.delete(key);
     await save();
-    return op === "writeAll" ? { label: at } : true;
+    return { label: at }; // the version the folder is at now
   });
   call.label = async () => { await inTurn(load); return at; };
   return call;

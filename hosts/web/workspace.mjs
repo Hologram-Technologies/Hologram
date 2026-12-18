@@ -96,8 +96,9 @@ export function workspaceProvider(call) {
      * exist are replaced. Where the folder can (a stored workspace), it is one saved version, all or
      * nothing; a machine's folder takes them one after another. With `expect`, the label of the version the change was
      * made from, a stored workspace that is at another by then is refused whole (fs.conflict), and a folder that has
-     * no such label refuses the request. `gone`, files that go in the same change, only with `expect`. Gives the label
-     * of the version the folder is at after it, where the folder has one.
+     * no such label refuses the request. `gone`: files that go in the same change; where the folder takes no version,
+     * one after another after the writes. Gives the label of the version the folder is at after it, where it has one.
+     * Without `expect` nothing is compared: a folder with no version of its own has nothing to compare (an open gap).
      */
     async writeFiles(files, { expect, gone = [] } = {}) {
       const entries = (files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {})).map(([path, bytes]) => {
@@ -106,19 +107,25 @@ export function workspaceProvider(call) {
         if (!isBytes(bytes)) refuse("fs.content", "a file's content is bytes");
         return [at, bytes];
       });
-      // Only a folder that saves a change as one version takes removals with it: elsewhere they would be passed over.
-      if (gone.length && expect === undefined) refuse("fs.request", "files go among many only from a known version");
       if (entries.length + gone.length === 0) return expect; // nothing changes: still the version it was
+      // A change to a version is one request, which the folder takes whole (a stored workspace) or refuses.
+      if (expect !== undefined) return (await ask("writeAll", { files: entries, gone: gone.map(checkPath), expect }))?.label;
       try {
-        return (await ask("writeAll", { files: entries, gone: gone.map(checkPath), expect }))?.label;
+        await ask("writeAll", { files: entries });
       } catch (error) {
-        if (error?.code !== "fs.request" || expect !== undefined) throw error;
+        if (error?.code !== "fs.request") throw error;
         for (const [at, bytes] of entries) {
           if (parentOf(at) !== "") await ask("mkdir", { path: parentOf(at) });
           await ask("write", { path: at, data: bytes });
         }
-        return undefined;
       }
+      // Then each file that goes, never a folder that now stands under its name.
+      for (const path of gone) {
+        const there = await statOrNull(checkPath(path));
+        if (there?.dir) refuse("fs.is-folder", `${path} is a folder`);
+        if (there) await ask("delete", { path: checkPath(path) });
+      }
+      return undefined;
     },
     async createDirectory(path) {
       const at = checkPath(path);
