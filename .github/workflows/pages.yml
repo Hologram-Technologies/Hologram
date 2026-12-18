@@ -647,10 +647,11 @@ jobs:
         run: |
           address=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("model/holospace/verify.json","utf8")).summary.address)')
           cp -r shell/_site site
-          for f in model/holospace/app/.prism/site/*; do
-            name=$(basename "$f")
+          # The root kernel's holo, its record and its model, as for every other kernel: prism-code also writes the
+          # project's workspace.json beside them, which the site does not publish.
+          for name in app.holo app.holo.json model; do
             if [ -e "site/$name" ]; then echo "::error::the kernel's $name and the shell's $name would be one file"; exit 1; fi
-            cp -r "$f" site/
+            cp -r "model/holospace/app/.prism/site/$name" site/
           done
           mkdir -p site/work && cp work/app/.prism/site/app.holo work/app/.prism/site/app.holo.json site/work/
           mkdir -p site/runtime && cp runtime/app/.prism/site/app.holo runtime/app/.prism/site/app.holo.json site/runtime/
