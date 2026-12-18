@@ -39,7 +39,7 @@ const again = {
   look: () => {
     openedAt = Date.now();
     const was = opening;
-    opening = ready.then(() => openSite({ channel: CHANNEL, mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, keep, held })).catch((e) => was ?? Promise.reject(e));
+    opening = ready.then(() => openSite({ channel: CHANNEL, mirrors: [...new Set([HOME, ...MIRRORS])], gateways: GATEWAYS, keep, held, oneStore: true })).catch((e) => was ?? Promise.reject(e));
     return opening;
   },
   wait: () => opening,

@@ -40,7 +40,7 @@ test("any mirror opens the same site; a lying, lagging or dead mirror costs noth
   // Later the lagging mirror is asked first: the device keeps the newer version it already checked.
   const s2 = await openSite({ channel: root, mirrors: ["https://c.example/", "https://d.example/"], keep, fetcher: fetcherFor(mirrors) });
   assert.equal(s2.seq, 1, "a mirror that is behind cannot move this device back");
-  await assert.rejects(openSite({ channel: root, mirrors: ["https://c.example/"], keep, fetcher: fetcherFor(mirrors) }), (e) => e.code === "bucket.kappa", "with only the lagging mirror, it says so rather than show the older site");
+  await assert.rejects(openSite({ channel: root, mirrors: ["https://c.example/"], keep, fetcher: fetcherFor(mirrors) }), (e) => e.code === "release.list-not-promoted", "with only the lagging mirror, it says so rather than show the older site");
 });
 
 test("a promotion not signed by enough of the keys, or for another channel, never opens", async () => {
@@ -51,7 +51,7 @@ test("a promotion not signed by enough of the keys, or for another channel, neve
   assert.equal(s.seq, 0, "the forged tip is refused; the channel's own first release opens");
   assert.equal(s.refused[0].why, "channel.signature");
   const other = await release(5);
-  await assert.rejects(openSite({ channel: other.cid, mirrors: Object.keys(m), fetcher: fetcherFor(m) }), (e) => e.code === "site.unreachable");
+  await assert.rejects(openSite({ channel: other.cid, mirrors: Object.keys(m), fetcher: fetcherFor(m) }), (e) => e.code === "release.promotion-missing");
 });
 
 test("paths map to files as a static host maps them", () => {

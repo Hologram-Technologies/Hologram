@@ -17,7 +17,7 @@
 // service worker come from that mirror. After that the service worker is this device's, and opens every later visit
 // through the checks above. In the Hologram app the loader is the app's own, so nothing a mirror serves is trusted.
 import { openSources, gatewaySource, heldSource } from "./kappa-sources.mjs";
-import { take, files } from "./kappa-decide.mjs";
+import { take, files, why } from "./kappa-decide.mjs";
 import { openChannels, shapeOf } from "./kappa-channel.mjs";
 import { putObject, writeBucket, openBucket, readObject } from "./kappa-bucket.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
@@ -100,10 +100,11 @@ export function openBlocks({ mirrors = [], gateways = [], held = new Map(), fetc
  * version is opened only once every file of it is held; until then it is refused as "release.files" and the last
  * whole version keeps opening, also with no mirror at all. A device that holds no whole version opens nothing.
  * `taken` is the rule's answer: "take" (a version newly whole), "keep" (the one already held) or "held" (the last
- * whole one, the newer refused). The rule is the model's (ChannelStep.deviceOpens, over the hub's take rule); this
- * gathers its three facts and does what it says.
+ * whole one, the newer refused). The rules are the hub's (Kappa.Release.opensAnswer and measureAnswer); this gathers
+ * their facts and does what they say. `oneStore` says that `keep` and `held` are one store, so the note that a release
+ * is whole cannot outlive its blocks; without it, and after any failed read, the files are measured again.
  */
-export async function openSite({ channel, mirrors = [], gateways = [], keep = new Map(), held = new Map(), fetcher = fetch, hedge = 40, timeout = 15000 }) {
+export async function openSite({ channel, mirrors = [], gateways = [], keep = new Map(), held = new Map(), oneStore = false, fetcher = fetch, hedge = 40, timeout = 15000 }) {
   if (!CID.test(channel)) refuse("site.channel", "a site is opened by its channel's first promotion CID");
   const blocks = openBlocks({ mirrors, gateways, held, fetcher, hedge, timeout });
   const store = checkpoints(keep);
@@ -124,23 +125,34 @@ export async function openSite({ channel, mirrors = [], gateways = [], keep = ne
   for (const p of shaped) { try { await channels.advance(p.cid, blocks.keeping); } catch (e) { refused.push({ tip: p.cid, why: e.code }); } }
   if (!(await channels.current(channel))) { try { await channels.advance(channel, blocks.keeping); } catch (e) { refused.push({ tip: channel, why: e.code }); } }
   const now = await channels.current(channel);
-  if (!now) refuse("site.unreachable", "no mirror gave a promotion of this channel, and this device holds none");
-  // What opens is the rule's answer (kappa-decide files, take): this gathers the facts and does what each answer says.
+  // What opens is the hub's answer (kappa-decide files, take, why): this gathers the facts and does what each answer says.
   const wholeKey = `whole:${channel}`, [lastHead, lastSeq] = String(await keep.get(wholeKey)).split(" ");
-  const same = lastHead === now.head, unwhole = { tip: now.cid, why: "release.files" };
+  const failedKey = `failed:${channel}`, readFailed = (await keep.get(failedKey)) === "1";
+  // With no promotion known nothing is named: the facts below then say so (step 6, list not read).
+  const known = Number(Boolean(now)), named = { head: channel, cid: channel, ...now };
+  const same = lastHead === named.head, step = [[6, 6], [1, 2]][known][Number(same)];
+  // The list the head names, read by its address: 1 and 1 when the bytes read are the head's, 1 and 2 when not, 0 when not read.
+  const [got] = await Promise.allSettled([blocks.keeping(named.head)]), read = known & Number(got.value instanceof Uint8Array);
+  const isHeads = Number(toHex(blake3(new Uint8Array(got.value))) === labelOfCid(named.head).label.slice("blake3:".length));
+  const [listK, headK] = [[0, 0], [1, 2 - isHeads]][read];
+  const measured = { measure: () => wholeOf(named.head, blocks.keeping), recorded: () => true };
+  const whole = await measured[await files({ same, oneStore, readFailed })]();
+  const facts = { step, listK, headK, whole, other: !same && CID.test(lastHead) };
+  const notTaken = async () => { const r = { tip: named.cid, why: await why(facts) }; refused.push(r); return r; };
   const does = {
-    keep: () => now,
-    take: async () => { await keep.set(wholeKey, `${now.head} ${now.seq}`); return now; },
-    held: () => { refused.push(unwhole); return { head: lastHead, seq: Number(lastSeq) }; },
-    none: () => { refused.push(unwhole); refuse("release.files", `not every file of the signed version (seq ${now.seq}) could be held, and this device holds no whole version`); },
+    keep: async () => { await keep.set(failedKey, "0"); return now; }, // kept means whole: measured now, or believed with no failed read
+    take: async () => { await keep.set(wholeKey, `${now.head} ${now.seq}`); await keep.set(failedKey, "0"); return now; },
+    held: async () => { await notTaken(); return { head: lastHead, seq: Number(lastSeq) }; },
+    none: async () => refuse((await notTaken()).why, "the release this channel names is not taken, and this device holds no other whole release"),
   };
-  const measured = { measure: () => wholeOf(now.head, blocks.keeping), recorded: () => true };
-  const taken = await take({ same, whole: await measured[await files({ same })](), hasHeld: CID.test(lastHead) });
+  const taken = await take(facts);
   const serve = await does[taken]();
   const site = await openBucket(serve.head, blocks.get); // whole by the rule's answer: every block of it is held
   async function file(path) {
-    const e = await site.lookup(path);
-    return e ? { bytes: await readObject(e, blocks.get), type: e.type ?? typeOf(path) } : null;
+    try {
+      const e = await site.lookup(path);
+      return e ? { bytes: await readObject(e, blocks.get), type: e.type ?? typeOf(path) } : null;
+    } catch (e) { await keep.set(failedKey, "1"); throw e; } // a failed read is a fact for the next opening
   }
   return { version: serve.head, seq: serve.seq, refused, taken, file, mirrors: blocks.sources };
 }

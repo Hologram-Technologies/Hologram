@@ -1,4 +1,4 @@
-// What a device takes (kappa-site.mjs, by the rule ChannelStep.deviceOpens): a release is opened only when a signed promotion names it and
+// What a device takes (kappa-site.mjs, by the hub's rule Kappa.Release.opensAnswer): a release is opened only when a signed promotion names it and
 // every file of it is held under its own κ. Anything else is refused by name, and the release already held keeps
 // opening, also with no mirror at all. Each case here plants one fault. Mirrors are Maps behind a fake fetch.
 import { test } from "node:test";
@@ -113,8 +113,37 @@ test("without a store of its own, the blocks are held for the call: the release 
   assert.equal(s.seq, 0); assert.equal(s.taken, "take"); assert.equal(await page(s), "<h1>v0</h1>");
 });
 
-test("the rule's answer for every case of its three facts (ChannelStep.deviceOpens, from the built rules app)", async () => {
+test("the rule's answer for every case of its three facts (the hub's opensAnswer, from the built rules app)", async () => {
   const { take } = await import("../kappa-decide.mjs");
-  const cases = [[true, true, true, "keep"], [true, true, false, "keep"], [false, true, true, "take"], [false, true, false, "take"], [false, false, true, "held"], [true, false, true, "held"], [false, false, false, "none"], [true, false, false, "none"]];
-  for (const [same, whole, hasHeld, answer] of cases) assert.equal(await take({ same, whole, hasHeld }), answer, `same ${same}, whole ${whole}, held ${hasHeld}`);
+  const cases = [[2, true, true, "keep"], [2, true, false, "keep"], [1, true, true, "take"], [1, true, false, "take"], [1, false, true, "held"], [2, false, true, "held"], [1, false, false, "none"], [2, false, false, "none"], [6, false, true, "held"], [6, false, false, "none"]];
+  for (const [step, whole, other, answer] of cases) assert.equal(await take({ step, listK: 1, headK: 1, whole, other }), answer, `step ${step}, whole ${whole}, other ${other}`);
+  assert.equal(await take({ step: 1, listK: 1, headK: 2, whole: true, other: false }), "none", "a list that is not the one the head names is never taken");
+  assert.equal(await take({ step: 1, listK: 0, headK: 0, whole: true, other: true }), "held", "a list not read is never taken");
+  const { why } = await import("../kappa-decide.mjs");
+  assert.equal(await why({ step: 1, listK: 1, headK: 2, whole: true }), "release.list-not-promoted");
+  assert.equal(await why({ step: 6, listK: 0, headK: 0, whole: false }), "release.promotion-missing");
+});
+
+test("the note is believed only in one store with no failed read: every other case measures (the hub's measureAnswer)", async () => {
+  const { files } = await import("../kappa-decide.mjs");
+  assert.equal(await files({ same: true, oneStore: true, readFailed: false }), "recorded");
+  for (const f of [{ same: false, oneStore: true, readFailed: false }, { same: true, oneStore: false, readFailed: false }, { same: true, oneStore: true, readFailed: true }, { same: true }])
+    assert.equal(await files(f), "measure", JSON.stringify(f));
+});
+
+test("planted: a block of the current release is lost from the one store; the read fails, and the next opening measures and opens nothing broken", async () => {
+  const r0 = await release(0), root = r0.cid, store = new Map();
+  const keep = { get: async (k) => store.get("k:" + k), set: async (k, v) => { store.set("k:" + k, v); } };
+  const held = { get: async (c) => store.get("b:" + c), set: async (c, b) => { store.set("b:" + c, b); } };
+  const m = { [A]: mirrorFiles({ channel: root, tip: r0.cid, blocks: r0.blocks }) };
+  const first = await openSite({ channel: root, mirrors: [A], keep, held, oneStore: true, fetcher: fetcherFor(m) });
+  assert.equal(first.taken, "take");
+  const big = [...store.keys()].find((k) => k.startsWith("b:") && store.get(k).length > 100000); store.delete(big);
+  const down = fetcherFor({ [A]: "down" });
+  const s = await openSite({ channel: root, mirrors: [A], keep, held, oneStore: true, fetcher: down });
+  assert.equal(s.taken, "keep", "the note is believed: one store, no failed read yet");
+  await assert.rejects(s.file("big.bin"));
+  await assert.rejects(openSite({ channel: root, mirrors: [A], keep, held, oneStore: true, fetcher: down }), (e) => e.code === "release.files", "after the failed read the files are measured, and a release with a file missing is not opened");
+  const again = await openSite({ channel: root, mirrors: [A], keep, held, oneStore: true, fetcher: fetcherFor(m) });
+  assert.equal(again.taken, "keep", "an honest mirror makes it whole again, and it is the release already current"); assert.deepEqual((await again.file("big.bin")).bytes, site(0).get("big.bin"));
 });

@@ -2,7 +2,6 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
-\importmodule{Kappa.Release}
 \title{Text application model}
 \begin{semanticmodule}
 definition{
@@ -96,69 +95,9 @@ theorem{
   axioms: []
 }
 
-definition{name: deviceOpens, parameters: [same : Bool, whole : Bool, hasHeld : Bool], result: Nat, body: (if ((Kappa.Release::takeAnswer (if same then 2 else 1) 1 1 (if whole then 1 else 2)) =? 1) then 1 else (if ((Kappa.Release::takeAnswer (if same then 2 else 1) 1 1 (if whole then 1 else 2)) =? 2) then 0 else (if hasHeld then 2 else 3)))}
-
-theorem{
-  name: a_release_with_a_file_missing_is_never_opened_and_never_taken,
-  parameters: [],
-  statement: ((((((deviceOpens false false true) =? 2) && ((deviceOpens true false true) =? 2)) && ((deviceOpens false false false) =? 3)) && ((deviceOpens true false false) =? 3)) = true),
-  proof: reflexivity{},
-  axioms: []
-}
-
-theorem{
-  name: the_release_held_whole_keeps_opening_when_the_new_one_is_not_whole,
-  parameters: [],
-  statement: (((deviceOpens false false true) =? 2) = true),
-  proof: reflexivity{},
-  axioms: []
-}
-
-theorem{
-  name: a_device_that_holds_no_whole_release_opens_nothing_until_one_is_whole,
-  parameters: [],
-  statement: (((deviceOpens false false false) =? 3) = true),
-  proof: reflexivity{},
-  axioms: []
-}
-
-theorem{
-  name: a_new_release_is_taken_once_every_file_of_it_is_held,
-  parameters: [],
-  statement: ((((deviceOpens false true true) =? 1) && ((deviceOpens false true false) =? 1)) = true),
-  proof: reflexivity{},
-  axioms: []
-}
-
-theorem{
-  name: the_release_already_held_whole_is_kept_and_not_taken_again,
-  parameters: [],
-  statement: ((((deviceOpens true true true) =? 0) && ((deviceOpens true true false) =? 0)) = true),
-  proof: reflexivity{},
-  axioms: []
-}
-
-theorem{
-  name: the_device_take_follows_the_hubs_take_rule,
-  parameters: [],
-  statement: (((((Kappa.Release::takeAnswer 1 1 1 1) =? 1) && ((Kappa.Release::takeAnswer 2 1 1 1) =? 2)) && (((Kappa.Release::takeAnswer 1 1 1 2) =? 162) && ((Kappa.Release::takeAnswer 2 1 1 2) =? 162))) = true),
-  proof: reflexivity{},
-  axioms: []
-}
-
-definition{name: measuresFiles, parameters: [same : Bool], result: Bool, body: (not same), executable: true}
-
 definition{name: looksAgain, parameters: [opened : Bool, elapsed : Nat, look : Nat], result: Bool, body: ((not opened) || (look <? elapsed)), executable: true}
 
 definition{name: loaderReloads, parameters: [since : Nat], result: Bool, body: (not (since <? 10000)), executable: true}
-
-theorem{
-  name: the_files_of_a_release_not_yet_held_whole_are_always_measured,
-  parameters: [],
-  statement: (((measuresFiles false) && (not (measuresFiles true))) = true),
-  proof: reflexivity{},
-  axioms: []
-}
 
 theorem{
   name: a_device_that_has_opened_nothing_always_looks,
