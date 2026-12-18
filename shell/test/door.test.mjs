@@ -70,6 +70,30 @@ test("Hologram's frozen core: an agent never writes a kernel word or a template'
   assert.equal(isCore("x/app/src/A.lex.tex", () => "x", () => "habits"), false);
 });
 
+// Hologram's own repository has no project at its top: the launch project is in model/holospace/.
+const ownWorkspace = async (session) => {
+  const live = createVfs();
+  const w = (p, t) => { const at = `/workspace/${p}`; live.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true }); live.fs.writeFile(at, t); };
+  w("AGENTS.md", "rules\n");
+  w("model/holospace/prism.toml", '[application]\nname = "holospace"\n');
+  w("model/holospace/app/src/Holospace.lex.tex", "launch\n");
+  const branch = await openBranch({ kernels, store: openStore(memoryBacking(new Map()), kernels), live, session });
+  return { branch, held: (path) => new TextDecoder().decode(branch.vfs.fs.readFile(`/workspace/${path}`)) };
+};
+
+test("in Hologram's own repository, an agent never changes the launch project in model/holospace", async () => {
+  const { branch, held } = await ownWorkspace("door-launch");
+  const path = "model/holospace/app/src/Holospace.lex.tex";
+  await assert.rejects(branch.write(path, "x"), (e) => e.code === "agent.door");
+  assert.equal(held(path), "launch\n");
+});
+
+test("in Hologram's own repository, an agent never writes AGENTS.md at the top", async () => {
+  const { branch, held } = await ownWorkspace("door-agents");
+  await assert.rejects(branch.write("AGENTS.md", "x"), (e) => e.code === "agent.source");
+  assert.equal(held("AGENTS.md"), "rules\n");
+});
+
 test("a promote is a two-way door: the person's Undo puts the live tree back exactly, at once; Q has no tool to undo", async () => {
   const live = createVfs();
   live.fs.mkdir("/workspace/app/src", { recursive: true });

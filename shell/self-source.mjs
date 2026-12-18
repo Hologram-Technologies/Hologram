@@ -9,10 +9,10 @@
 /** The repository, for a site that publishes no index (a build without self.mjs): read from GitHub instead (github.mjs). */
 export const SELF = Object.freeze({
   repository: "Hologram-Technologies/holospace", ref: "main", name: "hologram",
-  // The root kernel's files and every LexLean project of the repository. The shell's own code and its built files
+  // The launch kernel's project and every LexLean project of the repository. The shell's own code and its built files
   // (97 MB) are not the model, and are not read.
-  folders: Object.freeze(["app", "ui", "agent", "work", "runtime", "voice", "net", "fleet", "names", "model", "features", "plugins"]),
-  files: Object.freeze(["prism.toml", "prism.project", "template.lock", "template-contract.json", "AGENTS.md", "README.md"]),
+  folders: Object.freeze(["model/holospace", "ui", "agent", "work", "runtime", "voice", "net", "fleet", "names", "plugins"]),
+  files: Object.freeze(["AGENTS.md", "README.md"]),
 });
 export const SELF_SCHEMA = "holospace/self/1";
 export const SELF_INDEX = "./self/index.json";
