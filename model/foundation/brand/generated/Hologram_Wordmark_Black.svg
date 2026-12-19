@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1014 74" role="img" aria-label="Hologram">
+<title>HOLOGRAM</title>
+<g fill="#0a0a0a">
+  <path fill-rule="evenodd" d="M0 0L22 0L22 30L84 30L84 0L106 0L106 74L84 74L84 44L22 44L22 74L0 74L0 0Z" transform="translate(0 0)"/>
+  <path fill-rule="evenodd" d="M20 0L86 0A20 20 0 0 1 106 20L106 54A20 20 0 0 1 86 74L20 74A20 20 0 0 1 0 54L0 20A20 20 0 0 1 20 0ZM28 14L78 14A6 6 0 0 1 84 20L84 54A6 6 0 0 1 78 60L28 60A6 6 0 0 1 22 54L22 20A6 6 0 0 1 28 14Z" transform="translate(134 0)"/>
+  <path fill-rule="evenodd" d="M0 0L22 0L22 60L106 60L106 74L0 74L0 0Z" transform="translate(268 0)"/>
+  <path fill-rule="evenodd" d="M20 0L86 0A20 20 0 0 1 106 20L106 54A20 20 0 0 1 86 74L20 74A20 20 0 0 1 0 54L0 20A20 20 0 0 1 20 0ZM28 14L78 14A6 6 0 0 1 84 20L84 54A6 6 0 0 1 78 60L28 60A6 6 0 0 1 22 54L22 20A6 6 0 0 1 28 14Z" transform="translate(395 0)"/>
+  <path fill-rule="evenodd" d="M20 0L106 0L106 14L28 14A6 6 0 0 0 22 20L22 54A6 6 0 0 0 28 60L78 60A6 6 0 0 0 84 54L84 44L53 44L53 30L106 30L106 54A20 20 0 0 1 86 74L20 74A20 20 0 0 1 0 54L0 20A20 20 0 0 1 20 0Z" transform="translate(527 0)"/>
+  <path fill-rule="evenodd" d="M0 0L86 0A20 20 0 0 1 106 20L106 34A10 10 0 0 1 96 44L89.378 44L106 74L82 74L65.378 44L22 44L22 74L0 74L0 0ZM22 14L78 14A6 6 0 0 1 84 20L84 30L22 30L22 14Z" transform="translate(663 0)"/>
+  <path fill-rule="evenodd" d="M0 74L41 0L65 0L106 74L82 74L53 21.659L24 74L0 74Z" transform="translate(784 0)"/>
+  <path fill-rule="evenodd" d="M0 74L0 0L24 0L53 37L82 0L106 0L106 74L84 74L84 28.069L53 67.621L22 28.069L22 74L0 74Z" transform="translate(908 0)"/>
+</g>
+</svg>

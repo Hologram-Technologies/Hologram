@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 907 74" role="img" aria-label="HoloHub">
+<title>HOLOHUB</title>
+<g fill="#0a0a0a">
+  <path fill-rule="evenodd" d="M0 0L22 0L22 30L84 30L84 0L106 0L106 74L84 74L84 44L22 44L22 74L0 74L0 0Z" transform="translate(0 0)"/>
+  <path fill-rule="evenodd" d="M20 0L86 0A20 20 0 0 1 106 20L106 54A20 20 0 0 1 86 74L20 74A20 20 0 0 1 0 54L0 20A20 20 0 0 1 20 0ZM28 14L78 14A6 6 0 0 1 84 20L84 54A6 6 0 0 1 78 60L28 60A6 6 0 0 1 22 54L22 20A6 6 0 0 1 28 14Z" transform="translate(134 0)"/>
+  <path fill-rule="evenodd" d="M0 0L22 0L22 60L106 60L106 74L0 74L0 0Z" transform="translate(268 0)"/>
+  <path fill-rule="evenodd" d="M20 0L86 0A20 20 0 0 1 106 20L106 54A20 20 0 0 1 86 74L20 74A20 20 0 0 1 0 54L0 20A20 20 0 0 1 20 0ZM28 14L78 14A6 6 0 0 1 84 20L84 54A6 6 0 0 1 78 60L28 60A6 6 0 0 1 22 54L22 20A6 6 0 0 1 28 14Z" transform="translate(395 0)"/>
+  <path fill-rule="evenodd" d="M0 0L22 0L22 30L84 30L84 0L106 0L106 74L84 74L84 44L22 44L22 74L0 74L0 0Z" transform="translate(529 0)"/>
+  <path fill-rule="evenodd" d="M0 0L22 0L22 54A6 6 0 0 0 28 60L78 60A6 6 0 0 0 84 54L84 0L106 0L106 54A20 20 0 0 1 86 74L20 74A20 20 0 0 1 0 54L0 0Z" transform="translate(665 0)"/>
+  <path fill-rule="evenodd" d="M0 0L86 0A20 20 0 0 1 106 20L106 54A20 20 0 0 1 86 74L0 74L0 0ZM22 14L78 14A6 6 0 0 1 84 20L84 24A6 6 0 0 1 78 30L22 30L22 14ZM22 44L78 44A6 6 0 0 1 84 50L84 54A6 6 0 0 1 78 60L22 60L22 44Z" transform="translate(801 0)"/>
+</g>
+</svg>
