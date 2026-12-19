@@ -3832,3 +3832,31 @@ level = "build"
 suite = "words"
 statement = "The words a person reads are one list, each word with one plain meaning, and an unknown term request answers nothing"
 theorems = ["Words.Terms.TRM_01_the_term_list_has_this_many_words", "Words.Terms.TRM_01_and_an_unknown_request_answers_nothing", "Words.Terms.TRM_01_and_a_request_past_the_last_answers_nothing"]
+
+[[id]]
+id = "INT-01"
+level = "build"
+suite = "int"
+statement = "No floating point in what Hologram builds: a float value type, a float instruction (constants, arithmetic, comparisons, loads, stores, conversions, reinterpretations, saturating truncations), a float-lane vector instruction and every relaxed vector instruction of any lane type are float; integer-lane vector instructions are not; an unknown kind counts as float. The opcode list is the AI engine's float-free gate's list, held here; citing each entry by section of the WebAssembly specification is still to do"
+theorems = ["Int.Exempt.INT_01_a_float_constant_is_a_float", "Int.Exempt.INT_01_a_float_load_is_a_float", "Int.Exempt.INT_01_a_float_conversion_is_a_float", "Int.Exempt.INT_01_an_integer_add_is_not", "Int.Exempt.INT_01_an_integer_extension_between_the_conversions_is_not", "Int.Exempt.INT_01_a_saturating_float_truncation_is_a_float", "Int.Exempt.INT_01_a_memory_copy_is_not", "Int.Exempt.INT_01_a_float_lane_add_is_a_float", "Int.Exempt.INT_01_an_integer_lane_add_is_not", "Int.Exempt.INT_01_every_relaxed_instruction_is_refused_even_integer_lane", "Int.Exempt.INT_01_a_float_value_type_is_a_float", "Int.Exempt.INT_01_an_unknown_kind_counts_as_float"]
+
+[[id]]
+id = "INT-04"
+level = "build"
+suite = "int"
+statement = "Every integer-only exemption is a row of this module, and the gate's answer is this model's verdict: no float passes, a float that no row covers is refused with its first float instruction, a float a row covers is exempt by that row's name; a row is keyed by its file's whole-bytes κ (12.v) until the build's Steps exist, so one changed byte is refused; a row whose owner decision is open covers nothing. Proved for every count and key; the request form and answers are tested by the route vectors"
+theorems = ["Int.Exempt.INT_04_no_float_passes", "Int.Exempt.INT_04_a_float_no_row_covers_is_refused", "Int.Exempt.INT_04_a_float_a_row_covers_is_exempt", "Int.Exempt.INT_04_open_row_1_covers_nothing", "Int.Exempt.INT_04_open_row_2_covers_nothing", "Int.Exempt.INT_04_open_row_3_covers_nothing", "Int.Exempt.INT_04_open_row_4_covers_nothing"]
+
+[[id]]
+id = "INT-05"
+level = "build"
+suite = "int"
+statement = "Nothing verified or certified rests on an exemption: every row reaches translated at most, and a result that depends on an exempt output is capped at translated"
+theorems = ["Int.Exempt.INT_05_every_row_reaches_translated_at_most", "Int.Exempt.INT_05_verified_on_an_exempt_output_is_translated", "Int.Exempt.INT_05_certified_on_an_exempt_output_is_translated"]
+
+[[id]]
+id = "INT-06"
+level = "build"
+suite = "int"
+statement = "Integer limits, one row per target: the evaluator is unbounded, prism-code's WebAssembly is exact below 2^127 and LexLean's JavaScript below 2^64, and each refuses at its limit rather than round; targets are claimed to agree only below 2^64. That the targets carry these limits is their own claim, tested by their vectors, not proved here"
+theorems = ["Int.Exempt.INT_06_the_evaluator_is_exact_for_every_number", "Int.Exempt.INT_06_javascript_is_exact_below_2_64", "Int.Exempt.INT_06_javascript_refuses_2_64", "Int.Exempt.INT_06_webassembly_is_exact_below_2_127", "Int.Exempt.INT_06_webassembly_refuses_2_127", "Int.Exempt.INT_06_targets_agree_below_the_javascript_limit"]
