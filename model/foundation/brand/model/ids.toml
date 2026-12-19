@@ -95,3 +95,10 @@ level = "build"
 suite = "brand"
 statement = "Minimum sizes: at 151 px wide the wordmark's thinnest stroke covers at least 2 px, and at 42 px the logomark's smallest dot covers at least 1 px; both bounds are tight"
 theorems = ["Brand.the_minimum_sizes_keep_every_stroke_and_dot_visible"]
+
+[[id]]
+id = "RDM-01"
+level = "build"
+suite = "brand"
+statement = "The README is the brand model's: the request \"readme\" answers Hologram's README, its 135 lines joined by newlines"
+theorems = ["Readme.RDM_01_the_readme_has_this_many_lines"]
