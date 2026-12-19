@@ -360,7 +360,7 @@ definition{name: internetAnswer, parameters: [personPreset : Nat, machinePreset 
 
 definition{name: internetAnswerFor, parameters: [personPreset : Nat, machinePreset : Nat, recorded : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], result: Nat, body: (internetAnswer personPreset machinePreset (if (recorded =? 1) then (yesAnswer key sign answerer actsFor agent) else 0))}
 
-definition{name: breaks_this_device_never_reaches_the_open_internet, parameters: [p : Nat, m : Nat, yes : Nat], result: Bool, body: ((((p =? 1) || (m =? 1)) && ((internetAnswer p m yes) =? 1)))}
+definition{name: breaks_this_device_never_reaches_the_open_internet, parameters: [p : Nat, m : Nat, yes : Nat], result: Bool, body: (((p =? 1) || (m =? 1)) && ((internetAnswer p m yes) =? 1))}
 
 theorem{name: SPC_08_this_device_never_reaches_the_open_internet, parameters: [p : Nat, m : Nat, yes : Nat], statement: ((breaks_this_device_never_reaches_the_open_internet p m yes) = false), proof: linear_arithmetic{definitions: [breaks_this_device_never_reaches_the_open_internet, internetAnswer, yesCounts]}, axioms: [Quot.sound, propext]}
 
