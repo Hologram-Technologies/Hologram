@@ -4103,7 +4103,7 @@ theorems = ["Hci.MachineRecord.HCI_109_the_record_names_its_initrd", "Hci.Machin
 id = "HCI-110"
 level = "build"
 suite = "hci"
-statement = "A machine record names, by κ, the tape its outside inputs come from (time, randomness, device input and network replies), so a run is a function of the record"
+statement = "A machine record names, by κ, the tape its outside inputs come from (time, randomness, device input and network replies), so a run is a function of the record; the tape is the record kind KRC-01 names"
 theorems = ["Hci.MachineRecord.HCI_110_the_record_names_its_tape"]
 
 [[id]]
