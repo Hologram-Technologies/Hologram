@@ -115,7 +115,9 @@ theorem{name: INT_04_a_float_a_row_covers_is_exempt, parameters: [n : Nat], stat
 
 theorem{name: INT_04_a_row_without_an_owner_decision_covers_nothing, parameters: [k : Bool, s : Bool, b : Bool], statement: ((coversCore false k s b) = false), proof: reflexivity{}, axioms: []}
 
-theorem{name: INT_04_a_row_without_a_key_covers_nothing, parameters: [d : Bool, s : Bool, b : Bool], statement: ((coversCore d false s b) = false), proof: reflexivity{}, axioms: []}
+theorem{name: INT_04_a_row_without_a_key_covers_nothing_when_decided, parameters: [s : Bool, b : Bool], statement: ((coversCore true false s b) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_04_a_row_without_a_key_covers_nothing_when_undecided, parameters: [s : Bool, b : Bool], statement: ((coversCore false false s b) = false), proof: reflexivity{}, axioms: []}
 
 theorem{name: INT_04_row_1_has_no_file_key_so_covers_no_module, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 1 k n) = false), proof: reflexivity{}, axioms: []}
 
