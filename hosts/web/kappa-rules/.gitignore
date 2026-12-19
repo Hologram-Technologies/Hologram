@@ -2,3 +2,4 @@
 /.lake/
 **/session.json
 /src/Kappa/
+/src/Foundation/
