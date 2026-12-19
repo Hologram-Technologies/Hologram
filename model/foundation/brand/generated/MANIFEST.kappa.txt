@@ -16,8 +16,17 @@ blake3:f115d173f3be3a6251d9a3f04fadb7628f798d1a3c1033557071166a498da033    3711 
 blake3:f62bfcc355f2fe449b953e23cb31f852f784cc205fca8fd402a1f6a090f14f97    3225  Hologram_Logomark_Black.svg  request "svg logomark black"; the same bytes holohub.io serves at logos/Hologram_Logomark_Black.svg
 blake3:03259f41a09a91e9908cefd13836781ab17e9a6110fbf88a884a10c7fae69576    3225  Hologram_Logomark_White.svg  request "svg logomark white"; the same bytes holohub.io serves at logos/Hologram_Logomark_White.svg
 blake3:1b7d91cae9ea738f746b7033dd4f01cf48cf0fc995f2bdcaf3390e8199422ddc    5405  Hologram_Readme_Demo.svg  request "svg readme demo"
+blake3:ff12a3b45f7d1589c79862167c2e85346bd6d0d55675b7e14fcea6f566334add    3705  hologram-warm.css  request "css hologram warm"; the same bytes hosts/web/brand, hosts/web/frame/source/site/brand and services/holohub/site/brand serve
+blake3:33b9cf377809ecf91b55123e5cdc5cd124c9a14abba5342f298e5d65dde18238   59022  Hologram_Brand_Book.html  request "html brand book"
 
 # Non-derivable inputs: not made by the model, pinned by kappa
 blake3:96a9cce684dcd5f548babc4f54bb2adb9ad0710564ab88a23833c3f6610acc2d   28290  earth-poster.jpg  Hologram hosts/web/media/earth-poster.jpg, the gethologram.ai sign-in photo; licence not recorded
+blake3:c16ed3c22422239ea7eca4c0be6a8633dc0d33eb4caad1255ec8c06f6607e14c    9832  fonts/Archivo-SemiBold.woff2  OFL font, the same file as services/holohub/site/fonts/Archivo-SemiBold.woff2
+blake3:f337b5fa568a0d1fa408bdbe41fb624cab02948fe5231a23def5e4bc5970b46e    9996  fonts/Geist-Medium.woff2  OFL font, the same file as services/holohub/site/fonts/Geist-Medium.woff2
+blake3:3fde344f0557ac6046b3678ae41437d73dfb149bdec383f076c3b7f039508bdd    9672  fonts/Geist-Regular.woff2  OFL font, the same file as services/holohub/site/fonts/Geist-Regular.woff2
+blake3:f43d04e1671a598dacc8b0f16e651fab412c0468d89b7e2b9b0272d13870fd34    7292  fonts/GeistMono-Medium.woff2  OFL font, the same file as services/holohub/site/fonts/GeistMono-Medium.woff2
+blake3:1c8d9ddab593b25ea295375f19780098552cdb7425174cc38f7f02875423a5ab    7288  fonts/GeistMono-Regular.woff2  OFL font, the same file as services/holohub/site/fonts/GeistMono-Regular.woff2
+blake3:36d18167e4af8552d2b5e770badc768245293434899cec04f536081b9763ad3f    4388  fonts/OFL-Archivo.txt  OFL font, the same file as services/holohub/site/fonts/OFL-Archivo.txt
+blake3:1a11dff8bf758d177b2b11f9bd90f505448ac9244a4c0a113048a2069de3115b    4383  fonts/OFL-Geist.txt  OFL font, the same file as services/holohub/site/fonts/OFL-Geist.txt
 
 # PNGs are not in this PR: Edge rasterised them from the model's SVGs, outside the model (open, 10.10); Raster.lex.tex replaces that later.
