@@ -1831,5 +1831,12 @@ definition{
   body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-" : Bytes) (prim append (numberText (prim quotient (markBox) 2 0 : Nat)) (prim append (prim utf8_encode " -" : Bytes) (prim append (numberText (prim quotient (markBox) 2 0 : Nat)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (markBox)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (markBox)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>Hologram</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (prim utf8_encode fill : Bytes) (prim append (prim utf8_encode "\">" : Bytes) (prim append 0x0a (prim append (markDotsFrom (logomarkDots) (corners (logomarkDots)) 0) (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
 }
 
+definition{
+  name: outputFiles,
+  parameters: [],
+  result: Bytes,
+  body: (prim utf8_encode "svg hologram black\u0009Hologram_Wordmark_Black.svg\u000asvg hologram white\u0009Hologram_Wordmark_White.svg\u000asvg holohub black\u0009HoloHub_Wordmark_Black.svg\u000asvg holohub white\u0009HoloHub_Wordmark_White.svg\u000asvg banner white\u0009Hologram_Banner_White.svg\u000asvg banner black\u0009Hologram_Banner_Black.svg\u000asvg lockup black\u0009Hologram_Lockup_Black.svg\u000asvg lockup white\u0009Hologram_Lockup_White.svg\u000asvg x avatar\u0009Hologram_X_Avatar.svg\u000asvg x header\u0009Hologram_X_Header.svg\u000asvg x header earth\u0009Hologram_X_Header_Earth.svg\u000asvg linkedin cover\u0009Hologram_LinkedIn_Cover.svg\u000asvg logomark black\u0009Hologram_Logomark_Black.svg\u000asvg logomark white\u0009Hologram_Logomark_White.svg\u000asvg readme demo\u0009Hologram_Readme_Demo.svg\u000a" : Bytes)
+}
+
 \end{semanticmodule}
 \end{lexlean}
