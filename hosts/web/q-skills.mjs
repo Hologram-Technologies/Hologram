@@ -18,7 +18,7 @@
 // names the list read (two windows never lose a save). Nothing here sends anything anywhere.
 
 import { kappa } from "./hash.mjs";
-import { fromBlocks, toBlocks } from "./kappa-blocks.mjs";
+import { decode as cborDecode, fromBlocks, toBlocks } from "./kappa-blocks.mjs";
 import { cidOf, labelOfCid } from "./kappa-cid.mjs";
 export const SKILL_SCHEMA = "hologram.skill/1";
 export const SKILL_REPOSITORY = "holospace/skills";
@@ -176,20 +176,25 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
   // one reader, which checks every block against its κ and gives nothing until the whole text is there.
   const readText = (label) => getText(store, label);
   // What was kept before, as plain bytes under their BLAKE3, read once by the conversion and checked the same way.
-  async function readOld(label) {
+  async function readBytes(label) {
     const bytes = await store.getBlob(label);
     if (!bytes || kappa(bytes) !== label) refuse("skill.address", `${label} is not the text read under it`);
-    return dec.decode(bytes);
+    return bytes;
   }
+  const readOld = async (label) => dec.decode(await readBytes(label));
   const DROPPED = `${name}.dropped`;
   async function load() {
     if (list) return list;
     head = (await store.getTag(SKILL_REPOSITORY, name)) ?? null;
     if (!head) return (list = []);
-    // A Kept text under the tag: converted. The old JSON list is read only when there is none, once (QKeep.convertAnswer).
-    const kept = await readText(head).catch(() => null);
-    if (kept !== null) return (list = keptOf(kept).map((label) => ({ label })));
-    const text = await readOld(head);
+    // Converted or not is read from the head's own bytes: a block { data, next? } is the Kept object, and then the whole
+    // of it is read or nothing is (never converted again); anything else is the old JSON list (QKeep.convertAnswer).
+    const first = await readBytes(head);
+    if (isBlock(first)) {
+      const kept = await readText(head).catch((error) => refuse("skill.missing", `the kept list is not whole here yet: ${error?.message ?? error}`));
+      return (list = keptOf(kept).map((label) => ({ label })));
+    }
+    const text = dec.decode(first);
     // Conditional on the head read: where another window converted first, its list is read instead.
     try { return (list = await convert(text)); } catch (error) { if (error?.code !== "store.conflict") throw error; list = null; return load(); }
   }
@@ -551,6 +556,7 @@ export function recordOfLexlean(text, tools) {
   return record;
 }
 
+const isBlock = (bytes) => { try { const b = cborDecode(bytes); return b?.data instanceof Uint8Array && Object.keys(b).every((k) => k === "data" || k === "next"); } catch { return false; } };
 /** A text kept as one object, read through the one reader: every block checked against its κ, the whole or nothing. */
 export const getText = async (store, label) => dec.decode(await fromBlocks(cidOf(label, "dag-cbor"), (cid) => store.getBlob(labelOfCid(cid).label).catch(() => null)));
 /** Keep a text as one object (its blocks in `store`); gives its label, the BLAKE3 of the first block. */

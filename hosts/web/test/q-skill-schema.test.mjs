@@ -123,6 +123,16 @@ test("hologram.skill/1: a skill kept with a bare percent sign is rewritten in th
   assert.equal(await skills.save(withText("50% off")), label);
   assert.equal((await skills.list()).length, 1);
   assert.notEqual(await store.getTag("holospace/skills", "skills"), manifest.label, "the old list is not read again");
+  // A kept list whose later block is not here yet is not read, and never taken for the old list: nothing is converted.
+  const { keptText, putText } = await import("../q-skills.mjs");
+  const many = Array.from({ length: 4000 }, (_, i) => `blake3:${toHex(blake3(utf8.encode(String(i))))}`);
+  const big = await putText(store, keptText(many));
+  await store.setTag("holospace/skills", "skills", big);
+  const { blocks } = toBlocks(utf8.encode(keptText(many)));
+  const later = labelOfCid([...blocks.keys()].find((cid) => labelOfCid(cid).label !== big)).label;
+  const partial = { ...store, getBlob: async (at) => (at === later ? null : store.getBlob(at)) };
+  await assert.rejects(openSkills({ store: partial, tools: () => TOOLS }).list(), (e) => e.code === "skill.missing");
+  assert.equal(await store.getTag("holospace/skills", "skills"), big, "the tag is unchanged");
   const other = await skills.save(withText("60% off"));
   assert.notEqual(other, label);
   assert.equal(await getText(store, other), textWith("60\\u0025 off"));
