@@ -443,7 +443,9 @@ export function withSkills(tools, { skills, names = () => new Set([...tools.list
         const kept = (await skills.list()).map((e) => ({ label: e.label, said: e.said }));
         const seeded = (skills.seeds?.() ?? []).map((s) => ({ label: s.label, said: said(s.record), seed: true, ...(Object.keys(choicesOf.get(s.label) ?? {}).length ? { choices: choicesOf.get(s.label) } : {}) }));
         const q = String(c.input?.words ?? "");
-        if (!q) return { id: c.id, name: c.name, answer: "ok", result: { skills: kept, seeds: seeded } };
+        // What the one-time conversion could not carry over is said beside the skills, while there is any.
+        const dropped = (await skills.dropped?.()) ?? [];
+        if (!q) return { id: c.id, name: c.name, answer: "ok", result: { skills: kept, seeds: seeded, ...(dropped.length ? { dropped } : {}) } };
         const near = skills.nearest ? await skills.nearest(q, 20) : [];
         return { id: c.id, name: c.name, answer: "ok", result: { skills: near.map((n) => ({ ...n, ...(seeded.find((s) => s.label === n.label) ? { seed: true } : {}) })) } };
       }
