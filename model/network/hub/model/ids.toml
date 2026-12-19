@@ -4088,3 +4088,36 @@ level = "build"
 suite = "hub-source"
 statement = "With no pin and no slot asked, the hub picks the first usable source slot, else the first eligible one, else none, and these are the answers it gave before the guard. Left out: what makes a slot usable or eligible, which the facts hand in"
 theorems = ["Hub.Proofs.Source.selectFreeIsChain", "Hub.Proofs.Source.freeStep0", "Hub.Proofs.Source.freeArm0", "Hub.Proofs.Source.freeStep1", "Hub.Proofs.Source.freeArm1", "Hub.Proofs.Source.freeStep2", "Hub.Proofs.Source.freeArm2", "Hub.Proofs.Source.freeStep3", "Hub.Proofs.Source.freeArm3", "Hub.Proofs.Source.freeStep4", "Hub.Proofs.Source.freeArm4", "Hub.Proofs.Source.freeStep5", "Hub.Proofs.Source.freeArm5", "Hub.Proofs.Source.freeStep6", "Hub.Proofs.Source.freeArm6", "Hub.Proofs.Source.freeStep7", "Hub.Proofs.Source.freeArm7"]
+id = "QKP-01"
+level = "build"
+suite = "q-keep"
+statement = "A skill's text is read only when its address checks: the address stated for it is the BLAKE3 the reader computes of its bytes, and a text with no address or a different one is never read"
+theorems = ["Skill.QKeep.QKP_01_a_text_whose_address_does_not_check_is_never_read", "Skill.QKeep.QKP_01_the_same_address_checks", "Skill.QKeep.QKP_01_a_different_address_is_refused", "Skill.QKeep.QKP_01_a_text_with_no_stated_address_is_not_read", "Skill.QKeep.QKP_01_an_address_that_is_not_whole_is_not_read"]
+
+[[id]]
+id = "QKP-02"
+level = "build"
+suite = "q-keep"
+statement = "A skill is kept only when its address checks, it is in the one spelling, the model admits it and the person said yes; a proposal without the yes waits"
+theorems = ["Skill.QKeep.QKP_02_a_skill_is_kept_only_when_its_address_checks", "Skill.QKeep.QKP_02_a_skill_is_kept_only_in_the_one_spelling", "Skill.QKeep.QKP_02_a_skill_is_kept_only_when_the_model_admits_it", "Skill.QKeep.QKP_02_a_proposal_is_kept_only_on_the_persons_yes", "Skill.QKeep.QKP_02_a_proposal_without_the_yes_waits"]
+
+[[id]]
+id = "QKP-03"
+level = "build"
+suite = "q-keep"
+statement = "Only a kept skill whose address checks runs, and an alias names a skill only by the address of a kept skill; an address is on the kept list at most once"
+theorems = ["Skill.QKeep.QKP_03_only_a_kept_skill_whose_address_checks_runs", "Skill.QKeep.QKP_03_a_proposal_never_runs", "Skill.QKeep.QKP_03_a_kept_address_is_found_in_the_kept_list", "Skill.QKeep.QKP_03_an_address_not_on_the_kept_list_is_not_kept", "Skill.QKeep.QKP_03_an_alias_names_a_kept_skill_by_its_address", "Skill.QKeep.QKP_03_an_alias_to_a_skill_not_kept_names_nothing", "Skill.QKeep.QKP_03_an_address_already_kept_is_not_added_again", "Skill.QKeep.QKP_03_a_new_whole_address_is_added", "Skill.QKeep.QKP_03_a_kept_list_with_an_address_twice_is_refused", "Skill.QKeep.QKP_03_a_kept_list_with_each_address_once_is_read"]
+
+[[id]]
+id = "QKP-04"
+level = "build"
+suite = "q-keep"
+statement = "Only a kept skill is published, and it is published under the same address it is kept by"
+theorems = ["Skill.QKeep.QKP_04_only_a_kept_skill_is_published", "Skill.QKeep.QKP_04_a_skill_is_published_under_the_address_it_is_kept_by"]
+
+[[id]]
+id = "QKP-05"
+level = "build"
+suite = "q-keep"
+statement = "An old skill record is converted once: rewritten only when the model admits it, otherwise dropped and shown, an alias whose skill is dropped is dropped too, and after conversion nothing of the old form is read"
+theorems = ["Skill.QKeep.QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it", "Skill.QKeep.QKP_05_after_conversion_nothing_of_the_old_form_is_read", "Skill.QKeep.QKP_05_an_old_record_the_model_refuses_is_dropped_and_shown", "Skill.QKeep.QKP_05_an_alias_whose_skill_is_dropped_is_dropped"]
