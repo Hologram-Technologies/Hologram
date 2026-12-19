@@ -38,7 +38,7 @@ SOFTWARE.
 
 ## Tailwind CSS
 
-Source: https://github.com/tailwindlabs/tailwindcss, LICENSE.
+Source: https://github.com/tailwindlabs/tailwindcss, LICENSE, git blob d6a82290738a9f78946cbcb4594535d6984086dd; the text below is that blob byte for byte.
 
 MIT License
 
