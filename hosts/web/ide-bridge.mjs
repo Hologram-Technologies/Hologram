@@ -7,7 +7,7 @@
 // answered only when both kernels allow it. Nothing else of this page is reachable from the frame.
 import { steering } from "./agent-steer.mjs";
 import { projectionOf } from "./agent-project.mjs";
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle } from "./agent-kernel.mjs";
 import { sourceKind } from "./source-kind.mjs";
 export const PROTOCOL = "holospace-ide/1";
 
@@ -99,7 +99,7 @@ export async function answer({ kernels, walled, space, build, terminal = null, a
       for (const path of paths) {
         if (!String(path ?? "").split("/").includes(".prism")) continue;
         const said = await ask(kernels, "source", { path: "derived", principal: "person", mode: "modelfirst" });
-        if (said !== "write") refuse("ide.refused", `${path} is derived from the model and is never edited by hand (the source word answered ${said}): change the model, and it is derived again`);
+        await settle(said, ["write"], () => ["ide.refused", `${path} is derived from the model and is never edited by hand (the source word answered ${said}): change the model, and it is derived again`]);
       }
     }
     if (method === "label") return space.workspace.label ? space.workspace.label() : null;

@@ -6,7 +6,7 @@
 // an extension never does), and a hunk over a live file that moved since the review began is a conflict, never kept.
 // Keep writes that hunk into the live file; undo takes it out of the branch. A file is kept or undone as all its
 // pending hunks at once. Nothing here decides: it computes the hunks and the facts, and acts on the word.
-import { ask } from "./agent-kernel.mjs";
+import { ask, standingWord } from "./agent-kernel.mjs";
 import { filesOf, PERSON } from "./agent-branch.mjs";
 import { labelOf } from "./store.mjs";
 
@@ -69,7 +69,7 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
   }
 
   /** The hunk word's answer for one hunk. */
-  const said = (path, h, action, principal) => ask(kernels, "hunk", { principal, action, state: h.state, base: kappaOrNull(liveBytes(path)) !== base.get(path) ? "stale" : "current" });
+  const said = async (path, h, action, principal) => ask(kernels, "hunk", { principal, action, state: h.state, base: await standingWord(kernels, kappaOrNull(liveBytes(path)), base.get(path)) });
   /** What the person's answer is given on: the label of the live file and of the branch's. */
   const seenOf = (path) => [kappaOrNull(liveBytes(path)), kappaOrNull(branchBytes(path))];
   /**

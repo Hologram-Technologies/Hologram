@@ -10,7 +10,7 @@
 // Who signed is the Prism ID's to say: a signature is a device session key's, delegated by that device's key under its
 // id's log (verifySession), the same as a device-sync signal. The person's devices share one id; a peer is another id the
 // person granted by name.
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { createVfs } from "./vfs.mjs";
 import { openBranch, filesOf, treeLabelOf } from "./agent-branch.mjs";
@@ -89,7 +89,7 @@ export async function sendCapsule({ kernels, identity, store, live, root = "/wor
   const tree = treeLabelOf(files);
   const kind = to?.kind === "device" || to?.kind === "peer" ? to.kind : "other";
   const said = await ask(kernels, "delegate", { stage: "send", to: kind, grant: wider(grants, held) ? "wider" : "subset", expiry: ttl > 0 ? "live" : "expired", signature: "valid", shape: "branch", proof: "unchecked" });
-  if (said !== "send") refuse("capsule.refused", `the delegate word answered ${said}`, { answer: said });
+  await settle(said, ["send"], () => ["capsule.refused", `the delegate word answered ${said}`, { answer: said }]);
   const me = identity.account();
   const capsule = { schema: CAPSULE_SCHEMA, task: String(task), base: tree.label, files: tree.listing, grants, expires: now + ttl, from: { account: me.id, device: me.key }, to, nonce: crypto.randomUUID() };
   const { label } = await store.putBlob(enc.encode(canonical(await signObject(identity, capsule))));
@@ -108,7 +108,7 @@ export async function runCapsule({ kernels, identity, verify, origin, me, peers,
   const { value: capsule, who, signature } = await signerOf(envelope, { verify, origin });
   if (capsule.schema !== CAPSULE_SCHEMA) refuse("capsule.shape", "not a capsule");
   const said = await ask(kernels, "delegate", { stage: "run", to: relation(who, { me, peers }), grant: wider(capsule.grants, held) ? "wider" : "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
-  if (said !== "run") refuse("capsule.refused", `the delegate word answered ${said}`, { answer: said });
+  await settle(said, ["run"], () => ["capsule.refused", `the delegate word answered ${said}`, { answer: said }]);
   // A capsule runs once on a device: its κ (which holds its nonce) is remembered before it runs.
   if (await store.getTag(RAN_TAG, label.slice(7))) refuse("capsule.replay", `${label} has run on this device already`);
   await store.setTag(RAN_TAG, label.slice(7), label);
@@ -146,7 +146,7 @@ export async function keepResult({ kernels, verify, origin, me, peers, store, ca
     proof = (await check(tree)) === true ? "checked" : "unchecked";
   }
   const said = await ask(kernels, "delegate", { stage: "keep", to, grant: "subset", expiry: now <= capsule.expires ? "live" : "expired", signature, shape: branchShaped ? "branch" : "other", proof });
-  if (said !== "keep") refuse("capsule.refused", `the delegate word answered ${said}`, { answer: said });
+  await settle(said, ["keep"], () => ["capsule.refused", `the delegate word answered ${said}`, { answer: said }]);
   const live = await liveOf(store, capsule.files, root);
   const branch = await openBranch({ kernels, store, live, session: `result-${capsuleLabel.slice(7, 19)}`, root });
   for (const path of Object.keys(capsule.files)) if (!(path in result.files)) await branch.remove(path);

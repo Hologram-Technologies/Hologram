@@ -14,7 +14,7 @@
 // need no second check.
 import { createVfs } from "./vfs.mjs";
 import { labelOf } from "./store.mjs";
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle, standingWord } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { CORE_PROJECTS, decideDoor, isCore, projectName } from "./door.mjs";
 import { sourceKind } from "./source-kind.mjs";
@@ -190,9 +190,9 @@ export async function openBranch({ kernels, store, live, session, root = "/works
    * the person is told. `as` is who asks for what: by default putting back what was there, which is no write.
    */
   async function standing(now, seen, why, as = { principal: "agent", action: "restore", target: "branch", accept: "none" }) {
-    const answer = await ask(kernels, "apply", { ...as, base: now() === seen ? "current" : "stale", grant: "none" });
-    if (answer === "conflict" || now() !== seen) refuse("agent.conflict", why, { answer });
-    if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
+    const meanwhile = ["agent.conflict", why];
+    await settle(ask(kernels, "apply", { ...as, base: await standingWord(kernels, now(), seen), grant: "none" }), ["apply"], (answer) => ["agent.apply", `the apply word answered ${answer}`], { conflict: meanwhile });
+    await settle(standingWord(kernels, now(), seen), ["current"], (answer) => ["agent.standing", `the standing word answered ${answer}`], { stale: meanwhile });
   }
 
   /**
@@ -297,7 +297,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
    * this promote; `grant`: the person granted this agent promote. Gives { answer, changes }.
    */
   async function promote({ accept = false, grant = false, only = null } = {}) {
-    const current = treeLabelOf(filesOf(live, root), known).label === base.label ? "current" : "stale";
+    const current = await standingWord(kernels, treeLabelOf(filesOf(live, root), known).label, base.label);
     const answer = await ask(kernels, "apply", { principal: "agent", action: "promote", target: "live", base: current, accept: accept ? "yes" : "none", grant: grant ? "promote" : "none" });
     if (answer !== "apply") return { answer, changes: [] };
     const changes = diff().filter((c) => only === null || only.includes(c.path));
