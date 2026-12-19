@@ -113,5 +113,23 @@ theorem{name: KO_10_nothing_is_one_empty_block, parameters: [], statement: ((((b
 
 theorem{name: KO_11_a_length_takes_its_shortest_head, parameters: [], statement: (((((headWidth 23) =? 0) && ((headWidth 24) =? 1)) && ((((headWidth 255) =? 1) && ((headWidth 256) =? 2)) && (((headWidth 65536) =? 4) && ((headWidth 4294967296) =? 8)))) = true), proof: reflexivity{}, axioms: []}
 
+definition{name: addressLength, parameters: [], result: Nat, body: 32}
+
+definition{name: addressFact, parameters: [stated : Bytes, computed : Bytes], result: Nat, body: (if (not ((Foundation.Text::len stated) =? (addressLength))) then 0 else (if (not ((Foundation.Text::len computed) =? (addressLength))) then 0 else (if (Foundation.Text::sameBytes stated computed) then 1 else 2)))}
+
+definition{name: breaks_an_address_matches_only_when_both_sides_are_whole, parameters: [stated : Bytes, computed : Bytes], result: Bool, body: (((addressFact stated computed) =? 1) && (not (((Foundation.Text::len stated) =? (addressLength)) && ((Foundation.Text::len computed) =? (addressLength)))))}
+
+theorem{name: KO_12_an_address_matches_only_when_both_sides_are_whole, parameters: [stated : Bytes, computed : Bytes], statement: ((breaks_an_address_matches_only_when_both_sides_are_whole stated computed) = false), proof: linear_arithmetic{definitions: [addressFact, addressLength, breaks_an_address_matches_only_when_both_sides_are_whole]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KO_12_the_same_address_matches, parameters: [], statement: ((addressFact 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_12_a_different_address_is_refused, parameters: [], statement: ((addressFact 0x1111111111111111111111111111111111111111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222222) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_12_a_missing_address_is_unknown, parameters: [], statement: ((addressFact (Foundation.Text::empty) 0x1111111111111111111111111111111111111111111111111111111111111111) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_12_two_equal_short_strings_are_unknown, parameters: [], statement: ((addressFact 0x111111 0x111111) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KO_12_an_address_one_byte_too_long_is_unknown, parameters: [], statement: ((addressFact 0x111111111111111111111111111111111111111111111111111111111111111111 0x111111111111111111111111111111111111111111111111111111111111111111) = 0), proof: reflexivity{}, axioms: []}
+
 \end{semanticmodule}
 \end{lexlean}
