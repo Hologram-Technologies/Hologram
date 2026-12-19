@@ -39,7 +39,9 @@ import hashlib, json, os, pathlib, re, subprocess, sys, tomllib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "model" / "network" / "hub" / "model" / "hosts.toml"
 # A folder that moves keeps its old path here beside its new one, so both sides of a comparison sort it alike.
-SCOPE = ("dashboard/", "services/dashboard/", "services/payments/", "hub/", "payments/", "tools/hub/")
+SCOPE = ("dashboard/", "hosts/dashboard/", "services/dashboard/", "hosts/payments/", "services/payments/", "hub/", "model/network/hub/", "payments/", "tools/hub/")
+# The ledger's path, then the path it had before the folders moved, so a base from before the move is still read.
+LEDGERS = ("model/network/hub/model/hosts.toml", "hub/model/hosts.toml")
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
 TARGET = 0
@@ -68,7 +70,7 @@ def raw_at(ref, p):
     return r.stdout if r.returncode == 0 else None
 
 def ledger_at(ref):
-    b = raw_at(ref, "model/network/hub/model/hosts.toml")
+    b = next((b for b in (raw_at(ref, p) for p in LEDGERS) if b is not None), None)
     return tomllib.loads(b.decode("utf-8") if b else "")
 
 def recorded_at(ref):
@@ -115,7 +117,7 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
     outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE) and p not in held]
     cited = [p for p in imported if p.endswith(HOST) and mine(p)]
     # The ledger holds the κ the gate checks; it is not shipped.
-    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "model/network/hub/model/hosts.toml" and p not in allowed]
+    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p not in LEDGERS and p not in allowed]
     each = {p: count_text(read(p), p) for p in outside}
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
@@ -265,7 +267,9 @@ def main():
     for c in sorted(caps - used - {d["id"] for d in declared if d.get("declared_for")}): print(f"UNUSED   capability {c}: no file needs it, and no session ledger is named in declared_for"); bad += 1
     if "--base" in sys.argv:
         ref = sys.argv[sys.argv.index("--base") + 1]
-        base = subprocess.run(["git", "show", f"{ref}:model/network/hub/model/hosts.toml"], cwd=ROOT, capture_output=True, text=True)
+        for path in LEDGERS:
+            base = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=ROOT, capture_output=True, text=True)
+            if base.returncode == 0: break
         if base.returncode == 0:
             # The gate itself is listed and counted exactly, but kept out of the total: it must grow when the owner's
             # rules do, and every change to it is a change to the gate that review sees.
