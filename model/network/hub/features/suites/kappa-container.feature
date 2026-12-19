@@ -284,3 +284,147 @@ Feature: kappa-container
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Container.KN_26_and_a_place_past_the_end_too
     Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: a memory node uses 256 kib blocks and a fan out of 512
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_a_memory_node_uses_256_kib_blocks_and_a_fan_out_of_512
+    Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: one level covers up to 128 mib
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_one_level_covers_up_to_128_mib
+    Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: 16 mib is one level of 64 blocks
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_16_mib_is_one_level_of_64_blocks
+    Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: 128 mib is one level of 512 blocks
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_128_mib_is_one_level_of_512_blocks
+    Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: one block more needs a second level of 2 nodes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_one_block_more_needs_a_second_level_of_2_nodes
+    Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: and its children are nodes not blocks
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_and_its_children_are_nodes_not_blocks
+    Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: while a 16 mib node's children are blocks
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_while_a_16_mib_node_s_children_are_blocks
+    Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: the second level's children are 128 mib then the rest
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_the_second_level_s_children_are_128_mib_then_the_rest
+    Then prism-code build replays the hub vectors
+
+  @KN-33 @build
+  Scenario: 1 gib is two levels of 8 nodes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_33_1_gib_is_two_levels_of_8_nodes
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: a memory node of size 0 is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_a_memory_node_of_size_0_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: and one of one block is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_and_one_of_one_block_is_accepted
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: a size not a whole number of blocks is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_a_size_not_a_whole_number_of_blocks_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: and two whole blocks are accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_and_two_whole_blocks_are_accepted
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: an unblocked memory node is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_an_unblocked_memory_node_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: and one with 256 kib blocks is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_and_one_with_256_kib_blocks_is_accepted
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: 63 children for 16 mib are refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_63_children_for_16_mib_are_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: and 65 too
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_and_65_too
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: no memory node with another block size is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_no_memory_node_with_another_block_size_is_accepted
+    Then prism-code build replays the hub vectors
+
+  @KN-35 @build
+  Scenario: address 0x123456 of 16 mib is block 4 at offset 0x23456
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_35_address_0x123456_of_16_mib_is_block_4_at_offset_0x23456
+    Then prism-code build replays the hub vectors
+
+  @KN-35 @build
+  Scenario: the last byte of 16 mib is block 63 at offset 262143
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_35_the_last_byte_of_16_mib_is_block_63_at_offset_262143
+    Then prism-code build replays the hub vectors
+
+  @KN-35 @build
+  Scenario: in two levels an address past 128 mib goes to the second node
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_35_in_two_levels_an_address_past_128_mib_goes_to_the_second_node
+    Then prism-code build replays the hub vectors
+
+  @KN-35 @build
+  Scenario: the last byte is read
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_35_the_last_byte_is_read
+    Then prism-code build replays the hub vectors
+
+  @KN-35 @build
+  Scenario: and the byte after it is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_35_and_the_byte_after_it_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-35 @build
+  Scenario: no address at or past the size is read
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_35_no_address_at_or_past_the_size_is_read
+    Then prism-code build replays the hub vectors
