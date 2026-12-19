@@ -618,8 +618,8 @@ jobs:
           # The agent's entry (docs/AGENTS-MCP.md 8e): its page, how to connect, and the UOR MCP core it serves by its pinned label.
           # llms.txt and .well-known/mcp.json are what the entry's holo answers for their paths (model/foundation/entry/), written here.
           mkdir -p _site/.well-known _site/mcp-bridge && cp mcp-bridge/hologram-core.json mcp-bridge/hologram-core.wasm _site/mcp-bridge/
-          npx -y "prism-code@${PRISM_CODE}" run ../model/foundation/entry/app/.prism/build/entry.holo --input hologram/llms.txt --rm > _site/llms.txt
-          npx -y "prism-code@${PRISM_CODE}" run ../model/foundation/entry/app/.prism/build/entry.holo --input hologram/.well-known/mcp.json --rm > _site/.well-known/mcp.json
+          npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input hologram/llms.txt --rm > _site/llms.txt
+          npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input hologram/.well-known/mcp.json --rm > _site/.well-known/mcp.json
           # Prism ID, which the homepage's account uses (account.mjs), at the path it is imported from.
           mkdir -p _site/frame/source/identity && cp -r frame/source/identity/prism-id.mjs _site/frame/source/identity/
           # Hologram's own model, published by content (self.mjs, run by npm run precache), so the agents window opens

@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import { blake3Hex } from "../web/hash.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
-const shell = join(here, "..", "shell");
+const shell = join(here, "..", "web");
 const dist = join(here, "dist");
 const label = (bytes) => `blake3:${blake3Hex(bytes)}`;
 // The one file the repository keeps in dist/, so the core builds with no release at all (it then opens the site).

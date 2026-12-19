@@ -10,9 +10,9 @@ name: mobile
 on:
   push:
     branches: [main]
-    paths: ["desktop-tauri/**", ".github/workflows/mobile.yml"]
+    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml"]
   pull_request:
-    paths: ["desktop-tauri/**", ".github/workflows/mobile.yml"]
+    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml"]
   workflow_dispatch:
     inputs:
       phones:
@@ -79,7 +79,7 @@ jobs:
           java-version: "17"
       - name: The shell release
         run: |
-          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          (cd ../../web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rust, pinned, with the phones' targets
         run: |
@@ -204,17 +204,17 @@ jobs:
       - name: A probe build for real phones
         if: inputs.phones != ''
         run: |
-          cd ../../shell
-          node ../desktop-tauri/phone-probe.mjs --emit-page phone-probe-page.js
+          cd ../../web
+          node ../desktop/phone-probe.mjs --emit-page phone-probe-page.js
           sed -i 's|<script type="module" src="./agents-start.mjs"></script>|<script src="./phone-probe-page.js"></script>\n&|' agents.html
           sed -i 's|const HOME_PAGE = \["agents.html", |const HOME_PAGE = ["agents.html", "phone-probe-page.js", |' precache.mjs
           grep -q 'src="./phone-probe-page.js"' agents.html && grep -q '"phone-probe-page.js"' precache.mjs
           node precache.mjs
-          cd ../desktop-tauri/src-tauri
+          cd ../desktop/src-tauri
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
           ~/.tauri-cli/bin/cargo-tauri android build --debug --apk --target aarch64 --ci
-          mkdir -p ../../probe-apk
-          cp "$(find gen/android/app/build/outputs/apk -name '*.apk' | head -1)" ../../probe-apk/hologram-probe.apk
+          mkdir -p ../../../probe-apk
+          cp "$(find gen/android/app/build/outputs/apk -name '*.apk' | head -1)" ../../../probe-apk/hologram-probe.apk
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: inputs.phones != ''
         with:
@@ -417,7 +417,7 @@ jobs:
           node-version: 22
       - name: The shell release
         run: |
-          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          (cd ../../web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rust, pinned, with the phones' targets
         run: |
@@ -453,7 +453,7 @@ jobs:
           node-version: 22
       - name: The shell release
         run: |
-          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          (cd ../../web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rust, pinned, with the simulator's target
         run: |
@@ -493,7 +493,7 @@ jobs:
           test -n "$app"
           echo "app: $app" | tee -a "$GITHUB_STEP_SUMMARY"
           # A tar keeps the app's executable bit, which an artifact alone loses.
-          tar -C "$(dirname "$app")" -cf ../../hologram-ios-sim.tar "$(basename "$app")"
+          tar -C "$(dirname "$app")" -cf ../../../hologram-ios-sim.tar "$(basename "$app")"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: hologram-ios-sim-app

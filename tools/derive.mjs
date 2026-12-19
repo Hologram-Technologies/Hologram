@@ -46,19 +46,19 @@ const run = (cmd, argv, cwd = ROOT) => {
 /** The pinned kernels: where each is built from and the generator that renders its router, if one does. */
 export const KERNELS = Object.freeze([
   { name: "launch", dir: "model/foundation/sandbox", render: null, check: null },
-  { name: "work", dir: "work", render: null, check: null },
-  { name: "runtime", dir: "runtime", render: null, check: "runtime", router: "app/src/HolospaceRuntime.lex.tex" },
-  { name: "agent", dir: "agent", render: "agent_kernel.py", check: "agent" },
-  { name: "voice", dir: "voice", render: "voice_kernel.py", check: "voice" },
-  { name: "net", dir: "net", render: "net_kernel.py", check: null },
-  { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" },
-  { name: "names", dir: "names", render: "names_kernel.py", check: "names" },
+  { name: "work", dir: "model/compute/workspace", render: null, check: null },
+  { name: "runtime", dir: "model/compute/runtime", render: null, check: "runtime", router: "app/src/HolospaceRuntime.lex.tex" },
+  { name: "agent", dir: "model/foundation/agent", render: "agent_kernel.py", check: "agent" },
+  { name: "voice", dir: "model/foundation/voice", render: "voice_kernel.py", check: "voice" },
+  { name: "net", dir: "model/network/networking", render: "net_kernel.py", check: null },
+  { name: "fleet", dir: "model/network/fleet", render: "fleet_kernel.py", check: "fleet" },
+  { name: "names", dir: "model/network/names", render: "names_kernel.py", check: "names" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
 export const DERIVED = Object.freeze([
   "hosts/web/kernels/*.holo", "hosts/web/kernels/kernel.json", "hosts/web/kernel-modules.json", "hosts/web/*.bundle.mjs",
-  "*/CONFORMANCE.md", "model/*/CONFORMANCE.md",
+  "*/CONFORMANCE.md", "*/*/CONFORMANCE.md", "*/*/*/CONFORMANCE.md",
   "model/foundation/agent/app/src/HolospaceAgent.lex.tex", "model/foundation/voice/app/src/HolospaceVoice.lex.tex", "model/network/networking/app/src/HolospaceNet.lex.tex", "model/network/fleet/app/src/HolospaceFleet.lex.tex",
   "model/network/names/app/src/HolospaceNames.lex.tex",
 ]);

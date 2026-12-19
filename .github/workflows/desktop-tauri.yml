@@ -1,4 +1,4 @@
-# Hologram's desktop app on Tauri v2 (desktop-tauri/, docs/prompts/TAURI-GPUI-PROMPT.md step 2a): its installers, built
+# Hologram's desktop app on Tauri v2 (hosts/desktop/, docs/prompts/TAURI-GPUI-PROMPT.md step 2a): its installers, built
 # on each platform and kept as the run's artifacts, with their sizes in the step summary. A tag desktop-v<version> also
 # attaches them to that release, and puts copies under names that do not change in the release desktop-latest, which
 # the site's "Get the app" downloads (hosts/web/get-app.mjs): the same names Electron's app had there, so the site is
@@ -11,10 +11,10 @@ name: desktop-tauri
 on:
   push:
     branches: [main]
-    paths: ["desktop-tauri/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
     tags: ["desktop-v*"]
   pull_request:
-    paths: ["desktop-tauri/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
   workflow_dispatch:
 
 permissions:
@@ -122,7 +122,7 @@ jobs:
       # release root (build.rs).
       - name: The shell release
         run: |
-          (cd ../../shell && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          (cd ../../web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Rust, pinned
         run: |
