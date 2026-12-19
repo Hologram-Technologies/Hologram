@@ -9,11 +9,11 @@
 
 definition{name: inSet, parameters: [op : Nat, a : Nat, b : Nat], result: Bool, body: ((a <=? op) && (op <=? b))}
 
-definition{name: floatPlain, parameters: [op : Nat], result: Bool, body: ((((((((op =? 42) || (op =? 43)) || (op =? 56)) || (op =? 57)) || (op =? 67)) || (op =? 68)) || ((((inSet op 91 102) || (inSet op 139 166)) || (inSet op 168 171)) || (inSet op 174 191))))}
+definition{name: floatPlain, parameters: [op : Nat], result: Bool, body: (((((((op =? 42) || (op =? 43)) || (op =? 56)) || (op =? 57)) || (op =? 67)) || (op =? 68)) || ((((inSet op 91 102) || (inSet op 139 166)) || (inSet op 168 171)) || (inSet op 174 191)))}
 
 definition{name: floatSaturating, parameters: [op : Nat], result: Bool, body: (op <=? 7)}
 
-definition{name: floatLane, parameters: [op : Nat], result: Bool, body: ((((((((((op =? 19) || (op =? 20)) || (inSet op 31 34)) || ((op =? 94) || (op =? 95))) || (inSet op 103 106)) || (((op =? 116) || (op =? 117)) || ((op =? 122) || (op =? 148)))) || (inSet op 65 76)) || (inSet op 224 255)))}
+definition{name: floatLane, parameters: [op : Nat], result: Bool, body: ((((((((op =? 19) || (op =? 20)) || (inSet op 31 34)) || ((op =? 94) || (op =? 95))) || (inSet op 103 106)) || (((op =? 116) || (op =? 117)) || ((op =? 122) || (op =? 148)))) || (inSet op 65 76)) || (inSet op 224 255))}
 
 definition{name: relaxed, parameters: [op : Nat], result: Bool, body: (inSet op 256 275)}
 
