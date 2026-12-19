@@ -87,3 +87,30 @@ Feature: kappa-share
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_10_a_write_frame_is_answered_read_only
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_10_a_frame_whose_size_is_wrong_is_invalid
     Then prism-code build replays the hub vectors
+
+  @KSH-11 @build
+  Scenario: The read kinds are answered in full from the facts the host gives
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_11_an_attach_is_answered_with_the_root_folder
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_an_attach_on_a_fid_in_use_is_bad_fid
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_walk_that_names_nothing_clones_the_fid
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_walk_from_the_root_to_k_answers_the_k_folder
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_walk_from_k_to_a_whole_object_answers_its_file
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_walk_from_the_root_through_k_to_a_whole_object_answers_both
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_walk_to_an_object_its_place_does_not_allow_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_walk_to_an_object_not_held_whole_is_not_found
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_k_is_found_only_in_the_root
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_an_object_is_found_only_in_k
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_walk_deeper_than_k_and_an_object_is_not_found
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_getattr_of_an_object_answers_a_read_only_file_of_its_size
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_getattr_of_the_root_answers_a_read_only_folder
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_only_open_answers_the_file_and_no_io_unit
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_an_open_for_writing_stays_read_only
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_of_a_whole_object_answers_its_bytes
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_answers_the_bytes_from_its_offset
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_past_the_end_answers_no_bytes
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_of_an_object_not_whole_is_an_io_error
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_of_a_fid_not_opened_is_bad_fid
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_of_a_folder_is_refused_as_a_folder
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_folder_lists_nothing_since_objects_are_named_by_address
+    Then prism-code build replays the hub vectors
