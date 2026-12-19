@@ -65,10 +65,10 @@ Feature: kappa-made
     Then prism-code build replays the hub vectors
 
   @MDE-09 @build
-  Scenario: A record made from private input leaves only sealed and only to the person's own device
+  Scenario: A record made from private input leaves only sealed and only to a place the person's chain names: their own device or a provider they named with a signed step
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_sealed
-    And prism-code check has Lean's kernel prove Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_to_the_persons_device
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_to_a_place_the_persons_chain_names
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_09_a_record_from_public_input_may_leave
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_09_an_unsealed_private_record_is_refused
     Then prism-code build replays the hub vectors
@@ -111,12 +111,12 @@ Feature: kappa-made
     Then prism-code build replays the hub vectors
 
   @MDE-14 @build
-  Scenario: What a person's devices made leaves only sealed and only to the person's own device, whatever it was made from; it is judged as private by the one leaving rule
+  Scenario: What a person's devices made leaves only sealed and only to a place the person's chain names (their own device or a provider they named with a signed step), whatever it was made from; it is judged as private by the one leaving rule
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed
-    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_a_place_the_persons_chain_names
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule
-    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_a_sealed_result_to_the_persons_own_device_leaves
+    And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_a_sealed_result_to_a_place_the_persons_chain_names_leaves
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_an_unsealed_result_is_refused
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused
     And prism-code check has Lean's kernel prove Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused
