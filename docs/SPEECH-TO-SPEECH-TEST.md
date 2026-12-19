@@ -66,7 +66,7 @@ These use stand-in engines. No test on the branch ran a real model in a real bro
 
 The whole unit suite (`npm test`) after the merge and the fixes: 869 tests, 835 passed, 31 skipped, 3 failed.
 
-* `test/lexlean-labels.test.mjs`: `shell/kernel-modules.json` did not list the voice kernel's modules after the merge. Regenerated with `node shell/kernel-modules.mjs` (voice: 11 modules); it passes.
+* `test/lexlean-labels.test.mjs`: `hosts/web/kernel-modules.json` did not list the voice kernel's modules after the merge. Regenerated with `node hosts/web/kernel-modules.mjs` (voice: 11 modules); it passes.
 * `test/http.test.mjs`, one case: failed once while the browser measurements were running, and passed when run again alone.
 * `test/compat.test.mjs`: needs the compatibility corpus (`npm run collect`), which was not fetched on this machine. Not run.
 
@@ -74,7 +74,7 @@ The voice kernel, `npx prism-code@0.11.14 check` in `voice/`: ok, 34 of 34 theor
 
 ## 3. End to end in a real page
 
-`shell/test/voice-e2e.browser.test.mjs` (new) feeds a recording at real time, one 32 ms frame at a time, as the microphone would. The real engines run. Every state change is asked of the voice kernel. The speaker is replaced by one that keeps the audio and takes as long as the sound lasts.
+`hosts/web/test/voice-e2e.browser.test.mjs` (new) feeds a recording at real time, one 32 ms frame at a time, as the microphone would. The real engines run. Every state change is asked of the voice kernel. The speaker is replaced by one that keeps the audio and takes as long as the sound lasts.
 
 Two recordings:
 
@@ -170,13 +170,13 @@ How a person starts and stops it, as designed: one microphone button in the Agen
 
 What holds:
 
-* `shell/space.html` is byte for byte the same as on `main`. Its Content Security Policy and Trusted Types are unchanged. The voice's engines load and run under that policy (measured, section 4).
-* Every new capability is a kernel word with a scenario and theorems, as `AGENTS.md` R3 requires: HK-70 voice (11 theorems), HK-72 turn (8), HK-73 relay (8), HK-74 place (7), in `voice/model/ids.toml` and `voice/features/suites/holospace.feature`. The built kernel is pinned in `shell/kernels/kernel.json` and held to each word's table by `test/kernels.test.mjs`.
+* `hosts/web/space.html` is byte for byte the same as on `main`. Its Content Security Policy and Trusted Types are unchanged. The voice's engines load and run under that policy (measured, section 4).
+* Every new capability is a kernel word with a scenario and theorems, as `AGENTS.md` R3 requires: HK-70 voice (11 theorems), HK-72 turn (8), HK-73 relay (8), HK-74 place (7), in `model/foundation/voice/model/ids.toml` and `model/foundation/voice/features/suites/holospace.feature`. The built kernel is pinned in `hosts/web/kernels/kernel.json` and held to each word's table by `test/kernels.test.mjs`.
 * The IDE's voice module, with the real engines, asked before fetching, listened, sent what it heard, spoke the scripted agent's answer and stopped, in Chromium and WebKit.
 
 What does not:
 
-* The pinned Prism IDE (`shell/ide.json`, label `blake3:56753c66…`) ships the agent panel without the microphone. Its `panel.js` and `extension.js` contain no voice code. The panel's files come from the IDE's own release, not from this repository, so merging this branch gives a person no button. Prism IDE has to be released with this branch's `shell/ide-extension/` and pinned again.
+* The pinned Prism IDE (`hosts/web/ide.json`, label `blake3:56753c66…`) ships the agent panel without the microphone. Its `panel.js` and `extension.js` contain no voice code. The panel's files come from the IDE's own release, not from this repository, so merging this branch gives a person no button. Prism IDE has to be released with this branch's `hosts/web/ide-extension/` and pinned again.
 * Nothing was tested in the real IDE, with a real microphone, or with a real provider answering.
 * The site sends no cross-origin isolation headers, so in the IDE WebAssembly has one thread. Without WebGPU the voice then runs at 0.85 of real time and every sentence is late.
 
@@ -206,10 +206,10 @@ Each is small, and each has a test that fails without it.
 
 | Defect | Effect, measured | Fix | Test |
 |---|---|---|---|
-| Silero v5 was given each frame without the 64 samples before it, which the model expects | Speech detected 544 to 896 ms after it began. Speaking over the answer was not noticed at all for a 1.9 s question, and after 1,472 ms for the person's phrase. After: 480 to 576 ms, and 640 to 768 ms. | `shell/voice-engines.mjs` | `shell/test/voice-vad.test.mjs` |
-| 300 ms of audio kept from before speech is detected, against a detection delay of 320 ms | The first word of a question could be cut | `PREROLL_MS = 500` in `shell/voice.mjs` | `shell/test/voice-vad.test.mjs` |
-| The site build did not publish the voice's modules or `models/` | `space.html` would not load on the published site | `.github/workflows/pages.yml` | `shell/test/site.test.mjs` |
-| The GPU runtime fetched its WebAssembly from a `blob:` URL, which `space.html`'s policy does not allow | On the IDE's page the GPU voice never opened and fell back to one CPU thread: first sound 4.3 s instead of 2.2 s | The bytes are handed over directly. The policy is unchanged. `shell/voice-local.mjs` | `AS=space GPU=1` in `shell/test/voice-e2e.browser.test.mjs` |
+| Silero v5 was given each frame without the 64 samples before it, which the model expects | Speech detected 544 to 896 ms after it began. Speaking over the answer was not noticed at all for a 1.9 s question, and after 1,472 ms for the person's phrase. After: 480 to 576 ms, and 640 to 768 ms. | `hosts/web/voice-engines.mjs` | `hosts/web/test/voice-vad.test.mjs` |
+| 300 ms of audio kept from before speech is detected, against a detection delay of 320 ms | The first word of a question could be cut | `PREROLL_MS = 500` in `hosts/web/voice.mjs` | `hosts/web/test/voice-vad.test.mjs` |
+| The site build did not publish the voice's modules or `models/` | `space.html` would not load on the published site | `.github/workflows/pages.yml` | `hosts/web/test/site.test.mjs` |
+| The GPU runtime fetched its WebAssembly from a `blob:` URL, which `space.html`'s policy does not allow | On the IDE's page the GPU voice never opened and fell back to one CPU thread: first sound 4.3 s instead of 2.2 s | The bytes are handed over directly. The policy is unchanged. `hosts/web/voice-local.mjs` | `AS=space GPU=1` in `hosts/web/test/voice-e2e.browser.test.mjs` |
 
 Found and not fixed: the items in section 6, Firefox's mishearing, and that the test page's own language model (wllama) cannot load under `space.html`'s policy for the same `blob:` reason. The last does not matter in the IDE, where the agent answers, but it would for any in-tab model on that page.
 
@@ -273,13 +273,13 @@ The experiment's script is not in the repository. https://sound-ultimate.com/ wa
 
 ## 10. What was built from section 9, and what it measured
 
-Built, each with tests (`shell/test/voice-guard.test.mjs`, `shell/test/voice-vad.test.mjs`, and echo scenarios in the end-to-end test):
+Built, each with tests (`hosts/web/test/voice-guard.test.mjs`, `hosts/web/test/voice-vad.test.mjs`, and echo scenarios in the end-to-end test):
 
 | Change | Why | Measured |
 |---|---|---|
 | Moonshine Base in place of Tiny (63 MB against 28 MB) | Half the wrong words in noise (section 9) | 176 ms for a 3.5 s question on four threads (Tiny 109 ms), 290 ms on one (Tiny 143 ms) |
 | One detector, asked strictly while the answer is spoken | Two detectors left a short interruption never ended: the loop went on "hearing" for 30 s and then transcribed all of it. This is the likeliest source of the garbled lines in the live trial. | Before: 29 s in "hearing" after the echo interrupted. After: the turn ends 0.5 s after the sound does. |
-| The answer's own words dropped from what is heard over it (`shell/voice-echo.mjs`) | The assistant must not answer its own voice | Echo alone, 10 dB under and as loud as played: before, "It lies on the road" was sent to the model as the person's question. After, nothing is sent. |
+| The answer's own words dropped from what is heard over it (`hosts/web/voice-echo.mjs`) | The assistant must not answer its own voice | Echo alone, 10 dB under and as loud as played: before, "It lies on the road" was sent to the model as the person's question. After, nothing is sent. |
 | 1 s of audio kept from before an interruption | Over the answer, speech is detected after 640 to 930 ms | "Stop, that is not what I asked for." spoken over the answer: before, heard as "That is not what I asked for." After, word for word, with and without echo. |
 | Each sentence made while the one before it plays | Silence between sentences | Before: 0.7 to 4.8 s. After: 0 ms, in every run. |
 | The microphone captured at 16 kHz in its own audio context | The browser's resampler in place of averaging every three samples | Not measurable without a live microphone |
@@ -317,7 +317,7 @@ The first runs' results are in `docs/speech-to-speech-test/`; the runs after sec
 
 ## 11. The voice in a worker of its own
 
-Built after section 10 (`shell/voice-tts-worker.mjs`, started from `shell/voice-local.mjs`; tests in `shell/test/voice-worker.test.mjs` and the end-to-end test). The page phonemizes and asks; the worker holds Kokoro, on the GPU or the CPU as the place word says, and makes one sentence at a time. Where a worker will not start, or the voice will not open in it, the voice is made on the page as before, and the page says so.
+Built after section 10 (`hosts/web/voice-tts-worker.mjs`, started from `hosts/web/voice-local.mjs`; tests in `hosts/web/test/voice-worker.test.mjs` and the end-to-end test). The page phonemizes and asks; the worker holds Kokoro, on the GPU or the CPU as the place word says, and makes one sentence at a time. Where a worker will not start, or the voice will not open in it, the voice is made on the page as before, and the page says so.
 
 | | Voice on the page (section 10) | Voice in its worker |
 |---|---|---|
@@ -338,11 +338,11 @@ Not finished, stated plainly: the last runs were cut short when drive C: filled 
 
 ## 12. Voice on the home page, and what the browser's microphone does to speech
 
-Branch `voice/home`: PR #46's branch with the agent-first home (`shell/agents.html`, PR #52) merged in, and the voice wired into it. The pinned Prism IDE still ships the panel without the microphone (section 5); the home frames this repository's own panel, so there the button is real.
+Branch `model/foundation/voice/home`: PR #46's branch with the agent-first home (`hosts/web/agents.html`, PR #52) merged in, and the voice wired into it. The pinned Prism IDE still ships the panel without the microphone (section 5); the home frames this repository's own panel, so there the button is real.
 
-What was added: in `shell/agents.mjs`, the panel's `voice` message goes through the same door as in the editor (`ai.voice`), `shell/ide-voice.mjs` is loaded at the first press (the home's bundle does not carry the engines: 1.5 MB, and no engine code in it), and a spoken message is sent marked as spoken so its answer is spoken. The home's policy is unchanged. One fix in the panel: a card in a chat with nothing said yet was hidden with the empty thread, so the download card never showed on a new chat.
+What was added: in `hosts/web/agents.mjs`, the panel's `voice` message goes through the same door as in the editor (`ai.voice`), `hosts/web/ide-voice.mjs` is loaded at the first press (the home's bundle does not carry the engines: 1.5 MB, and no engine code in it), and a spoken message is sent marked as spoken so its answer is spoken. The home's policy is unchanged. One fix in the panel: a card in a chat with nothing said yet was hidden with the empty thread, so the download card never showed on a new chat.
 
-`shell/test/agents-voice.browser.test.mjs` runs the real page in Chromium with a recording as its microphone (Chromium's own fake capture device), so the browser's capture path is in the loop for the first time:
+`hosts/web/test/agents-voice.browser.test.mjs` runs the real page in Chromium with a recording as its microphone (Chromium's own fake capture device), so the browser's capture path is in the loop for the first time:
 
 | Step | Result |
 |---|---|
@@ -367,7 +367,7 @@ The same recording transcribes word for word when given to the transcriber as a 
 | Automatic gain and noise suppression off | 3, 15, 4 | One run lost most of it |
 | All three off | 3, 1, 2 | Least, but with no echo cancellation the answer's own voice is heard |
 
-The microphone is now asked for echo cancellation and noise suppression, and not for automatic gain (`shell/voice-audio.mjs`, held by a test). The transcriber does not need the level raised: 30 dB quieter cost it no words (section 9).
+The microphone is now asked for echo cancellation and noise suppression, and not for automatic gain (`hosts/web/voice-audio.mjs`, held by a test). The transcriber does not need the level raised: 30 dB quieter cost it no words (section 9).
 
 This is the first measured cause of wrong words that involves the real capture path. It was measured in Chromium with one recording, so it is strong for that case and unproved for a person's own microphone.
 
@@ -392,8 +392,8 @@ Parakeet is as accurate as the largest Whisper in a fifth of the time, with no G
 
 What was built:
 
-* `openParakeet` in `shell/voice-engines.mjs`: the transducer read greedily on the runtime already pinned (onnxruntime-web 1.31.1), with NeMo's own feature extractor as a third small model. No library was added. Tests: `shell/test/voice-hear.test.mjs`.
-* Its four files pinned by BLAKE3 piece table (`shell/voice-models.mjs`, `shell/models/`), licence CC-BY-4.0.
+* `openParakeet` in `hosts/web/voice-engines.mjs`: the transducer read greedily on the runtime already pinned (onnxruntime-web 1.31.1), with NeMo's own feature extractor as a third small model. No library was added. Tests: `hosts/web/test/voice-hear.test.mjs`.
+* Its four files pinned by BLAKE3 piece table (`hosts/web/voice-models.mjs`, `hosts/web/models/`), licence CC-BY-4.0.
 * A machine that is not a phone or tablet is given Parakeet. If it does not open there (too little memory), Moonshine Base is fetched and used, and the page says so. A phone or tablet is given Moonshine Base. Cores and memory are not asked: some browsers answer them at random.
 
 Measured in the loop afterwards, Chromium on the CPU: the synthesized question, the Kennedy phrase (3 of 3 turns) and the interruption "Stop, that is not what I asked for." all heard word for word. Transcript 901 ms after the end of speech (was about 700 ms), first sound 2.4 s. On the home page, through the browser's microphone path: "And so my fellow Americans", exact where Moonshine heard "fellow-american".
@@ -410,7 +410,7 @@ Not measured: the person's own voice and microphone, which is still the only rea
 
 Asked after a live trial that showed text beginning about 0.7 s after the end of speech and sound 2.8 s after that. Measured before any change, Chrome with WebGPU on this machine, from the end of speech: turn ended 546 ms, transcript 998 ms, first word of the answer 1,263 ms, first sentence written 1,442 ms, first sound 3,223 ms. The voice makes a piece whole, so the sound waited for a whole sentence and then for 1.8 s of making it.
 
-What was changed (`shell/voice.mjs`, `shell/voice-engines.mjs`, `shell/voice-local.mjs`, `shell/voice-echo.mjs`):
+What was changed (`hosts/web/voice.mjs`, `hosts/web/voice-engines.mjs`, `hosts/web/voice-local.mjs`, `hosts/web/voice-echo.mjs`):
 
 * The first piece spoken is the answer's first three words (moved on so it does not end on "of" or "the"), or its first clause or one-word sentence if that comes sooner. Later pieces end at sentences and may grow; the quiet the voice leaves at a join inside a sentence is cut, so two pieces are heard as one.
 * Transcribing ahead: at 192 ms of quiet the words so far are transcribed while the detector waits out the 500 ms that ends a turn. If the person goes on, that transcript is dropped.
@@ -458,7 +458,7 @@ Not built: its tokenizer (SentencePiece), a voice's state, sound played as it ar
 
 ## 16. The streaming voice, built
 
-Pocket TTS is now the voice on a page with four threads (`shell/voice-pocket.mjs`, in the voice's worker). Nothing of its demo's code is used or was run; the steps were written for the runtime pinned here.
+Pocket TTS is now the voice on a page with four threads (`hosts/web/voice-pocket.mjs`, in the voice's worker). Nothing of its demo's code is used or was run; the steps were written for the runtime pinned here.
 
 * The tokenizer is SentencePiece's unigram model read from the model's own file, with byte fallback. Held to SentencePiece's own answers on 15 sentences, accented letters among them: 15 of 15.
 * The voice is one of the export's eight (alba by default). The official voice states published by Kyutai were compared and are not the ones this export was made with (they differ in every layer), so the export's own are used.
@@ -498,7 +498,7 @@ Two choices this work had left as rules in the page are now words of the voice k
 | `hear` (HK-88) | which transcriber hears | the device (phone or other), whether the larger one opened (untried, yes, no) | large, small | a phone or tablet is never given the larger one; one that did not open never hears; any other machine is given it first and keeps it |
 | `speak` (HK-89) | whether the voice gives its sound as it is made | whether the page has four threads, the streaming voice's check (untried, pass, fail) | stream, try, whole | never stream or try with fewer threads; never stream before its check or after failing it; with four threads always tried, and streams once it passed |
 
-Built and verified with the pinned `prism-code` 0.11.14: 44 theorems declared, 44 verified by Lean's kernel; 77 acceptance vectors replayed, 77 passed; the holo is pinned by its BLAKE3 label, pinned in `shell/kernels/kernel.json`. The page (`shell/voice-local.mjs`, `shell/voice-models.mjs`) asks the words and no longer decides: what is fetched first, what is opened, and what serves after its check are each an answer. The generated models are the generator's output byte for byte (`tools/kernel-words/check.py --kernel voice`).
+Built and verified with the pinned `prism-code` 0.11.14: 44 theorems declared, 44 verified by Lean's kernel; 77 acceptance vectors replayed, 77 passed; the holo is pinned by its BLAKE3 label, pinned in `hosts/web/kernels/kernel.json`. The page (`hosts/web/voice-local.mjs`, `hosts/web/voice-models.mjs`) asks the words and no longer decides: what is fetched first, what is opened, and what serves after its check are each an answer. The generated models are the generator's output byte for byte (`tools/kernel-words/check.py --kernel voice`).
 
 One choice is still the page's: where the `place` word allows the GPU's voice, the CPU's is used if it measures faster. The word allows both, so nothing it forbids is done; the measurement is not yet a fact it is asked with.
 
@@ -508,7 +508,7 @@ Two things asked for so the voice feels alive: that it knows when a person has f
 
 ### When the turn has ended
 
-Until now a turn ended at 500 ms of silence, whatever had been said. Now Pipecat's Smart Turn v3.2 (BSD-2-Clause, 8.7 MB) reads the last eight seconds of sound at the first pause and says how likely it is that the person is done (`shell/voice-turn.mjs`). The `end` word (HK-90) decides: finished ends the turn at that pause; unfinished is waited out, and only a silence of 1.5 s ends it; with no answer from the model, a silence ends it as before.
+Until now a turn ended at 500 ms of silence, whatever had been said. Now Pipecat's Smart Turn v3.2 (BSD-2-Clause, 8.7 MB) reads the last eight seconds of sound at the first pause and says how likely it is that the person is done (`hosts/web/voice-turn.mjs`). The `end` word (HK-90) decides: finished ends the turn at that pause; unfinished is waited out, and only a silence of 1.5 s ends it; with no answer from the model, a silence ends it as before.
 
 * Its input is Whisper's log-mel features, computed here. Held to the reference's own numbers: the same features to 0.00003, the same answers on seven cuts of a recording.
 * On those cuts it tells them apart: the whole sentence 0.85, cut after "my fellow Americans" 0.95, cut in the middle of a word or phrase 0.01 to 0.09.
@@ -547,7 +547,7 @@ Asked: whether Q should speak in a voice made from a named person's recordings. 
 | alba | the voice actor Alba MacKenna (`alba-mackenna/casual.wav`) | CC-BY-4.0 | only if asked for by name on the test page |
 | fantine, eponine, azelma | unnamed speakers of the VCTK corpus (p244, p262, p303) | CC-BY-4.0 | fantine is Q's voice |
 | marius, javert | volunteers' donated voices (`voice-donations/Selfie.wav`, `Butter.wav`) | CC0 | by name on the test page |
-| cosette, jean | Expresso and EARS recordings | CC-BY-NC-4.0, non-commercial | never: refused by name in `shell/voice-local.mjs` |
+| cosette, jean | Expresso and EARS recordings | CC-BY-NC-4.0, non-commercial | never: refused by name in `hosts/web/voice-local.mjs` |
 
 Two things this found. The file the voices come in holds two made from recordings licensed for non-commercial use only; they were selectable on the test page since section 16 and no longer are. And the donated voices, the ones first recommended, are the less clear: of four test sentences, transcribed back, marius lost words in two ("Sir, here's a short story", "Sorry, but I cannot do that" for "I am sorry…") and javert in one ("I am sorry, but I cannot."); each of the three VCTK voices was transcribed word for word in all four. That is one run of four sentences each, so it ranks them weakly; it is the only measure there is without an ear.
 
@@ -566,7 +566,7 @@ The export's voices file (52 MB) holds eight voices, two of them made from recor
 * Making it takes 1.9 s when the voice opens, once.
 * A first use on a four-thread page fetches 30 MB less than with the voices file.
 
-Also fixed, found by the pull request's own checks: two lists in `shell/test/browser.test.mjs` named the kernels and words a page loads and did not have the voice kernel's (its holo in `library.json`, and its words beside the agent's). Both had failed in all three browsers since the voice kernel went in.
+Also fixed, found by the pull request's own checks: two lists in `hosts/web/test/browser.test.mjs` named the kernels and words a page loads and did not have the voice kernel's (its holo in `library.json`, and its words beside the agent's). Both had failed in all three browsers since the voice kernel went in.
 
 The owner listened and kept fantine as Q's voice (2026-12-03).
 
@@ -598,11 +598,11 @@ Measured on the home page, Chromium, one thread, files served locally: listening
 
 ### Live words: built, and off
 
-While the person speaks, the words so far can be transcribed and told (`partial`), at most every 1.2 s, never while a pause is pending, and only where the last transcription took under a quarter of that. With it on, the end-to-end test lost a turn twice in two runs (once a transcript came back empty, once the echo check let a word through); with it off, two runs of the same test passed. The cause is not found. So it is off (`partials: false` in `shell/voice.mjs`), the code and its unit tests kept, and the panel is not asked to show it yet.
+While the person speaks, the words so far can be transcribed and told (`partial`), at most every 1.2 s, never while a pause is pending, and only where the last transcription took under a quarter of that. With it on, the end-to-end test lost a turn twice in two runs (once a transcript came back empty, once the echo check let a word through); with it off, two runs of the same test passed. The cause is not found. So it is off (`partials: false` in `hosts/web/voice.mjs`), the code and its unit tests kept, and the panel is not asked to show it yet.
 
 ## 23. One tone, clear and confident
 
-The owner asked that Q speak in one tone, clear and confident, and confirmed "Casual" as the default. The gentle and lively manners are no longer fetched or loaded (`ONE_TONE` in `shell/voice-local.mjs`); the manner word is told none is loaded, so every sentence is in the one voice.
+The owner asked that Q speak in one tone, clear and confident, and confirmed "Casual" as the default. The gentle and lively manners are no longer fetched or loaded (`ONE_TONE` in `hosts/web/voice-local.mjs`); the manner word is told none is loaded, so every sentence is in the one voice.
 
 Of Alba MacKenna's recordings, "Casual" (in use) and "Announcer" were compared on eight sentences, each transcribed back:
 

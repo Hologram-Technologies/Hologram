@@ -22,9 +22,9 @@ function local(p) {
   const inside = (root, rel) => { const f = path.resolve(root, decodeURIComponent(rel)); return f.startsWith(root + path.sep) ? f : null; };
   if (p.startsWith("/words/")) return inside(web, p.slice("/words/".length));
   // Hologram's own prism-code, the version the words kernel is built with (the hub's vendored copy is older).
-  if (p.startsWith("/words-vendor/")) return inside(path.join(repo, "shell", "vendor"), p.slice("/words-vendor/".length));
+  if (p.startsWith("/words-vendor/")) return inside(path.join(repo, "hosts", "web", "vendor"), p.slice("/words-vendor/".length));
   if (p === "/q/qhub/holohub-q-kernel.holo") return path.join(qRepo, "qhub/app/.prism/build/holohub-q-kernel.holo");
-  if (p.startsWith("/q/shell/")) return inside(path.join(qRepo, "shell"), p.slice("/q/shell/".length));
+  if (p.startsWith("/q/shell/")) return inside(path.join(qRepo, "hosts", "web"), p.slice("/q/shell/".length));
   return null;
 }
 

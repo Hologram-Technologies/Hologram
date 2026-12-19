@@ -1,6 +1,6 @@
 # Build output.
-# Each pinned kernel's module labels, derived from its holo (shell/kernel-modules.mjs); κ is regenerated, never stored.
-shell/kernel-modules.json
+# Each pinned kernel's module labels, derived from its holo (hosts/web/kernel-modules.mjs); κ is regenerated, never stored.
+hosts/web/kernel-modules.json
 **/.prism/
 **/.lexlean/
 **/.lake/
@@ -19,8 +19,8 @@ shell/kernel-modules.json
 app/target/
 .prism-proof/
 
-# The voice loop's pinned files, fetched by shell/voice-fetch.mjs for tests on this machine (955 MB): never committed.
-shell/test/.models/*
+# The voice loop's pinned files, fetched by hosts/web/voice-fetch.mjs for tests on this machine (955 MB): never committed.
+hosts/web/test/.models/*
 
 # Cloudflare's local tool state: caches, databases and details of the machine that ran it.
 .wrangler/

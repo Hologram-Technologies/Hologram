@@ -16,7 +16,7 @@ const repo = join(terms, "..", "..", "..");
 const port = Number(process.argv[2] ?? 8765);
 const dashboard = process.argv[3] ?? "http://127.0.0.1:8761";
 const prismSrc = process.argv[4];
-const { createPrism, signAction } = await import(new URL("../../../../shell/frame/source/identity/prism-id.mjs", import.meta.url).href);
+const { createPrism, signAction } = await import(new URL("../../../../hosts/web/frame/source/identity/prism-id.mjs", import.meta.url).href);
 const types = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".holo": "application/octet-stream", ".css": "text/css" };
 const send = (res, status, type, body) => { res.writeHead(status, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
 const body = (req) => new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); });
@@ -47,7 +47,7 @@ createServer(async (req, res) => {
   if (p === "/terms/glue.mjs") return file(res, join(here, "glue.mjs"));
   if (p === "/terms/terms.holo") return file(res, join(terms, "app", ".prism", "build", "holohub-terms.holo"));
   if (p.startsWith("/terms/vendor/prism-code/src/")) return file(res, normalize(join(prismSrc, p.slice("/terms/vendor/prism-code/src/".length))));
-  if (p === "/terms/vendor/prism-id.mjs") return file(res, join(repo, "shell", "frame", "source", "identity", "prism-id.mjs"));
+  if (p === "/terms/vendor/prism-id.mjs") return file(res, join(repo, "hosts", "web", "frame", "source", "identity", "prism-id.mjs"));
   if (p.startsWith("/terms/")) return file(res, normalize(join(repo, "services", "legal", p.slice("/terms/".length))));
   if (p === "/try/" || p === "/try/try.mjs") return file(res, join(here, p === "/try/" ? "try.html" : "try.mjs"));
   if (p === "/providers") return send(res, 200, types[".json"], JSON.stringify(rows()));

@@ -1,5 +1,5 @@
-# Writes the surface-kit plugin's model: hub/app/src/SurfaceKit/Plugin.lex.tex, part of the one model, holds its manifest
-# and tool answers as LexLean byte literals and its acceptance vectors from the same table; plugins/surface-kit/app/src/
+# Writes the surface-kit plugin's model: model/network/hub/app/src/SurfaceKit/Plugin.lex.tex, part of the one model, holds its manifest
+# and tool answers as LexLean byte literals and its acceptance vectors from the same table; model/foundation/ui-kit/app/src/
 # App.lex.tex holds only the application record, which names them (prism-code builds one application per project:
 # UOR-Foundation/PrismPM issue 974). A dev aid trusted only for reproducing the modules Lean's kernel then proves.
 # Usage: surface_kit.py <path to Plugin.lex.tex> <path to App.lex.tex>

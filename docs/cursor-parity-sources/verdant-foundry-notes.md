@@ -226,7 +226,7 @@ More push tools come from V:src/generated/studio/push-mcp-tools.json through V:s
 
 **Shim.** `scripts/verdant-mcp-shim.ts` (shipped as `docs/mcp/verdant-mcp-shim.mjs`) is the fixed stdio program an MCP host runs. It works in three steps:
 
-1. It fetches `live-bundle.json` and `mcp/release-grant.json` from untrusted sources (`VERDANT_RELEASE_SOURCES`, default `https://afflom.github.io/VerdantUI/`).
+1. It fetches `live-bundle.json` and `services/mcp/release-grant.json` from untrusted sources (`VERDANT_RELEASE_SOURCES`, default `https://afflom.github.io/VerdantUI/`).
 2. It accepts a runtime only if the owner's pinned P-256 key signed an approval for `verdantui-v<ver>@<commit>+mcp.sha256-<hex>` and the bytes match.
 3. It hot-swaps the child process, replays `initialize`, and sends `notifications/tools/list_changed`.
 

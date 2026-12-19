@@ -1,4 +1,4 @@
-# holohub/ carries no copy of a file shell/ owns (hub/model/hosts.toml counts every hand-written file once). The files
+# holohub/ carries no copy of a file shell/ owns (model/network/hub/model/hosts.toml counts every hand-written file once). The files
 # in MAP below are shell's; holohub's pages, tools and tests import them at their old paths, so a job that builds or
 # tests holohub places shell's bytes there first. Nothing placed is ever committed.
 #
@@ -31,35 +31,35 @@ runs:
         set -euo pipefail
         # kind, shell's path, the path holohub imports it from. A dir row places every file shell tracks under it.
         MAP=$(cat <<'ROWS'
-        file shell/frame/source/bootstrap/icons.py holohub/bootstrap/icons.py
-        file shell/frame/source/bootstrap/og.py holohub/bootstrap/og.py
-        file shell/frame/source/bootstrap/register.mjs holohub/bootstrap/register.mjs
-        file shell/frame/source/bootstrap/screens.mjs holohub/bootstrap/screens.mjs
-        file shell/frame/source/site/app.mjs holohub/site/app.mjs
-        file shell/frame/source/site/guest-worker.mjs holohub/site/guest-worker.mjs
-        file shell/frame/source/site/off-thread.mjs holohub/site/off-thread.mjs
-        file shell/frame/source/site/spec.mjs holohub/site/spec.mjs
-        file shell/frame/source/site/theme.js holohub/site/theme.js
-        file shell/vendor/prism-code/src/view.mjs holohub/try/vendor/prism-code/src/view.mjs
-        file shell/kappa-blocks.mjs holohub/web/kappa/storage/kappa-blocks.mjs
-        file shell/kappa-bucket.mjs holohub/web/kappa/storage/kappa-bucket.mjs
-        file shell/kappa-cid.mjs holohub/web/kappa/storage/kappa-cid.mjs
-        file shell/kappa-hf.mjs holohub/web/kappa/storage/kappa-hf.mjs
-        file shell/kappa-provider-facts.mjs holohub/web/kappa/storage/kappa-provider-facts.mjs
-        file shell/kappa-sources.mjs holohub/web/kappa/storage/kappa-sources.mjs
-        file shell/kappa-storage.mjs holohub/web/kappa/storage/kappa-storage.mjs
-        file shell/kappa-tree.mjs holohub/web/kappa/storage/kappa-tree.mjs
-        file shell/kappa-pointer.mjs holohub/web/kappa/storage/kappa-pointer.mjs
-        file shell/kappa-providers.mjs holohub/web/kappa/storage/kappa-providers.mjs
-        file shell/kappa-upload.mjs holohub/web/kappa/storage/kappa-upload.mjs
-        file shell/kappa-decide.mjs holohub/web/kappa/storage/kappa-decide.mjs
-        file shell/kappa-rules/kappa-storage.holo holohub/web/kappa/storage/kappa-rules/kappa-storage.holo
-        file shell/vendor/prism-code/LICENSE holohub/web/kappa/storage/vendor/prism-code/LICENSE
-        dir shell/vendor/prism-code/src holohub/web/kappa/storage/vendor/prism-code/src
+        file hosts/web/frame/source/bootstrap/icons.py services/holohub/bootstrap/icons.py
+        file hosts/web/frame/source/bootstrap/og.py services/holohub/bootstrap/og.py
+        file hosts/web/frame/source/bootstrap/register.mjs services/holohub/bootstrap/register.mjs
+        file hosts/web/frame/source/bootstrap/screens.mjs services/holohub/bootstrap/screens.mjs
+        file hosts/web/frame/source/site/app.mjs services/holohub/site/app.mjs
+        file hosts/web/frame/source/site/guest-worker.mjs services/holohub/site/guest-worker.mjs
+        file hosts/web/frame/source/site/off-thread.mjs services/holohub/site/off-thread.mjs
+        file hosts/web/frame/source/site/spec.mjs services/holohub/site/spec.mjs
+        file hosts/web/frame/source/site/theme.js services/holohub/site/theme.js
+        file hosts/web/vendor/prism-code/src/view.mjs services/holohub/try/vendor/prism-code/src/view.mjs
+        file hosts/web/kappa-blocks.mjs services/holohub/web/kappa/storage/kappa-blocks.mjs
+        file hosts/web/kappa-bucket.mjs services/holohub/web/kappa/storage/kappa-bucket.mjs
+        file hosts/web/kappa-cid.mjs services/holohub/web/kappa/storage/kappa-cid.mjs
+        file hosts/web/kappa-hf.mjs services/holohub/web/kappa/storage/kappa-hf.mjs
+        file hosts/web/kappa-provider-facts.mjs services/holohub/web/kappa/storage/kappa-provider-facts.mjs
+        file hosts/web/kappa-sources.mjs services/holohub/web/kappa/storage/kappa-sources.mjs
+        file hosts/web/kappa-storage.mjs services/holohub/web/kappa/storage/kappa-storage.mjs
+        file hosts/web/kappa-tree.mjs services/holohub/web/kappa/storage/kappa-tree.mjs
+        file hosts/web/kappa-pointer.mjs services/holohub/web/kappa/storage/kappa-pointer.mjs
+        file hosts/web/kappa-providers.mjs services/holohub/web/kappa/storage/kappa-providers.mjs
+        file hosts/web/kappa-upload.mjs services/holohub/web/kappa/storage/kappa-upload.mjs
+        file hosts/web/kappa-decide.mjs services/holohub/web/kappa/storage/kappa-decide.mjs
+        file hosts/web/kappa-rules/kappa-storage.holo services/holohub/web/kappa/storage/kappa-rules/kappa-storage.holo
+        file hosts/web/vendor/prism-code/LICENSE services/holohub/web/kappa/storage/vendor/prism-code/LICENSE
+        dir hosts/web/vendor/prism-code/src services/holohub/web/kappa/storage/vendor/prism-code/src
         ROWS
         )
         # A LICENSE is never refused: it is licence text, not behaviour, and the same MIT text wherever a package is
-        # vendored (holohub/try/vendor/prism-code/LICENSE equals shell's).
+        # vendored (services/holohub/try/vendor/prism-code/LICENSE equals shell's).
         refused=()
         guard() {
           refused=()
@@ -87,16 +87,16 @@ runs:
             elif [ -n "${bytes_of[$h]+x}" ]; then
               echo "::error::$f has the bytes of ${bytes_of[$h]}: holohub must not carry a copy of it"; refused+=("$f")
             fi
-          done < <(git ls-files -z -- holohub | xargs -0 sha256sum | sort -u)
+          done < <(git ls-files -z -- services/holohub | xargs -0 sha256sum | sort -u)
         }
 
         if [ "$PLANT" = true ]; then
-          equal=holohub/tools/planted-equal-copy.mjs
-          drifted=holohub/tools/kappa-upload.mjs
-          older=holohub/web/kappa/kappa-cid.mjs
-          cp shell/kappa-cid.mjs "$equal"
-          { cat shell/kappa-upload.mjs; echo "// drifted"; } > "$drifted"
-          { echo "// older"; cat shell/kappa-cid.mjs; } > "$older"
+          equal=services/holohub/tools/planted-equal-copy.mjs
+          drifted=services/holohub/tools/kappa-upload.mjs
+          older=services/holohub/web/kappa/kappa-cid.mjs
+          cp hosts/web/kappa-cid.mjs "$equal"
+          { cat hosts/web/kappa-upload.mjs; echo "// drifted"; } > "$drifted"
+          { echo "// older"; cat hosts/web/kappa-cid.mjs; } > "$older"
           git add -- "$equal" "$drifted" "$older"
           guard
           git rm -q --cached -- "$equal" "$drifted" "$older"

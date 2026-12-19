@@ -19,7 +19,7 @@ const files = (await readFile(join(repo, "deploy/mcp/files.txt"), "utf8")).split
 await rm(out, { recursive: true, force: true });
 for (const f of files) {
   await mkdir(dirname(join(out, f)), { recursive: true });
-  await copyFile(join(repo, "shell", f), join(out, f));
+  await copyFile(join(repo, "hosts", "web", f), join(out, f));
 }
 for (const f of ["LICENSE", "LICENSING.md"]) await copyFile(join(repo, f), join(out, f));
 
@@ -34,7 +34,7 @@ const pkg = {
   engines: { node: ">=20" },
   dependencies: { playwright: PLAYWRIGHT },
   homepage: "https://gethologram.ai/llms.txt",
-  repository: { type: "git", url: "git+https://github.com/Hologram-Technologies/holospace.git", directory: "shell/mcp-bridge" },
+  repository: { type: "git", url: "git+https://github.com/Hologram-Technologies/holospace.git", directory: "hosts/web/mcp-bridge" },
   keywords: ["mcp", "model-context-protocol", "agent", "hologram", "prism", "lexlean"],
 };
 pkg.files = [...files, "README.md"];

@@ -22,14 +22,14 @@ Versions published before this change stay available under MIT or Apache-2.0, at
 
 These keep the licence they came with, and AGPL-3.0 does not replace it:
 
-- `plugins/surface-kit` and `kernels-trial`: MIT or Apache-2.0
-- The frame that every Prism app opens in, from [UOR-Foundation/template](https://github.com/UOR-Foundation/template): MIT or Apache-2.0. It is in `shell/frame`, and in `bootstrap`, `frame`, `identity`, `site` and `lighthouserc.json` under `holohub`. An app you make with Hologram carries this frame
-- `vendor` folders, `shell/lean-kernel` and `shell/messenger`: the licences named beside them
-- `shell/page/games`: Hologram's own code there stays under MIT or Apache-2.0, because it runs together with game engines under GPL-2.0, and code under GPL-2.0 alone cannot be joined with code under AGPL-3.0 in one program. The seven GPL-2.0 engines are in `shell/page/games/kappa`, and `NOTICES.txt` names them and their sources. They run in a worker of their own, and the rest of Hologram only exchanges messages with it
-- `holohub/spaces`: example apps whose built files carry code by others, under MIT and the other licences stated in them
-- Fonts in `shell/media`, `holohub/web/fonts` and `holohub/site/fonts`: the SIL Open Font License, beside them
-- Style sheets copied from the Hologram brand kit, such as `shell/brand/hologram-warm.css`: MPL-2.0
-- `shell/plymouth/circle_hud`: GPL-3.0. The other start screens are listed in `shell/plymouth/themes.json` with their licences and fetched from their authors
+- `model/foundation/ui-kit` and `kernels-trial`: MIT or Apache-2.0
+- The frame that every Prism app opens in, from [UOR-Foundation/template](https://github.com/UOR-Foundation/template): MIT or Apache-2.0. It is in `hosts/web/frame`, and in `bootstrap`, `frame`, `identity`, `site` and `lighthouserc.json` under `holohub`. An app you make with Hologram carries this frame
+- `vendor` folders, `hosts/web/lean-kernel` and `hosts/web/messenger`: the licences named beside them
+- `hosts/web/page/games`: Hologram's own code there stays under MIT or Apache-2.0, because it runs together with game engines under GPL-2.0, and code under GPL-2.0 alone cannot be joined with code under AGPL-3.0 in one program. The seven GPL-2.0 engines are in `hosts/web/page/games/kappa`, and `NOTICES.txt` names them and their sources. They run in a worker of their own, and the rest of Hologram only exchanges messages with it
+- `services/holohub/spaces`: example apps whose built files carry code by others, under MIT and the other licences stated in them
+- Fonts in `hosts/web/media`, `services/holohub/web/fonts` and `services/holohub/site/fonts`: the SIL Open Font License, beside them
+- Style sheets copied from the Hologram brand kit, such as `hosts/web/brand/hologram-warm.css`: MPL-2.0
+- `hosts/web/plymouth/circle_hud`: GPL-3.0. The other start screens are listed in `hosts/web/plymouth/themes.json` with their licences and fetched from their authors
 - Operating systems and other software that Hologram opens, Linux (GPL-2.0) among them: their own publishers' licences. They run inside an emulated machine, as separate programs
 
 LexLean, PrismPM and `prism-code` are separate projects of the UOR Foundation with their own licences.

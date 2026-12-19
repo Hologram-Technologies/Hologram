@@ -1,6 +1,6 @@
 # Proposal to stitch: Prism ID keys sealed at rest by the passkey's PRF secret
 
-2026-12-06. Status: proposed, for afflom/stitch. Holospace cannot make this change: `shell/frame/source/identity/prism-id.mjs` is stitch's, pinned by `stitch.lock`.
+2026-12-06. Status: proposed, for afflom/stitch. Holospace cannot make this change: `hosts/web/frame/source/identity/prism-id.mjs` is stitch's, pinned by `stitch.lock`.
 
 ## Problem
 
@@ -29,4 +29,4 @@ Add a protection level, `platform-sealed`: every private key and raw boundary ke
 
 ## What Holospace already does
 
-The recovery kit waiting to be saved is sealed this way in `shell/account.mjs` (`kitKey`, `sealKit`, `openKit`), with no prompt of its own: the PRF output comes with the ceremonies that already happen. Once stitch has `openSession`, `account.mjs` passes the same secret to it and the kit and the keys share one unlock.
+The recovery kit waiting to be saved is sealed this way in `hosts/web/account.mjs` (`kitKey`, `sealKit`, `openKit`), with no prompt of its own: the PRF output comes with the ceremonies that already happen. Once stitch has `openSession`, `account.mjs` passes the same secret to it and the kit and the keys share one unlock.

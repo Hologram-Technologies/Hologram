@@ -40,7 +40,7 @@ jobs:
       # it again (pages.yml says how). Fetched only; pages.yml keeps it.
       - name: The tools the proof store is keyed on
         run: |
-          prism=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")
+          prism=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")
           echo "TOOLS=${RUNNER_OS}-node$(node -p 'process.versions.node')-zlib$(node -p 'process.versions.zlib')-prism-code${prism}" >> "$GITHUB_ENV"
       - name: prism-code's proof store, the nearest kept
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -48,6 +48,8 @@ jobs:
           path: ~/.prism/kappa
           key: prism-proofs-${{ env.TOOLS }}-
           restore-keys: prism-proofs-${{ env.TOOLS }}-
+      - name: Bring no remembered verdicts
+        run: rm -rf ~/.prism/kappa/kernel-path
       # A kernel's κ is of its sources as they will be built, so the routers this branch must render are rendered
       # first; derive renders them again below, to the same bytes.
       - name: Render the routers of the kernels this branch changes

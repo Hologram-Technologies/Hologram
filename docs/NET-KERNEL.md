@@ -20,7 +20,7 @@ Given by the owner in the session that built this, recorded as stated, not throu
 
 ## What is proved
 
-`net/` is a fifth template-contract workspace: four words, 38 theorems, 63 acceptance vectors, built by `prism-code@0.11.14`. Its holo is 1,238,034 bytes (94,891 gzipped), pinned in `shell/kernels/kernel.json` as an on-demand kernel and opened when one of its words is first asked.
+`net/` is a fifth template-contract workspace: four words, 38 theorems, 63 acceptance vectors, built by `prism-code@0.11.14`. Its holo is 1,238,034 bytes (94,891 gzipped), pinned in `hosts/web/kernels/kernel.json` as an on-demand kernel and opened when one of its words is first asked.
 
 | ID | Word | Decides | Theorems |
 |---|---|---|---|
@@ -29,7 +29,7 @@ Given by the owner in the session that built this, recorded as stated, not throu
 | HK-85 | `serve` | what a request over a session is given | 7 |
 | HK-86 | `flow` | whether an arriving frame of a stream is used, held or refused | 9 |
 
-The rule tables are `shell/test/specs/{peer,carry,serve,flow}.json`, written by `tools/kernel-words/net_specs.py` (which checks every guarantee on every request before writing) and assembled by `net_kernel.py`. `shell/test/kernels.test.mjs` holds the built holo to each table on every request (576, 192, 144 and 64).
+The rule tables are `hosts/web/test/specs/{peer,carry,serve,flow}.json`, written by `tools/kernel-words/net_specs.py` (which checks every guarantee on every request before writing) and assembled by `net_kernel.py`. `hosts/web/test/kernels.test.mjs` holds the built holo to each table on every request (576, 192, 144 and 64).
 
 `flow` was not in the study. It was added for the owner's aim of streams that verify themselves: it is the word asked for every frame. `reach`, the study's HK-86, moves to HK-87 and is Phase 3's.
 
@@ -52,11 +52,11 @@ For `peer`, `serve` and `flow` the prover also refused theorems the defect leave
 
 | File | What it is |
 |---|---|
-| `shell/net-kernel.mjs` | Puts facts in the kernel's order and reads its answer. An answer once given is kept, since the judge is pure, so a stream's frames cost a lookup, not a call. A kernel that cannot be asked answers `invalid`, which is a refusal. |
-| `shell/kappa-stream.mjs` | A self-verifying stream, `holospace/stream/1`: frames of an 80-byte head and a body. The head names the BLAKE3 of its body and of the head before it, back to the stream's opening record. The reader computes five facts per frame and asks `flow`. |
-| `shell/link.mjs` | The link: `want(label)` and `open(port)` over a pipe. Everything that crosses is a frame of a stream. It asks `serve` before answering and `flow` for every frame, and the admission kernel for every whole object. |
-| `shell/device-sync.mjs` | Now asks `peer` for every signal (with what the check found as its facts), `carry` before a direct path, before a STUN server and before the relay, and `serve` before answering. It opens a second data channel for the link, and gains `want(label)` and `linkTo(device)`. With no kernel, nothing opens. |
-| `shell/open-elsewhere.mjs` | Open on another device, as a library: one signed object is pushed; the file list and each file come when asked for. |
+| `hosts/web/net-kernel.mjs` | Puts facts in the kernel's order and reads its answer. An answer once given is kept, since the judge is pure, so a stream's frames cost a lookup, not a call. A kernel that cannot be asked answers `invalid`, which is a refusal. |
+| `hosts/web/kappa-stream.mjs` | A self-verifying stream, `holospace/stream/1`: frames of an 80-byte head and a body. The head names the BLAKE3 of its body and of the head before it, back to the stream's opening record. The reader computes five facts per frame and asks `flow`. |
+| `hosts/web/link.mjs` | The link: `want(label)` and `open(port)` over a pipe. Everything that crosses is a frame of a stream. It asks `serve` before answering and `flow` for every frame, and the admission kernel for every whole object. |
+| `hosts/web/device-sync.mjs` | Now asks `peer` for every signal (with what the check found as its facts), `carry` before a direct path, before a STUN server and before the relay, and `serve` before answering. It opens a second data channel for the link, and gains `want(label)` and `linkTo(device)`. With no kernel, nothing opens. |
+| `hosts/web/open-elsewhere.mjs` | Open on another device, as a library: one signed object is pushed; the file list and each file come when asked for. |
 
 What a stream's chain does not prove is who sent a frame: anyone who saw head n can write head n+1. That is the session's to give (a data channel whose DTLS fingerprint the device signed), and it reaches the kernel as the `origin` fact.
 
@@ -79,10 +79,10 @@ So verifying is not the limit: the reader checks about forty times faster than C
 
 ## Tests
 
-- `shell/test/link.test.mjs`, 11: streams (in order, out of order, altered, off the chain, used twice, from elsewhere, over budget, not a frame), objects (given, refused by `serve` for a secret, a local object, a guest beyond the share, a party never admitted), bytes changed on the way, an object that is not its label, a port shared and not shared, a frame forged into a live stream, throughput.
-- `shell/test/device-link.test.mjs`, 9: an object asked for over the direct path with nothing on the relay; a setting refused on the link and over the relay; an object over the relay; a STUN server named only on the second try and never when none is set; no kernel, relay off and a local holospace each sending nothing; a project opened by label with one file fetched of forty-one; an offer another person signed not listed.
-- `shell/test/devices.browser.test.mjs`, extended: in Chromium and Firefox the second device keeps 4 MiB, the first asks for it by label and gets it over the link with no request to the relay. Passes in Chromium, Firefox and WebKit; in WebKit the link part does not run.
-- `shell/test/relay.test.mjs`: one expectation changed. A stranger's signal is now refused with the kernel's answer beside the check's code.
+- `hosts/web/test/link.test.mjs`, 11: streams (in order, out of order, altered, off the chain, used twice, from elsewhere, over budget, not a frame), objects (given, refused by `serve` for a secret, a local object, a guest beyond the share, a party never admitted), bytes changed on the way, an object that is not its label, a port shared and not shared, a frame forged into a live stream, throughput.
+- `hosts/web/test/device-link.test.mjs`, 9: an object asked for over the direct path with nothing on the relay; a setting refused on the link and over the relay; an object over the relay; a STUN server named only on the second try and never when none is set; no kernel, relay off and a local holospace each sending nothing; a project opened by label with one file fetched of forty-one; an offer another person signed not listed.
+- `hosts/web/test/devices.browser.test.mjs`, extended: in Chromium and Firefox the second device keeps 4 MiB, the first asks for it by label and gets it over the link with no request to the relay. Passes in Chromium, Firefox and WebKit; in WebKit the link part does not run.
+- `hosts/web/test/relay.test.mjs`: one expectation changed. A stranger's signal is now refused with the kernel's answer beside the check's code.
 
 ## Cost
 
@@ -133,11 +133,11 @@ Q5 (one click, or a yes per device) was not put to the owner. It is built as the
 
 | File | What it is |
 |---|---|
-| `shell/port-share.mjs` | `sharePort(ports, port, access)` puts a port's two faces among the streams a tab answers: `http.<port>`, one stream per request, and `tcp.<port>`, a connection (a page's WebSocket, so hot reload). `remotePorts(link)` gives another tab the same `fetchPort` and `connectPort` a preview host takes, each call a stream. `preview-host.mjs`, the preview site and its service worker are unchanged; only who answers changed. |
-| `shell/api.mjs` | `container.shareWith(ports)` shares every port the container listens on, now and as each opens, and stops when its server ends. `portAccess()` is what it shares. |
-| `shell/mcp-peer.mjs` | An outside agent beside one device drives the work held on another: the tab with the work shares the port `mcp`, the tab beside the bridge program passes its signed frames through. The bridge word is asked with `channel` peer, a value it has had since it was written and nothing used. |
-| `shell/agent-net.mjs` | The agent's network tools, three words it asks: `net.devices` (class read), `net.preview` and `net.share` (class network). The peer word is asked with `asker` agent and answers `ask`, so the last two leave a proposal and do nothing; only the person's accept runs the act. |
-| `shell/space.mjs` | The page keeps the map of shared ports and gives it to device sync; `window.holospace.devices.ports` and `linkTo(device)`. |
+| `hosts/web/port-share.mjs` | `sharePort(ports, port, access)` puts a port's two faces among the streams a tab answers: `http.<port>`, one stream per request, and `tcp.<port>`, a connection (a page's WebSocket, so hot reload). `remotePorts(link)` gives another tab the same `fetchPort` and `connectPort` a preview host takes, each call a stream. `preview-host.mjs`, the preview site and its service worker are unchanged; only who answers changed. |
+| `hosts/web/api.mjs` | `container.shareWith(ports)` shares every port the container listens on, now and as each opens, and stops when its server ends. `portAccess()` is what it shares. |
+| `hosts/web/mcp-peer.mjs` | An outside agent beside one device drives the work held on another: the tab with the work shares the port `mcp`, the tab beside the bridge program passes its signed frames through. The bridge word is asked with `channel` peer, a value it has had since it was written and nothing used. |
+| `hosts/web/agent-net.mjs` | The agent's network tools, three words it asks: `net.devices` (class read), `net.preview` and `net.share` (class network). The peer word is asked with `asker` agent and answers `ask`, so the last two leave a proposal and do nothing; only the person's accept runs the act. |
+| `hosts/web/space.mjs` | The page keeps the map of shared ports and gives it to device sync; `window.holospace.devices.ports` and `linkTo(device)`. |
 
 Not the same origin on both devices, as the prompt had it: each device's preview host makes its own origin on the zone (`<its id>--<port>.<zone>`). The site and the service worker are the same pinned files.
 
@@ -177,7 +177,7 @@ Decisions the owner gave in the session (recorded as stated, not through the Qor
 
 ### Share
 
-`shell/share-link.mjs`. A link's fragment holds an invite: the tree's label, a name, a one-time secret, an expiry, and nothing else. An invite with any other field is refused before anything is contacted (`share.steer`), so a link never says where to go. From the secret both ends derive the relay topic (the relay sees a hash), the key that seals every message there, and the key that marks a session key as an invite holder's. The guest's key is made in its browser for the one session; its private half cannot be read out. The session is `device-sync.mjs`'s and the link's, unchanged, with the other end named a guest, so the kernel decides everything a guest gets:
+`hosts/web/share-link.mjs`. A link's fragment holds an invite: the tree's label, a name, a one-time secret, an expiry, and nothing else. An invite with any other field is refused before anything is contacted (`share.steer`), so a link never says where to go. From the secret both ends derive the relay topic (the relay sees a hash), the key that seals every message there, and the key that marks a session key as an invite holder's. The guest's key is made in its browser for the one session; its private half cannot be read out. The session is `device-sync.mjs`'s and the link's, unchanged, with the other end named a guest, so the kernel decides everything a guest gets:
 
 - `peer` refuses a spent or expired invite, and any private or local holospace: no link is made for one.
 - `serve` gives a guest only labels reachable from the shared tree, read only. An object a guest pushes is refused.
@@ -192,7 +192,7 @@ What the invite is and is not: it is the authority. Anyone it is passed to can u
 
 The fifth word of the net kernel, 10 theorems; the kernel is now 48 theorems, 81 vectors, 1,501,758 bytes (111,132 gzipped). Planted defect: "when host is ungranted then refuse" made to answer `exit`; refused, `reachInv001Holds` to `003` and `010`; restored.
 
-`shell/net-reach.mjs` gathers its five facts for a connection and acts: the container itself and the pinned mirror are answered here; `<name>.device.holospace` is carried as a stream to a port that device shared; any public host is refused with one registered sentence. The module names no exit, and a test reads its source to hold it to that. It is not yet wired into the Linux machine's network card (`machine-net.mjs`) or a container's sockets (`network.mjs`): what exists is the decision and the stream, tested with a listener behind a shared port.
+`hosts/web/net-reach.mjs` gathers its five facts for a connection and acts: the container itself and the pinned mirror are answered here; `<name>.device.holospace` is carried as a stream to a port that device shared; any public host is refused with one registered sentence. The module names no exit, and a test reads its source to hold it to that. It is not yet wired into the Linux machine's network card (`machine-net.mjs`) or a container's sockets (`network.mjs`): what exists is the decision and the stream, tested with a listener behind a shared port.
 
 ### Tests
 

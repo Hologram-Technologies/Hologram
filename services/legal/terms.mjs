@@ -69,7 +69,7 @@ let given = null;
 export function useIdentity(identity) { given = identity ?? null; }
 
 // The person's private vault "terms" (the owner's "yes", 2026-12-12, relayed by Storage). The host passes
-// useVault(recordVault({ Prism, session, vaults, read, board, name: "terms" })) from shell/kappa-agent-vault.mjs, which
+// useVault(recordVault({ Prism, session, vaults, read, board, name: "terms" })) from hosts/web/kappa-agent-vault.mjs, which
 // seals the body as record.json and opens it only with the person's Prism ID; body is what signed() returns. Each save and withdraw is copied there, and a device
 // with nothing kept yet reads it back. Every signature is checked here again, whatever the vault returns.
 let vault = null;

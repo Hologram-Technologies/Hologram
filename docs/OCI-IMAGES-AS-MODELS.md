@@ -230,7 +230,7 @@ refusals; a fact about bytes is a test at the moment the bytes are read; nothing
    disk), and `person`, for a workload the person granted by name. Proved: no such container is ever admitted with
    no grant. A privileged container reaches the node, which is one virtual machine, and not the device; the default
    protects the cluster's other workloads and its secrets, not the host. The labels are read from the Pod's own
-   fields by `shell/fleet.mjs`, in JavaScript, unproved and tested.
+   fields by `hosts/web/fleet.mjs`, in JavaScript, unproved and tested.
 4. Snapshots are private by default. Built as the `share` word (HK-996, same kernel): a workload goes to the
    person's own devices always. To another person it goes only with the person's approval, and only as a recipe
    (image digests, file tree labels and manifests without Secret values) or as a snapshot of a machine built

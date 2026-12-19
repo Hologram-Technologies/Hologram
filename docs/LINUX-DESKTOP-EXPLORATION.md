@@ -71,20 +71,20 @@ machine natively). One machine, one face, two engines, chosen by a proved word.
 
 | Fact | Evidence |
 |---|---|
-| Hologram's own x86-64 core (Rust, WebAssembly) runs unmodified Alpine 3.24.4 (kernel 6.18) and Debian 13 (kernel 6.12, systemd), each resumed from a snapshot, never cold-booted | `shell/machine/base.json` (`x64`, `debian`), `docs/ARCHITECTURE.md` |
-| Resume "by name" already exists: the machine starts from a manifest and asks for each 4 KiB RAM page and disk block by its BLAKE3 name, taking it only if the bytes match. Pieces ship in a hot pack (fetched before start), a warm pack and cold packs, kept in the Cache API forever | `shell/machine-pieces.mjs`, `shell/machine-app.mjs` |
+| Hologram's own x86-64 core (Rust, WebAssembly) runs unmodified Alpine 3.24.4 (kernel 6.18) and Debian 13 (kernel 6.12, systemd), each resumed from a snapshot, never cold-booted | `hosts/web/machine/base.json` (`x64`, `debian`), `docs/ARCHITECTURE.md` |
+| Resume "by name" already exists: the machine starts from a manifest and asks for each 4 KiB RAM page and disk block by its BLAKE3 name, taking it only if the bytes match. Pieces ship in a hot pack (fetched before start), a warm pack and cold packs, kept in the Cache API forever | `hosts/web/machine-pieces.mjs`, `hosts/web/machine-app.mjs` |
 | Three engine tiers: interpreter, decode-once fast path, and a compiler that turns guest code pages into WebAssembly | hologram-compute `x64_jit.rs`, PR #167 |
 | Devices: disk, console, network card, shared folder (9p), keyboard, tablet, a plain framebuffer (default 1024x768; 1920x1080 is refused today). One processor. No GPU, no sound, SSE2 only | hologram-compute `x64.rs`, holo-linux `Kernel.Record`, `Kernel.Cpu` |
-| Display: only changed rows cross from the worker; drawn by WebGPU, else a 2D canvas. Idle costs 0 bytes a frame; a blinking cursor 64 KB against 3 MB for a full frame | `shell/machine-display.mjs`, `shell/display-rows.mjs`, PR #71 |
-| Network: the guest has TCP only (UDP is DHCP and DNS alone; no ping). The page answers it as HTTP: a mirror of packages named by κ, else the router extension's fetch without the visitor's cookies; private addresses are refused. HTTPS is ended in the page with a per-machine authority whose key cannot be exported | `shell/machine-net.mjs`, `machine-tls.mjs`, `machine-ca.mjs`, `router-extension.mjs`, hologram-compute `net.rs` |
-| Files: the guest's `/workspace` and the editor's workspace are kept as one folder | `shell/machine-workspace.mjs` |
+| Display: only changed rows cross from the worker; drawn by WebGPU, else a 2D canvas. Idle costs 0 bytes a frame; a blinking cursor 64 KB against 3 MB for a full frame | `hosts/web/machine-display.mjs`, `hosts/web/display-rows.mjs`, PR #71 |
+| Network: the guest has TCP only (UDP is DHCP and DNS alone; no ping). The page answers it as HTTP: a mirror of packages named by κ, else the router extension's fetch without the visitor's cookies; private addresses are refused. HTTPS is ended in the page with a per-machine authority whose key cannot be exported | `hosts/web/machine-net.mjs`, `machine-tls.mjs`, `machine-ca.mjs`, `router-extension.mjs`, hologram-compute `net.rs` |
+| Files: the guest's `/workspace` and the editor's workspace are kept as one folder | `hosts/web/machine-workspace.mjs` |
 | Execution is deterministic: the guest clock is its instruction count (TSC = steps x 128), and a build fails if its snapshot hash differs | hologram-compute `x64.rs` header, PR #167 |
 | Graphical images exist: Alpine with Xfce, and Debian with Xfce and Firefox ESR, both published in the catalog of 25 systems | `base.json` (`x64desktop`, `debianDesktop`), holo-linux PR #10 |
-| A page whose whole screen is the machine exists in the source but is not published: `boot.html` (Debian drawing Hologram's Plymouth theme). It answers 404 on the live site today | `shell/boot.mjs`; checked live |
+| A page whose whole screen is the machine exists in the source but is not published: `boot.html` (Debian drawing Hologram's Plymouth theme). It answers 404 on the live site today | `hosts/web/boot.mjs`; checked live |
 
 What a visitor reaches today: the "System Console" icon opens `console.html`, the kernel console, which has four
 Linux buttons under its app opener. There is no machine window on the desktop. Windows are same-site iframes
-(`shell/wm.mjs`).
+(`hosts/web/wm.mjs`).
 
 ### Numbers
 
@@ -109,7 +109,7 @@ Linux buttons under its app opener. There is no machine window on the desktop. W
 
 ### The desktop the page draws
 
-`shell/home.mjs` boots a splash whose every step is decided by a proved word, then starts the top bar
+`hosts/web/home.mjs` boots a splash whose every step is decided by a proved word, then starts the top bar
 (`desktop.mjs`), windows (`wm.mjs`), icons (`desk.mjs`), panels, sign-in (`login.mjs`, `account.mjs`: a Prism ID
 unlocked by the device's passkey) and Q (`q.mjs`). The icons, folders and Trash are records in the page's own
 storage, not files. That is the part that is simulated.
@@ -204,7 +204,7 @@ reach only what the page hands it: the mirror by κ, the web through a fetch tha
 credentials, and `/workspace`. It cannot reach the visitor's own network. Three things to state plainly. The page
 reads the guest's HTTPS in the clear, by design, because a tab has no sockets. Guest requests leave from the
 visitor's address. And Hologram's own windows share one origin, so the editor and apps are separated by design,
-not by the browser (`shell/README.md`); Linux windows are safer than those, being pixels.
+not by the browser (`hosts/web/README.md`); Linux windows are safer than those, being pixels.
 
 A hostile guest can try to exhaust memory, CPU and storage (answer: the profile word, pausing, quota), draw a
 window that imitates the top bar or a grant prompt (answer: a word that keeps guest windows below trusted chrome
@@ -283,7 +283,7 @@ verified approvals, because `GOVERNANCE.md` leaves the approval process not esta
 |---|---|---|---|
 | L1 | Is the pictured experience the app's, with a lighter form in a plain tab? | Yes, app first | A tab cannot reach the processor's virtualisation |
 | L2 | May the site talk to an installed helper on loopback? | No. The site offers one link that opens the app on the same machine; the app's window shows the same site | `hologram-hv`'s model proves only Hologram's own window may call the machine (`otherWindowRefused`, `grantOwnWindowOnly`). A loopback door would weaken a proved guarantee to add a second path to what the app already gives. Revisit only with a measured need |
-| L3 | Which default image? | One Debian 13 disk for both engines. In the app it opens a GNOME session; in a tab it opens at the shell, with Xfce on request. Ubuntu is not offered until its redistribution rights are confirmed | Debian's image is already built byte for byte from a dated archive (`shell/machine/debian/root.sh`), so its label can be pinned (R6). One disk keeps one κ for hand-over; blocks are fetched only when read, so the tab never downloads GNOME. holo-linux already leaves out systems whose rights are unsettled (its PR #4) |
+| L3 | Which default image? | One Debian 13 disk for both engines. In the app it opens a GNOME session; in a tab it opens at the shell, with Xfce on request. Ubuntu is not offered until its redistribution rights are confirmed | Debian's image is already built byte for byte from a dated archive (`hosts/web/machine/debian/root.sh`), so its label can be pinned (R6). One disk keeps one κ for hand-over; blocks are fetched only when read, so the tab never downloads GNOME. holo-linux already leaves out systems whose rights are unsettled (its PR #4) |
 | L4 | Windows through WSL2 first, or wait? | WSL2 first. Where it is absent the `engine` word answers the emulator, and the app says why by name. The in-process Windows back end follows as its own phase | It is the only native path measured on Windows today (`docs/hv/MEASURED.md`). A named answer of the word is not a stub (R4). To measure: the screen crosses from WSL2 to the app's window over a local socket |
 | L5 | Cross-origin isolation: shim or Cloudflare headers? | Headers from Cloudflare, site-wide, `require-corp`. No service-worker shim. The single-threaded path stays the baseline and isolation only accelerates | gethologram.ai is already served through Cloudflare in front of GitHub Pages (checked 2026-12-07: `Server: cloudflare` with GitHub's request id on the root), so a response-header rule there sends the headers. Setting it is the owner's action in Cloudflare. A shim reloads the first visit, fails in Firefox private windows and adds a second code path. `require-corp` because Safari lacks `credentialless`. Keeps D3 and D22 (isolation optional) and the `blocking` word (HK-17), which already prefers Atomics when isolated. Gate before switching on: every embedded frame, the editor's separately hosted site first, loads under the headers in three browsers |
 | L6 | Who vouches for recorded machine steps? | Replay is the check; a signature is only evidence that a replay happened. CI attests each replay keylessly, as it attests proofs (Sigstore, Prism's attestation format), and the record travels through kappa-registry. A step is taken only if its record's label is pinned in the model as an acceptance vector, and CI replays it and fails on a different label. Another party's record enters the same way, after replay here. The app may replay a step natively to check it on the person's own computer | This is R2: a claim built and validated here stays distinct from an imported one, and an imported one is reproduced before it is used. It matches the shell's rule that who signed is shown, never required |
@@ -317,7 +317,7 @@ where κ addressing pays.
 
 | | Local Linux install | Hologram's machine in the app | Basis |
 |---|---|---|---|
-| Getting it | Download an ISO, partition, install: tens of minutes | Open. Pieces arrive by label as they are touched | lazy pieces, `shell/machine-pieces.mjs`; same store in `hologram-hv` |
+| Getting it | Download an ISO, partition, install: tens of minutes | Open. Pieces arrive by label as they are touched | lazy pieces, `hosts/web/machine-pieces.mjs`; same store in `hologram-hv` |
 | Start | Boot: 10 to 40 s | Wake: 0.05 to 0.11 s warm, under 1 s cold | `docs/hv/MEASURED.md`; hand-over (53 ms) |
 | A second machine | Another install | 0.075 s from a published label | `docs/NATIVE-MACHINE.md` |
 | Undo | Reinstall, or a snapshot tool the person sets up | Every sleep is a label; go back to any of them | named snapshots |
@@ -341,7 +341,7 @@ What "making the most of the person's computer" needs in `hologram-hv`, none of 
 
 ## Insights applied from the Phase 3 hand-over
 
-- **Words are generated, not hand-written.** A rule-table word goes spec (`shell/test/specs/<word>.json`), then
+- **Words are generated, not hand-written.** A rule-table word goes spec (`hosts/web/test/specs/<word>.json`), then
   `tools/kernel-words/kgen.py` (model and proofs), `cover_word.py` (vectors), `prism-code build`, pin, and
   `tools/derive.mjs` for derived files. `engine`, `profile`, `session`, `egress`, `surface` and `step` are rule
   tables and take that path. Pinned today: prism-code 0.11.14, LexLean 0.4.3, language 1.2; these words are written
@@ -393,7 +393,7 @@ engine and holds no bounds; `fleet` asks `catalogue` for the node image and `pro
   refused by name, `machine.forward`.
 - L2 forbids the website calling the app over loopback. It does not forbid a guest's service offered to the
   person's own tools.
-- One Debian 13 disk, built by `shell/machine/debian/root.sh`; a cluster node is a variant of it with no display.
+- One Debian 13 disk, built by `hosts/web/machine/debian/root.sh`; a cluster node is a variant of it with no display.
 
 ## The app's machine binary: lean, fast, secure, decided by the model
 
@@ -427,7 +427,7 @@ times slower than hand-written Rust on a numeric workload, so it belongs in the 
   framebuffer that changed, on the processor first, and that is measured against a 120 Hz display before any
   graphics-card work. Routing frames through the web view would add a copy and an encode per frame.
 - **The same face in the tab.** `look` and `input` also get a tab form, backed by the emulator's display, so a
-  page sees one display interface on both engines. Every new command is listed in `desktop-tauri/parity.json`
+  page sees one display interface on both engines. Every new command is listed in `hosts/desktop/parity.json`
   (PR #152), or that test fails.
 - **A machine id on every command.** `look`, `input` and `forward` each name the machine they act on, as the
   other machine commands will; the Kubernetes brief needs more than one machine per window.
@@ -460,7 +460,7 @@ controls keep their physical size and gain the detail. The ceiling is 7680x4320 
 8K display; on any other display the best possible picture is that display's own pixels, and that is what they
 get.
 
-**What exists today (verified in `shell/machine-display.mjs`).** The tab already draws with WebGPU and falls back
+**What exists today (verified in `hosts/web/machine-display.mjs`).** The tab already draws with WebGPU and falls back
 to a 2D canvas when there is no adapter or the device is lost. Only the rows that changed are sent. The canvas is
 sized in physical pixels up to 8192 across, and a shader keeps text sharp when the guest's screen is smaller than
 the box. What limits the tab's picture is the guest, not the drawing: its screen is 1024x768 by default and
@@ -473,7 +473,7 @@ never be copied whole and never be drawn by the guest's processor alone.
 1. **One WebGPU drawing path on both engines** (corrected with the Tauri session, 2026-12-07). The tab uses the
    browser's WebGPU, as today. In the app there are three shapes, tried in this order and chosen by measurement:
    - *The page draws, unchanged.* On Windows and macOS the app's web view has WebGPU itself, so
-     `shell/machine-display.mjs` can draw in the app as it does in the tab, with no second drawing path. Its cost
+     `hosts/web/machine-display.mjs` can draw in the app as it does in the tab, with no second drawing path. Its cost
      is carrying changed rectangles from the monitor to the page. Measure that first.
    - *`wgpu` beneath a transparent web view.* `wgpu` (the Rust implementation of WebGPU) draws on the window
      itself with the same shader, and the page leaves a hole where the screen goes. Hologram's own menus and
@@ -522,7 +522,7 @@ the engine holds 30 frames a second, and no further.
 
 ## Phase 0, measured (2026-12-07)
 
-Debian 13 with GNOME Shell 48.7, built by a copy of `shell/machine/debian/root.sh` with one added variant, run
+Debian 13 with GNOME Shell 48.7, built by a copy of `hosts/web/machine/debian/root.sh` with one added variant, run
 under `hologram-hv` on KVM inside WSL2 on the owner's Windows computer. The guest had 4 processors and 3 GB of
 RAM. GNOME ran with no screen attached, drawing a 1920x1080 desktop in software, because `hologram-hv` has no
 display device yet. One run each unless stated; WSL itself was limited to 8 GB.
@@ -609,7 +609,7 @@ agents alike. it just works". So the machine is the foundation, and the desktop 
 | Nothing depends on a Hologram-run service | The monitor, store and judge run on the person's computer. Phase 0 used no network at all after the packages were fetched. | First delivery of the image and the app comes from gethologram.ai (GitHub Pages behind Cloudflare); once the blocks are held, nothing more is needed, and any host can serve them because every block is checked by its label. Decision L5 puts required response headers at Cloudflare, which is a dependency for the tab only. Package updates and registries are third parties the person chooses through `egress`. |
 
 **Found since: the image breaks container networks.** The Compute and Kubernetes session ran real k3s on the
-native engine and found that `shell/machine/debian/net/10-holospace.network` matches `Type=ether`, which also
+native engine and found that `hosts/web/machine/debian/net/10-holospace.network` matches `Type=ether`, which also
 matches every container's virtual interface, so the guest's network service pulls them off their bridge and no
 container reaches anything. The cause is confirmed in `origin/main`. With containers' interfaces left unmanaged,
 it reports all eight k3s system Pods settled in 113.8 s (PR #155; not re-run here). So the first row's "no
@@ -740,7 +740,7 @@ Moving between tab and app: the two engines' snapshots are not the same format t
 ## Still open
 
 1. The licence notice for redistributing Debian's and the kernel's binaries with source offers; this cannot be
-   delegated (`shell/README.md` already notes it for the current machines).
+   delegated (`hosts/web/README.md` already notes it for the current machines).
 2. Ubuntu as a later catalogue entry: needs Canonical's terms read by the owner.
 3. Budgets for the GNOME image, set from the phase 0 table: proposed cold boot 8 s, warm wake 0.5 s, idle guest
    memory 700 MB, monitor 25 MB. The owner confirms them.

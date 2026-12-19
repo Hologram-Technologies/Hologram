@@ -1,6 +1,6 @@
 // Everything in this repository that is derived from sources, derived again by one command, so a merge never has a
-// derived file resolved by hand. A kernel's holo, its pin in shell/kernels/kernel.json, its CONFORMANCE.md, the agent,
-// voice and net kernels' rendered routers, and the shell's bundles and shell/kernel-modules.json (built, never committed) are each a pure
+// derived file resolved by hand. A kernel's holo, its pin in hosts/web/kernels/kernel.json, its CONFORMANCE.md, the agent,
+// voice and net kernels' rendered routers, and the shell's bundles and hosts/web/kernel-modules.json (built, never committed) are each a pure
 // function of sources: when two branches both change them, the merge takes the base's and this derives them again.
 //
 //   node tools/derive.mjs [--base origin/main] [--resolve] [--check]
@@ -30,8 +30,8 @@ import { createHash } from "node:crypto";
 import { homedir, tmpdir } from "node:os";
 import { basename, dirname, join, relative, resolve as resolvePath } from "node:path";
 import { fileURLToPath } from "node:url";
-import { parseArchive } from "../shell/vendor/prism-code/src/archive.mjs";
-import { blake3Hex } from "../shell/vendor/prism-code/src/blake3.mjs";
+import { parseArchive } from "../hosts/web/vendor/prism-code/src/archive.mjs";
+import { blake3Hex } from "../hosts/web/vendor/prism-code/src/blake3.mjs";
 import { scopedKappa } from "../.github/ci-kappa.mjs";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
@@ -45,26 +45,26 @@ const run = (cmd, argv, cwd = ROOT) => {
 
 /** The pinned kernels: where each is built from and the generator that renders its router, if one does. */
 export const KERNELS = Object.freeze([
-  { name: "launch", dir: "model/holospace", render: null, check: null },
-  { name: "work", dir: "work", render: null, check: null },
-  { name: "runtime", dir: "runtime", render: null, check: "runtime", router: "app/src/HolospaceRuntime.lex.tex" },
-  { name: "agent", dir: "agent", render: "agent_kernel.py", check: "agent" },
-  { name: "voice", dir: "voice", render: "voice_kernel.py", check: "voice" },
-  { name: "net", dir: "net", render: "net_kernel.py", check: null },
-  { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" },
-  { name: "names", dir: "names", render: "names_kernel.py", check: "names" },
+  { name: "launch", dir: "model/foundation/sandbox", render: null, check: null },
+  { name: "work", dir: "model/compute/workspace", render: null, check: null },
+  { name: "runtime", dir: "model/compute/runtime", render: null, check: "runtime", router: "app/src/HolospaceRuntime.lex.tex" },
+  { name: "agent", dir: "model/foundation/agent", render: "agent_kernel.py", check: "agent" },
+  { name: "voice", dir: "model/foundation/voice", render: "voice_kernel.py", check: "voice" },
+  { name: "net", dir: "model/network/networking", render: "net_kernel.py", check: null },
+  { name: "fleet", dir: "model/network/fleet", render: "fleet_kernel.py", check: "fleet" },
+  { name: "names", dir: "model/network/names", render: "names_kernel.py", check: "names" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
 export const DERIVED = Object.freeze([
-  "shell/kernels/*.holo", "shell/kernels/kernel.json", "shell/kernel-modules.json", "shell/*.bundle.mjs",
-  "*/CONFORMANCE.md", "model/*/CONFORMANCE.md",
-  "agent/app/src/HolospaceAgent.lex.tex", "voice/app/src/HolospaceVoice.lex.tex", "net/app/src/HolospaceNet.lex.tex", "fleet/app/src/HolospaceFleet.lex.tex",
-  "names/app/src/HolospaceNames.lex.tex",
+  "hosts/web/kernels/*.holo", "hosts/web/kernels/kernel.json", "hosts/web/kernel-modules.json", "hosts/web/*.bundle.mjs",
+  "*/CONFORMANCE.md", "*/*/CONFORMANCE.md", "*/*/*/CONFORMANCE.md",
+  "model/foundation/agent/app/src/HolospaceAgent.lex.tex", "model/foundation/voice/app/src/HolospaceVoice.lex.tex", "model/network/networking/app/src/HolospaceNet.lex.tex", "model/network/fleet/app/src/HolospaceFleet.lex.tex",
+  "model/network/names/app/src/HolospaceNames.lex.tex",
 ]);
 export const derived = (path) => DERIVED.some((glob) => new RegExp(`^${glob.replace(/[.+^${}()|[\]\\]/g, "\\$&").replace(/\*/g, "[^/]*")}$`).test(path));
 
-const pins = () => JSON.parse(readFileSync(join(ROOT, "shell/kernels/kernel.json"), "utf8"));
+const pins = () => JSON.parse(readFileSync(join(ROOT, "hosts/web/kernels/kernel.json"), "utf8"));
 const entryOf = (json, name) => (name === "launch" ? json : json.onDemand.find((k) => k.name === name));
 const baseFile = (path) => { try { return sh("git", ["show", `${base}:${path}`]); } catch { return null; } };
 const sourcesOf = (dir) => [dir];
@@ -74,7 +74,7 @@ function resolve() {
   const conflicted = sh("git", ["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
   const mine = conflicted.filter(derived), theirs = conflicted.filter((p) => !derived(p));
   // This branch's side of kernel.json, read while the merge still holds it.
-  const ourPins = mine.includes("shell/kernels/kernel.json") ? JSON.parse(sh("git", ["show", ":2:shell/kernels/kernel.json"])) : null;
+  const ourPins = mine.includes("hosts/web/kernels/kernel.json") ? JSON.parse(sh("git", ["show", ":2:hosts/web/kernels/kernel.json"])) : null;
   for (const path of mine) { sh("git", ["checkout", "--theirs", "--", path]); sh("git", ["add", "--", path]); }
   // The base's kernel.json does not know a kernel this branch added: its entry (where its holo lives, its words) is
   // carried over from this branch's side, and derive below builds and pins it.
@@ -83,8 +83,8 @@ function resolve() {
     const added = (ourPins.onDemand ?? []).filter((k) => !json.onDemand.some((t) => t.name === k.name));
     if (added.length) {
       json.onDemand.push(...added);
-      writeFileSync(join(ROOT, "shell/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);
-      sh("git", ["add", "--", "shell/kernels/kernel.json"]);
+      writeFileSync(join(ROOT, "hosts/web/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);
+      sh("git", ["add", "--", "hosts/web/kernels/kernel.json"]);
       console.log(`kernel.json: kept this branch's own kernels: ${added.map((k) => k.name).join(", ")}`);
     }
   }
@@ -93,7 +93,7 @@ function resolve() {
 }
 
 function check() {
-  const now = pins(), was = JSON.parse(baseFile("shell/kernels/kernel.json") ?? "{}");
+  const now = pins(), was = JSON.parse(baseFile("hosts/web/kernels/kernel.json") ?? "{}");
   const stale = KERNELS.filter((k) => !sameAsBase(k.dir) && entryOf(now, k.name)?.blake3 === entryOf(was, k.name)?.blake3);
   for (const k of stale) console.error(`${k.name}: its sources (${k.dir}) differ from ${base}'s and its pin does not: run node tools/derive.mjs`);
   process.exit(stale.length ? 1 : 0);
@@ -121,7 +121,7 @@ function fromCache(entry, inputs) {
   try { pin = JSON.parse(readFileSync(join(at, "pin.json"), "utf8")); } catch { return false; }
   const holo = readFileSync(join(at, "kernel.holo"));
   if (parseArchive(holo).kappa !== pin.blake3) return false;
-  writeFileSync(join(ROOT, "shell", entry.holo), holo);
+  writeFileSync(join(ROOT, "hosts", "web", entry.holo), holo);
   for (const f of pin.files) writeFileSync(join(ROOT, f), readFileSync(join(at, "files", f)));
   Object.assign(entry, { blake3: pin.blake3, sha256: pin.sha256, vectors: pin.vectors });
   return true;
@@ -132,7 +132,7 @@ function toCache(k, entry, inputs) {
   const files = filesOf(k).filter(WRITTEN);
   for (const f of files) { mkdirSync(dirname(join(at, "files", f)), { recursive: true }); copyFileSync(join(ROOT, f), join(at, "files", f)); }
   mkdirSync(at, { recursive: true });
-  copyFileSync(join(ROOT, "shell", entry.holo), join(at, "kernel.holo"));
+  copyFileSync(join(ROOT, "hosts", "web", entry.holo), join(at, "kernel.holo"));
   writeFileSync(join(at, "pin.json"), JSON.stringify({ blake3: entry.blake3, sha256: entry.sha256, vectors: entry.vectors, files }));
 }
 
@@ -147,7 +147,7 @@ function toCache(k, entry, inputs) {
 // as they were, so the sources a κ names are the ones its build proved.
 export const PASS_SCHEME = "holospace/kernel-pass/1";
 const WORDS_DIR = "tools/kernel-words";
-const prismCodeOf = (root = ROOT) => JSON.parse(readFileSync(join(root, "shell/toolchain/listing.json"), "utf8")).prismCode.version;
+const prismCodeOf = (root = ROOT) => JSON.parse(readFileSync(join(root, "hosts/web/toolchain/listing.json"), "utf8")).prismCode.version;
 /** The generator that renders a kernel's router, and every module of tools/kernel-words it imports. */
 function generatorOf(k, root = ROOT) {
   if (!k.render) return [];
@@ -229,7 +229,7 @@ const render = (k) => { if (k.render) run("python", [join(WORDS_DIR, k.render), 
 
 function derive() {
   const prismCode = prismCodeOf();
-  const json = pins(), was = JSON.parse(baseFile("shell/kernels/kernel.json") ?? "{}");
+  const json = pins(), was = JSON.parse(baseFile("hosts/web/kernels/kernel.json") ?? "{}");
   const tally = { built: [], reused: [], fetched: [], base: [] }, started = Date.now();
   for (const k of KERNELS) {
     // A kernel the pin file does not name yet is new on this branch: its entry is written here, after the last
@@ -244,7 +244,7 @@ function derive() {
       const pinned = entryOf(was, k.name);
       if (pinned && pinned.blake3 !== entry.blake3) {
         Object.assign(entry, { blake3: pinned.blake3, sha256: pinned.sha256, vectors: pinned.vectors, ...(pinned.words ? { words: pinned.words } : {}) });
-        sh("git", ["checkout", base, "--", `shell/${entry.holo}`]);
+        sh("git", ["checkout", base, "--", `hosts/web/${entry.holo}`]);
         console.log(`${k.name}: as ${base}`);
       }
       tally.base.push(k.name);
@@ -264,7 +264,7 @@ function derive() {
     const kappa = kernelKappas({ kernels: [k], prismCode })[k.name];
     const pass = passOf(k, kappa);
     if (pass) {
-      copyFileSync(pass.path, join(ROOT, "shell", entry.holo));
+      copyFileSync(pass.path, join(ROOT, "hosts", "web", entry.holo));
       Object.assign(entry, { blake3: pass.blake3, sha256: pass.sha256, vectors: pass.vectors });
       pinWords(k, entry);
       tally.fetched.push(k.name);
@@ -279,7 +279,7 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
     run("npx", ["-y", `prism-code@${prismCode}`, "verify"], dir);
     const built = builtHolo(k, entry);
     if (!built) throw new Error(`${k.name}: prism-code built no ${basename(entry.holo)}`);
-    copyFileSync(built, join(ROOT, "shell", entry.holo));
+    copyFileSync(built, join(ROOT, "hosts", "web", entry.holo));
     const bytes = readFileSync(built);
     const label = parseArchive(bytes).kappa;
     Object.assign(entry, { blake3: label, sha256: sha256Of(bytes), vectors: report.summary.vectorsPassed });
@@ -290,9 +290,9 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
     tally.built.push(k.name);
     console.log(`${k.name}: inputs ${inputs.slice(0, 19)}... built and pinned at ${label}`);
   }
-  writeFileSync(join(ROOT, "shell/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);
+  writeFileSync(join(ROOT, "hosts/web/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);
   console.log(`kernels: built ${tally.built.join(", ") || "none"}; fetched ${tally.fetched.join(", ") || "none"}; reused ${tally.reused.join(", ") || "none"}; as ${base} ${tally.base.join(", ") || "none"} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
-  const shell = join(ROOT, "shell");
+  const shell = join(ROOT, "hosts", "web");
   run("node", ["frame/build.mjs"], shell);
   run("node", ["bundle.mjs"], shell);
   run("node", ["precache.mjs"], shell);
@@ -363,7 +363,7 @@ export function compose({ repo = ROOT, base: at = base, refs, into, derive: deri
       continue;
     }
     for (const path of conflicted) {
-      if (path === "shell/kernels/kernel.json") {
+      if (path === "hosts/web/kernels/kernel.json") {
         const side = (n) => { const r = tryGit(["show", `:${n}:${path}`]); return r.status === 0 ? JSON.parse(r.stdout) : null; };
         const json = mergedPins(JSON.parse(git(["show", `${baseCommit}:${path}`])), side(2), side(3));
         writeFileSync(join(into, path), `${JSON.stringify(json, null, 1)}\n`);

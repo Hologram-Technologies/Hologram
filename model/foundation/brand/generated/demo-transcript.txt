@@ -1,0 +1,30 @@
+$ npx prism-code init demo
+Creating demo in ./demo
+  prism-code 0.11.14     blake3:8e41bc8568aca96ef412eb5e223d3a7c38f3d7b3da81013606afb1036bf6a05f, the package that is running
+  prism.toml             application demo 0.1.0, no capabilities granted
+  the canonical template 58 files of UOR-Foundation/template, blake3:557130ab6ff58fc4180f8fe0a61fac7448660f2c26983d9920739553b0660e2d
+  app/src/               the model to edit, module PrismDemo: grow its one claim into your app
+                         build names the holo for the app: demo.holo
+  app/view/              the app's own page: replace it with the app's interface; it asks the model through prism.js
+  prism.project          a new project ID: it names this project's holospace, and no build reads it
+  .claude/skills/prism   the Prism skill, for the agent that works here
+  .agents/skills/prism   the Prism skill, for the agent that works here
+Next:
+  cd demo
+  npx prism-code@0.11.14 run                      checks, proves and builds the app, then opens it in its own holospace, with its editor
+
+The gates run does, each on its own, every step in this process:
+  npx prism-code@0.11.14 check --json             the model checks and every theorem is proved
+  npx prism-code@0.11.14 build --json             check, then write the app
+  npx prism-code@0.11.14 verify --json            judge what was built and replay every acceptance vector
+  npx prism-code@0.11.14 run --input <text>       one request, answered and printed
+
+To share it:
+  npx prism-code@0.11.14 push ipfs                shares the app on IPFS through your IPFS node and prints the link anyone runs or opens
+$ npx prism-code check
+This LexLean has no declare command; the model is lowered here from its semantic snapshot.
+Took the model's semantic snapshot with LexLean as WebAssembly, in 227 ms.
+Asking Lean's kernel, in this process, to check every theorem of the model.
+ok       check, in 5125 ms
+  model      3 modules; 1 of 1 theorems proved by Lean's kernel in this process
+  contract   1 IDs, 1 scenarios, 0 authorities, 0 claims; 0 violations

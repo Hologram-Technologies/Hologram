@@ -14,7 +14,7 @@ signalling for direct paths. It replaces two third parties that were the default
    (`stunclient relay.gethologram.ai 3478`) reports the caller's public address.
 
 Today `relay.gethologram.ai` is the Cloudflare Worker in `deploy/relay-worker`. Moving to this host means pointing
-that DNS record here (DNS only, not proxied) and, for STUN, setting `STUN_DEFAULT` in `shell/relay.mjs` to
+that DNS record here (DNS only, not proxied) and, for STUN, setting `STUN_DEFAULT` in `hosts/web/relay.mjs` to
 `stun:relay.gethologram.ai:3478`.
 
 ## What changes for people

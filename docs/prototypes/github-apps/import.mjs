@@ -1,5 +1,5 @@
 // A repository's files at one commit, read by a page or by Node with nothing in between, and held to git's own names.
-// Same route as the Hologram app's shell/github.mjs (read, not copied): api.github.com names the commit and lists its
+// Same route as the Hologram app's hosts/web/github.mjs (read, not copied): api.github.com names the commit and lists its
 // tree (both answer any origin), raw.githubusercontent.com serves each file at that commit (answers any origin).
 // git's own transport and codeload.github.com cannot be read from a page (headers checked 2026-12-08, RESULTS.md).
 //

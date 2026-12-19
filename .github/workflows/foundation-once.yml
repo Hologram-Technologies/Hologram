@@ -1,5 +1,5 @@
 # Foundation once (hologram-spec 9.1, Phase 1): every Foundation/<Name>.lex.tex of one name is one file's bytes, the
-# seed project's (hub/app) where it has that name. Each project still carries a copy; this keeps the copies one file
+# seed project's (model/network/hub/app) where it has that name. Each project still carries a copy; this keeps the copies one file
 # until one model holds them all. The second step shows the check refuses a planted copy that differs.
 name: foundation-once
 
@@ -29,9 +29,9 @@ jobs:
       - name: A planted copy that differs is refused, and an equal one is not
         run: |
           planted="$RUNNER_TEMP/planted"
-          mkdir -p "$planted/hub/app/src/Foundation" "$planted/other/app/src/Foundation"
-          cp hub/app/src/Foundation/Bytes.lex.tex "$planted/hub/app/src/Foundation/"
-          cp hub/app/src/Foundation/Bytes.lex.tex "$planted/other/app/src/Foundation/"
+          mkdir -p "$planted/model/network/hub/app/src/Foundation" "$planted/other/app/src/Foundation"
+          cp model/network/hub/app/src/Foundation/Bytes.lex.tex "$planted/model/network/hub/app/src/Foundation/"
+          cp model/network/hub/app/src/Foundation/Bytes.lex.tex "$planted/other/app/src/Foundation/"
           bash .github/foundation-once.sh "$planted"
           echo "% planted" >> "$planted/other/app/src/Foundation/Bytes.lex.tex"
           if bash .github/foundation-once.sh "$planted"; then echo "a differing copy was not refused"; exit 1; fi

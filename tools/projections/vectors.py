@@ -25,7 +25,7 @@ WORDS = ["appwindow", "appdialog", "appfile", "appfetch", "appexternal", "appipc
 def cases(repo):
     out = []
     for word in WORDS:
-        spec = json.loads((pathlib.Path(repo) / "shell" / "test" / "specs" / f"{word}.json").read_text(encoding="utf-8"))
+        spec = json.loads((pathlib.Path(repo) / "hosts" / "web" / "test" / "specs" / f"{word}.json").read_text(encoding="utf-8"))
         k, reasons = K(spec), spec["reasons"]["codes"]
         fields = [f["name"] for f in k.fields]
         for combo in itertools.product(*[f["values"] for f in k.fields]):

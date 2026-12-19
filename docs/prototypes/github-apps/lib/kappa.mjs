@@ -1,4 +1,4 @@
-// The address of a record: the app's rule for JSON data, profile holospace/structure/1 (Hologram shell/structure.mjs
+// The address of a record: the app's rule for JSON data, profile holospace/structure/1 (Hologram hosts/web/structure.mjs
 // and names.mjs on the names branch): every string and member name in NFC, written as RFC 8785 writes it, then BLAKE3
 // of that text. No frame and no domain. A record here is a JavaScript value, so there is no JSON text to read exactly;
 // values a double does not hold, and half surrogate pairs, are refused as that profile refuses them.

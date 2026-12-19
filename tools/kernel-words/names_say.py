@@ -1,9 +1,9 @@
 """Writes the names kernel's `say` word (HK-1022): every line the names page shows for an outcome, by its key.
-The page (shell/names-page.mjs) holds no text of its own for these: it asks `say <key>` and places the answer.
+The page (hosts/web/names-page.mjs) holds no text of its own for these: it asks `say <key>` and places the answer.
 
-LINES below is the source. This renders it into names/app/src/HolospaceSay.lex.tex (the text) and
+LINES below is the source. This renders it into model/network/names/app/src/HolospaceSay.lex.tex (the text) and
 HolospaceSayProofs.lex.tex (one theorem a line: that line is text, never empty), and lists the word in
-shell/test/specs/say.json the way a hand-written word is listed, for names_kernel.py to route.
+hosts/web/test/specs/say.json the way a hand-written word is listed, for names_kernel.py to route.
 
 Why one theorem a line and not one for all: prism-code 0.11.14 proves `byteLength (sayText 7) =? 0 = false` for a
 stated line by evaluation, and finds no proof of the same over `index : Nat` (kernel-lexlean-needs.md, 2026-12-07;
@@ -77,7 +77,7 @@ def spec():
     return {
         "schema": "holospace/kernel-machine/1", "name": "holospace-say", "word": "say",
         "title": f"The lines the names page shows, by their keys ({HK})", "module": MOD,
-        "written": "by tools/kernel-words/names_say.py from its LINES table: that file is the source of names/app/src/HolospaceSay.lex.tex and its proofs",
+        "written": "by tools/kernel-words/names_say.py from its LINES table: that file is the source of model/network/names/app/src/HolospaceSay.lex.tex and its proofs",
         "purpose": "answer a key with the line the names page shows for it, so the page places text and writes none",
         "statement": STATEMENT,
         "answers": {"<the line>": "the text for a key this model has", UNKNOWN: "the key is not one of this model's"},
@@ -88,9 +88,9 @@ def spec():
 if __name__ == "__main__":
     repo = pathlib.Path(sys.argv[1])
     assert len({k for k, _ in LINES}) == len(LINES) and all(line and line != UNKNOWN for _, line in LINES)
-    src = repo / "names" / "app" / "src"
+    src = repo / "model" / "network" / "names" / "app" / "src"
     (src / f"{MOD}.lex.tex").write_bytes(model().encode("utf-8"))
     (src / f"{MOD}Proofs.lex.tex").write_bytes(proofs().encode("utf-8"))
-    with open(repo / "shell" / "test" / "specs" / "say.json", "w", encoding="utf-8", newline="\n") as f:
+    with open(repo / "hosts" / "web" / "test" / "specs" / "say.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump(spec(), f, ensure_ascii=False, indent=1)
     print("say", len(LINES), "lines")

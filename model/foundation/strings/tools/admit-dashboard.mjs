@@ -7,8 +7,8 @@ import { readFile, writeFile, mkdir } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import path from "node:path";
-import { loadArchive } from "../../../../shell/vendor/prism-code/src/index.mjs";
-import { blake3Hex } from "../../../../shell/vendor/prism-code/src/blake3.mjs";
+import { loadArchive } from "../../../../hosts/web/vendor/prism-code/src/index.mjs";
+import { blake3Hex } from "../../../../hosts/web/vendor/prism-code/src/blake3.mjs";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const at = (...p) => path.join(here, "..", ...p);

@@ -1,10 +1,10 @@
 // Carries out a model's plan on the Hologram shell's own container (@holospace/api: the one the IDE page,
-// shell/project.html, already boots). It decides nothing: the steps, the commands and the hosts are the projection's.
+// hosts/web/project.html, already boots). It decides nothing: the steps, the commands and the hosts are the projection's.
 // The same function serves Node (node-lane.mjs) and the IDE page; it needs only `spawn`, `on` and a gate.
 //
 //   gate.allow(hosts)  is called before each step with the hosts that step may reach (none for most steps). The
 //                      caller gives the gate to the container as its install fetch, so the installer can reach
-//                      nothing else. A process in the container has the container's loopback only (shell/node).
+//                      nothing else. A process in the container has the container's loopback only (hosts/web/node).
 //   say(text)          takes each step's sentence and each process's output: the IDE's terminal, or a log.
 // Gives { port, url, ms: [{ step, ms }] } once the app's server answers, or throws with the step that failed.
 export async function runPlan(container, read, { gate, say = () => {}, kept = false } = {}) {

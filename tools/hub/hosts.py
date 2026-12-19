@@ -1,7 +1,7 @@
 """The hub project's host ledger gate (owner: "make sure the entire implementation is 100% written in lexlean").
 
 Hosts may only move bytes and carry out what the model returns; every place host code branches is a decision not yet
-in LexLean. This counts those places in every host file in scope and holds them to hub/model/hosts.toml:
+in LexLean. This counts those places in every host file in scope and holds them to model/network/hub/model/hosts.toml:
   - every host file in scope has a row, and every row names a file that exists (nothing skipped, nothing stale);
   - each row's `branches` and `lines` are exactly what this counts now (the ledger is true);
   - each hand-written row names in `needs` the LexLean capabilities that would let it be generated, from [[capability]];
@@ -37,9 +37,11 @@ Usage: python tools/hub/hosts.py [--base REF] [--write] [--repo]"""
 import hashlib, json, os, pathlib, re, subprocess, sys, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-LEDGER = ROOT / "hub" / "model" / "hosts.toml"
+LEDGER = ROOT / "model" / "network" / "hub" / "model" / "hosts.toml"
 # A folder that moves keeps its old path here beside its new one, so both sides of a comparison sort it alike.
-SCOPE = ("dashboard/", "hosts/dashboard/", "hosts/payments/", "hub/", "payments/", "tools/hub/")
+SCOPE = ("dashboard/", "hosts/dashboard/", "services/dashboard/", "hosts/payments/", "services/payments/", "hub/", "model/network/hub/", "payments/", "tools/hub/")
+# The ledger's path, then the path it had before the folders moved, so a base from before the move is still read.
+LEDGERS = ("model/network/hub/model/hosts.toml", "hub/model/hosts.toml")
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
 TARGET = 0
@@ -68,7 +70,7 @@ def raw_at(ref, p):
     return r.stdout if r.returncode == 0 else None
 
 def ledger_at(ref):
-    b = raw_at(ref, "hub/model/hosts.toml")
+    b = next((b for b in (raw_at(ref, p) for p in LEDGERS) if b is not None), None)
     return tomllib.loads(b.decode("utf-8") if b else "")
 
 def recorded_at(ref):
@@ -115,7 +117,7 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
     outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE) and p not in held]
     cited = [p for p in imported if p.endswith(HOST) and mine(p)]
     # The ledger holds the κ the gate checks; it is not shipped.
-    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "hub/model/hosts.toml" and p not in allowed]
+    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p not in LEDGERS and p not in allowed]
     each = {p: count_text(read(p), p) for p in outside}
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
@@ -170,7 +172,7 @@ def code_of(text, path):
     text = templates(text)
     return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
 
-# κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in shell/toolchain/listing.json),
+# κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in hosts/web/toolchain/listing.json),
 # so the gate carries no second implementation of the hash.
 def kappas_at(ref, paths):
     """BLAKE3 κ of each path's bytes at ref (None: the working tree), in one node process; None where it is absent."""
@@ -247,7 +249,7 @@ def main():
         print("\nhand-written branches by area, outside the ledger:")
         print("\n".join(f"{v:7d} {k}" for k, v in sorted(areas.items(), key=lambda kv: -kv[1]) if v)); return 0
     for f in files:
-        if f not in rows: print(f"MISSING  {f}: no row in hub/model/hosts.toml"); bad += 1
+        if f not in rows: print(f"MISSING  {f}: no row in model/network/hub/model/hosts.toml"); bad += 1
         elif rows[f].get("branches") != counted[f]: print(f"DIFFERS  {f}: ledger {rows[f].get('branches')}, counted {counted[f]}"); bad += 1
         elif rows[f].get("lines") != len((ROOT / f).read_text(encoding="utf-8").splitlines()): print(f"LINES    {f}: ledger {rows[f].get('lines')} lines, file {len((ROOT / f).read_text(encoding='utf-8').splitlines())}"); bad += 1
     for f in rows:
@@ -265,7 +267,9 @@ def main():
     for c in sorted(caps - used - {d["id"] for d in declared if d.get("declared_for")}): print(f"UNUSED   capability {c}: no file needs it, and no session ledger is named in declared_for"); bad += 1
     if "--base" in sys.argv:
         ref = sys.argv[sys.argv.index("--base") + 1]
-        base = subprocess.run(["git", "show", f"{ref}:hub/model/hosts.toml"], cwd=ROOT, capture_output=True, text=True)
+        for path in LEDGERS:
+            base = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=ROOT, capture_output=True, text=True)
+            if base.returncode == 0: break
         if base.returncode == 0:
             # The gate itself is listed and counted exactly, but kept out of the total: it must grow when the owner's
             # rules do, and every change to it is a change to the gate that review sees.
@@ -324,7 +328,11 @@ def main():
                 if f in was_in and was_in[f][1] != h and was_in[f][0] == rev:
                     print(f"REIMPORT {f}: its hash changed but its upstream revision {rev} did not: an edit, not an import"); bad += 1
             # Citing a file already here is a reclassification; outside code new since the base is a rise in imports.
-            for f in sorted(f for f in is_in if raw_at(ref, f) is None):
+            # A file is moved, not new, when its bytes were at the base and no base path still holds them: a rename
+            # passes, a second copy of the same outside code does not.
+            held_then = lambda h: [p for p, (_, k) in was_in.items() if k == h]
+            moved = lambda h: held_then(h) and not any((b := raw_at(None, p)) is not None and hashlib.sha256(b).hexdigest() == h for p in held_then(h))
+            for f in sorted(f for f, (_, h) in is_in.items() if raw_at(ref, f) is None and not moved(h)):
                 print(f"ROSE     imported {f}: outside code new since {ref}: bring the behavior in by its model"); bad += 1
             for k, v in now_repo.items():
                 if k.startswith("imported"): print(f"repo     {k} {v} ({then[k]} at {ref})")

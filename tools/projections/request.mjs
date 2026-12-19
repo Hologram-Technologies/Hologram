@@ -6,7 +6,7 @@
 //   node tools/projections/request.mjs <check.txt> <lexlean.lock> > request.json
 //   node tools/projections/request.mjs <check.txt> <lexlean.lock> --root <Module.definition> <package> <target,...>
 //
-// With --root, the request is that one root alone, as the desktop core's window judge (ui/app/src/HologramWindow.lex.tex)
+// With --root, the request is that one root alone, as the desktop core's window judge (model/foundation/interface/app/src/HologramWindow.lex.tex)
 // is built: one crate per target named.
 //
 // <check.txt> is `lexlean check`'s output; its line "... source <hex>, semantic <hex> ..." names the model.

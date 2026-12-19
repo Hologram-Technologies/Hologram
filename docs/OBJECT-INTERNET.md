@@ -124,7 +124,7 @@ What a person can do at `names.html`, on real hosts, with no account and no serv
 5. **New.** Every binding opens "As linked data": JSON-LD that a stock processor reads as RDF with no blank node.
 6. Export gives an in-toto statement in a DSSE envelope.
 
-Exit test: the nine steps in Chromium, Firefox and WebKit (`shell/test/names.browser.test.mjs`); every word held to
+Exit test: the nine steps in Chromium, Firefox and WebKit (`hosts/web/test/names.browser.test.mjs`); every word held to
 its table on every request, with a planted defect in each rule caught; the structural address held to the paper's
 cases, the deck's V1 to V4 and uor-addr's published SHA-256 address.
 
@@ -178,7 +178,7 @@ reuses a named standard, and each decision is a LexLean word.
    named by κ. SHACL itself is exported from the model, not the other way round.
 
 6. **The first translator model.** The JSON reader and the RFC 8785 writer as a LexLean model in `names/`, held on
-   every test case to `shell/structure.mjs`, which it then replaces. Proved round trip when the prover allows; until
+   every test case to `hosts/web/structure.mjs`, which it then replaces. Proved round trip when the prover allows; until
    then tested, and said to be tested.
 7. **The rest of the panel as a projection.** The field labels and the order of fields from the model too, so the
    page is only a placer. The layout itself waits on a view prism-code generates for more than one input and output.
@@ -229,7 +229,7 @@ names lead to the same data?" and "what was this derived from?" with the answers
 
 | Need | Taken from | Written here |
 |---|---|---|
-| canonical JSON | RFC 8785, the writer already in `shell/agent-context.mjs` | nothing |
+| canonical JSON | RFC 8785, the writer already in `hosts/web/agent-context.mjs` | nothing |
 | Unicode form | the engine's own `normalize("NFC")` | nothing |
 | hashes | WebCrypto SHA-256; the store's BLAKE3 | nothing |
 | structural address | the method of arXiv 2610.24916; uor-addr's SHA-256 axis as the reference | an exact JSON reader (about 70 lines) |

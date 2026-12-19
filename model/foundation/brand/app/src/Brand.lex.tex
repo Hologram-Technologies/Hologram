@@ -1,0 +1,1842 @@
+\begin{lexlean}{Brand}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: refCap,
+  parameters: [],
+  result: Nat,
+  body: 74
+}
+
+definition{
+  name: refBar,
+  parameters: [],
+  result: Nat,
+  body: 13
+}
+
+definition{
+  name: refStem,
+  parameters: [],
+  result: Nat,
+  body: 22
+}
+
+definition{
+  name: refWidth,
+  parameters: [],
+  result: Nat,
+  body: 105
+}
+
+definition{
+  name: refRadius,
+  parameters: [],
+  result: Nat,
+  body: 20
+}
+
+definition{
+  name: refLeg,
+  parameters: [],
+  result: Nat,
+  body: 25
+}
+
+definition{
+  name: refGapMin,
+  parameters: [],
+  result: Nat,
+  body: 15
+}
+
+definition{
+  name: refGapMax,
+  parameters: [],
+  result: Nat,
+  body: 31
+}
+
+definition{
+  name: refGapSum,
+  parameters: [],
+  result: Nat,
+  body: 122
+}
+
+definition{
+  name: refGapCount,
+  parameters: [],
+  result: Nat,
+  body: 5
+}
+
+definition{
+  name: capHeight,
+  parameters: [],
+  result: Nat,
+  body: 74
+}
+
+definition{
+  name: bar,
+  parameters: [],
+  result: Nat,
+  body: 14
+}
+
+definition{
+  name: stem,
+  parameters: [],
+  result: Nat,
+  body: 22
+}
+
+definition{
+  name: glyphWidth,
+  parameters: [],
+  result: Nat,
+  body: 106
+}
+
+definition{
+  name: outerRadius,
+  parameters: [],
+  result: Nat,
+  body: 20
+}
+
+definition{
+  name: innerRadius,
+  parameters: [],
+  result: Nat,
+  body: 6
+}
+
+definition{
+  name: barTop,
+  parameters: [],
+  result: Nat,
+  body: 30
+}
+
+definition{
+  name: legWidth,
+  parameters: [],
+  result: Nat,
+  body: 24
+}
+
+definition{
+  name: legRun,
+  parameters: [],
+  result: Nat,
+  body: 41
+}
+
+definition{
+  name: veeDepth,
+  parameters: [],
+  result: Nat,
+  body: 37
+}
+
+definition{
+  name: spurStart,
+  parameters: [],
+  result: Nat,
+  body: 53
+}
+
+definition{
+  name: cutTop,
+  parameters: [],
+  result: Nat,
+  body: 50
+}
+
+definition{
+  name: cutGap,
+  parameters: [],
+  result: Nat,
+  body: 4
+}
+
+definition{
+  name: dotDiameter,
+  parameters: [],
+  result: Nat,
+  body: 14
+}
+
+definition{
+  name: dotCentre,
+  parameters: [],
+  result: Nat,
+  body: 56
+}
+
+definition{
+  name: markSize,
+  parameters: [],
+  result: Nat,
+  body: 148
+}
+
+definition{
+  name: markGap,
+  parameters: [],
+  result: Nat,
+  body: 74
+}
+
+definition{
+  name: clearSpace,
+  parameters: [],
+  result: Nat,
+  body: 37
+}
+
+definition{
+  name: letterCount,
+  parameters: [],
+  result: Nat,
+  body: 8
+}
+
+definition{
+  name: wordWidth,
+  parameters: [],
+  result: Nat,
+  body: 1014
+}
+
+definition{
+  name: gapAfter,
+  parameters: [index : Nat],
+  result: Nat,
+  body: (if (index =? 0) then 28 else (if (index =? 1) then 28 else (if (index =? 2) then 21 else (if (index =? 3) then 26 else (if (index =? 4) then 30 else (if (index =? 5) then 15 else (if (index =? 6) then 18 else 0)))))))
+}
+
+definition{
+  name: letterX,
+  parameters: [index : Nat],
+  result: Nat,
+  body: (if (index =? 0) then 0 else (if (index =? 1) then 134 else (if (index =? 2) then 268 else (if (index =? 3) then 395 else (if (index =? 4) then 527 else (if (index =? 5) then 663 else (if (index =? 6) then 784 else (if (index =? 7) then 908 else 0))))))))
+}
+
+definition{
+  name: dotOn,
+  parameters: [option : Nat],
+  result: Nat,
+  body: (if (option =? 1) then 1 else (if (option =? 3) then 1 else 0))
+}
+
+definition{
+  name: cutOn,
+  parameters: [option : Nat],
+  result: Nat,
+  body: (if (option =? 2) then 1 else 0)
+}
+
+definition{
+  name: markOn,
+  parameters: [option : Nat],
+  result: Nat,
+  body: (if (option =? 3) then 1 else 0)
+}
+
+definition{
+  name: breaksReference,
+  parameters: [],
+  result: Bool,
+  body: (not (((capHeight) =? (refCap)) && ((((bar) <=? ((refBar) + 1)) && ((refBar) <=? ((bar) + 1))) && ((((stem) <=? ((refStem) + 1)) && ((refStem) <=? ((stem) + 1))) && ((((glyphWidth) <=? ((refWidth) + 1)) && ((refWidth) <=? ((glyphWidth) + 1))) && ((((outerRadius) <=? ((refRadius) + 1)) && ((refRadius) <=? ((outerRadius) + 1))) && (((legWidth) <=? ((refLeg) + 1)) && ((refLeg) <=? ((legWidth) + 1)))))))))
+}
+
+theorem{
+  name: matches_the_spacex_measurements,
+  parameters: [],
+  statement: ((breaksReference) = false),
+  proof: linear_arithmetic{definitions: [bar, breaksReference, capHeight, glyphWidth, legWidth, outerRadius, refBar, refCap, refLeg, refRadius, refStem, refWidth, stem]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksContrast,
+  parameters: [],
+  result: Bool,
+  body: (not ((prim multiply 3 (bar) : Nat) <=? (prim multiply 2 (stem) : Nat)))
+}
+
+theorem{
+  name: stems_outweigh_bars,
+  parameters: [],
+  statement: ((breaksContrast) = false),
+  proof: linear_arithmetic{definitions: [bar, breaksContrast, stem]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksCentredBar,
+  parameters: [],
+  result: Bool,
+  body: (not ((((barTop) + (barTop)) + (bar)) =? (capHeight)))
+}
+
+theorem{
+  name: bars_sit_on_the_centre_line,
+  parameters: [],
+  statement: ((breaksCentredBar) = false),
+  proof: linear_arithmetic{definitions: [bar, barTop, breaksCentredBar, capHeight]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bowlRadius,
+  parameters: [],
+  result: Nat,
+  body: 10
+}
+
+definition{
+  name: breaksRadii,
+  parameters: [],
+  result: Bool,
+  body: ((not (((innerRadius) + (bar)) =? (outerRadius))) || (not (((bowlRadius) + (bowlRadius)) =? (outerRadius))))
+}
+
+theorem{
+  name: curves_keep_one_weight,
+  parameters: [],
+  statement: ((breaksRadii) = false),
+  proof: linear_arithmetic{definitions: [bar, bowlRadius, breaksRadii, innerRadius, outerRadius]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksDiagonals,
+  parameters: [],
+  result: Bool,
+  body: ((not ((((legRun) + (legRun)) + (legWidth)) =? (glyphWidth))) || (not (((veeDepth) + (veeDepth)) =? (capHeight))))
+}
+
+theorem{
+  name: diagonals_share_one_slope,
+  parameters: [],
+  statement: ((breaksDiagonals) = false),
+  proof: linear_arithmetic{definitions: [breaksDiagonals, capHeight, glyphWidth, legRun, legWidth, veeDepth]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksGapRange,
+  parameters: [index : Nat],
+  result: Bool,
+  body: ((index <=? 6) && ((not ((refGapMin) <=? (gapAfter index))) || (not ((gapAfter index) <=? (refGapMax)))))
+}
+
+theorem{
+  name: every_gap_is_inside_the_measured_range,
+  parameters: [index : Nat],
+  statement: ((breaksGapRange index) = false),
+  proof: linear_arithmetic{definitions: [breaksGapRange, gapAfter, refGapMax, refGapMin]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksGapMean,
+  parameters: [],
+  result: Bool,
+  body: ((not ((prim multiply (refGapCount) (((((((gapAfter 0) + (gapAfter 1)) + (gapAfter 2)) + (gapAfter 3)) + (gapAfter 4)) + (gapAfter 5)) + (gapAfter 6)) : Nat) <=? ((prim multiply 7 (refGapSum) : Nat) + (prim multiply 7 (refGapCount) : Nat)))) || (not ((prim multiply 7 (refGapSum) : Nat) <=? ((prim multiply (refGapCount) (((((((gapAfter 0) + (gapAfter 1)) + (gapAfter 2)) + (gapAfter 3)) + (gapAfter 4)) + (gapAfter 5)) + (gapAfter 6)) : Nat) + (prim multiply 7 (refGapCount) : Nat)))))
+}
+
+theorem{
+  name: the_mean_gap_matches_the_reference,
+  parameters: [],
+  statement: ((breaksGapMean) = false),
+  proof: linear_arithmetic{definitions: [breaksGapMean, gapAfter, refGapCount, refGapSum]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRhythm,
+  parameters: [index : Nat],
+  result: Bool,
+  body: ((index <=? 6) && (not ((letterX (index + 1)) =? (((letterX index) + (glyphWidth)) + (gapAfter index)))))
+}
+
+theorem{
+  name: each_letter_follows_its_gap,
+  parameters: [index : Nat],
+  statement: ((breaksRhythm index) = false),
+  proof: linear_arithmetic{definitions: [breaksRhythm, gapAfter, glyphWidth, letterX]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWordWidth,
+  parameters: [],
+  result: Bool,
+  body: (not (((letterX 7) + (glyphWidth)) =? (wordWidth)))
+}
+
+theorem{
+  name: the_word_is_exactly_its_letters_and_gaps,
+  parameters: [],
+  statement: ((breaksWordWidth) = false),
+  proof: linear_arithmetic{definitions: [breaksWordWidth, glyphWidth, letterX, wordWidth]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksCut,
+  parameters: [],
+  result: Bool,
+  body: ((not (((barTop) + (bar)) <? (cutTop))) || ((not (((cutTop) + (cutGap)) <? (prim subtract (capHeight) (bar) : Nat))) || (not ((prim multiply 3 (cutGap) : Nat) <=? (bar)))))
+}
+
+theorem{
+  name: the_cut_never_touches_a_bar,
+  parameters: [],
+  statement: ((breaksCut) = false),
+  proof: linear_arithmetic{definitions: [bar, barTop, breaksCut, capHeight, cutGap, cutTop]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksDot,
+  parameters: [],
+  result: Bool,
+  body: ((not ((dotDiameter) =? (bar))) || ((not ((((dotCentre) + (dotCentre)) + (dotDiameter)) <=? ((capHeight) + (capHeight)))) || (not ((prim multiply (prim multiply (dotDiameter) (dotDiameter) : Nat) ((prim multiply (legRun) (legRun) : Nat) + (prim multiply (capHeight) (capHeight) : Nat)) : Nat) <=? (prim multiply 4 (prim multiply (prim subtract (prim multiply (prim subtract (spurStart) (legWidth) : Nat) (capHeight) : Nat) (prim multiply (prim subtract (capHeight) (dotCentre) : Nat) (legRun) : Nat) : Nat) (prim subtract (prim multiply (prim subtract (spurStart) (legWidth) : Nat) (capHeight) : Nat) (prim multiply (prim subtract (capHeight) (dotCentre) : Nat) (legRun) : Nat) : Nat) : Nat) : Nat)))))
+}
+
+theorem{
+  name: the_dot_is_one_bar_and_clears_the_counter,
+  parameters: [],
+  statement: ((breaksDot) = false),
+  proof: linear_arithmetic{definitions: [bar, breaksDot, capHeight, dotCentre, dotDiameter, legRun, legWidth, spurStart]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksClearSpace,
+  parameters: [],
+  result: Bool,
+  body: (not (((clearSpace) + (clearSpace)) =? (capHeight)))
+}
+
+theorem{
+  name: clear_space_is_half_the_cap,
+  parameters: [],
+  statement: ((breaksClearSpace) = false),
+  proof: linear_arithmetic{definitions: [breaksClearSpace, capHeight, clearSpace]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOneGesture,
+  parameters: [option : Nat],
+  result: Bool,
+  body: ((option <=? 3) && (not (((dotOn option) + (cutOn option)) <=? 1)))
+}
+
+theorem{
+  name: one_gesture_per_wordmark,
+  parameters: [option : Nat],
+  statement: ((breaksOneGesture option) = false),
+  proof: linear_arithmetic{definitions: [breaksOneGesture, cutOn, dotOn]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPure,
+  parameters: [],
+  result: Bool,
+  body: (not ((((dotOn 0) + (cutOn 0)) + (markOn 0)) =? 0))
+}
+
+theorem{
+  name: the_pure_option_has_no_gesture,
+  parameters: [],
+  statement: ((breaksPure) = false),
+  proof: linear_arithmetic{definitions: [breaksPure, cutOn, dotOn, markOn]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: leftEdge,
+  parameters: [letter : Nat],
+  result: Nat,
+  body: (if (letter =? 0) then 0 else (if (letter =? 1) then 1 else (if (letter =? 2) then 0 else (if (letter =? 3) then 1 else (if (letter =? 4) then 0 else (if (letter =? 5) then 3 else (if (letter =? 6) then 0 else (if (letter =? 7) then 0 else (if (letter =? 8) then 0 else 0)))))))))
+}
+
+definition{
+  name: rightEdge,
+  parameters: [letter : Nat],
+  result: Nat,
+  body: (if (letter =? 0) then 0 else (if (letter =? 1) then 1 else (if (letter =? 2) then 2 else (if (letter =? 3) then 0 else (if (letter =? 4) then 3 else (if (letter =? 5) then 3 else (if (letter =? 6) then 0 else (if (letter =? 7) then 0 else (if (letter =? 8) then 1 else 0)))))))))
+}
+
+definition{
+  name: gapOf,
+  parameters: [key : Nat],
+  result: Nat,
+  body: (if (key =? 0) then 30 else (if (key =? 1) then 28 else (if (key =? 10) then 28 else (if (key =? 11) then 26 else (if (key =? 21) then 21 else (if (key =? 33) then 15 else (if (key =? 30) then 18 else (if (key =? 31) then 22 else (if (key =? 3) then 18 else (if (key =? 13) then 22 else (if (key =? 20) then 24 else (if (key =? 23) then 18 else (if (key =? 2) then 30 else (if (key =? 12) then 26 else (if (key =? 32) then 15 else (if (key =? 22) then 21 else 30))))))))))))))))
+}
+
+definition{
+  name: hologramLetter,
+  parameters: [index : Nat],
+  result: Nat,
+  body: (if (index =? 0) then 0 else (if (index =? 1) then 1 else (if (index =? 2) then 2 else (if (index =? 3) then 1 else (if (index =? 4) then 3 else (if (index =? 5) then 4 else (if (index =? 6) then 5 else (if (index =? 7) then 6 else 0))))))))
+}
+
+definition{
+  name: holohubLetter,
+  parameters: [index : Nat],
+  result: Nat,
+  body: (if (index =? 0) then 0 else (if (index =? 1) then 1 else (if (index =? 2) then 2 else (if (index =? 3) then 1 else (if (index =? 4) then 0 else (if (index =? 5) then 7 else (if (index =? 6) then 8 else 0)))))))
+}
+
+definition{
+  name: hubGap,
+  parameters: [index : Nat],
+  result: Nat,
+  body: (gapOf ((prim multiply 10 (rightEdge (holohubLetter index)) : Nat) + (leftEdge (holohubLetter (index + 1)))))
+}
+
+definition{
+  name: hubX,
+  parameters: [index : Nat],
+  result: Nat,
+  body: (if (index =? 0) then 0 else (if (index =? 1) then 134 else (if (index =? 2) then 268 else (if (index =? 3) then 395 else (if (index =? 4) then 529 else (if (index =? 5) then 665 else (if (index =? 6) then 801 else 0)))))))
+}
+
+definition{
+  name: hubWidth,
+  parameters: [],
+  result: Nat,
+  body: 907
+}
+
+definition{
+  name: spacingTableHolds,
+  parameters: [],
+  result: Bool,
+  body: (((gapAfter 0) =? (gapOf ((prim multiply 10 (rightEdge (hologramLetter 0)) : Nat) + (leftEdge (hologramLetter 1))))) && (((gapAfter 1) =? (gapOf ((prim multiply 10 (rightEdge (hologramLetter 1)) : Nat) + (leftEdge (hologramLetter 2))))) && (((gapAfter 2) =? (gapOf ((prim multiply 10 (rightEdge (hologramLetter 2)) : Nat) + (leftEdge (hologramLetter 3))))) && (((gapAfter 3) =? (gapOf ((prim multiply 10 (rightEdge (hologramLetter 3)) : Nat) + (leftEdge (hologramLetter 4))))) && (((gapAfter 4) =? (gapOf ((prim multiply 10 (rightEdge (hologramLetter 4)) : Nat) + (leftEdge (hologramLetter 5))))) && (((gapAfter 5) =? (gapOf ((prim multiply 10 (rightEdge (hologramLetter 5)) : Nat) + (leftEdge (hologramLetter 6))))) && ((gapAfter 6) =? (gapOf ((prim multiply 10 (rightEdge (hologramLetter 6)) : Nat) + (leftEdge (hologramLetter 7)))))))))))
+}
+
+theorem{
+  name: hologram_gaps_come_from_the_edge_table,
+  parameters: [],
+  statement: ((spacingTableHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: holohubHolds,
+  parameters: [],
+  result: Bool,
+  body: ((((hubX 1) =? (((hubX 0) + (glyphWidth)) + (hubGap 0))) && (((refGapMin) <=? (hubGap 0)) && ((hubGap 0) <=? (refGapMax)))) && ((((hubX 2) =? (((hubX 1) + (glyphWidth)) + (hubGap 1))) && (((refGapMin) <=? (hubGap 1)) && ((hubGap 1) <=? (refGapMax)))) && ((((hubX 3) =? (((hubX 2) + (glyphWidth)) + (hubGap 2))) && (((refGapMin) <=? (hubGap 2)) && ((hubGap 2) <=? (refGapMax)))) && ((((hubX 4) =? (((hubX 3) + (glyphWidth)) + (hubGap 3))) && (((refGapMin) <=? (hubGap 3)) && ((hubGap 3) <=? (refGapMax)))) && ((((hubX 5) =? (((hubX 4) + (glyphWidth)) + (hubGap 4))) && (((refGapMin) <=? (hubGap 4)) && ((hubGap 4) <=? (refGapMax)))) && ((((hubX 6) =? (((hubX 5) + (glyphWidth)) + (hubGap 5))) && (((refGapMin) <=? (hubGap 5)) && ((hubGap 5) <=? (refGapMax)))) && (((hubX 6) + (glyphWidth)) =? (hubWidth))))))))
+}
+
+theorem{
+  name: holohub_follows_the_table_inside_the_range_and_sums_exactly,
+  parameters: [],
+  statement: ((holohubHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: digitGlyphs,
+  parameters: [],
+  result: Bytes,
+  body: (prim utf8_encode "0123456789" : Bytes)
+}
+
+definition{
+  name: orBlank,
+  parameters: [value : (Option Bytes)],
+  result: Bytes,
+  body: (match value | Option.none => (prim utf8_encode "" : Bytes) | Option.some found => found)
+}
+
+definition{
+  name: digitText,
+  parameters: [digit : Nat],
+  result: Bytes,
+  body: (orBlank (prim slice (digitGlyphs) digit 1 : (Option Bytes)))
+}
+
+definition{
+  name: digitsOf,
+  parameters: [fuel : Nat, value : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (if (value <? 10) then (digitText value) else (prim append (digitsOf rest (prim quotient value 10 0 : Nat)) (digitText (prim remainder value 10 0 : Nat)) : Bytes))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: numberText,
+  parameters: [value : Nat],
+  result: Bytes,
+  body: (digitsOf 4 value)
+}
+
+definition{
+  name: entry,
+  parameters: [label : String, value : Nat],
+  result: Bytes,
+  body: (prim append (prim utf8_encode label : Bytes) (numberText value) : Bytes)
+}
+
+definition{
+  name: join,
+  parameters: [left : Bytes, right : Bytes],
+  result: Bytes,
+  body: (prim append left right : Bytes)
+}
+
+definition{
+  name: milli,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (prim multiply n 1000 : Nat)
+}
+
+definition{
+  name: roundDiv,
+  parameters: [n : Nat, divisor : Nat],
+  result: Nat,
+  body: (prim quotient (n + (prim quotient divisor 2 0 : Nat)) divisor 0 : Nat)
+}
+
+definition{
+  name: fracText,
+  parameters: [f : Nat],
+  result: Bytes,
+  body: (if (not ((prim remainder f 10 0 : Nat) =? 0)) then (prim append (digitText (prim quotient f 100 0 : Nat)) (prim append (digitText (prim remainder (prim quotient f 10 0 : Nat) 10 0 : Nat)) (digitText (prim remainder f 10 0 : Nat)) : Bytes) : Bytes) else (if (not ((prim remainder (prim quotient f 10 0 : Nat) 10 0 : Nat) =? 0)) then (prim append (digitText (prim quotient f 100 0 : Nat)) (digitText (prim remainder (prim quotient f 10 0 : Nat) 10 0 : Nat)) : Bytes) else (digitText (prim quotient f 100 0 : Nat))))
+}
+
+definition{
+  name: coordText,
+  parameters: [t : Nat],
+  result: Bytes,
+  body: (if ((prim remainder t 1000 0 : Nat) =? 0) then (numberText (prim quotient t 1000 0 : Nat)) else (prim append (numberText (prim quotient t 1000 0 : Nat)) (prim append (prim utf8_encode "." : Bytes) (fracText (prim remainder t 1000 0 : Nat)) : Bytes) : Bytes))
+}
+
+definition{
+  name: innerRight,
+  parameters: [],
+  result: Nat,
+  body: (prim subtract (glyphWidth) (stem) : Nat)
+}
+
+definition{
+  name: footTop,
+  parameters: [],
+  result: Nat,
+  body: ((barTop) + (bar))
+}
+
+definition{
+  name: counterBottom,
+  parameters: [],
+  result: Nat,
+  body: (prim subtract (capHeight) (bar) : Nat)
+}
+
+definition{
+  name: halfWidth,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (glyphWidth) 2 0 : Nat)
+}
+
+definition{
+  name: legFootMilli,
+  parameters: [],
+  result: Nat,
+  body: (roundDiv (milli (prim subtract (prim multiply (glyphWidth) (capHeight) : Nat) (prim multiply (prim subtract (capHeight) (footTop) : Nat) (legRun) : Nat) : Nat)) (capHeight))
+}
+
+definition{
+  name: apexMilli,
+  parameters: [],
+  result: Nat,
+  body: (roundDiv (milli (prim multiply (capHeight) (prim subtract ((legRun) + (legWidth)) (halfWidth) : Nat) : Nat)) (legRun))
+}
+
+definition{
+  name: veeInnerMilli,
+  parameters: [],
+  result: Nat,
+  body: (roundDiv (milli (prim multiply (veeDepth) (stem) : Nat)) (prim subtract (halfWidth) (legWidth) : Nat))
+}
+
+definition{
+  name: veeFootMilli,
+  parameters: [],
+  result: Nat,
+  body: (roundDiv (milli (prim multiply (veeDepth) (halfWidth) : Nat)) (prim subtract (halfWidth) (legWidth) : Nat))
+}
+
+definition{
+  name: withinHalf,
+  parameters: [v : Nat, n : Nat, den : Nat],
+  result: Bool,
+  body: (((prim multiply 2 (prim multiply v den : Nat) : Nat) <=? ((prim multiply 2 n : Nat) + den)) && ((prim multiply 2 n : Nat) <=? ((prim multiply 2 (prim multiply v den : Nat) : Nat) + den)))
+}
+
+definition{
+  name: diagonalsExact,
+  parameters: [],
+  result: Bool,
+  body: ((withinHalf (legFootMilli) (milli (prim subtract (prim multiply (glyphWidth) (capHeight) : Nat) (prim multiply (prim subtract (capHeight) (footTop) : Nat) (legRun) : Nat) : Nat)) (capHeight)) && ((withinHalf (apexMilli) (milli (prim multiply (capHeight) (prim subtract ((legRun) + (legWidth)) (halfWidth) : Nat) : Nat)) (legRun)) && ((withinHalf (veeInnerMilli) (milli (prim multiply (veeDepth) (stem) : Nat)) (prim subtract (halfWidth) (legWidth) : Nat)) && (withinHalf (veeFootMilli) (milli (prim multiply (veeDepth) (halfWidth) : Nat)) (prim subtract (halfWidth) (legWidth) : Nat)))))
+}
+
+theorem{
+  name: diagonal_points_are_exact_to_half_a_thousandth,
+  parameters: [],
+  statement: ((diagonalsExact) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: corner,
+  parameters: [x : Nat, y : Nat, r : Nat, rest : (List Nat)],
+  result: (List Nat),
+  body: (cons (milli x) (cons (milli y) (cons (milli r) rest)))
+}
+
+definition{
+  name: cornerAt,
+  parameters: [x : Nat, y : Nat, rest : (List Nat)],
+  result: (List Nat),
+  body: (cons x (cons y (cons 0 rest)))
+}
+
+definition{
+  name: nthOf,
+  parameters: [xs : (List Nat), i : Nat],
+  result: Nat,
+  body: (match xs | List.nil => 0 | List.cons x rest => (if (i =? 0) then x else (nthOf rest (prim subtract i 1 : Nat)))),
+  recursive_argument: xs
+}
+
+definition{
+  name: countOf,
+  parameters: [xs : (List Nat)],
+  result: Nat,
+  body: (match xs | List.nil => 0 | List.cons x rest => ((countOf rest) + 1)),
+  recursive_argument: xs
+}
+
+definition{
+  name: corners,
+  parameters: [c : (List Nat)],
+  result: Nat,
+  body: (prim quotient (countOf c) 3 0 : Nat)
+}
+
+definition{
+  name: cx,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (nthOf c (prim multiply 3 k : Nat))
+}
+
+definition{
+  name: cy,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (nthOf c ((prim multiply 3 k : Nat) + 1))
+}
+
+definition{
+  name: cr,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (nthOf c ((prim multiply 3 k : Nat) + 2))
+}
+
+definition{
+  name: before,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (if (k =? 0) then (prim subtract (corners c) 1 : Nat) else (prim subtract k 1 : Nat))
+}
+
+definition{
+  name: after,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (if ((k + 1) =? (corners c)) then 0 else (k + 1))
+}
+
+definition{
+  name: toward,
+  parameters: [a : Nat, b : Nat, step : Nat],
+  result: Nat,
+  body: (if (a <? b) then (a + step) else (if (b <? a) then (prim subtract a step : Nat) else a))
+}
+
+definition{
+  name: inX,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (toward (cx c k) (cx c (before c k)) (cr c k))
+}
+
+definition{
+  name: inY,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (toward (cy c k) (cy c (before c k)) (cr c k))
+}
+
+definition{
+  name: outX,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (toward (cx c k) (cx c (after c k)) (cr c k))
+}
+
+definition{
+  name: outY,
+  parameters: [c : (List Nat), k : Nat],
+  result: Nat,
+  body: (toward (cy c k) (cy c (after c k)) (cr c k))
+}
+
+definition{
+  name: turnsRight,
+  parameters: [c : (List Nat), k : Nat],
+  result: Bool,
+  body: ((((cx c (before c k)) <? (cx c k)) && ((cy c k) <? (cy c (after c k)))) || ((((cy c (before c k)) <? (cy c k)) && ((cx c (after c k)) <? (cx c k))) || ((((cx c k) <? (cx c (before c k))) && ((cy c (after c k)) <? (cy c k))) || (((cy c k) <? (cy c (before c k))) && ((cx c k) <? (cx c (after c k)))))))
+}
+
+definition{
+  name: pointText,
+  parameters: [x : Nat, y : Nat],
+  result: Bytes,
+  body: (prim append (coordText x) (prim append (prim utf8_encode " " : Bytes) (coordText y) : Bytes) : Bytes)
+}
+
+definition{
+  name: cornerText,
+  parameters: [c : (List Nat), k : Nat],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "L" : Bytes) (prim append (pointText (inX c k) (inY c k)) (if ((cr c k) =? 0) then (prim utf8_encode "" : Bytes) else (prim append (prim utf8_encode "A" : Bytes) (prim append (coordText (cr c k)) (prim append (prim utf8_encode " " : Bytes) (prim append (coordText (cr c k)) (prim append (prim utf8_encode " 0 0 " : Bytes) (prim append (if (turnsRight c k) then (prim utf8_encode "1" : Bytes) else (prim utf8_encode "0" : Bytes)) (prim append (prim utf8_encode " " : Bytes) (pointText (outX c k) (outY c k)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)) : Bytes) : Bytes)
+}
+
+definition{
+  name: cornersFrom,
+  parameters: [c : (List Nat), fuel : Nat, k : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (cornerText c (if (k =? (corners c)) then 0 else k)) (cornersFrom c rest (k + 1)) : Bytes)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: contourText,
+  parameters: [c : (List Nat)],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "M" : Bytes) (prim append (pointText (outX c 0) (outY c 0)) (prim append (cornersFrom c (corners c) 1) (prim utf8_encode "Z" : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: contoursText,
+  parameters: [cs : (List (List Nat))],
+  result: Bytes,
+  body: (match cs | List.nil => (prim utf8_encode "" : Bytes) | List.cons c rest => (prim append (contourText c) (contoursText rest) : Bytes)),
+  recursive_argument: cs
+}
+
+definition{
+  name: glyphH,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 0 0 (corner (stem) 0 0 (corner (stem) (barTop) 0 (corner (innerRight) (barTop) 0 (corner (innerRight) 0 0 (corner (glyphWidth) 0 0 (corner (glyphWidth) (capHeight) 0 (corner (innerRight) (capHeight) 0 (corner (innerRight) (footTop) 0 (corner (stem) (footTop) 0 (corner (stem) (capHeight) 0 (corner 0 (capHeight) 0 (nil Nat))))))))))))) (nil (List Nat)))
+}
+
+definition{
+  name: glyphO,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 0 (outerRadius) (corner (glyphWidth) 0 (outerRadius) (corner (glyphWidth) (capHeight) (outerRadius) (corner 0 (capHeight) (outerRadius) (nil Nat))))) (cons (corner (stem) (bar) (innerRadius) (corner (innerRight) (bar) (innerRadius) (corner (innerRight) (counterBottom) (innerRadius) (corner (stem) (counterBottom) (innerRadius) (nil Nat))))) (nil (List Nat))))
+}
+
+definition{
+  name: glyphL,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 0 0 (corner (stem) 0 0 (corner (stem) (counterBottom) 0 (corner (glyphWidth) (counterBottom) 0 (corner (glyphWidth) (capHeight) 0 (corner 0 (capHeight) 0 (nil Nat))))))) (nil (List Nat)))
+}
+
+definition{
+  name: glyphG,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 0 (outerRadius) (corner (glyphWidth) 0 0 (corner (glyphWidth) (bar) 0 (corner (stem) (bar) (innerRadius) (corner (stem) (counterBottom) (innerRadius) (corner (innerRight) (counterBottom) (innerRadius) (corner (innerRight) (footTop) 0 (corner (spurStart) (footTop) 0 (corner (spurStart) (barTop) 0 (corner (glyphWidth) (barTop) 0 (corner (glyphWidth) (capHeight) (outerRadius) (corner 0 (capHeight) (outerRadius) (nil Nat))))))))))))) (nil (List Nat)))
+}
+
+definition{
+  name: glyphR,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 0 0 (corner (glyphWidth) 0 (outerRadius) (corner (glyphWidth) (footTop) (bowlRadius) (cornerAt (legFootMilli) (milli (footTop)) (corner (glyphWidth) (capHeight) 0 (corner (prim subtract (glyphWidth) (legWidth) : Nat) (capHeight) 0 (cornerAt (prim subtract (legFootMilli) (milli (legWidth)) : Nat) (milli (footTop)) (corner (stem) (footTop) 0 (corner (stem) (capHeight) 0 (corner 0 (capHeight) 0 (nil Nat))))))))))) (cons (corner (stem) (bar) 0 (corner (innerRight) (bar) (innerRadius) (corner (innerRight) (barTop) 0 (corner (stem) (barTop) 0 (nil Nat))))) (nil (List Nat))))
+}
+
+definition{
+  name: glyphA,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 (capHeight) 0 (corner (legRun) 0 0 (corner ((legRun) + (legWidth)) 0 0 (corner (glyphWidth) (capHeight) 0 (corner (prim subtract (glyphWidth) (legWidth) : Nat) (capHeight) 0 (cornerAt (milli (halfWidth)) (apexMilli) (corner (legWidth) (capHeight) 0 (nil Nat)))))))) (nil (List Nat)))
+}
+
+definition{
+  name: glyphM,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 (capHeight) 0 (corner 0 0 0 (corner (legWidth) 0 0 (corner (halfWidth) (veeDepth) 0 (corner (prim subtract (glyphWidth) (legWidth) : Nat) 0 0 (corner (glyphWidth) 0 0 (corner (glyphWidth) (capHeight) 0 (corner (innerRight) (capHeight) 0 (cornerAt (milli (innerRight)) (veeInnerMilli) (cornerAt (milli (halfWidth)) (veeFootMilli) (cornerAt (milli (stem)) (veeInnerMilli) (corner (stem) (capHeight) 0 (nil Nat))))))))))))) (nil (List Nat)))
+}
+
+definition{
+  name: glyphU,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 0 0 (corner (stem) 0 0 (corner (stem) (counterBottom) (innerRadius) (corner (innerRight) (counterBottom) (innerRadius) (corner (innerRight) 0 0 (corner (glyphWidth) 0 0 (corner (glyphWidth) (capHeight) (outerRadius) (corner 0 (capHeight) (outerRadius) (nil Nat))))))))) (nil (List Nat)))
+}
+
+definition{
+  name: glyphB,
+  parameters: [],
+  result: (List (List Nat)),
+  body: (cons (corner 0 0 0 (corner (glyphWidth) 0 (outerRadius) (corner (glyphWidth) (capHeight) (outerRadius) (corner 0 (capHeight) 0 (nil Nat))))) (cons (corner (stem) (bar) 0 (corner (innerRight) (bar) (innerRadius) (corner (innerRight) (barTop) (innerRadius) (corner (stem) (barTop) 0 (nil Nat))))) (cons (corner (stem) (footTop) 0 (corner (innerRight) (footTop) (innerRadius) (corner (innerRight) (counterBottom) (innerRadius) (corner (stem) (counterBottom) 0 (nil Nat))))) (nil (List Nat)))))
+}
+
+definition{
+  name: glyphOf,
+  parameters: [letter : Nat],
+  result: (List (List Nat)),
+  body: (if (letter =? 0) then (glyphH) else (if (letter =? 1) then (glyphO) else (if (letter =? 2) then (glyphL) else (if (letter =? 3) then (glyphG) else (if (letter =? 4) then (glyphR) else (if (letter =? 5) then (glyphA) else (if (letter =? 6) then (glyphM) else (if (letter =? 7) then (glyphU) else (glyphB)))))))))
+}
+
+definition{
+  name: letterLine,
+  parameters: [letter : Nat, x : Nat],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "  <path fill-rule=\"evenodd\" d=\"" : Bytes) (prim append (contoursText (glyphOf letter)) (prim append (prim utf8_encode "\" transform=\"translate(" : Bytes) (prim append (numberText x) (prim utf8_encode " 0)\"/>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: hologramLetters,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (if (i =? 0) then (prim utf8_encode "" : Bytes) else 0x0a) (prim append (letterLine (hologramLetter i) (letterX i)) (hologramLetters rest (i + 1)) : Bytes) : Bytes)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: holohubLetters,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (if (i =? 0) then (prim utf8_encode "" : Bytes) else 0x0a) (prim append (letterLine (holohubLetter i) (hubX i)) (holohubLetters rest (i + 1)) : Bytes) : Bytes)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: inkOf,
+  parameters: [white : Bool],
+  result: Bytes,
+  body: (if white then (prim utf8_encode "#ffffff" : Bytes) else (prim utf8_encode "#0a0a0a" : Bytes))
+}
+
+definition{
+  name: hologramFile,
+  parameters: [white : Bool],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " : Bytes) (prim append (numberText (wordWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: holohubFile,
+  parameters: [white : Bool],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " : Bytes) (prim append (numberText (hubWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"HoloHub\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOHUB</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\">" : Bytes) (prim append 0x0a (prim append (holohubLetters 7 0) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: logomarkDots,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 104200 (cons 6610 (cons 2610 (cons 81140 (cons 17450 (cons 2710 (cons 126540 (cons 17680 (cons 2810 (cons 103970 (cons 27990 (cons 2710 (cons 149260 (cons 28080 (cons 7800 (cons 58180 (cons 28140 (cons 2610 (cons 172340 (cons 38870 (cons 7700 (cons 35170 (cons 39000 (cons 2610 (cons 81090 (cons 39100 (cons 2610 (cons 126710 (cons 39120 (cons 2510 (cons 195240 (cons 49660 (cons 2610 (cons 58060 (cons 49750 (cons 7830 (cons 12830 (cons 49810 (cons 2710 (cons 103970 (cons 49810 (cons 2710 (cons 149350 (cons 49810 (cons 7800 (cons 81140 (cons 60360 (cons 2710 (cons 126710 (cons 60510 (cons 2510 (cons 172290 (cons 60530 (cons 7730 (cons 35400 (cons 60630 (cons 7730 (cons 58150 (cons 71370 (cons 7770 (cons 149360 (cons 71400 (cons 7800 (cons 12740 (cons 71450 (cons 2710 (cons 104100 (cons 71490 (cons 2610 (cons 195240 (cons 71490 (cons 2610 (cons 172220 (cons 82050 (cons 7830 (cons 126670 (cons 82160 (cons 7870 (cons 81140 (cons 82180 (cons 2710 (cons 35430 (cons 82200 (cons 7800 (cons 149450 (cons 92940 (cons 7730 (cons 103810 (cons 92960 (cons 7870 (cons 195350 (cons 92990 (cons 2810 (cons 12460 (cons 93030 (cons 2510 (cons 58130 (cons 93130 (cons 7730 (cons 126710 (cons 103730 (cons 8060 (cons 81110 (cons 103790 (cons 7900 (cons 172280 (cons 103850 (cons 7870 (cons 35380 (cons 103890 (cons 8000 (cons 103940 (cons 114980 (cons 7870 (cons 149540 (cons 115000 (cons 7830 (cons 58150 (cons 115020 (cons 7770 (cons 12740 (cons 115100 (cons 2710 (cons 195240 (cons 115130 (cons 2610 (cons 126710 (cons 125640 (cons 2710 (cons 35260 (cons 125660 (cons 7870 (cons 81140 (cons 125670 (cons 7870 (cons 172280 (cons 125670 (cons 7870 (cons 12460 (cons 136460 (cons 2610 (cons 104150 (cons 136460 (cons 2710 (cons 58280 (cons 136500 (cons 7730 (cons 149540 (cons 136590 (cons 7830 (cons 195350 (cons 136630 (cons 2810 (cons 80990 (cons 147230 (cons 2610 (cons 172250 (cons 147310 (cons 7830 (cons 35290 (cons 147340 (cons 7830 (cons 126710 (cons 147370 (cons 2900 (cons 195390 (cons 157920 (cons 2710 (cons 149480 (cons 157950 (cons 7870 (cons 58140 (cons 157970 (cons 7800 (cons 12660 (cons 157990 (cons 2610 (cons 104200 (cons 158090 (cons 2610 (cons 35430 (cons 168900 (cons 7800 (cons 81140 (cons 168920 (cons 2710 (cons 172280 (cons 168920 (cons 2710 (cons 126540 (cons 169150 (cons 2810 (cons 58120 (cons 179560 (cons 7800 (cons 104100 (cons 179620 (cons 2610 (cons 149320 (cons 179620 (cons 2610 (cons 126530 (cons 190470 (cons 2710 (cons 81140 (cons 190750 (cons 2710 (cons 103970 (cons 201290 (cons 2710 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: dotsFrom,
+  parameters: [xs : (List Nat), fuel : Nat, k : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (prim append (prim utf8_encode "<circle cx=\"" : Bytes) (prim append (coordText (cx xs k)) (prim append (prim utf8_encode "\" cy=\"" : Bytes) (prim append (coordText (cy xs k)) (prim append (prim utf8_encode "\" r=\"" : Bytes) (prim append (coordText (cr xs k)) (prim utf8_encode "\"/>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (dotsFrom xs rest (k + 1)) : Bytes)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: dotsText,
+  parameters: [xs : (List Nat)],
+  result: Bytes,
+  body: (dotsFrom xs (corners xs) 0)
+}
+
+definition{
+  name: lockupWidth,
+  parameters: [],
+  result: Nat,
+  body: (((markSize) + (markGap)) + (wordWidth))
+}
+
+definition{
+  name: bannerWidth,
+  parameters: [],
+  result: Nat,
+  body: ((lockupWidth) + (prim multiply 2 (clearSpace) : Nat))
+}
+
+definition{
+  name: bannerHeight,
+  parameters: [],
+  result: Nat,
+  body: ((markSize) + (prim multiply 2 (clearSpace) : Nat))
+}
+
+
+definition{
+  name: bannerLeft,
+  parameters: [],
+  result: Nat,
+  body: (clearSpace)
+}
+
+definition{
+  name: bannerTop,
+  parameters: [],
+  result: Nat,
+  body: (clearSpace)
+}
+
+definition{
+  name: bannerFile,
+  parameters: [white : Bool],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (bannerLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (bannerTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 208 208\" fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\">" : Bytes) (prim append (dotsText (logomarkDots)) (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\" transform=\"translate(" : Bytes) (prim append (numberText ((bannerLeft) + ((markSize) + (markGap)))) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText ((bannerTop) + (prim quotient (prim subtract (markSize) (capHeight) : Nat) 2 0 : Nat))) (prim append (prim utf8_encode ")\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: lockupFile,
+  parameters: [white : Bool],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 " : Bytes) (prim append (numberText (lockupWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg width=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 208 208\" fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\">" : Bytes) (prim append (dotsText (logomarkDots)) (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\" transform=\"translate(" : Bytes) (prim append (numberText ((markSize) + (markGap))) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (prim quotient (prim subtract (markSize) (capHeight) : Nat) 2 0 : Nat)) (prim append (prim utf8_encode ")\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: xAvatarSize,
+  parameters: [],
+  result: Nat,
+  body: 400
+}
+
+definition{
+  name: xMarkSize,
+  parameters: [],
+  result: Nat,
+  body: 312
+}
+
+definition{
+  name: xMarkOffset,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim subtract (xAvatarSize) (xMarkSize) : Nat) 2 0 : Nat)
+}
+
+definition{
+  name: xHeaderWidth,
+  parameters: [],
+  result: Nat,
+  body: 1500
+}
+
+definition{
+  name: xHeaderHeight,
+  parameters: [],
+  result: Nat,
+  body: 500
+}
+
+definition{
+  name: xWordCentre,
+  parameters: [],
+  result: Nat,
+  body: 200
+}
+
+definition{
+  name: xAvatarRight,
+  parameters: [],
+  result: Nat,
+  body: 375
+}
+
+definition{
+  name: xAvatarTop,
+  parameters: [],
+  result: Nat,
+  body: 250
+}
+
+definition{
+  name: xWordWidthMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim multiply 3 (milli (wordWidth)) : Nat) 4 0 : Nat)
+}
+
+definition{
+  name: xWordHeightMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim multiply 3 (milli (capHeight)) : Nat) 4 0 : Nat)
+}
+
+definition{
+  name: xWordLeftMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim subtract (milli (xHeaderWidth)) (xWordWidthMilli) : Nat) 2 0 : Nat)
+}
+
+definition{
+  name: xWordTopMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim subtract (milli (xWordCentre)) (prim quotient (xWordHeightMilli) 2 0 : Nat) : Nat)
+}
+
+definition{
+  name: markBox,
+  parameters: [],
+  result: Nat,
+  body: 208
+}
+
+definition{
+  name: markCentreMilli,
+  parameters: [],
+  result: Nat,
+  body: (milli (prim quotient (markBox) 2 0 : Nat))
+}
+
+definition{
+  name: dotInsideCrop,
+  parameters: [xs : (List Nat), k : Nat],
+  result: Bool,
+  body: ((prim multiply ((prim multiply ((prim subtract (cx xs k) (markCentreMilli) : Nat) + (prim subtract (markCentreMilli) (cx xs k) : Nat)) ((prim subtract (cx xs k) (markCentreMilli) : Nat) + (prim subtract (markCentreMilli) (cx xs k) : Nat)) : Nat) + (prim multiply ((prim subtract (cy xs k) (markCentreMilli) : Nat) + (prim subtract (markCentreMilli) (cy xs k) : Nat)) ((prim subtract (cy xs k) (markCentreMilli) : Nat) + (prim subtract (markCentreMilli) (cy xs k) : Nat)) : Nat)) (prim multiply (xMarkSize) (xMarkSize) : Nat) : Nat) <=? (prim multiply (prim subtract (prim multiply (milli (prim quotient (xAvatarSize) 2 0 : Nat)) (markBox) : Nat) (prim multiply (cr xs k) (xMarkSize) : Nat) : Nat) (prim subtract (prim multiply (milli (prim quotient (xAvatarSize) 2 0 : Nat)) (markBox) : Nat) (prim multiply (cr xs k) (xMarkSize) : Nat) : Nat) : Nat))
+}
+
+definition{
+  name: dotsInsideFrom,
+  parameters: [xs : (List Nat), fuel : Nat, k : Nat],
+  result: Bool,
+  body: (match fuel | Nat.zero => true | Nat.succ rest => ((dotInsideCrop xs k) && (dotsInsideFrom xs rest (k + 1)))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: xProfileHolds,
+  parameters: [],
+  result: Bool,
+  body: ((((prim multiply 2 (xMarkOffset) : Nat) + (xMarkSize)) =? (xAvatarSize)) && ((dotsInsideFrom (logomarkDots) (corners (logomarkDots)) 0) && (((prim multiply 4 (xWordWidthMilli) : Nat) =? (prim multiply 3 (milli (wordWidth)) : Nat)) && (((prim multiply 4 (xWordHeightMilli) : Nat) =? (prim multiply 3 (milli (capHeight)) : Nat)) && ((((prim multiply 2 (xWordLeftMilli) : Nat) + (xWordWidthMilli)) =? (milli (xHeaderWidth))) && ((((prim multiply 2 (xWordTopMilli) : Nat) + (xWordHeightMilli)) =? (milli (prim multiply 2 (xWordCentre) : Nat))) && (((xWordTopMilli) + (xWordHeightMilli)) <=? (milli (xAvatarTop)))))))))
+}
+
+theorem{
+  name: x_profile_marks_fit_their_frames,
+  parameters: [],
+  statement: ((xProfileHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: xAvatarFile,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>Hologram</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect width=\"" : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" fill=\"#000000\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (xMarkOffset)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (xMarkOffset)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (xMarkSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xMarkSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 208 208\" fill=\"#ffffff\">" : Bytes) (prim append (dotsText (logomarkDots)) (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: xHeaderFile,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (xHeaderWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xHeaderHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (xHeaderWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (xHeaderHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect width=\"" : Bytes) (prim append (numberText (xHeaderWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xHeaderHeight)) (prim append (prim utf8_encode "\" fill=\"#151312\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (coordText (xWordLeftMilli)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (coordText (xWordTopMilli)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (coordText (xWordWidthMilli)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (coordText (xWordHeightMilli)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (wordWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" fill=\"#f6f5f4\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: earthWidth,
+  parameters: [],
+  result: Nat,
+  body: 1920
+}
+
+definition{
+  name: earthHeight,
+  parameters: [],
+  result: Nat,
+  body: 1080
+}
+
+definition{
+  name: earthScaleUp,
+  parameters: [],
+  result: Nat,
+  body: 15
+}
+
+definition{
+  name: earthScaleDown,
+  parameters: [],
+  result: Nat,
+  body: 16
+}
+
+definition{
+  name: earthSunXMilli,
+  parameters: [],
+  result: Nat,
+  body: 1032320
+}
+
+definition{
+  name: earthSunYMilli,
+  parameters: [],
+  result: Nat,
+  body: 404160
+}
+
+definition{
+  name: earthImageWidthMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim multiply (milli (earthWidth)) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat)
+}
+
+definition{
+  name: earthImageHeightMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim multiply (milli (earthHeight)) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat)
+}
+
+definition{
+  name: earthSecondO,
+  parameters: [],
+  result: Nat,
+  body: 3
+}
+
+definition{
+  name: earthWordLeft,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim subtract (xHeaderWidth) (wordWidth) : Nat) 2 0 : Nat)
+}
+
+definition{
+  name: earthWordTop,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim subtract (xHeaderHeight) (capHeight) : Nat) 2 0 : Nat)
+}
+
+definition{
+  name: earthOCentreXMilli,
+  parameters: [],
+  result: Nat,
+  body: (milli ((earthWordLeft) + ((letterX (earthSecondO)) + (prim quotient (glyphWidth) 2 0 : Nat))))
+}
+
+definition{
+  name: earthOCentreYMilli,
+  parameters: [],
+  result: Nat,
+  body: (milli ((earthWordTop) + (prim quotient (capHeight) 2 0 : Nat)))
+}
+
+definition{
+  name: earthShiftXMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim subtract (prim quotient (prim multiply (earthSunXMilli) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat) (earthOCentreXMilli) : Nat)
+}
+
+definition{
+  name: earthShiftYMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim subtract (prim quotient (prim multiply (earthSunYMilli) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat) (earthOCentreYMilli) : Nat)
+}
+
+definition{
+  name: earthShadowBlur,
+  parameters: [],
+  result: Nat,
+  body: 16
+}
+
+definition{
+  name: earthShadowOpacity,
+  parameters: [],
+  result: Nat,
+  body: 7
+}
+
+definition{
+  name: xAvatarCentreXMilli,
+  parameters: [],
+  result: Nat,
+  body: 217500
+}
+
+definition{
+  name: xAvatarCentreYMilli,
+  parameters: [],
+  result: Nat,
+  body: 500000
+}
+
+definition{
+  name: xAvatarRadiusMilli,
+  parameters: [],
+  result: Nat,
+  body: 177500
+}
+
+definition{
+  name: earthWordOnWholePixels,
+  parameters: [],
+  result: Bool,
+  body: ((((prim multiply 2 (earthWordLeft) : Nat) + (wordWidth)) =? (xHeaderWidth)) && ((((prim multiply 2 (earthWordTop) : Nat) + (capHeight)) =? (xHeaderHeight)) && (((prim remainder (glyphWidth) 2 0 : Nat) =? 0) && ((prim remainder (capHeight) 2 0 : Nat) =? 0))))
+}
+
+theorem{
+  name: the_earth_wordmark_sits_on_whole_pixels,
+  parameters: [],
+  statement: ((earthWordOnWholePixels) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: earthHeaderHolds,
+  parameters: [],
+  result: Bool,
+  body: (((hologramLetter (earthSecondO)) =? 1) && (((prim remainder (prim multiply (earthSunXMilli) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat) =? 0) && (((prim remainder (prim multiply (earthSunYMilli) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat) =? 0) && (((prim remainder (prim multiply (milli (earthHeight)) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat) =? 0) && ((((earthShiftXMilli) + (earthOCentreXMilli)) =? (prim quotient (prim multiply (earthSunXMilli) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat)) && ((((earthShiftYMilli) + (earthOCentreYMilli)) =? (prim quotient (prim multiply (earthSunYMilli) (earthScaleUp) : Nat) (earthScaleDown) 0 : Nat)) && ((((earthShiftXMilli) + (milli (xHeaderWidth))) <=? (earthImageWidthMilli)) && ((((earthShiftYMilli) + (milli (xHeaderHeight))) <=? (earthImageHeightMilli)) && (((xAvatarCentreXMilli) <=? (milli (earthWordLeft))) && (((milli ((earthWordTop) + (capHeight))) <=? (xAvatarCentreYMilli)) && ((prim multiply (xAvatarRadiusMilli) (xAvatarRadiusMilli) : Nat) <=? ((prim multiply (prim subtract (milli (earthWordLeft)) (xAvatarCentreXMilli) : Nat) (prim subtract (milli (earthWordLeft)) (xAvatarCentreXMilli) : Nat) : Nat) + (prim multiply (prim subtract (xAvatarCentreYMilli) (milli ((earthWordTop) + (capHeight))) : Nat) (prim subtract (xAvatarCentreYMilli) (milli ((earthWordTop) + (capHeight))) : Nat) : Nat)))))))))))))
+}
+
+theorem{
+  name: the_glow_sits_on_the_centre_of_the_second_o,
+  parameters: [],
+  statement: ((earthHeaderHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: xEarthHeaderFile,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"" : Bytes) (prim append (numberText (xHeaderWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xHeaderHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (xHeaderWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (xHeaderHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect width=\"" : Bytes) (prim append (numberText (xHeaderWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xHeaderHeight)) (prim append (prim utf8_encode "\" fill=\"#000000\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<image href=\"earth-poster.jpg\" xlink:href=\"earth-poster.jpg\" x=\"-" : Bytes) (prim append (coordText (earthShiftXMilli)) (prim append (prim utf8_encode "\" y=\"-" : Bytes) (prim append (coordText (earthShiftYMilli)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (coordText (earthImageWidthMilli)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (coordText (earthImageHeightMilli)) (prim append (prim utf8_encode "\" preserveAspectRatio=\"none\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<filter id=\"soft\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"1500\" height=\"500\"><feGaussianBlur stdDeviation=\"" : Bytes) (prim append (numberText (earthShadowBlur)) (prim append (prim utf8_encode "\"/></filter>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g filter=\"url(#soft)\" opacity=\"0." : Bytes) (prim append (numberText (earthShadowOpacity)) (prim append (prim utf8_encode "\">" : Bytes) (prim append (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (earthWordLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (earthWordTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (wordWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (wordWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" fill=\"#000000\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim utf8_encode "</svg>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (earthWordLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (earthWordTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (wordWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (wordWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" fill=\"#ffffff\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim utf8_encode "</svg>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: demoWidth,
+  parameters: [],
+  result: Nat,
+  body: 760
+}
+
+definition{
+  name: demoHeight,
+  parameters: [],
+  result: Nat,
+  body: 212
+}
+
+definition{
+  name: demoCycle,
+  parameters: [],
+  result: Nat,
+  body: 20000
+}
+
+definition{
+  name: demoScene,
+  parameters: [],
+  result: Nat,
+  body: 10000
+}
+
+definition{
+  name: demoHold,
+  parameters: [],
+  result: Nat,
+  body: 9600
+}
+
+definition{
+  name: demoFadeIn,
+  parameters: [],
+  result: Nat,
+  body: 200
+}
+
+definition{
+  name: demoFadeOut,
+  parameters: [],
+  result: Nat,
+  body: 300
+}
+
+definition{
+  name: demoTyping,
+  parameters: [],
+  result: Nat,
+  body: 1200
+}
+
+definition{
+  name: demoLeft,
+  parameters: [],
+  result: Nat,
+  body: 28
+}
+
+definition{
+  name: demoCharMilli,
+  parameters: [],
+  result: Nat,
+  body: 7200
+}
+
+definition{
+  name: demoFirstRow,
+  parameters: [],
+  result: Nat,
+  body: 74
+}
+
+definition{
+  name: demoRowStep,
+  parameters: [],
+  result: Nat,
+  body: 22
+}
+
+definition{
+  name: demoLineCount,
+  parameters: [],
+  result: Nat,
+  body: 11
+}
+
+definition{
+  name: demoText,
+  parameters: [k : Nat],
+  result: Bytes,
+  body: (if (k =? 0) then (prim utf8_encode "npx prism-code init demo" : Bytes) else (if (k =? 1) then (prim utf8_encode "Creating demo in ./demo" : Bytes) else (if (k =? 2) then (prim utf8_encode "  prism.toml             application demo 0.1.0, no capabilities granted" : Bytes) else (if (k =? 3) then (prim utf8_encode "  app/src/               the model to edit, module PrismDemo: grow its one claim into your app" : Bytes) else (if (k =? 4) then (prim utf8_encode "                         build names the holo for the app: demo.holo" : Bytes) else (if (k =? 5) then (prim utf8_encode "npx prism-code check" : Bytes) else (if (k =? 6) then (prim utf8_encode "Took the model's semantic snapshot with LexLean as WebAssembly, in 227 ms." : Bytes) else (if (k =? 7) then (prim utf8_encode "Asking Lean's kernel, in this process, to check every theorem of the model." : Bytes) else (if (k =? 8) then (prim utf8_encode "ok       check, in 5125 ms" : Bytes) else (if (k =? 9) then (prim utf8_encode "  model      3 modules; 1 of 1 theorems proved by Lean's kernel in this process" : Bytes) else (if (k =? 10) then (prim utf8_encode "  contract   1 IDs, 1 scenarios, 0 authorities, 0 claims; 0 violations" : Bytes) else (prim utf8_encode "" : Bytes))))))))))))
+}
+
+definition{
+  name: demoAppear,
+  parameters: [k : Nat],
+  result: Nat,
+  body: (if (k =? 0) then 400 else (if (k =? 1) then 2000 else (if (k =? 2) then 2400 else (if (k =? 3) then 2800 else (if (k =? 4) then 3200 else (if (k =? 5) then 10400 else (if (k =? 6) then 11800 else (if (k =? 7) then 12400 else (if (k =? 8) then 14400 else (if (k =? 9) then 14800 else (if (k =? 10) then 15200 else 0)))))))))))
+}
+
+definition{
+  name: demoKind,
+  parameters: [k : Nat],
+  result: Nat,
+  body: (if (k =? 0) then 0 else (if (k =? 1) then 1 else (if (k =? 2) then 1 else (if (k =? 3) then 1 else (if (k =? 4) then 1 else (if (k =? 5) then 0 else (if (k =? 6) then 1 else (if (k =? 7) then 1 else (if (k =? 8) then 2 else (if (k =? 9) then 1 else (if (k =? 10) then 1 else 1)))))))))))
+}
+
+definition{
+  name: demoRow,
+  parameters: [k : Nat],
+  result: Nat,
+  body: (if (k =? 0) then 0 else (if (k =? 1) then 1 else (if (k =? 2) then 2 else (if (k =? 3) then 3 else (if (k =? 4) then 4 else (if (k =? 5) then 0 else (if (k =? 6) then 1 else (if (k =? 7) then 2 else (if (k =? 8) then 3 else (if (k =? 9) then 4 else (if (k =? 10) then 5 else 0)))))))))))
+}
+
+definition{
+  name: demoSceneOf,
+  parameters: [k : Nat],
+  result: Nat,
+  body: (if (k <=? 4) then 0 else 1)
+}
+
+definition{
+  name: demoEnd,
+  parameters: [k : Nat],
+  result: Nat,
+  body: ((prim multiply (demoSceneOf k) (demoScene) : Nat) + (demoHold))
+}
+
+definition{
+  name: demoY,
+  parameters: [k : Nat],
+  result: Nat,
+  body: ((demoFirstRow) + (prim multiply (demoRow k) (demoRowStep) : Nat))
+}
+
+definition{
+  name: demoKey,
+  parameters: [t : Nat],
+  result: Bytes,
+  body: (coordText (prim quotient t 20 0 : Nat))
+}
+
+definition{
+  name: demoKeys,
+  parameters: [t : Nat, t2 : Nat, e : Nat],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "0;" : Bytes) (prim append (demoKey t) (prim append (prim utf8_encode ";" : Bytes) (prim append (demoKey t2) (prim append (prim utf8_encode ";" : Bytes) (prim append (demoKey e) (prim append (prim utf8_encode ";" : Bytes) (prim append (demoKey (e + (demoFadeOut))) (prim utf8_encode ";1" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: demoAnim,
+  parameters: [attr : Bytes, top : Bytes, t : Nat, t2 : Nat, e : Nat],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<animate attributeName=\"" : Bytes) (prim append attr (prim append (prim utf8_encode "\" values=\"0;0;" : Bytes) (prim append top (prim append (prim utf8_encode ";" : Bytes) (prim append top (prim append (prim utf8_encode ";0;0\" keyTimes=\"" : Bytes) (prim append (demoKeys t t2 e) (prim utf8_encode "\" dur=\"20s\" repeatCount=\"indefinite\"/>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: demoFade,
+  parameters: [t : Nat, e : Nat],
+  result: Bytes,
+  body: (demoAnim (prim utf8_encode "opacity" : Bytes) (prim utf8_encode "1" : Bytes) t (t + (demoFadeIn)) e)
+}
+
+definition{
+  name: demoInk,
+  parameters: [kind : Nat],
+  result: Bytes,
+  body: (if (kind =? 2) then (prim utf8_encode "#f6f5f4" : Bytes) else (prim utf8_encode "#c9c4be" : Bytes))
+}
+
+definition{
+  name: demoTextWidth,
+  parameters: [k : Nat],
+  result: Nat,
+  body: (prim multiply (prim length (demoText k) : Nat) (demoCharMilli) : Nat)
+}
+
+definition{
+  name: demoLine,
+  parameters: [k : Nat],
+  result: Bytes,
+  body: (if ((demoKind k) =? 0) then (prim append (prim utf8_encode "<clipPath id=\"type" : Bytes) (prim append (numberText k) (prim append (prim utf8_encode "\"><rect x=\"" : Bytes) (prim append (coordText ((milli (demoLeft)) + (prim multiply 2 (demoCharMilli) : Nat))) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (prim subtract (demoY k) 15 : Nat)) (prim append (prim utf8_encode "\" height=\"20\" width=\"0\">" : Bytes) (prim append (demoAnim (prim utf8_encode "width" : Bytes) (coordText (demoTextWidth k)) (demoAppear k) ((demoAppear k) + (demoTyping)) (demoEnd k)) (prim append (prim utf8_encode "</rect></clipPath>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<text x=\"" : Bytes) (prim append (numberText (demoLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (demoY k)) (prim append (prim utf8_encode "\" fill=\"#e93b01\" opacity=\"0\">$" : Bytes) (prim append (demoFade (demoAppear k) (demoEnd k)) (prim append (prim utf8_encode "</text>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<text x=\"" : Bytes) (prim append (coordText ((milli (demoLeft)) + (prim multiply 2 (demoCharMilli) : Nat))) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (demoY k)) (prim append (prim utf8_encode "\" fill=\"#f6f5f4\" clip-path=\"url(#type" : Bytes) (prim append (numberText k) (prim append (prim utf8_encode ")\" textLength=\"" : Bytes) (prim append (coordText (demoTextWidth k)) (prim append (prim utf8_encode "\" style=\"white-space:pre\" lengthAdjust=\"spacing\">" : Bytes) (prim append (demoText k) (prim append (prim utf8_encode "</text>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) else (prim append (prim utf8_encode "<text x=\"" : Bytes) (prim append (numberText (demoLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (demoY k)) (prim append (prim utf8_encode "\" fill=\"" : Bytes) (prim append (demoInk (demoKind k)) (prim append (prim utf8_encode "\" textLength=\"" : Bytes) (prim append (coordText (demoTextWidth k)) (prim append (prim utf8_encode "\"" : Bytes) (prim append (prim utf8_encode " style=\"white-space:pre\" lengthAdjust=\"spacing\" opacity=\"0\">" : Bytes) (prim append (demoText k) (prim append (demoFade (demoAppear k) (demoEnd k)) (prim append (prim utf8_encode "</text>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes))
+}
+
+definition{
+  name: demoFrom,
+  parameters: [fuel : Nat, k : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (demoLine k) (demoFrom rest (k + 1)) : Bytes)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: demoFile,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (demoWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (demoHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (demoWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (demoHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"prism-code: create a model, then prove it\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>prism-code: create a model, then prove it</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect x=\"0.5\" y=\"0.5\" width=\"759\" height=\"211\" rx=\"12\" fill=\"#151312\" stroke=\"#2a2725\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<line x1=\"0\" y1=\"44\" x2=\"760\" y2=\"44\" stroke=\"#2a2725\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g font-family=\"ui-monospace, SFMono-Regular, Menlo, Consolas, monospace\" font-size=\"13\">" : Bytes) (prim append 0x0a (prim append (prim append (prim utf8_encode "<text x=\"28\" y=\"28\" fill=\"#8a847c\">Create</text>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<text x=\"28\" y=\"28\" fill=\"#f6f5f4\" opacity=\"0\">Create" : Bytes) (prim append (demoFade (prim multiply 0 (demoScene) : Nat) (((prim multiply 0 (demoScene) : Nat) + (demoHold)) + 100)) (prim append (prim utf8_encode "</text>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect x=\"28\" y=\"42\" width=\"48\" height=\"2\" fill=\"#e93b01\" opacity=\"0\">" : Bytes) (prim append (demoFade (prim multiply 0 (demoScene) : Nat) (((prim multiply 0 (demoScene) : Nat) + (demoHold)) + 100)) (prim append (prim utf8_encode "</rect>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (prim append (prim append (prim utf8_encode "<text x=\"100\" y=\"28\" fill=\"#8a847c\">Prove</text>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<text x=\"100\" y=\"28\" fill=\"#f6f5f4\" opacity=\"0\">Prove" : Bytes) (prim append (demoFade (prim multiply 1 (demoScene) : Nat) (((prim multiply 1 (demoScene) : Nat) + (demoHold)) + 100)) (prim append (prim utf8_encode "</text>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect x=\"100\" y=\"42\" width=\"40\" height=\"2\" fill=\"#e93b01\" opacity=\"0\">" : Bytes) (prim append (demoFade (prim multiply 1 (demoScene) : Nat) (((prim multiply 1 (demoScene) : Nat) + (demoHold)) + 100)) (prim append (prim utf8_encode "</rect>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (prim append (prim utf8_encode "<text x=\"732\" y=\"28\" fill=\"#8a847c\" text-anchor=\"end\">prism-code 0.11.14</text>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g font-family=\"ui-monospace, SFMono-Regular, Menlo, Consolas, monospace\" font-size=\"12\">" : Bytes) (prim append 0x0a (prim append (demoFrom (demoLineCount) 0) (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: demoTimingHolds,
+  parameters: [],
+  result: Bool,
+  body: (((prim remainder (demoAppear 0) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 0) (demoScene) : Nat) <=? (demoAppear 0)) && ((((demoAppear 0) + (demoFadeIn)) <=? (demoEnd 0)) && ((((demoY 0) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 1) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 1) (demoScene) : Nat) <=? (demoAppear 1)) && ((((demoAppear 1) + (demoFadeIn)) <=? (demoEnd 1)) && ((((demoY 1) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 2) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 2) (demoScene) : Nat) <=? (demoAppear 2)) && ((((demoAppear 2) + (demoFadeIn)) <=? (demoEnd 2)) && ((((demoY 2) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 3) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 3) (demoScene) : Nat) <=? (demoAppear 3)) && ((((demoAppear 3) + (demoFadeIn)) <=? (demoEnd 3)) && ((((demoY 3) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 4) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 4) (demoScene) : Nat) <=? (demoAppear 4)) && ((((demoAppear 4) + (demoFadeIn)) <=? (demoEnd 4)) && ((((demoY 4) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 5) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 5) (demoScene) : Nat) <=? (demoAppear 5)) && ((((demoAppear 5) + (demoFadeIn)) <=? (demoEnd 5)) && ((((demoY 5) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 6) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 6) (demoScene) : Nat) <=? (demoAppear 6)) && ((((demoAppear 6) + (demoFadeIn)) <=? (demoEnd 6)) && ((((demoY 6) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 7) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 7) (demoScene) : Nat) <=? (demoAppear 7)) && ((((demoAppear 7) + (demoFadeIn)) <=? (demoEnd 7)) && ((((demoY 7) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 8) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 8) (demoScene) : Nat) <=? (demoAppear 8)) && ((((demoAppear 8) + (demoFadeIn)) <=? (demoEnd 8)) && ((((demoY 8) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 9) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 9) (demoScene) : Nat) <=? (demoAppear 9)) && ((((demoAppear 9) + (demoFadeIn)) <=? (demoEnd 9)) && ((((demoY 9) + 22) <=? (demoHeight)) && (((prim remainder (demoAppear 10) 20 0 : Nat) =? 0) && (((prim multiply (demoSceneOf 10) (demoScene) : Nat) <=? (demoAppear 10)) && ((((demoAppear 10) + (demoFadeIn)) <=? (demoEnd 10)) && ((((demoY 10) + 22) <=? (demoHeight)) && ((((demoAppear 0) + (demoTyping)) <=? (demoAppear 1)) && ((((demoAppear 5) + (demoTyping)) <=? (demoAppear 6)) && ((((demoHold) + (demoFadeOut)) <=? (demoScene)) && ((((demoScene) + ((demoHold) + (demoFadeOut))) <=? (demoCycle)) && ((prim remainder (demoHold) 20 0 : Nat) =? 0)))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+theorem{
+  name: the_demo_keeps_its_timing_and_fits_the_card,
+  parameters: [],
+  statement: ((demoTimingHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: specText,
+  parameters: [],
+  result: Bytes,
+  body: (join (entry "cap=" (capHeight)) (join (entry " bar=" (bar)) (join (entry " stem=" (stem)) (join (entry " width=" (glyphWidth)) (join (entry " radius=" (outerRadius)) (join (entry " inner=" (innerRadius)) (join (entry " bowl=" (bowlRadius)) (join (entry " bartop=" (barTop)) (join (entry " leg=" (legWidth)) (join (entry " run=" (legRun)) (join (entry " vee=" (veeDepth)) (join (entry " spur=" (spurStart)) (join (entry " cut=" (cutTop)) (join (entry " cutgap=" (cutGap)) (join (entry " dot=" (dotDiameter)) (join (entry " doty=" (dotCentre)) (join (entry " mark=" (markSize)) (join (entry " markgap=" (markGap)) (join (entry " clear=" (clearSpace)) (join (entry " total=" (wordWidth)) (join (entry " x1=" (letterX 1)) (join (entry " x2=" (letterX 2)) (join (entry " x3=" (letterX 3)) (join (entry " x4=" (letterX 4)) (join (entry " x5=" (letterX 5)) (join (entry " x6=" (letterX 6)) (entry " x7=" (letterX 7))))))))))))))))))))))))))))
+}
+
+definition{
+  name: hubSpecText,
+  parameters: [],
+  result: Bytes,
+  body: (join (prim utf8_encode "word=holohub" : Bytes) (join (entry " x1=" (hubX 1)) (join (entry " x2=" (hubX 2)) (join (entry " x3=" (hubX 3)) (join (entry " x4=" (hubX 4)) (join (entry " x5=" (hubX 5)) (join (entry " x6=" (hubX 6)) (entry " total=" (hubWidth)))))))))
+}
+
+definition{
+  name: optionText,
+  parameters: [option : Nat],
+  result: Bytes,
+  body: (join (entry "option=" option) (join (entry " dot=" (dotOn option)) (join (entry " cut=" (cutOn option)) (entry " mark=" (markOn option)))))
+}
+
+definition{
+  name: refusal,
+  parameters: [],
+  result: Bytes,
+  body: (prim utf8_encode "unknown request: send spec, or option 0 to option 3" : Bytes)
+}
+
+definition{
+  name: asks,
+  parameters: [request : Bytes, text : String],
+  result: Bool,
+  body: (prim equal request (prim utf8_encode text : Bytes) : Bool)
+}
+
+definition{
+  name: codeKnown,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((48 <=? code) && (code <=? 51))
+}
+
+definition{
+  name: breaksRefusal,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((codeKnown code) && ((code <? 48) || (3 <? (prim subtract code 48 : Nat))))
+}
+
+theorem{
+  name: only_options_0_to_3_are_answered,
+  parameters: [code : Nat],
+  statement: ((breaksRefusal code) = false),
+  proof: linear_arithmetic{definitions: [breaksRefusal, codeKnown]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: byteNat,
+  parameters: [value : (Option UInt8)],
+  result: Nat,
+  body: (match value | Option.none => 0 | Option.some found => (prim to_nat found : Nat))
+}
+
+definition{
+  name: optionCode,
+  parameters: [request : Bytes],
+  result: Nat,
+  body: (byteNat (prim index request 7 : (Option UInt8)))
+}
+
+definition{
+  name: isOptionRequest,
+  parameters: [request : Bytes],
+  result: Bool,
+  body: (((prim length request : Nat) =? 8) && (prim equal (orBlank (prim slice request 0 7 : (Option Bytes))) (prim utf8_encode "option " : Bytes) : Bool))
+}
+
+definition{
+  name: liWidth,
+  parameters: [],
+  result: Nat,
+  body: 4200
+}
+
+definition{
+  name: liHeight,
+  parameters: [],
+  result: Nat,
+  body: 700
+}
+
+definition{
+  name: liWordScale,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: liPhotoScale,
+  parameters: [],
+  result: Nat,
+  body: 3
+}
+
+definition{
+  name: liWordWidth,
+  parameters: [],
+  result: Nat,
+  body: (prim multiply (liWordScale) (wordWidth) : Nat)
+}
+
+definition{
+  name: liCapHeight,
+  parameters: [],
+  result: Nat,
+  body: (prim multiply (liWordScale) (capHeight) : Nat)
+}
+
+definition{
+  name: liWordLeft,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim subtract (liWidth) (liWordWidth) : Nat) 2 0 : Nat)
+}
+
+definition{
+  name: liWordTop,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim subtract (liHeight) (liCapHeight) : Nat) 2 0 : Nat)
+}
+
+definition{
+  name: liOCentreXMilli,
+  parameters: [],
+  result: Nat,
+  body: (milli ((liWordLeft) + (prim multiply (liWordScale) ((letterX (earthSecondO)) + (prim quotient (glyphWidth) 2 0 : Nat)) : Nat)))
+}
+
+definition{
+  name: liOCentreYMilli,
+  parameters: [],
+  result: Nat,
+  body: (milli ((liWordTop) + (prim quotient (liCapHeight) 2 0 : Nat)))
+}
+
+definition{
+  name: liShiftXMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim subtract (prim multiply (earthSunXMilli) (liPhotoScale) : Nat) (liOCentreXMilli) : Nat)
+}
+
+definition{
+  name: liShiftYMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim subtract (prim multiply (earthSunYMilli) (liPhotoScale) : Nat) (liOCentreYMilli) : Nat)
+}
+
+definition{
+  name: liImageWidthMilli,
+  parameters: [],
+  result: Nat,
+  body: (milli (prim multiply (earthWidth) (liPhotoScale) : Nat))
+}
+
+definition{
+  name: liImageHeightMilli,
+  parameters: [],
+  result: Nat,
+  body: (milli (prim multiply (earthHeight) (liPhotoScale) : Nat))
+}
+
+definition{
+  name: liShadowBlur,
+  parameters: [],
+  result: Nat,
+  body: (prim multiply (earthShadowBlur) (liWordScale) : Nat)
+}
+
+definition{
+  name: liLogoRight,
+  parameters: [],
+  result: Nat,
+  body: 800
+}
+
+definition{
+  name: liCoverHolds,
+  parameters: [],
+  result: Bool,
+  body: (((hologramLetter (earthSecondO)) =? 1) && ((((prim multiply 2 (liWordLeft) : Nat) + (liWordWidth)) =? (liWidth)) && ((((prim multiply 2 (liWordTop) : Nat) + (liCapHeight)) =? (liHeight)) && (((prim remainder (glyphWidth) 2 0 : Nat) =? 0) && ((((liShiftXMilli) + (liOCentreXMilli)) =? (prim multiply (earthSunXMilli) (liPhotoScale) : Nat)) && ((((liShiftYMilli) + (liOCentreYMilli)) =? (prim multiply (earthSunYMilli) (liPhotoScale) : Nat)) && (((liOCentreXMilli) <=? (prim multiply (earthSunXMilli) (liPhotoScale) : Nat)) && (((liOCentreYMilli) <=? (prim multiply (earthSunYMilli) (liPhotoScale) : Nat)) && ((((liShiftXMilli) + (milli (liWidth))) <=? (liImageWidthMilli)) && ((((liShiftYMilli) + (milli (liHeight))) <=? (liImageHeightMilli)) && ((liLogoRight) <=? (liWordLeft))))))))))))
+}
+
+theorem{
+  name: the_linkedin_cover_keeps_the_glow_on_the_o_and_clears_the_logo,
+  parameters: [],
+  statement: ((liCoverHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: liCoverFile,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" xmlns:xlink=\"http://www.w3.org/1999/xlink\" width=\"" : Bytes) (prim append (numberText (liWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (liHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (liWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (liHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect width=\"" : Bytes) (prim append (numberText (liWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (liHeight)) (prim append (prim utf8_encode "\" fill=\"#000000\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<image href=\"earth-poster.jpg\" xlink:href=\"earth-poster.jpg\" x=\"-" : Bytes) (prim append (coordText (liShiftXMilli)) (prim append (prim utf8_encode "\" y=\"-" : Bytes) (prim append (coordText (liShiftYMilli)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (coordText (liImageWidthMilli)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (coordText (liImageHeightMilli)) (prim append (prim utf8_encode "\" preserveAspectRatio=\"none\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<filter id=\"soft\" filterUnits=\"userSpaceOnUse\" x=\"0\" y=\"0\" width=\"" : Bytes) (prim append (numberText (liWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (liHeight)) (prim append (prim utf8_encode "\"><feGaussianBlur stdDeviation=\"" : Bytes) (prim append (numberText (liShadowBlur)) (prim append (prim utf8_encode "\"/></filter>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g filter=\"url(#soft)\" opacity=\"0." : Bytes) (prim append (numberText (earthShadowOpacity)) (prim append (prim utf8_encode "\">" : Bytes) (prim append (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (liWordLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (liWordTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (liWordWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (liCapHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (wordWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" fill=\"#000000\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim utf8_encode "</svg>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (liWordLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (liWordTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (liWordWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (liCapHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (wordWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (capHeight)) (prim append (prim utf8_encode "\" fill=\"#ffffff\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim utf8_encode "</svg>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: twoDigits,
+  parameters: [d : Nat],
+  result: Bytes,
+  body: (if (10 <=? d) then (numberText d) else (prim append (prim utf8_encode "0" : Bytes) (numberText d) : Bytes))
+}
+
+definition{
+  name: fixedTwo,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (prim append (numberText (prim quotient n 1000 0 : Nat)) (prim append (prim utf8_encode "." : Bytes) (twoDigits (prim quotient (prim remainder n 1000 0 : Nat) 10 0 : Nat)) : Bytes) : Bytes)
+}
+
+definition{
+  name: markCoordText,
+  parameters: [m : Nat],
+  result: Bytes,
+  body: (if ((markCentreMilli) <=? m) then (fixedTwo (prim subtract m (markCentreMilli) : Nat)) else (prim append (prim utf8_encode "-" : Bytes) (fixedTwo (prim subtract (markCentreMilli) m : Nat)) : Bytes))
+}
+
+definition{
+  name: markDotsFrom,
+  parameters: [xs : (List Nat), fuel : Nat, k : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (prim append (prim utf8_encode "  <circle cx=\"" : Bytes) (prim append (markCoordText (cx xs k)) (prim append (prim utf8_encode "\" cy=\"" : Bytes) (prim append (markCoordText (cy xs k)) (prim append (prim utf8_encode "\" r=\"" : Bytes) (prim append (fixedTwo (cr xs k)) (prim append (prim utf8_encode "\"/>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (markDotsFrom xs rest (k + 1)) : Bytes)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: logomarkFile,
+  parameters: [fill : String],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-" : Bytes) (prim append (numberText (prim quotient (markBox) 2 0 : Nat)) (prim append (prim utf8_encode " -" : Bytes) (prim append (numberText (prim quotient (markBox) 2 0 : Nat)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (markBox)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (markBox)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>Hologram</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (prim utf8_encode fill : Bytes) (prim append (prim utf8_encode "\">" : Bytes) (prim append 0x0a (prim append (markDotsFrom (logomarkDots) (corners (logomarkDots)) 0) (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: outputFiles,
+  parameters: [],
+  result: Bytes,
+  body: (prim utf8_encode "svg hologram black\u0009Hologram_Wordmark_Black.svg\u000asvg hologram white\u0009Hologram_Wordmark_White.svg\u000asvg holohub black\u0009HoloHub_Wordmark_Black.svg\u000asvg holohub white\u0009HoloHub_Wordmark_White.svg\u000asvg banner white\u0009Hologram_Banner_White.svg\u000asvg banner black\u0009Hologram_Banner_Black.svg\u000asvg lockup black\u0009Hologram_Lockup_Black.svg\u000asvg lockup white\u0009Hologram_Lockup_White.svg\u000asvg x avatar\u0009Hologram_X_Avatar.svg\u000asvg x header\u0009Hologram_X_Header.svg\u000asvg x header earth\u0009Hologram_X_Header_Earth.svg\u000asvg linkedin cover\u0009Hologram_LinkedIn_Cover.svg\u000asvg logomark black\u0009Hologram_Logomark_Black.svg\u000asvg logomark white\u0009Hologram_Logomark_White.svg\u000asvg readme demo\u0009Hologram_Readme_Demo.svg\u000a" : Bytes)
+}
+
+\end{semanticmodule}
+\end{lexlean}

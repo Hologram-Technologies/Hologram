@@ -25,10 +25,10 @@ const list = { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} };
 // copies into _site/mcp* that the pages workflow makes. Gives [path on the site, file here].
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url));
 async function published() {
-  const listed = String(await read("shell/site-files.txt")).split(/\r?\n/).filter((line) => line.startsWith("mcp"));
+  const listed = String(await read("hosts/web/site-files.txt")).split(/\r?\n/).filter((line) => line.startsWith("mcp"));
   const copies = [...String(await read(".github/workflows/pages.yml")).matchAll(/\bcp (?:-r )?([^&|;\n]+?) _site\/(mcp[^\s/]*)\//g)];
-  const copied = copies.flatMap(([, files, to]) => files.split(/\s+/).map((file) => [`/${to}/${file.split("/").pop()}`, `shell/${file}`]));
-  return [...listed.map((file) => [`/${file}`, `shell/${file}`]), ...copied];
+  const copied = copies.flatMap(([, files, to]) => files.split(/\s+/).map((file) => [`/${to}/${file.split("/").pop()}`, `hosts/web/${file}`]));
+  return [...listed.map((file) => [`/${file}`, `hosts/web/${file}`]), ...copied];
 }
 
 test("no token: discovery goes to the lobby; a new account gets its own container, named by the hash of a token the Worker makes", async () => {

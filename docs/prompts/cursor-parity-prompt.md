@@ -15,9 +15,9 @@ It must be better on the things Cursor cannot offer: every decision proved, ever
 ## Read first
 
 1. `AGENTS.md`, `GOVERNANCE.md`, `SECURITY.md`, `ARCHITECTURE_INDEX.md`, `CLAUDE.md`. Follow the Qortara lifecycle checks; never bypass a failing check, claim owner approval, or edit `.qortara/` by hand.
-2. `docs/ARCHITECTURE.md`, `docs/KERNELS.md`, `docs/GUARANTEES.md`, `docs/WEBCONTAINERS-PARITY.md`, `HOLOSPACE-THREE-PHASE-PROMPT.md`, `holospace-webcontainers-prompt.md`, `shell/README.md`.
-3. The kernels: `model/` (HK-01 to HK-06, HK-16), `work/model/` (HK-07 to HK-15), `runtime/model/` (HK-17 to HK-22).
-4. The shell's boundaries you will extend: `shell/ide-bridge.mjs` (`holospace-ide/1`, HK-09), `shell/workbench.mjs`, `shell/vfs.mjs`, `shell/store.mjs`, `shell/kappa.mjs`, `shell/kappa-remote.mjs`, `shell/relay.mjs`, `shell/device-sync.mjs`, `shell/derived.mjs`, `shell/kernel.mjs`.
+2. `docs/ARCHITECTURE.md`, `docs/KERNELS.md`, `docs/GUARANTEES.md`, `docs/WEBCONTAINERS-PARITY.md`, `HOLOSPACE-THREE-PHASE-PROMPT.md`, `holospace-webcontainers-prompt.md`, `hosts/web/README.md`.
+3. The kernels: `model/` (HK-01 to HK-06, HK-16), `model/compute/workspace/model/` (HK-07 to HK-15), `model/compute/runtime/model/` (HK-17 to HK-22).
+4. The shell's boundaries you will extend: `hosts/web/ide-bridge.mjs` (`holospace-ide/1`, HK-09), `hosts/web/workbench.mjs`, `hosts/web/vfs.mjs`, `hosts/web/store.mjs`, `hosts/web/kappa.mjs`, `hosts/web/kappa-remote.mjs`, `hosts/web/relay.mjs`, `hosts/web/device-sync.mjs`, `hosts/web/derived.mjs`, `hosts/web/kernel.mjs`.
 5. The engine and protocol: Hologram (https://github.com/Hologram-Technologies/hologram-compute: KappaStore contract, piece tables, `StreamVerifier`, `GraphMemo`, lazy weights, int8 WebAssembly compute, `resume_lazy`) and UOR-Foundation/mcp (https://github.com/UOR-Foundation/mcp: a Lean-checked, stateless MCP 2026-07-28 core). The plan's sections 4.4 and 4.5 say what is taken and what each lacks in a browser.
 6. The sources: Cursor's own pages (`docs/CURSOR-PARITY.md`, section 2, has each fact with its URL); VerdantUI (https://github.com/afflom/VerdantUI); Foundry's MCP bridge (UOR-Foundation/foundry PR 275, FA-96 and FA-97, the `grant` word).
 

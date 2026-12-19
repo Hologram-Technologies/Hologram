@@ -65,7 +65,7 @@ Work, in order:
 1. Measure first (brief Phase 0): an idle control plane's instructions per second against the tab machine's clock,
    memory against the 4 GiB ceiling, and that bridge, veth, overlay and nf_tables load from the disk after boot.
 2. Choose control plane placement from those numbers (brief 6.5, decision K2). Record the numbers beside the choice.
-3. The node image: a `node` variant of `shell/machine/debian/root.sh`, pinned in `shell/machine/base.json`.
+3. The node image: a `node` variant of `hosts/web/machine/debian/root.sh`, pinned in `hosts/web/machine/base.json`.
 4. `profile` and `egress`, built to PR #148's specification and no wider; a point where the specification is unclear goes back to #148 as a question, not a guess. Then the first `fleet` words (`quota`, `pull`). All stated as theorems and examples before any code, by `tools/kernel-words`.
 5. The API server reached from the page through the engine's port forward.
 6. Podman in the node image, as the first ecosystem test (see "Compatible with existing Kubernetes tools").
@@ -94,10 +94,10 @@ same through the MCP access Hologram already has.
 Work, in order:
 1. Engine changes in hologram-compute: raw frames out of the network card and a switch between machines, a second
    disk, and natively several machines in one process. One change request per item, with its test.
-2. `shell/cluster.mjs`: the cluster record, joined by the `join` word; a node lost and replaced.
+2. `hosts/web/cluster.mjs`: the cluster record, joined by the `join` word; a node lost and replaced.
 3. Node pools, scaling by the upstream Cluster Autoscaler asking the `scale` word, Spot as never persisted and first
    reclaimed (K6), volumes by the `attach` word, a rolling upgrade.
-4. Machine and cluster tools as rows in `shell/agent-tools.mjs`, each with its effect class; what a write grant
+4. Machine and cluster tools as rows in `hosts/web/agent-tools.mjs`, each with its effect class; what a write grant
    covers for machines stated and proved in the agent kernel's model first.
 
 Exit tests:
@@ -189,7 +189,7 @@ Stated first, as the rules require: the theorem and its examples exist and fail 
 
 **Podman first (Phase A).** Podman is the earliest and cheapest test, because it needs one machine and no cluster,
 and it exercises the same kernel features `kubelet` needs: namespaces, cgroups v2, overlay, netfilter.
-- Debian's own `podman` package is added to the node image by `shell/machine/debian/root.sh`; it is not in the
+- Debian's own `podman` package is added to the node image by `hosts/web/machine/debian/root.sh`; it is not in the
   pinned image today. `VERIFY` its version and that rootful and rootless both start.
 - Tests, on both engines: run a container from an OCI image; `podman kube play` a Pod manifest and reach its port;
   `podman generate kube` from a running Pod, and the output applied unchanged to the k3s cluster runs there.

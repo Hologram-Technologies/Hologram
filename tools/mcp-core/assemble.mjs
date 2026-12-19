@@ -1,5 +1,5 @@
-// Puts Hologram's provider (mcp/src/*.lex.tex) into a copy of UOR-Foundation/mcp's core, for LexLean to check and
-// export (mcp/README.md, "Build"). The core's own modules are not touched: the provider's two modules are added beside
+// Puts Hologram's provider (services/mcp/src/*.lex.tex) into a copy of UOR-Foundation/mcp's core, for LexLean to check and
+// export (services/mcp/README.md, "Build"). The core's own modules are not touched: the provider's two modules are added beside
 // them, the project's entrypoints keep LexLean's order, and two limits are raised, because Hologram's root brings the
 // core's whole program and the catalogue into one certificate. Usage: node tools/mcp-core/assemble.mjs <core folder>
 import { copyFile, readFile, readdir, writeFile } from "node:fs/promises";
@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 
 const core = process.argv[2];
 if (!core) { process.stderr.write("usage: assemble.mjs <core folder>\n"); process.exit(64); }
-const here = fileURLToPath(new URL("../../mcp/src/", import.meta.url));
+const here = fileURLToPath(new URL("../../services/mcp/src/", import.meta.url));
 const modules = (await readdir(here)).filter((n) => n.endsWith(".lex.tex")).sort();
 for (const name of modules) await copyFile(join(here, name), join(core, "src", name));
 const path = join(core, "lexlean.toml");

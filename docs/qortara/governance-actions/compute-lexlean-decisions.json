@@ -16,7 +16,7 @@
     },
     {
       "id": "C2",
-      "answer": "The compute workspace may use the standalone LexLean release 0.4.6, pinned by digest, to check, prove and project executable definitions to Rust and WebAssembly, as kernels-trial/lexlean-dot and hologram-hv-policy already do. Decision models keep prism-code.",
+      "answer": "The compute workspace may use the standalone LexLean release 0.4.6, pinned by digest, to check, prove and project executable definitions to Rust and WebAssembly, as tools/engine-harness/lexlean-dot and hologram-hv-policy already do. Decision models keep prism-code.",
       "given": "directly by the maintainer"
     },
     {
@@ -26,12 +26,12 @@
     },
     {
       "id": "C4",
-      "answer": "The work is done on the branch compute/lexlean-canonical of a fresh clone and is proposed by pull request.",
+      "answer": "The work is done on the branch model/compute/tensor/lexlean-canonical of a fresh clone and is proposed by pull request.",
       "given": "directly by the maintainer"
     }
   ],
   "still_open": [
-    "Archiving Hologram-Technologies/hologram-compute. It is done only after shell/vectors and desktop-tauri no longer pin it, and only after the owner confirms at that time.",
+    "Archiving Hologram-Technologies/hologram-compute. It is done only after hosts/web/vectors and desktop-tauri no longer pin it, and only after the owner confirms at that time.",
     "Speed of the projected kernels against hologram-compute's SIMD kernels. This is an open claim until it is measured.",
     "Review and merge policy for this pull request. GOVERNANCE.md lists it as NOT_ESTABLISHED, and CODEOWNERS names @afflom."
   ],

@@ -63,12 +63,20 @@ prism-code init
 <details>
 <summary><b>Command line</b></summary>
 
-<br>
+- **The aim is not built yet.** Today Hologram runs in a browser tab; the table's middle column is where it is going.
+- **One model is the goal.** Today there are several, and much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean).
+- **The rules are proved.** That the browser code follows them is tested, not proved.
+- **"Verified"** means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
+- **Hologram is not itself a neural network.** It calls AI models, and separate rules decide what they may do.
 
-Requires Node.js 22 or later. Hologram's own model is in `model/holospace`:
+See all [known limits](hosts/web/README.md#known-limits).
+
+## Check and build
+
+Requires Node.js 22 or later. Hologram's own model is in `model/foundation/sandbox`:
 
 ```sh
-cd model/holospace
+cd model/foundation/sandbox
 npx prism-code@0.11.14 check   # prove every theorem
 npx prism-code@0.11.14 build   # check, write the app, replay its examples
 ```
@@ -101,7 +109,11 @@ npm test
 
 Hologram is early, not yet a product. The rules are proved; that the browser code follows them is tested, not proved. Much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean). See all [known limits](shell/README.md#known-limits).
 
-## Resources
+- [Documents by topic](docs/INDEX.md)
+- [What is proved](model/foundation/sandbox/CONFORMANCE.md)
+- [The browser code](hosts/web/README.md)
+- [Contributing](.github/CONTRIBUTING.md), and the [rules for every change](AGENTS.md)
+- [Governance](GOVERNANCE.md): the review process is NOT_ESTABLISHED
 
 - [Documents by topic](docs/INDEX.md) and [what is proved](model/holospace/CONFORMANCE.md)
 - Built on the [UOR Foundation](https://uor.foundation)'s [LexLean](https://github.com/UOR-Foundation/lexlean), [PrismPM](https://github.com/UOR-Foundation/prismpm) and [kappa-registry](https://github.com/UOR-Foundation/kappa-registry)

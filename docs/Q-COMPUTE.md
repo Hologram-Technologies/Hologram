@@ -53,19 +53,19 @@ What Holospace already has of it (read in this repository):
 
 | hologram-compute idea | Holospace today |
 | --- | --- |
-| A model addressed by BLAKE3 | Every model file is pinned by the BLAKE3 label of its piece table, and each 1 MiB piece is admitted by its own label (`shell/agent-pieces.mjs`, `shell/agent-local.mjs`) |
-| A κ store that re-hashes on read | `shell/store.mjs` `getBlob`: the admission kernel refuses bytes that are not their label |
-| Identical computation addressed once | `shell/agent-memo.mjs` keeps a result under the κ of all its inputs; the memo word (HK-37) decides each reuse |
-| A prefix's state reused | **New here**: `shell/agent-prefix.mjs` |
+| A model addressed by BLAKE3 | Every model file is pinned by the BLAKE3 label of its piece table, and each 1 MiB piece is admitted by its own label (`hosts/web/agent-pieces.mjs`, `hosts/web/agent-local.mjs`) |
+| A κ store that re-hashes on read | `hosts/web/store.mjs` `getBlob`: the admission kernel refuses bytes that are not their label |
+| Identical computation addressed once | `hosts/web/agent-memo.mjs` keeps a result under the κ of all its inputs; the memo word (HK-37) decides each reuse |
+| A prefix's state reused | **New here**: `hosts/web/agent-prefix.mjs` |
 
-Holospace's local Tab model (read): Qwen2.5-Coder-0.5B Q4_0 on wllama 4.0.0, pinned in `shell/agent-local.mjs`.
+Holospace's local Tab model (read): Qwen2.5-Coder-0.5B Q4_0 on wllama 4.0.0, pinned in `hosts/web/agent-local.mjs`.
 wllama 4.0.0 wraps llama.cpp's server. It reuses the slot's KV state for a common token prefix within a page, and it
 exposes `saveSlotState` / `restoreSlotState`, which return the slot's state as bytes (read in its pinned
 `esm/index.js`). This is the hook the slice uses.
 
 ## 3. What was built
 
-### 3.1 The prefix, named by κ (`shell/agent-prefix.mjs`, `shell/agent-model.mjs`, `shell/agent-providers.mjs`)
+### 3.1 The prefix, named by κ (`hosts/web/agent-prefix.mjs`, `hosts/web/agent-model.mjs`, `hosts/web/agent-providers.mjs`)
 
 - **The κ.** `prefixOf({ provider, model, system, tools })` is the κ of the stable prefix: the tools, then the
   instructions and rules. `callModel` returns it as `prefix`.
@@ -80,11 +80,11 @@ exposes `saveSlotState` / `restoreSlotState`, which return the slot's state as b
   `cache_read_input_tokens`, OpenAI's `prompt_tokens_details.cached_tokens` and Gemini's `cachedContentTokenCount`.
   `usage.firstMs` is the time from send to the first text or tool call.
 
-### 3.2 A local prefix's KV state, kept by κ (`prefixStates` in `shell/agent-prefix.mjs`; `openLocalTab` in `shell/agent-local.mjs`)
+### 3.2 A local prefix's KV state, kept by κ (`prefixStates` in `hosts/web/agent-prefix.mjs`; `openLocalTab` in `hosts/web/agent-local.mjs`)
 
 - **The index.** A state is indexed by the memo key of `{ engine, model, prefix }`: the labels of wllama's
   WebAssembly, of the weights, and of the prefix bytes. The index lives in the store under the tag
-  `agent/kv:<key>`, and the state itself is a blob under its own label.
+  `model/foundation/agent/kv:<key>`, and the state itself is a blob under its own label.
 - **`ready(text)`.** It answers one of three ways:
   - "held": the slot already holds the prefix.
   - "restored": a kept state was offered to the memo word as this tab's own result, the word answered reuse, the
@@ -106,9 +106,9 @@ exposes `saveSlotState` / `restoreSlotState`, which return the slot's state as b
 
 | Test | What it holds |
 | --- | --- |
-| `shell/test/agent-prefix.test.mjs` (Node, 6 tests) | The κ changes with the rules, tools and model. Anthropic gets two blocks and four breakpoints, and the rules' block has the same bytes across packs. OpenAI gets the cache key, and the cached tokens are read back. Featherless is not sent the key. A prefix is read once and restored after a reload. A forged state is refused. A peer's state is refused |
-| `shell/test/agent-prefix.browser.test.mjs` (Chromium, Firefox, WebKit) | The real model: the same greedy answer cold, held and restored, with the time to the first token for each. It needs the model files in `shell/test/.models`, which CI does not hold, so it runs on a developer's machine and is skipped in CI |
-| `shell/test/agent-model.test.mjs`, `agent-session.test.mjs` | Updated for `usage.cached`, `usage.firstMs` and the two system blocks |
+| `hosts/web/test/agent-prefix.test.mjs` (Node, 6 tests) | The κ changes with the rules, tools and model. Anthropic gets two blocks and four breakpoints, and the rules' block has the same bytes across packs. OpenAI gets the cache key, and the cached tokens are read back. Featherless is not sent the key. A prefix is read once and restored after a reload. A forged state is refused. A peer's state is refused |
+| `hosts/web/test/agent-prefix.browser.test.mjs` (Chromium, Firefox, WebKit) | The real model: the same greedy answer cold, held and restored, with the time to the first token for each. It needs the model files in `hosts/web/test/.models`, which CI does not hold, so it runs on a developer's machine and is skipped in CI |
+| `hosts/web/test/agent-model.test.mjs`, `agent-session.test.mjs` | Updated for `usage.cached`, `usage.firstMs` and the two system blocks |
 
 Defects planted, each failing its test, then restored and passing (6 of 6):
 
@@ -124,8 +124,8 @@ All measured on this machine (Windows 11, 2026-12-05). Nothing below is a projec
 
 ### 5.1 Local: the Tab model's KV state, restored by κ (measured)
 
-`shell/test/agent-prefix.browser.test.mjs`, Playwright's engines headless, one thread (the page is not cross-origin
-isolated), no GPU. The prefix is the first 5,200 characters of `shell/agent-providers.mjs`, about 1,500 tokens, and
+`hosts/web/test/agent-prefix.browser.test.mjs`, Playwright's engines headless, one thread (the page is not cross-origin
+isolated), no GPU. The prefix is the first 5,200 characters of `hosts/web/agent-providers.mjs`, about 1,500 tokens, and
 the model writes 8 tokens. The answer is the same greedy completion in every column and every engine.
 
 | Engine | First token, cold | Held in the slot | Restored by κ after a reload | Restore itself | Reading the prefix once |

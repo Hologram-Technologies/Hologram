@@ -51,8 +51,8 @@ def replace_vectors(s, k, vec):
 
 if __name__ == "__main__":
     repo, word = sys.argv[1:3]
-    k = K(json.load(open(f"{repo}/shell/test/specs/{word}.json", encoding="utf-8")))
-    p = f"{repo}/runtime/app/src/HolospaceRuntime.lex.tex"
+    k = K(json.load(open(f"{repo}/hosts/web/test/specs/{word}.json", encoding="utf-8")))
+    p = f"{repo}/model/compute/runtime/app/src/HolospaceRuntime.lex.tex"
     s = open(p, encoding="utf-8").read()
     t = replace_vectors(s, k, covering(k))
     open(p, "w", encoding="utf-8", newline="\n").write(t)

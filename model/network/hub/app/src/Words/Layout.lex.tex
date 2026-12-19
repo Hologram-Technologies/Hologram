@@ -1,0 +1,47 @@
+\begin{lexlean}{Words.Layout}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Move, type_parameters: [], parameters: [], fields: [{name: source, type: Bytes}, {name: target, type: Bytes}]}
+
+definition{name: mv, parameters: [source : Bytes, target : Bytes], result: Move, body: (record Move {source := source, target := target})}
+
+definition{name: importedMoves, parameters: [], result: (List Move), body: (nil Move)}
+
+definition{name: folderMoves, parameters: [], result: (List Move), body: (cons (mv 0x687562 0x6d6f64656c2f6e6574776f726b2f687562) (cons (mv 0x6e6574 0x6d6f64656c2f6e6574776f726b2f6e6574776f726b696e67) (cons (mv 0x6e616d6573 0x6d6f64656c2f6e6574776f726b2f6e616d6573) (cons (mv 0x666c656574 0x6d6f64656c2f6e6574776f726b2f666c656574) (cons (mv 0x62726f77736572 0x6d6f64656c2f6e6574776f726b2f62726f77736572) (cons (mv 0x636f6d70757465 0x6d6f64656c2f636f6d707574652f74656e736f72) (cons (mv 0x656e67696e65 0x6d6f64656c2f636f6d707574652f656e67696e65) (cons (mv 0x72756e74696d65 0x6d6f64656c2f636f6d707574652f72756e74696d65) (cons (mv 0x776f726b 0x6d6f64656c2f636f6d707574652f776f726b7370616365) (cons (mv 0x7569 0x6d6f64656c2f666f756e646174696f6e2f696e74657266616365) (cons (mv 0x6d6f64656c2f686f6c6f7370616365 0x6d6f64656c2f666f756e646174696f6e2f73616e64626f78) (cons (mv 0x6167656e74 0x6d6f64656c2f666f756e646174696f6e2f6167656e74) (cons (mv 0x686f6d65 0x6d6f64656c2f666f756e646174696f6e2f686f6d65) (cons (mv 0x736b696c6c 0x6d6f64656c2f666f756e646174696f6e2f736b696c6c) (cons (mv 0x766f696365 0x6d6f64656c2f666f756e646174696f6e2f766f696365) (cons (mv 0x706c7567696e732f737572666163652d6b6974 0x6d6f64656c2f666f756e646174696f6e2f75692d6b6974) (cons (mv 0x7368656c6c 0x686f7374732f776562) (cons (mv 0x6465736b746f702d74617572692f2e67697469676e6f7265 0x686f7374732f6465736b746f702f2e67697469676e6f7265) (cons (mv 0x6465736b746f702d74617572692f524541444d452e6d64 0x686f7374732f6465736b746f702f524541444d452e6d64) (cons (mv 0x6465736b746f702d74617572692f64697374 0x686f7374732f6465736b746f702f64697374) (cons (mv 0x6465736b746f702d74617572692f67707533642d6f66662e6d6a73 0x686f7374732f6465736b746f702f67707533642d6f66662e6d6a73) (cons (mv 0x6465736b746f702d74617572692f7061726974792e6a736f6e 0x686f7374732f6465736b746f702f7061726974792e6a736f6e) (cons (mv 0x6465736b746f702d74617572692f70686f6e652d70726f62652e6d6a73 0x686f7374732f6465736b746f702f70686f6e652d70726f62652e6d6a73) (cons (mv 0x6465736b746f702d74617572692f70686f6e65732d7461626c652e6d6a73 0x686f7374732f6465736b746f702f70686f6e65732d7461626c652e6d6a73) (cons (mv 0x6465736b746f702d74617572692f70726f62652e6d6a73 0x686f7374732f6465736b746f702f70726f62652e6d6a73) (cons (mv 0x6465736b746f702d74617572692f72656c656173652e6d6a73 0x686f7374732f6465736b746f702f72656c656173652e6d6a73) (cons (mv 0x6465736b746f702d74617572692f7372632d7461757269 0x686f7374732f6465736b746f702f7372632d7461757269) (cons (mv 0x686f6c6f687562 0x73657276696365732f686f6c6f687562) (cons (mv 0x686f7374732f7061796d656e7473 0x73657276696365732f7061796d656e7473) (cons (mv 0x686f7374732f64617368626f617264 0x73657276696365732f64617368626f617264) (cons (mv 0x6d6370 0x73657276696365732f6d6370) (cons (mv 0x6b65726e656c732d747269616c 0x746f6f6c732f656e67696e652d6861726e657373) (nil Move)))))))))))))))))))))))))))))))))}
+
+definition{name: topNames, parameters: [], result: (List Bytes), body: (cons 0x2e636c61756465 (cons 0x2e676974687562 (cons 0x2e716f7274617261 (cons 0x6465706c6f79 (cons 0x646f6373 (cons 0x686f737473 (cons 0x6d6f64656c (cons 0x7365727669636573 (cons 0x746f6f6c73 (cons 0x2e67697461747472696275746573 (cons 0x2e67697469676e6f7265 (cons 0x4147454e54532e6d64 (cons 0x4152434849544543545552455f494e4445582e6d64 (cons 0x434c415544452e6d64 (cons 0x474f5645524e414e43452e6d64 (cons 0x4c4943454e5345 (cons 0x4c4943454e53494e472e6d64 (cons 0x524541444d452e6d64 (cons 0x53454355524954592e6d64 (cons 0x564552494649434154494f4e2e6d64 (nil Bytes)))))))))))))))))))))}
+
+definition{name: modelGroups, parameters: [], result: (List Bytes), body: (cons 0x636f6d70757465 (cons 0x73746f72616765 (cons 0x6e6574776f726b (cons 0x666f756e646174696f6e (nil Bytes)))))}
+
+definition{name: movesOf, parameters: [stage : Nat], result: (List Move), body: (if (stage =? 1) then (importedMoves) else (if (stage =? 2) then (folderMoves) else (nil Move)))}
+
+definition{name: moveCount, parameters: [ms : (List Move)], result: Nat, body: (match ms | List.nil => 0 | List.cons m more => ((moveCount more) + 1)), recursive_argument: ms}
+
+definition{name: nameCount, parameters: [ns : (List Bytes)], result: Nat, body: (match ns | List.nil => 0 | List.cons n more => ((nameCount more) + 1)), recursive_argument: ns}
+
+definition{name: moveLines, parameters: [ms : (List Move)], result: Bytes, body: (match ms | List.nil => (Foundation.Text::empty) | List.cons m more => (Foundation.Text::cat (Foundation.Text::cat3 (project m source) 0x09 (project m target)) (Foundation.Text::cat 0x0a (moveLines more)))), recursive_argument: ms}
+
+definition{name: nameLines, parameters: [ns : (List Bytes)], result: Bytes, body: (match ns | List.nil => (Foundation.Text::empty) | List.cons n more => (Foundation.Text::cat3 n 0x0a (nameLines more))), recursive_argument: ns}
+
+definition{name: layoutRequest, parameters: [request : Nat], result: Bytes, body: (if (request =? 1) then (moveLines (importedMoves)) else (if (request =? 2) then (nameLines (topNames)) else (if (request =? 3) then (moveLines (folderMoves)) else (if (request =? 4) then (nameLines (modelGroups)) else (Foundation.Text::empty)))))}
+
+theorem{name: LAY_01_nothing_moves_out_of_a_folder_that_serves_it, parameters: [], statement: ((moveCount (movesOf 1)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: LAY_01_the_project_and_host_folders_move_whole_in_one_run, parameters: [], statement: ((moveCount (movesOf 2)) = 32), proof: reflexivity{}, axioms: []}
+
+theorem{name: LAY_01_and_there_is_no_third_run, parameters: [], statement: ((moveCount (movesOf 3)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: LAY_02_the_top_of_the_repository_names_this_many_entries, parameters: [], statement: ((nameCount (topNames)) = 20), proof: reflexivity{}, axioms: []}
+
+theorem{name: LAY_02_and_the_model_has_four_groups, parameters: [], statement: ((nameCount (modelGroups)) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: LAY_02_and_an_unknown_request_answers_nothing, parameters: [], statement: ((layoutRequest 0) = (Foundation.Text::empty)), proof: reflexivity{}, axioms: []}
+
+theorem{name: LAY_02_and_a_request_past_the_last_answers_nothing, parameters: [], statement: ((layoutRequest 5) = (Foundation.Text::empty)), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

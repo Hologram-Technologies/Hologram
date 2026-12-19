@@ -1,4 +1,4 @@
-# plugins/surface-kit/ carries no copy of its plugin's model: the model is hub/app/src/SurfaceKit, part of the one model.
+# model/foundation/ui-kit/ carries no copy of its plugin's model: the model is model/network/hub/app/src/SurfaceKit, part of the one model.
 # prism-code builds one application per project and reads only its own folder (UOR-Foundation/PrismPM issue 974), so a
 # job that builds or checks the plugin places the model's files there first. Nothing placed is ever committed: the first
 # step refuses a tree that already holds one, and the last refuses a placed file that differs from its source.
@@ -7,14 +7,14 @@ description: Place the one model's SurfaceKit folder where the surface-kit plugi
 runs:
   using: composite
   steps:
-    - name: Place hub/app/src/SurfaceKit at plugins/surface-kit/app/src/SurfaceKit
+    - name: Place model/network/hub/app/src/SurfaceKit at model/foundation/ui-kit/app/src/SurfaceKit
       shell: bash
       run: |
         set -euo pipefail
-        if [ -n "$(git ls-files plugins/surface-kit/app/src/SurfaceKit)" ]; then
-          echo "::error::plugins/surface-kit/app/src/SurfaceKit is committed: the plugin must not carry a copy of hub/app/src/SurfaceKit"; exit 1
+        if [ -n "$(git ls-files model/foundation/ui-kit/app/src/SurfaceKit)" ]; then
+          echo "::error::plugins/surface-kit/app/src/SurfaceKit is committed: the plugin must not carry a copy of model/network/hub/app/src/SurfaceKit"; exit 1
         fi
-        rm -rf plugins/surface-kit/app/src/SurfaceKit
-        mkdir -p plugins/surface-kit/app/src
-        cp -R hub/app/src/SurfaceKit plugins/surface-kit/app/src/SurfaceKit
-        diff -r hub/app/src/SurfaceKit plugins/surface-kit/app/src/SurfaceKit
+        rm -rf model/foundation/ui-kit/app/src/SurfaceKit
+        mkdir -p model/foundation/ui-kit/app/src
+        cp -R model/network/hub/app/src/SurfaceKit model/foundation/ui-kit/app/src/SurfaceKit
+        diff -r model/network/hub/app/src/SurfaceKit model/foundation/ui-kit/app/src/SurfaceKit

@@ -2,7 +2,7 @@
  "schema": "holospace/bench-render/1",
  "date": "2026-12-08T17:24:30.565Z",
  "runs": 50,
- "renderer": "shell/surface-render.mjs at 23c995cc",
+ "renderer": "hosts/web/surface-render.mjs at 23c995cc",
  "machine": "Windows 11 Home, AMD Ryzen AI Max 390, 28 GB; Playwright browsers, headless, one engine per process",
  "engines": {
   "chromium 141.0.7390.37": {
@@ -149,7 +149,7 @@
  },
  "before": {
   "date": "2026-12-08T17:21:24.113Z",
-  "renderer": "shell/surface-render.mjs at origin/main bf2472ca, served by the same bench through SURFACE_RENDER",
+  "renderer": "hosts/web/surface-render.mjs at origin/main bf2472ca, served by the same bench through SURFACE_RENDER",
   "engines": {
    "chromium 141.0.7390.37": {
     "AiSettingsSurface (120 elements)": {

@@ -16,7 +16,7 @@ concurrency:
   cancel-in-progress: false
 defaults:
   run:
-    working-directory: shell
+    working-directory: hosts/web
 env:
   # prism-code records and sends the gaps it meets unless this is off (prism-code src/gaps.mjs): nothing leaves CI.
   PRISM_TELEMETRY: "0"

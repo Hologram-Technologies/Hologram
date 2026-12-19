@@ -12,14 +12,14 @@ part, and one was not run. The plan is `docs/prompts/COMPUTE-KUBERNETES-PLAN.md`
 
 ## Built: the Machines page
 
-`shell/machines.html` shows a person's machines and their cluster, and offers the acts that change them: form a
+`hosts/web/machines.html` shows a person's machines and their cluster, and offers the acts that change them: form a
 cluster, add a node, remove a node. It is the same record and the same words as the agent's tools: every act goes
-through `shell/agent-machines.mjs`, so the fleet kernel's `join` word decides here as it does for an agent, and a
-refusal is shown by the name the kernel gave it. The page decides nothing. `shell/machines-view.mjs` turns the
+through `hosts/web/agent-machines.mjs`, so the fleet kernel's `join` word decides here as it does for an agent, and a
+refusal is shown by the name the kernel gave it. The page decides nothing. `hosts/web/machines-view.mjs` turns the
 tools' answers into rows and holds no rule.
 
 A machine runs on the device's own hypervisor, through Hologram's desktop app. The app is to give the page its
-driver as `globalThis.hologramMachines`; the driver's shape is written at the top of `shell/agent-machines.mjs`.
+driver as `globalThis.hologramMachines`; the driver's shape is written at the top of `hosts/web/agent-machines.mjs`.
 In a browser tab there is none, and the page says so and offers nothing.
 
 Tested: in Chromium, Firefox and WebKit, with no driver, and with a stand-in driver over the real fleet kernel
@@ -39,7 +39,7 @@ driver. It shows pools but does not change them. It does not show Pods or apply 
 A node is a role a machine takes when asked, not a second image. Three pieces make that so for any Alpine image,
 the Linux desktop's included.
 
-- `shell/machine/alpine-node/needs.json`: the one list of what an image must carry to become a node: packages,
+- `hosts/web/machine/alpine-node/needs.json`: the one list of what an image must carry to become a node: packages,
   modules, sysctls, OpenRC services, five small files, an 8 GB sparse root disk. A test holds this folder's
   measured build to the list, so the desktop's bake and the node image cannot drift apart.
 - `holo-kube start | stop | status`: on an image that carries the needs but not k3s (264 MB), make the machine a
@@ -70,7 +70,7 @@ a running desktop; whether the sizes are the right ones on real devices.
 ## Measured: a cluster asleep and woken (2026-12-08)
 
 Three nodes of 1024 MiB and 2 processors, each with a κ store of its own, a Deployment of three Pods running.
-One run, on the development PC (KVM under WSL2), by `shell/test/real-machines/run.mjs`.
+One run, on the development PC (KVM under WSL2), by `hosts/web/test/real-machines/run.mjs`.
 
 | Measured | Result |
 |---|---|

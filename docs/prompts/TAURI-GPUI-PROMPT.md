@@ -163,41 +163,41 @@ The ecosystem: `longbridge/gpui-kit` (formerly gpui-component, 0.12.0, claims wa
   A root is projected only if its definition says `executable: true` and `production: {targets: [rust-std, ...]}`. Eligibility refuses what a target cannot realise. Heap data (lists, strings) needs the `allocation` effect, so `rust-core` refuses it. Input-dependent recursion needs `recursion`; fuel-bounded recursion is ordinary. Overflow past 64 bits needs `overflow`.
 - **The theorems carry over by proof.** `lexlean production build` emits certificates that Lean checks, relating the crate's semantics to the model's. `verify` checks them again. The package says `certified: true` and carries each file's κ in `provenance.json`. TypeScript, Python, C and Kotlin targets (open 0.5 PRs) are `certified: false`.
 - **Issue 694.** Certificate A can exhaust memory when a production root does arithmetic with a Nat literal of 16,777,216 or more. Avoid such literals in production roots, and always cap `verify`'s memory.
-- **On 0.5**, a new eligibility rule refuses `to_int` of a Nat for every production target. Holospace pins LexLean 0.4.3. LexLean 0.4.4 and later refuse a `lexlean/project/1` config. Every `lexlean.toml` here is project/1, for example `runtime/app/lexlean.toml`. Nothing on 0.5 can be pinned yet (issue 695).
+- **On 0.5**, a new eligibility rule refuses `to_int` of a Nat for every production target. Holospace pins LexLean 0.4.3. LexLean 0.4.4 and later refuse a `lexlean/project/1` config. Every `lexlean.toml` here is project/1, for example `model/compute/runtime/app/lexlean.toml`. Nothing on 0.5 can be pinned yet (issue 695).
 - **0.5 `serve`** answers checks and projections in a kept process in the tab. Measured by the LexLean sessions in Chromium: 3 to 7 ms per language on a no-change save, about 15 ms for an edit on a small model. The TypeScript projection runs directly but is uncertified.
 - **prism-code's guests are not compiled per model.** Read in prism-code 0.11.14, `src/journey/model-guest.mjs`: one fixed evaluator module (`guest/evaluator.wasm`, 27,916 bytes, κ `blake3:24e68c12…`, built by rustc 1.97.1 for `wasm32-unknown-unknown`) plus the app's program, attached as a data segment.
   - `encodeProgram(snapshot)` writes the program as a table of four-word nodes. `linkGuest(evaluator, program)` attaches it. Both are pure functions, so the same model gives the same guest bytes everywhere.
   - The guest is held to the reference evaluator by `guestAgrees`, which is tested, not proved.
-  - This is why every kernel in `shell/kernels/` opens as an import-free `hologram:guest/core-wasm@1` module (`memory`, `holo_alloc`, `holo_run`; `shell/vendor/prism-code/src/core.mjs`).
+  - This is why every kernel in `hosts/web/kernels/` opens as an import-free `hologram:guest/core-wasm@1` module (`memory`, `holo_alloc`, `holo_run`; `hosts/web/vendor/prism-code/src/core.mjs`).
 - **`prism-code generate` writes a Rust host crate** (`src/generate/rust.mjs`) with no dependencies and no `unsafe`. It holds the world's exports as a trait, a `dispatch` function and a typed client over any `FnMut(&[u8]) -> Result<Vec<u8>, E>`. These are typed bindings, not the logic.
-- **The pipeline already runs in this repository for one root.** `.github/workflows/mcp-core.yml` and `mcp/README.md` do the following:
+- **The pipeline already runs in this repository for one root.** `.github/workflows/mcp-core.yml` and `services/mcp/README.md` do the following:
   - check UOR-Foundation/mcp's core with Hologram's provider;
-  - run `lexlean production build` for the root `UorMcp.Hologram.hologramRun` (`mcp/src/Hologram.lex.tex`: `executable: true`, `production: {effects: [allocation, overflow], targets: [rust-std]}`);
-  - wrap the exported crate unedited in `mcp/shim/` (a byte ABI: `alloc`, `step`, `out_ptr`, `out_len`);
+  - run `lexlean production build` for the root `UorMcp.Hologram.hologramRun` (`services/mcp/src/Hologram.lex.tex`: `executable: true`, `production: {effects: [allocation, overflow], targets: [rust-std]}`);
+  - wrap the exported crate unedited in `services/mcp/shim/` (a byte ABI: `alloc`, `step`, `out_ptr`, `out_len`);
   - build it to `wasm32-unknown-unknown`;
-  - pin the result in `shell/mcp-bridge/hologram-core.json` (1,047,649 bytes, `blake3:b4d51af4…`).
+  - pin the result in `hosts/web/mcp-bridge/hologram-core.json` (1,047,649 bytes, `blake3:b4d51af4…`).
 
   This brief generalises that pipeline.
 
 ### 4.4 Hologram today (read in this repository)
 
-- **Kernels.** `shell/kernels/kernel.json` pins six kernel holos by BLAKE3 and SHA-256, with their vector counts (runtime kernel `10c4ee3a…`, 977 vectors).
-  - `shell/kernel.mjs` opens each by a fixed rule (pinned bytes, verifying holo, every vector replayed) and answers each request on a fresh guest instance. It keeps 512 answers.
-  - `shell/kernel-worker.mjs` runs them in a worker so that a page need not allow `wasm-unsafe-eval`.
-- **The `app` words.** Seven proved words, HK-984 to HK-990, decide everything an Electron app does (`docs/ELECTRON.md`): `appwindow`, `appdialog`, `appfile`, `appfetch`, `appexternal`, `appipc`, `appapi`. Their models are `runtime/app/src/HolospaceApp*.lex.tex`.
-  - `shell/electron/decide.mjs` gathers their answers once per launch.
+- **Kernels.** `hosts/web/kernels/kernel.json` pins six kernel holos by BLAKE3 and SHA-256, with their vector counts (runtime kernel `10c4ee3a…`, 977 vectors).
+  - `hosts/web/kernel.mjs` opens each by a fixed rule (pinned bytes, verifying holo, every vector replayed) and answers each request on a fresh guest instance. It keeps 512 answers.
+  - `hosts/web/kernel-worker.mjs` runs them in a worker so that a page need not allow `wasm-unsafe-eval`.
+- **The `app` words.** Seven proved words, HK-984 to HK-990, decide everything an Electron app does (`docs/ELECTRON.md`): `appwindow`, `appdialog`, `appfile`, `appfetch`, `appexternal`, `appipc`, `appapi`. Their models are `model/compute/runtime/app/src/HolospaceApp*.lex.tex`.
+  - `hosts/web/electron/decide.mjs` gathers their answers once per launch.
   - `factsOf` and `DISPATCH` are the unproved host step. They are held by `tools/kernel-words/app_specs.py` on all 7,680 requests.
-  - The models are written by `tools/kernel-words/kgen.py`. None of them is marked `executable: true` with production targets yet (`VERIFY` by grep; this brief found the marker only in `mcp/src/Hologram.lex.tex`).
-- **Surfaces.** Hologram's UI is LexLean data: `ui/app/src/` (13 models, six of them `*Surface.lex.tex`). One renderer, `shell/surface-render.mjs` (84 lines), draws a surface's elements as DOM, by element id. It keeps unchanged nodes, changes text in place and moves only what moved. It writes no markup and never runs a surface's code.
+  - The models are written by `tools/kernel-words/kgen.py`. None of them is marked `executable: true` with production targets yet (`VERIFY` by grep; this brief found the marker only in `services/mcp/src/Hologram.lex.tex`).
+- **Surfaces.** Hologram's UI is LexLean data: `model/foundation/interface/app/src/` (13 models, six of them `*Surface.lex.tex`). One renderer, `hosts/web/surface-render.mjs` (84 lines), draws a surface's elements as DOM, by element id. It keeps unchanged nodes, changes text in place and moves only what moved. It writes no markup and never runs a surface's code.
 - **The desktop app** (`desktop/`, Electron 45.6.1) is 218 lines.
   - It loads `https://gethologram.ai/agents.html` (not a bundled copy) in a sandboxed window locked to that origin.
   - It grants the page only media, clipboard and fullscreen.
   - It draws Browser tabs as `WebContentsView`s driven by CDP (`desktop/browser-views.cjs`).
-  - The view judge is hand-written JavaScript. `shell/test/browser-views.test.mjs` holds it equal to `ui/app/src/BrowserViews.lex.tex` by parsing the model with regular expressions in all 72 cases. That hand-written judge is exactly what this brief removes.
+  - The view judge is hand-written JavaScript. `hosts/web/test/browser-views.test.mjs` holds it equal to `model/foundation/interface/app/src/BrowserViews.lex.tex` by parsing the model with regular expressions in all 72 cases. That hand-written judge is exactly what this brief removes.
   - Installers are built unsigned by `.github/workflows/desktop.yml` for Windows (NSIS x64, arm64), macOS (universal dmg) and Linux (AppImage).
-- **Electron apps in a tab** (`shell/electron/`, `docs/ELECTRON.md`): unmodified, decided by the app words, opened by κ at `run.html#blake3:<hex>`. Measured launches: Chromium 183 ms in a sandboxed frame; preview origin 890 to 925 ms in Chromium, 353 to 433 ms in Firefox, 1,031 ms in WebKit.
-- **Window manager.** `shell/wm.mjs` (432 lines) draws apps as same-site iframes in windows, with snapping and layouts. Its `APPS` list is hand-written, and its windows have no grant.
-- **holonode** (`shell/node/`): Node 22 built-ins on the browser's JS engine, one worker per process.
+- **Electron apps in a tab** (`hosts/web/electron/`, `docs/ELECTRON.md`): unmodified, decided by the app words, opened by κ at `run.html#blake3:<hex>`. Measured launches: Chromium 183 ms in a sandboxed frame; preview origin 890 to 925 ms in Chromium, 353 to 433 ms in Firefox, 1,031 ms in WebKit.
+- **Window manager.** `hosts/web/wm.mjs` (432 lines) draws apps as same-site iframes in windows, with snapping and layouts. Its `APPS` list is hand-written, and its windows have no grant.
+- **holonode** (`hosts/web/node/`): Node 22 built-ins on the browser's JS engine, one worker per process.
 - **Rust already in the Hologram family** (repo Hologram-Technologies/hologram-compute, read 2026-11-27, `side-session-notes/.../hologram-notes.md`):
   - `hologram-space`: a no_std κ store contract, builds for wasm32.
   - `hologram-store`: backends redb, file and OPFS.
@@ -224,7 +224,7 @@ Hologram's version is stronger in three places:
 The feedback loop maps onto words Hologram already has:
 - **Sensors** are events, vectors, traces and the measurements in section 9.
 - **Effectors** are model edits.
-- **The adaptation manager** is the person, Q or an agent, editing through the agent kernel's `apply`, `extend` and `improve` words (`agent/app/src/HolospaceApply.lex.tex`, `HolospaceExtend.lex.tex`, `HolospaceImprove.lex.tex`).
+- **The adaptation manager** is the person, Q or an agent, editing through the agent kernel's `apply`, `extend` and `improve` words (`model/foundation/agent/app/src/HolospaceApply.lex.tex`, `HolospaceExtend.lex.tex`, `HolospaceImprove.lex.tex`).
 
 An adaptation is therefore a model edit that passes `check`, is swapped in live by κ, and is later replaced by its certified projection.
 
@@ -267,7 +267,7 @@ The UI is the `view` root's surface, drawn by the DOM renderer. A GPUI-style GPU
 A projection is swapped by κ while its state is kept, because state is model data. That is what "real time" means here.
 
 Hologram is the first such app, not an exception. Its desktop, windows, dock, agent panel, settings and every surface are roots of Hologram's own models:
-- `ui/app/src/` for the surfaces;
+- `model/foundation/interface/app/src/` for the surfaces;
 - `app/src/` for the kernel;
 - `runtime/`, `work/`, `agent/`, `net/` and `voice/` for the others.
 
@@ -363,7 +363,7 @@ model (*.lex.tex)
   |              made in the tab in milliseconds; held by guestAgrees and the vectors (tested)
   |
   +-- certified: lexlean production build (rust-std) -> crate (certified: true, provenance κ per file)
-                 | byte-ABI shim (mcp/shim pattern), unedited crate
+                 | byte-ABI shim (services/mcp/shim pattern), unedited crate
                  +-> wasm32-unknown-unknown module -> κ_cert_wasm   (tab)
                  +-> native rlib linked into the Tauri core          (desktop)
                  built in CI (mcp-core.yml pattern), pinned in a projection record
@@ -423,7 +423,7 @@ The reasons, in order:
 
 Wherever Q's Browser hands are weaker (macOS and Linux, until a CDP-equivalent exists), the Browser pane says so on screen, and `docs/TAURI-GPUI.md` lists exactly what differs. Section 9's desktop numbers are recorded for both apps before Electron is removed, so the gain is measured, not assumed.
 
-Removing Electron from Hologram's own desktop does not touch `shell/electron/`. That shim runs other people's Electron apps in a tab, with no Electron binary, and stays.
+Removing Electron from Hologram's own desktop does not touch `hosts/web/electron/`. That shim runs other people's Electron apps in a tab, with no Electron binary, and stays.
 
 **One codebase with the browser build:**
 - The desktop window loads the same κ-pinned shell release, bundled as Tauri's `frontendDist`, served by Tauri's asset protocol and checked against the release root κ. The live site stays a fallback.
@@ -433,9 +433,9 @@ Removing Electron from Hologram's own desktop does not touch `shell/electron/`. 
 
 ### 6.5 Unmodified Tauri apps in a tab
 
-This is the counterpart of `shell/electron/`, in `shell/tauri/`:
+This is the counterpart of `hosts/web/electron/`, in `hosts/web/tauri/`:
 - **Mounting.** An app is its built frontend (`frontendDist`) plus its `src-tauri/tauri.conf.json` and `capabilities/`, stored under one κ. It opens as an Electron app does: at `run.html#blake3:<hex>`, on a preview origin or in a sandboxed frame.
-- **The shim**, `shell/tauri/internals.js`, is loaded before the app's scripts. It defines what `@tauri-apps/api` calls: `window.__TAURI_INTERNALS__` with `invoke`, `transformCallback`, `convertFileSrc`, and the metadata the window and webview APIs read. It also covers the event plugin (`listen`, `emit`, `unlisten`) and Channels. `VERIFY` the exact surface against section 4.1 and `@tauri-apps/api` source at a pinned version.
+- **The shim**, `hosts/web/tauri/internals.js`, is loaded before the app's scripts. It defines what `@tauri-apps/api` calls: `window.__TAURI_INTERNALS__` with `invoke`, `transformCallback`, `convertFileSrc`, and the metadata the window and webview APIs read. It also covers the event plugin (`listen`, `emit`, `unlisten`) and Channels. `VERIFY` the exact surface against section 4.1 and `@tauri-apps/api` source at a pinned version.
   - `invoke(cmd, args)` posts to the host over the window's MessagePort.
   - The host turns the call into a request, decides it with the app words against the app's Grant (parsed from its capabilities, section 6.2), and only then runs it.
 - **Official plugins**, re-implemented over Hologram:
@@ -502,7 +502,7 @@ The owner added: "this will also enable Hologram to leverage existing Tauri libr
 - On desktop and mobile, these are Tauri's own: Rust, native, maintained by Tauri.
 - In a tab, the shim from 6.5 answers the same calls with web equivalents, or with a refusal by name.
 
-So one shell runs unchanged on every device. Hologram's own apps and third-party Tauri apps use the same API, and each Tauri plugin Hologram adopts is a version bump, not new code. `shell/host.mjs` in 6.4 is therefore not a new interface. It is the thin module that loads Tauri's API, or the shim when `isTauri()` is false.
+So one shell runs unchanged on every device. Hologram's own apps and third-party Tauri apps use the same API, and each Tauri plugin Hologram adopts is a version bump, not new code. `hosts/web/host.mjs` in 6.4 is therefore not a new interface. It is the thin module that loads Tauri's API, or the shim when `isTauri()` is false.
 
 **Two locks, one source.**
 - Natively, every command passes two checks.
@@ -549,7 +549,7 @@ The owner's words: "proof based computation", "with model centric runtime", and 
 
 **What exists, measured** (`docs/TAURI-GPUI.md`):
 - prism-code keys each theorem's verdict by a Merkle key over its statement and every declaration it reaches (`vendor/kernel-path/lower.mjs:381`).
-- The tab keeps those verdicts in the holospace's store (`shell/toolchain.mjs` `knownKey`), and whole results by the κ of every file read.
+- The tab keeps those verdicts in the holospace's store (`hosts/web/toolchain.mjs` `knownKey`), and whole results by the κ of every file read.
 - Lean's kernel and LexLean stay open between jobs.
 - An edit to a surface judged 0 of 9 theorems and took 19 to 22 ms of proof.
 - prism-code's `proof-store.mjs` already reads a public κ store (`derived/<key>` → label, `bytes/<label>`), trusting nothing: bytes re-hash to their label, and Lean's kernel judges every reused proof term.
@@ -558,7 +558,7 @@ The owner's words: "proof based computation", "with model centric runtime", and 
 **What is not delta yet, and its owner:**
 - **LexLean's snapshot re-reads the whole project per edit** (0.3 s for `ui/`, 1.2 to 1.5 s for `runtime/`). This is LexLean 0.5's kept `serve`, not yet pinnable (issue 695).
 - **Each kernel request runs on a fresh guest instance inside prism-code's `dispatch`,** about 16 ms in WebKit. The fix is a prism-code change: a pool of instances made ahead. Ask PrismPM.
-- **Kernel answers are kept for the session only** (`shell/kernel.mjs`, 512). Persist them under `derive("holospace/kernel-answer/1", [κ of the guest, request])` in the holospace's store. An answer is a pure function of those two, so a reload re-asks nothing.
+- **Kernel answers are kept for the session only** (`hosts/web/kernel.mjs`, 512). Persist them under `derive("holospace/kernel-answer/1", [κ of the guest, request])` in the holospace's store. An answer is a pure function of those two, so a reload re-asks nothing.
 
 **hologram-compute, used to the full:**
 - `derive_label` and `GraphMemo` (an LRU keyed by the κ of inputs) for every projection step;
@@ -588,7 +588,7 @@ Every byte is re-hashed on arrival, as `pullObject` does.
 
 **Signed with no secret key.** CI signs keylessly through GitHub Actions' OIDC identity, as `pages.yml` already signs the kernels' provenance (`actions/attest-build-provenance`; a verdict uses `actions/attest` with this predicate). There is no key to hold, rotate or leak.
 
-**Verified in the tab.** `shell/signatures.mjs` already verifies a keyless bundle with WebCrypto and nothing fetched: the certificate chain to the pinned Sigstore root, Rekor inclusion and the signed time. The one policy added is the signer's identity, pinned in this repository:
+**Verified in the tab.** `hosts/web/signatures.mjs` already verifies a keyless bundle with WebCrypto and nothing fetched: the certificate chain to the pinned Sigstore root, Rekor inclusion and the signed time. The one policy added is the signer's identity, pinned in this repository:
 - certificate SAN `https://github.com/Hologram-Technologies/holospace/.github/workflows/certify.yml@refs/heads/main`;
 - issuer `https://token.actions.githubusercontent.com`.
 
@@ -603,7 +603,7 @@ An unattested claim never marks a theorem proved.
 - prism-registry's indexer, which already holds kappa tokens (`KAPPA_MIRROR_TOKENS`), mirrors it into `registry.uor.foundation` under a `hologram/` namespace. Readers use whichever answers first, and re-hash everything.
 
 **People's novelty, signed with Prism ID.**
-- A tab that made and proved something the store lacks signs a claim with Prism ID: `signAction` with the device key and passkey presence (`shell/account.mjs`, `frame/source/identity/prism-id.mjs`). The action is `hologram/claim/1`, and the payload is the in-toto statement's digest.
+- A tab that made and proved something the store lacks signs a claim with Prism ID: `signAction` with the device key and passkey presence (`hosts/web/account.mjs`, `frame/source/identity/prism-id.mjs`). The action is `hologram/claim/1`, and the payload is the in-toto statement's digest.
 - With the person's yes, it offers the claim and its content as a pull request to an intake branch, through the person's own GitHub sign-in.
 - CI re-judges everything and re-attests keylessly. The Prism ID signature records who found it, and readers may later choose to trust particular people's signatures. CI's attestation is what lets everyone else skip the work.
 - A tab never writes to kappa, which refuses it anyway.
@@ -663,11 +663,11 @@ Edit a model, see Hologram change in place. Its decisions are certified Rust. St
 
 **Step 1b: Words as certified projections.**
 - Files:
-  - `runtime/app/src/HolospaceApp*.lex.tex` and `ui/app/src/BrowserViews.lex.tex`: production markers, added through `tools/kernel-words/kgen.py`, not by hand;
+  - `model/compute/runtime/app/src/HolospaceApp*.lex.tex` and `model/foundation/interface/app/src/BrowserViews.lex.tex`: production markers, added through `tools/kernel-words/kgen.py`, not by hand;
   - `.github/workflows/projections.yml` (new, generalising `mcp-core.yml` to a list of roots);
   - `projections/*.json` (generated);
-  - `native/shim/` (the byte ABI, `mcp/shim` pattern);
-  - `shell/test/projection.test.mjs`.
+  - `native/shim/` (the byte ABI, `services/mcp/shim` pattern);
+  - `hosts/web/test/projection.test.mjs`.
 - First answer the version question in 6.3, and record it.
 - Done means:
   - CI builds certified `rust-core`/`rust-std` crates for the eight roots, with `certified: true` and `verify` passing under a memory cap;
@@ -676,7 +676,7 @@ Edit a model, see Hologram change in place. Its decisions are certified Rust. St
   - a planted defect is caught: a wrong answer in one projected crate, simulated by swapping the pin, is refused by the gate.
 
 **Step 1c: Live projection in the tab.**
-- Files: `shell/projection.mjs` (new: make κ_live from a model edit, open, swap by κ, mark the tier), `shell/projection-worker.mjs`, tests in three engines.
+- Files: `hosts/web/projection.mjs` (new: make κ_live from a model edit, open, swap by κ, mark the tier), `hosts/web/projection-worker.mjs`, tests in three engines.
 - Make it instant (4.6):
   - **Compile the evaluator once.** It is one fixed module (κ `blake3:24e68c12…`) whatever the model, so compile it once per tab and keep it. Each edit only writes the new program into a fresh instance's memory. Hold this to `linkGuest`'s bytes by `guestAgrees`; κ_live stays the label of the linked bytes.
   - **Coalesce per frame.** Edits arriving within one animation frame make one projection, not one per keystroke, and there is no fixed debounce.
@@ -695,11 +695,11 @@ The desktop app becomes Tauri and links the certified crates natively. One grant
 **Step 2a: Tauri desktop, replacing Electron.**
 - Files:
   - `desktop-tauri/` (new: `src-tauri/` with the core, commands, capabilities; frontend is the bundled shell release);
-  - `shell/host.mjs` (loads `@tauri-apps/api` and plugins, or the tab shim when `isTauri()` is false; replaces `desktop/preload.cjs`'s `hologramBrowser` bridge, 6.7);
-  - `desktop-tauri/src-tauri/capabilities/hologram.json` (generated from the model by `tauriCapabilities`, 6.7);
+  - `hosts/web/host.mjs` (loads `@tauri-apps/api` and plugins, or the tab shim when `isTauri()` is false; replaces `desktop/preload.cjs`'s `hologramBrowser` bridge, 6.7);
+  - `hosts/desktop/src-tauri/capabilities/hologram.json` (generated from the model by `tauriCapabilities`, 6.7);
   - `.github/workflows/desktop-tauri.yml` (pinned actions, as `desktop.yml`).
-- The part of 6.5's tab shim that the shell itself calls is built here (`shell/tauri/internals.js` and the plugins the shell uses). Step 3b extends it to third-party apps.
-- The core links the certified crates from step 1b natively (as `mcp/shim` links its generated crate today; confirm with `prism-code check` that this link meets R6 before relying on it) and runs live guests on wasmtime. It has no hand-written judge.
+- The part of 6.5's tab shim that the shell itself calls is built here (`hosts/web/tauri/internals.js` and the plugins the shell uses). Step 3b extends it to third-party apps.
+- The core links the certified crates from step 1b natively (as `services/mcp/shim` links its generated crate today; confirm with `prism-code check` that this link meets R6 before relying on it) and runs live guests on wasmtime. It has no hand-written judge.
 - Done means:
   - installers for Windows, macOS and Linux built unsigned in CI;
   - the same origin lock and permission set as `desktop/main.cjs`, shown by tests;
@@ -711,12 +711,12 @@ The desktop app becomes Tauri and links the certified crates natively. One grant
 
 **Step 2b: One grant.**
 - Files:
-  - `runtime/app/src/HolospaceAppfile.lex.tex` (deny roots), `HolospaceAppipc.lex.tex` (per-window channels), `HolospaceAppapi.lex.tex` (new Api names), `HolospaceAppReasons.lex.tex`;
-  - `runtime/model/ids.toml`, `ledger.toml`;
-  - `runtime/features/suites/`;
+  - `model/compute/runtime/app/src/HolospaceAppfile.lex.tex` (deny roots), `HolospaceAppipc.lex.tex` (per-window channels), `HolospaceAppapi.lex.tex` (new Api names), `HolospaceAppReasons.lex.tex`;
+  - `model/compute/runtime/model/ids.toml`, `ledger.toml`;
+  - `model/compute/runtime/features/suites/`;
   - `tools/kernel-words/app_specs.py`;
-  - `shell/electron/decide.mjs` (renamed or shared as `shell/app/decide.mjs`), `shell/app/grant.mjs` (Electron block and Tauri capabilities to one Grant);
-  - `shell/wm.mjs` (grants for Hologram's own windows, read from the apps' models).
+  - `hosts/web/electron/decide.mjs` (renamed or shared as `hosts/web/app/decide.mjs`), `hosts/web/app/grant.mjs` (Electron block and Tauri capabilities to one Grant);
+  - `hosts/web/wm.mjs` (grants for Hologram's own windows, read from the apps' models).
 - Done means:
   - new HK IDs with scenarios, theorems and vectors;
   - `prism-code check` and `build` pass;
@@ -725,7 +725,7 @@ The desktop app becomes Tauri and links the certified crates natively. One grant
   - two planted defects are caught: deny not taking precedence, and a window granted a channel its capability does not name.
 
 **Step 2c: One Hologram on every device.**
-- Files: `desktop/src-tauri/` gains the iOS and Android targets (`tauri ios init`, `tauri android init`), `.github/workflows/mobile.yml`, and `shell/devices.mjs` (handoff over the net kernel).
+- Files: `desktop/src-tauri/` gains the iOS and Android targets (`tauri ios init`, `tauri android init`), `.github/workflows/mobile.yml`, and `hosts/web/devices.mjs` (handoff over the net kernel).
 - The same Rust core and the same certified crates are built for `aarch64-apple-ios` and `aarch64-linux-android`. The shell is the same bundled release.
 - Handoff: a window's model state is κ-labelled data, so moving it to another device is offering that κ over the net kernel's session (`peer`, `carry`, `serve`, `flow`), as projects already open across devices (`docs/NET-KERNEL.md`).
 - Done means:
@@ -739,7 +739,7 @@ The desktop app becomes Tauri and links the certified crates natively. One grant
   - the console streamed over a Tauri channel;
   - the hypervisor driven in process, with no QEMU sidecar, so the installer target holds: rust-vmm/KVM on Linux and WSL2, Virtualization.framework through objc2 on macOS, and OpenVMM or WHPX on Windows.
 - Its capability is a Grant decided by the `app` words (step 2b). Only Hologram's own window holds it.
-- `shell/host.mjs` chooses the native machine when `isTauri()` and the plugin answers, and the tab emulator otherwise.
+- `hosts/web/host.mjs` chooses the native machine when `isTauri()` and the plugin answers, and the tab emulator otherwise.
 - Done means:
   - the tab machine's tests pass against the plugin on each OS where a hypervisor is available;
   - section 9's machine row is filled for both engines;
@@ -751,7 +751,7 @@ Hologram's own interface moves into its models. Third-party Tauri apps run in a 
 
 **Step 3a: Hologram itself a projection.** Hologram's own behaviour moves into its models, one PR per step, in this order:
 1. **The desktop.** `wm.mjs`'s windows, snapping, layouts and `APPS` become a model with `step` and `view` roots. `SNAPS`, `LAYOUTS` and `snapAt` are pure functions today and translate directly.
-2. **The agent panel and the aside.** Their surfaces already live in `ui/app/src/`. Their state machines move from `agents-aside.mjs` and `agent-panel.mjs` into `step` roots.
+2. **The agent panel and the aside.** Their surfaces already live in `model/foundation/interface/app/src/`. Their state machines move from `agents-aside.mjs` and `agent-panel.mjs` into `step` roots.
 3. **Settings, account and the remaining surfaces.**
 4. **Hologram's other apps**, one each.
 
@@ -764,7 +764,7 @@ Done means:
 - a planted defect is caught: the host keeping a piece of UI state outside the model, by a test that swaps the projection and checks that the screen equals `view(state)`.
 
 **Step 3b: Tauri apps in a tab.**
-- Files: `shell/tauri/` (host, `internals.js`, plugins), `shell/test/tauri.test.mjs`, `shell/test/tauri.browser.test.mjs`, and fixtures under `shell/test/tauri-apps/`:
+- Files: `hosts/web/tauri/` (host, `internals.js`, plugins), `hosts/web/test/tauri.test.mjs`, `hosts/web/test/tauri.browser.test.mjs`, and fixtures under `hosts/web/test/tauri-apps/`:
   - the `create-tauri-app` vanilla template, byte for byte, with its source commit and licence recorded;
   - one app that uses fs, dialog and http.
 - Done means:
@@ -776,7 +776,7 @@ Done means:
   The `tauri-holo` rebuild path for custom commands is a spike inside this phase. It ships only if one real app's `src-tauri` rebuilds unchanged and runs; otherwise it is recorded as not done.
 
 **Step 3c: GPU surfaces.**
-- Files: `render/` (Rust crate, wasm32 and native), `shell/render-worker.mjs`, `ui/app/src/*Surface.lex.tex` (a `render` field on the surfaces step 1a named), the accessibility mirror in `shell/surface-render.mjs`.
+- Files: `render/` (Rust crate, wasm32 and native), `hosts/web/render-worker.mjs`, `model/foundation/interface/app/src/*Surface.lex.tex` (a `render` field on the surfaces step 1a named), the accessibility mirror in `hosts/web/surface-render.mjs`.
 - Done means:
   - on each surface moved to the GPU path, p95 frame time is at least two times better than the DOM's in all three engines, at the sizes step 1a used;
   - the accessibility tree is equal to the DOM renderer's for the same surface (a test compares the two ARIA snapshots);
@@ -846,7 +846,7 @@ How measurement is done:
 
 - **LexLean coordinator** (session `local_7676b85d-90a3-4184-99e2-e0afed85962e`). Its answers of 2026-12-06 are folded into 4.3 and 6.3. Ask it before relying on: `production build` at 0.4.3, issue 694 limits for the app words' literals, 0.5 `serve` pinning, and whether a direct model-to-Wasm LexLean target is ever planned (a maintainer decision; none today).
 - **prism-code.** The live path depends on `encodeProgram` and `linkGuest` staying public. Ask PrismPM before relying on them from the shell. If they are internal, request them as a public API (`prism-code/browser`).
-- **The Electron shim** (`shell/electron/`). Step 2b changes `decide.mjs` under it. Coordinate with whoever owns it at the time.
+- **The Electron shim** (`hosts/web/electron/`). Step 2b changes `decide.mjs` under it. Coordinate with whoever owns it at the time.
 
 ## 14. Done
 
@@ -859,8 +859,8 @@ The work is done when:
 ## 15. Not verified by this brief
 
 - Whether `lexlean production build` at LexLean 0.4.3 projects the app words (inferred yes by the LexLean coordinator, not checked).
-- Whether `encodeProgram` and `linkGuest` are public API of prism-code 0.11.14, and how much of `check` runs in the tab today (`shell/lean-kernel/`, `journey/prove-core.mjs`).
-- That none of the runtime kernel's roots is already marked `executable: true`: this brief found the marker only in `mcp/src/Hologram.lex.tex`.
+- Whether `encodeProgram` and `linkGuest` are public API of prism-code 0.11.14, and how much of `check` runs in the tab today (`hosts/web/lean-kernel/`, `journey/prove-core.mjs`).
+- That none of the runtime kernel's roots is already marked `executable: true`: this brief found the marker only in `services/mcp/src/Hologram.lex.tex`.
 - The Rust crates of Hologram-Technologies/hologram-compute as they are on main today.
 - Every Tauri and GPUI fact in section 4 that is marked `VERIFY`. The Tauri wire format was read on the `dev` branch, not at a tag.
 - How Tauri's core delivers results and events back into the webview (eval of `runCallback` or otherwise).
