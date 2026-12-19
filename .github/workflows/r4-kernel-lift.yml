@@ -705,6 +705,8 @@ jobs:
           ln -sf "$PWD/target/wasm32-wasip1/release/bench.wasm" "$RUNNER_TEMP/tab/bench.wasm"; ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/qwen.gguf"
           # The weights also as κ-addressed blocks (UOR Containers chain and a block list), one file per block.
           ln -sf "$GITHUB_WORKSPACE/hosts/web" "$RUNNER_TEMP/tab/shell"
+          # The drop-in imports the web host as the repository lays it out (../../../hosts/web from drop-in/).
+          mkdir -p "$RUNNER_TEMP/tab/hosts" && ln -sf "$GITHUB_WORKSPACE/hosts/web" "$RUNNER_TEMP/tab/hosts/web"
           # The drop-in holds the one check of a program by κ; the test page uses it too.
           mkdir -p "$RUNNER_TEMP/tab/drop-in"; cp "$GITHUB_WORKSPACE/tools/engine-harness/drop-in/transformers.mjs" "$RUNNER_TEMP/tab/drop-in/"
           ln -sf "$RUNNER_TEMP/bench-threads.wasm" "$RUNNER_TEMP/tab/bench-threads.wasm"
@@ -837,10 +839,11 @@ jobs:
           cp "$RUNNER_TEMP/bench-256mb.wasm" bench.wasm; cp "$RUNNER_TEMP/bench-threads.wasm" bench-threads.wasm
           cp "$RUNNER_TEMP/tab/loader.wasm" loader.wasm || echo "tab kit: no loader.wasm"
           # The drop-in and its test page, laid out as served: test/pipeline.html imports ../drop-in/transformers.mjs.
-          mkdir -p drop-in tools/browser test shell
+          mkdir -p drop-in tools/browser test shell hosts
           cp "$GITHUB_WORKSPACE/tools/engine-harness/drop-in/transformers.mjs" drop-in/
           # Its programs by κ: open test/pipeline.html?programs=<the CID in programs.txt>.
           (cd "$GITHUB_WORKSPACE/hosts/web" && cp --parents kappa-tree.mjs kappa-blocks.mjs kappa-cid.mjs hash.mjs hash/wasm.mjs vendor/prism-code/src/*.mjs "$RUNNER_TEMP/tab-kit/shell/")
+          cp -r shell hosts/web
           model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/model/compute/engine/app/production/request.json"))["expect"]["semantic_id"])')
           node "$GITHUB_WORKSPACE/tools/engine-harness/tools/browser/programs.mjs" blocks "$model" engine=bench.wasm r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm" > programs.txt
           cp worker.js tools/browser/; cp "$GITHUB_WORKSPACE/tools/engine-harness/test/pipeline.html" test/
