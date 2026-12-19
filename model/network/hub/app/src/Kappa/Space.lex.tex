@@ -233,9 +233,9 @@ definition{name: switchAnswer, parameters: [signedYes : Nat, newPreset : Nat], r
 
 definition{name: keptAfterSwitch, parameters: [held : Nat, switched : Nat], result: Nat, body: held}
 
-definition{name: breaks_disconnected_allows_this_device_only, parameters: [place : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: (((placeAllowed 1 place named public sealed) =? 1) && (not (place =? 1)))}
+definition{name: breaks_this_device_keeps_to_this_device, parameters: [place : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: (((placeAllowed 1 place named public sealed) =? 1) && (not (place =? 1)))}
 
-theorem{name: SPC_04_disconnected_allows_this_device_only, parameters: [place : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_disconnected_allows_this_device_only place named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_disconnected_allows_this_device_only, placeAllowed]}, axioms: [Quot.sound, propext]}
+theorem{name: SPC_04_this_device_keeps_to_this_device, parameters: [place : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_this_device_keeps_to_this_device place named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_this_device_keeps_to_this_device, placeAllowed]}, axioms: [Quot.sound, propext]}
 
 definition{name: breaks_private_cloud_never_reaches_a_provider, parameters: [named : Nat, public : Nat, sealed : Nat], result: Bool, body: ((placeAllowed 2 3 named public sealed) =? 1)}
 
@@ -265,9 +265,9 @@ definition{name: breaks_an_unknown_preset_or_place_never_permits, parameters: [p
 
 theorem{name: SPC_04_an_unknown_preset_or_place_never_permits, parameters: [preset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_an_unknown_preset_or_place_never_permits preset place named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_an_unknown_preset_or_place_never_permits, placeAllowed]}, axioms: [Quot.sound, propext]}
 
-theorem{name: SPC_04_disconnected_never_fetches_a_public_update, parameters: [], statement: ((placeAllowed 1 4 2 1 2) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: SPC_04_this_device_never_fetches_a_public_update, parameters: [], statement: ((placeAllowed 1 4 2 1 2) = 2), proof: reflexivity{}, axioms: []}
 
-theorem{name: SPC_04_disconnected_refuses_the_persons_other_device, parameters: [], statement: ((placeAllowed 1 2 2 2 2) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: SPC_04_this_device_refuses_the_persons_other_device, parameters: [], statement: ((placeAllowed 1 2 2 2 2) = 2), proof: reflexivity{}, axioms: []}
 
 theorem{name: SPC_04_private_cloud_allows_the_persons_own_device, parameters: [], statement: ((placeAllowed 2 2 2 2 2) = 1), proof: reflexivity{}, axioms: []}
 
@@ -287,7 +287,7 @@ theorem{name: SPC_04_hybrid_cloud_lets_a_public_holder_keep_sealed_bytes, parame
 
 theorem{name: SPC_04_private_cloud_keeps_sealed_bytes_from_a_public_holder, parameters: [], statement: ((placeAllowed 2 4 2 2 1) = 2), proof: reflexivity{}, axioms: []}
 
-theorem{name: SPC_04_disconnected_keeps_sealed_bytes_from_a_public_holder, parameters: [], statement: ((placeAllowed 1 4 2 2 1) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: SPC_04_this_device_keeps_sealed_bytes_from_a_public_holder, parameters: [], statement: ((placeAllowed 1 4 2 2 1) = 2), proof: reflexivity{}, axioms: []}
 
 theorem{name: SPC_04_a_missing_public_fact_never_lets_sealed_bytes_out, parameters: [], statement: ((placeAllowed 4 4 2 0 1) = 2), proof: reflexivity{}, axioms: []}
 
@@ -311,7 +311,7 @@ definition{name: breaks_a_machine_never_goes_where_its_person_refuses, parameter
 
 theorem{name: SPC_05_a_machine_never_goes_where_its_person_refuses, parameters: [personPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_a_machine_never_goes_where_its_person_refuses personPreset machinePreset place named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_never_goes_where_its_person_refuses, narrow, policyAnswer]}, axioms: [Quot.sound, propext]}
 
-theorem{name: SPC_05_a_private_cloud_person_with_a_disconnected_machine_keeps_it_here, parameters: [], statement: ((policyAnswer 2 1 2 2 2 2) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: SPC_05_a_private_cloud_persons_machine_set_to_this_device_stays_here, parameters: [], statement: ((policyAnswer 2 1 2 2 2 2) = 2), proof: reflexivity{}, axioms: []}
 
 definition{name: breaks_a_switch_needs_the_persons_signed_yes, parameters: [signedYes : Nat, newPreset : Nat], result: Bool, body: (((switchAnswer signedYes newPreset) =? 1) && (not (signedYes =? 1)))}
 
@@ -335,7 +335,7 @@ theorem{name: SPC_07_private_bytes_reach_a_public_holder_only_sealed_and_only_un
 
 theorem{name: SPC_07_unsealed_private_bytes_never_reach_a_public_holder_even_under_hybrid_cloud, parameters: [], statement: ((placeFor 4 4 1 2 2 2) = 2), proof: reflexivity{}, axioms: []}
 
-theorem{name: SPC_07_sealed_private_bytes_never_reach_a_public_holder_when_disconnected, parameters: [], statement: ((placeFor 1 4 1 1 2 2) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_this_device, parameters: [], statement: ((placeFor 1 4 1 1 2 2) = 2), proof: reflexivity{}, axioms: []}
 
 theorem{name: SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_private_cloud, parameters: [], statement: ((placeFor 2 4 1 1 2 2) = 2), proof: reflexivity{}, axioms: []}
 
