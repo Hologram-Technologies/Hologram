@@ -18,6 +18,37 @@ blake3:03259f41a09a91e9908cefd13836781ab17e9a6110fbf88a884a10c7fae69576    3225 
 blake3:1b7d91cae9ea738f746b7033dd4f01cf48cf0fc995f2bdcaf3390e8199422ddc    5405  Hologram_Readme_Demo.svg  request "svg readme demo"
 blake3:ff12a3b45f7d1589c79862167c2e85346bd6d0d55675b7e14fcea6f566334add    3705  hologram-warm.css  request "css hologram warm"; the same bytes hosts/web/brand, hosts/web/frame/source/site/brand and services/holohub/site/brand serve
 blake3:33b9cf377809ecf91b55123e5cdc5cd124c9a14abba5342f298e5d65dde18238   59022  Hologram_Brand_Book.html  request "html brand book"
+blake3:642314875cadf458b5e110aec717dd88a1ce22fd2efd899d53751d47257ee06c   27970  hologram-tokens.json  request "json hologram tokens"; the bytes of hologram-brand-kit brand/tokens/hologram-tokens.json at f14a9d8cfe
+blake3:c091b97ff8e367e7e178ae07225d290ba97e525e863dc107a92686d49cfa2302     254  swatches/0a0a0a.svg  request "svg swatch 0a0a0a"; the bytes of hologram-brand-kit brand/colors/swatches/0a0a0a.svg
+blake3:376ee90428c1efa9912446db4683153b4103a607fa574ae665087484a6c29f91     254  swatches/151312.svg  request "svg swatch 151312"; the bytes of hologram-brand-kit brand/colors/swatches/151312.svg
+blake3:a6bc49b388548e9fcab437a6597bac0e962a2027df870c4020a950777ee7fca7     254  swatches/171717.svg  request "svg swatch 171717"; the bytes of hologram-brand-kit brand/colors/swatches/171717.svg
+blake3:edbd934e85f5f0d2d78e12e7439dd2524ed32df8cee2ab90c8a061a885cf5219     254  swatches/1e1c1b.svg  request "svg swatch 1e1c1b"; the bytes of hologram-brand-kit brand/colors/swatches/1e1c1b.svg
+blake3:129fc07e30dcf65c9ac21c14340ee3477736a0aa73f345d200953d1101fa2470     254  swatches/1f7a4d.svg  request "svg swatch 1f7a4d"; the bytes of hologram-brand-kit brand/colors/swatches/1f7a4d.svg
+blake3:387953c4b8a95ef053da1983b9c8b67d50eb7e24e51e07522f6d44412c3d9c25     254  swatches/262626.svg  request "svg swatch 262626"; the bytes of hologram-brand-kit brand/colors/swatches/262626.svg
+blake3:9a5b6e97f60c9f72e6f1a130f152b30104ba4f089ae176d977d4bdc4fd9bf3c8     254  swatches/282624.svg  request "svg swatch 282624"; the bytes of hologram-brand-kit brand/colors/swatches/282624.svg
+blake3:cae6b011eeb09b38294d2fbf9357f40bd0fcd7b68407d96d722a3cf052c90d86     254  swatches/302b28.svg  request "svg swatch 302b28"; the bytes of hologram-brand-kit brand/colors/swatches/302b28.svg
+blake3:2fbd4601116071d15955451c2024dd213946d88ab2c57862d8ec3f8d809536b7     254  swatches/5fd18b.svg  request "svg swatch 5fd18b"; the bytes of hologram-brand-kit brand/colors/swatches/5fd18b.svg
+blake3:03fee3c33a0298d82bdf893a8d1ab53e5eab8d3f59898f5acdedd71ad0f6092b     254  swatches/737373.svg  request "svg swatch 737373"; the bytes of hologram-brand-kit brand/colors/swatches/737373.svg
+blake3:3639d62c2a06f4c4e31a22b3b894e4af43174511ce285d5404b4a3412cdaabbc     254  swatches/757371.svg  request "svg swatch 757371"; the bytes of hologram-brand-kit brand/colors/swatches/757371.svg
+blake3:2474f2c607b7b7bb437f7bed0580768d9678f655d8e93193bc65d6b200de49fa     254  swatches/767472.svg  request "svg swatch 767472"; the bytes of hologram-brand-kit brand/colors/swatches/767472.svg
+blake3:11f0e14b6c501a5da8531168ee1892a741b2530eb3b7a649fdebdaf405019fc8     254  swatches/8a857e.svg  request "svg swatch 8a857e"; the bytes of hologram-brand-kit brand/colors/swatches/8a857e.svg
+blake3:12089cfbe8b35e64ee3d15507a10755057f55d17fea8dfba2fb04c9f9beaf58b     254  swatches/a1a1a1.svg  request "svg swatch a1a1a1"; the bytes of hologram-brand-kit brand/colors/swatches/a1a1a1.svg
+blake3:b68da17c2df15143e4febf6077aa11ad3efe4fe4e81be29829be44b04afde6a4     254  swatches/a8a399.svg  request "svg swatch a8a399"; the bytes of hologram-brand-kit brand/colors/swatches/a8a399.svg
+blake3:eab06d4104a3548dfda39a45f0cbcf12a181336e528df7a4e5425347876b7ab6     254  swatches/deddd4.svg  request "svg swatch deddd4"; the bytes of hologram-brand-kit brand/colors/swatches/deddd4.svg
+blake3:fefadd412358c8a0f4192f0c44df83823129aeb6c4f9b9e082c82685955ef146     254  swatches/e0dfd6.svg  request "svg swatch e0dfd6"; the bytes of hologram-brand-kit brand/colors/swatches/e0dfd6.svg
+blake3:c97e37b04ed95c895f88f66035ab386bfab79be9ba9925a8857759e7fdc72029     254  swatches/e5e5e5.svg  request "svg swatch e5e5e5"; the bytes of hologram-brand-kit brand/colors/swatches/e5e5e5.svg
+blake3:402a1f20b33361c322c43893cc43fcd9066ad67bcf616dbc84389c16cf80ca11     254  swatches/e7000b.svg  request "svg swatch e7000b"; the bytes of hologram-brand-kit brand/colors/swatches/e7000b.svg
+blake3:7fcdf31d296c364271e6e6187320ebedd2406e6b4dc7ab854c7dda7bc22cda83     254  swatches/e7e5e3.svg  request "svg swatch e7e5e3"; the bytes of hologram-brand-kit brand/colors/swatches/e7e5e3.svg
+blake3:b53f8bc50c5da09892b018595abcb512e97184a3b64d5c0d28e95bbd16372f18     254  swatches/e93b01.svg  request "svg swatch e93b01"; the bytes of hologram-brand-kit brand/colors/swatches/e93b01.svg
+blake3:7bdf85bf6fe22b5d59ed06ef8601b380e48b5424dc90916417f6eae55b27410f     254  swatches/eae9e1.svg  request "svg swatch eae9e1"; the bytes of hologram-brand-kit brand/colors/swatches/eae9e1.svg
+blake3:e5ac5e26f37baabb86ba893b48f4e8f7a8f60990da72e2d326aeef6b801465fd     254  swatches/f3f3ee.svg  request "svg swatch f3f3ee"; the bytes of hologram-brand-kit brand/colors/swatches/f3f3ee.svg
+blake3:cdb436c8312559efb0fe73c4e3ce81d3fa70b51038916c85d36cbf8c10eb051a     254  swatches/f5f5f5.svg  request "svg swatch f5f5f5"; the bytes of hologram-brand-kit brand/colors/swatches/f5f5f5.svg
+blake3:6d3ca534decafa4949e40878128df898314ee41f1a1c88550c75358ab2b30e0f     254  swatches/f6f5f4.svg  request "svg swatch f6f5f4"; the bytes of hologram-brand-kit brand/colors/swatches/f6f5f4.svg
+blake3:2e62e28c5016c691485e2a9f7829c3ea8f2c969447b3978e7571ab6c737f1916     254  swatches/fafafa.svg  request "svg swatch fafafa"; the bytes of hologram-brand-kit brand/colors/swatches/fafafa.svg
+blake3:b5fed765eeed3008a3645420fca612c8d934acb95bea201fe769a0ecf6f3830e     254  swatches/ff6467.svg  request "svg swatch ff6467"; the bytes of hologram-brand-kit brand/colors/swatches/ff6467.svg
+blake3:ce7c0d8a89eba3793e611e8d0f0041bb0022cbdb024e34f94470654fd8338446     254  swatches/ffffff.svg  request "svg swatch ffffff"; the bytes of hologram-brand-kit brand/colors/swatches/ffffff.svg
+blake3:b4d44e42bbca1eade939b830494580a69e558977889ad8112028cc84e5e7b08b     311  swatches/ffffff1a.svg  request "svg swatch ffffff1a"; the bytes of hologram-brand-kit brand/colors/swatches/ffffff1a.svg
+blake3:06009688862d4d7bc9d0cd52e81af9e0deabbb5cb4dd6162f53b7c4ea272ae45     311  swatches/ffffff26.svg  request "svg swatch ffffff26"; the bytes of hologram-brand-kit brand/colors/swatches/ffffff26.svg
 
 # Non-derivable inputs: not made by the model, pinned by kappa
 blake3:96a9cce684dcd5f548babc4f54bb2adb9ad0710564ab88a23833c3f6610acc2d   28290  earth-poster.jpg  Hologram hosts/web/media/earth-poster.jpg, the gethologram.ai sign-in photo; licence not recorded
