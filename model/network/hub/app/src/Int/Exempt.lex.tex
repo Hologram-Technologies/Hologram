@@ -27,11 +27,11 @@ definition{name: rowName, parameters: [i : Nat], result: Bytes, body: (if (i =? 
 
 definition{name: rowReason, parameters: [i : Nat], result: Bytes, body: (if (i =? 0) then 0x74686972642d70617274792d72756e74696d65 else (if (i =? 1) then 0x6775657374 else (if (i =? 2) then 0x74686972642d70617274792d72756e74696d65 else (if (i =? 3) then 0x686f73742d6a617661736372697074 else (if (i =? 4) then 0x62726f777365722d6c61796f7574 else (Foundation.Text::empty))))))}
 
-definition{name: rowDecided, parameters: [i : Nat], result: Bool, body: (if (i =? 0) then true else (if (i =? 1) then false else (if (i =? 2) then false else (if (i =? 3) then false else (if (i =? 4) then false else false)))))}
+definition{name: rowDecided, parameters: [i : Nat], result: Bool, body: (if (i =? 0) then true else (if (i =? 1) then true else (if (i =? 2) then true else (if (i =? 3) then true else (if (i =? 4) then true else false)))))}
 
 definition{name: rowKappa, parameters: [i : Nat], result: Bytes, body: (if (i =? 0) then 0x61636137313961353063633466643334626439393966376339643536383263383535393033623563393064326564336130393563323035626564393231636363 else (if (i =? 1) then (Foundation.Text::empty) else (if (i =? 2) then (Foundation.Text::empty) else (if (i =? 3) then (Foundation.Text::empty) else (if (i =? 4) then (Foundation.Text::empty) else (Foundation.Text::empty))))))}
 
-definition{name: rowNote, parameters: [i : Nat], result: Bytes, body: (if (i =? 0) then 0x6f776e657220323032362d31322d31393a206f6b206c65747320646f2074686174 else (if (i =? 1) then 0x6f70656e206f776e6572206465636973696f6e3a2067616d65732c207638362c204c696e757820677565737473 else (if (i =? 2) then 0x6f70656e206f776e6572206465636973696f6e3a20756e74696c20546578742e42706520706173736573 else (if (i =? 3) then 0x6f70656e206f776e6572206465636973696f6e3a20756e74696c206974206d6f76657320696e746f20746865206d6f64656c3b206e6f74207363616e6e6564 else (if (i =? 4) then 0x6f70656e206f776e6572206465636973696f6e3a206e6f7420486f6c6f6772616d20636f64653b206e6f74207363616e6e6564 else (Foundation.Text::empty))))))}
+definition{name: rowNote, parameters: [i : Nat], result: Bytes, body: (if (i =? 0) then 0x6f776e657220323032362d31322d31393a206f6b206c65747320646f20746861743b20626f756e6420616e793b206b65796564206279206974732066696c65 else (if (i =? 1) then 0x6f776e657220323032362d31322d31393a205965732c207265636f7264207468656d3b2067616d65732c207638362c204c696e7578206775657374733b20626f756e6420616e793b206b657965642062792074686569722066657463682053746570206166746572207468652072652d637574 else (if (i =? 2) then 0x6f776e657220323032362d31322d31393a205965732c207265636f7264207468656d3b20626f756e6420616e793b2072657469726564207768656e20546578742e427065207061737365733b206b65796564206279206974732053746570206166746572207468652072652d637574 else (if (i =? 3) then 0x6f776e657220323032362d31322d31393a205965732c207265636f7264207468656d3b20626f756e6420616e793b2072657469726564206173206974206d6f76657320696e746f20746865206d6f64656c3b206e6f74207363616e6e6564 else (if (i =? 4) then 0x6f776e657220323032362d31322d31393a205965732c207265636f7264207468656d3b20626f756e6420616e793b206c61796f757420616e642064726177696e67206279207468652062726f777365723b206e6f74207363616e6e6564 else (Foundation.Text::empty))))))}
 
 definition{name: rowBoundAny, parameters: [i : Nat], result: Bool, body: (if (i =? 0) then true else (if (i =? 1) then true else (if (i =? 2) then true else (if (i =? 3) then true else (if (i =? 4) then true else false)))))}
 
@@ -39,7 +39,11 @@ definition{name: rowBound, parameters: [i : Nat], result: Nat, body: 0}
 
 definition{name: rowWord, parameters: [i : Nat], result: Nat, body: 1}
 
-definition{name: rowCovers, parameters: [i : Nat, kappa : Bytes, count : Nat], result: Bool, body: ((rowDecided i) && (((Foundation.Text::sameBytes (rowKappa i) kappa) && ((Foundation.Text::len kappa) =? 64)) && ((rowBoundAny i) || (count <=? (rowBound i)))))}
+definition{name: rowKeyed, parameters: [i : Nat], result: Bool, body: (if (i =? 0) then true else (if (i =? 1) then false else (if (i =? 2) then false else (if (i =? 3) then false else (if (i =? 4) then false else false)))))}
+
+definition{name: coversCore, parameters: [decided : Bool, keyed : Bool, sameKey : Bool, inBound : Bool], result: Bool, body: (((decided && keyed) && sameKey) && inBound)}
+
+definition{name: rowCovers, parameters: [i : Nat, kappa : Bytes, count : Nat], result: Bool, body: (coversCore (rowDecided i) (rowKeyed i) ((Foundation.Text::sameBytes (rowKappa i) kappa) && ((Foundation.Text::len kappa) =? 64)) ((rowBoundAny i) || (count <=? (rowBound i))))}
 
 definition{name: coveringRow, parameters: [kappa : Bytes, count : Nat, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (if (rowCovers i kappa count) then (i + 1) else (coveringRow kappa count (i + 1) rest))), recursive_argument: fuel}
 
@@ -107,13 +111,17 @@ theorem{name: INT_04_a_float_no_row_covers_is_refused, parameters: [n : Nat], st
 
 theorem{name: INT_04_a_float_a_row_covers_is_exempt, parameters: [n : Nat], statement: ((verdictCore (n + 1) true) = 2), proof: reflexivity{}, axioms: []}
 
-theorem{name: INT_04_open_row_1_covers_nothing, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 1 k n) = false), proof: reflexivity{}, axioms: []}
+theorem{name: INT_04_a_row_without_an_owner_decision_covers_nothing, parameters: [k : Bool, s : Bool, b : Bool], statement: ((coversCore false k s b) = false), proof: reflexivity{}, axioms: []}
 
-theorem{name: INT_04_open_row_2_covers_nothing, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 2 k n) = false), proof: reflexivity{}, axioms: []}
+theorem{name: INT_04_a_row_without_a_key_covers_nothing, parameters: [d : Bool, s : Bool, b : Bool], statement: ((coversCore d false s b) = false), proof: reflexivity{}, axioms: []}
 
-theorem{name: INT_04_open_row_3_covers_nothing, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 3 k n) = false), proof: reflexivity{}, axioms: []}
+theorem{name: INT_04_row_1_has_no_file_key_so_covers_no_module, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 1 k n) = false), proof: reflexivity{}, axioms: []}
 
-theorem{name: INT_04_open_row_4_covers_nothing, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 4 k n) = false), proof: reflexivity{}, axioms: []}
+theorem{name: INT_04_row_2_has_no_file_key_so_covers_no_module, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 2 k n) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_04_row_3_has_no_file_key_so_covers_no_module, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 3 k n) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_04_row_4_has_no_file_key_so_covers_no_module, parameters: [k : Bytes, n : Nat], statement: ((rowCovers 4 k n) = false), proof: reflexivity{}, axioms: []}
 
 theorem{name: INT_05_every_row_reaches_translated_at_most, parameters: [i : Nat], statement: ((rowWord i) = 1), proof: reflexivity{}, axioms: []}
 

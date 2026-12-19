@@ -11,7 +11,7 @@ Feature: int
     Then prism-code build replays the hub vectors
 
   @INT-04 @build
-  Scenario: The gate refuses a float no decided row covers
+  Scenario: The gate refuses a float no decided, keyed row covers
     Given the model in app/src/Int/
     When prism-code check has Lean's kernel prove Int.Exempt.INT_04_no_float_passes
     Then prism-code build replays the hub vectors
