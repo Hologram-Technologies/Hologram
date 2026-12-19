@@ -590,3 +590,32 @@ Feature: hci
     When prism-code check has Lean's kernel prove Hci.Hardware.HCI_104_more_cores_than_the_host_runs_are_refused
     Then prism-code build replays the hub vectors
 
+  @HCI-109 @build
+  Scenario: A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk; the machine's κ is the record's κ, so the KubeVirt description stays as Harvester writes it
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_109_the_record_names_its_initrd, Hci.MachineRecord.HCI_109_the_record_names_its_manifest, Hci.MachineRecord.HCI_109_the_record_names_its_image_config
+    Then prism-code build replays the hub vectors
+
+  @HCI-110 @build
+  Scenario: A machine record names, by κ, the tape its outside inputs come from (time, randomness, device input and network replies), so a run is a function of the record
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_110_the_record_names_its_tape
+    Then prism-code build replays the hub vectors
+
+  @HCI-111 @build
+  Scenario: A machine record names its guest kind, which picks the boundary: 1 a machine with devices (any KubeVirt guest), 2 the engine's own kernel, which gets a file tree by κ and held objects with no devices; a missing or unknown kind does not hold
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_111_the_record_names_its_guest_kind, Hci.MachineRecord.HCI_111_a_missing_guest_kind_does_not_hold, Hci.MachineRecord.HCI_111_a_machine_with_devices_holds, Hci.MachineRecord.HCI_111_the_engines_own_kernel_holds, Hci.MachineRecord.HCI_111_an_unknown_guest_kind_does_not_hold
+    Then prism-code build replays the hub vectors
+
+  @HCI-113 @build
+  Scenario: A machine reaches the open internet only by the signed yes of the person it belongs to, checked by the yes rule and held in its record; another person's click, an agent's answer, no question asked and a missing yes all leave it off
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_113_the_persons_own_yes_opens_the_internet, Hci.MachineRecord.HCI_113_another_persons_click_leaves_it_off, Hci.MachineRecord.HCI_113_an_agents_answer_leaves_it_off, Hci.MachineRecord.HCI_113_unasked_leaves_it_off, Hci.MachineRecord.HCI_113_a_missing_yes_counts_as_off, Hci.MachineRecord.HCI_113_the_record_holds_the_checked_yes
+    Then prism-code build replays the hub vectors
+
+  @HCI-114 @build
+  Scenario: A machine resumes only as the guest kind its saved state was made under; another kind, or a missing one, is refused as machine.guest-mismatch (203)
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_114_the_same_guest_resumes, Hci.MachineRecord.HCI_114_the_engines_own_kernel_resumes_as_itself, Hci.MachineRecord.HCI_114_another_guest_is_refused, Hci.MachineRecord.HCI_114_a_missing_guest_never_permits
+    Then prism-code build replays the hub vectors

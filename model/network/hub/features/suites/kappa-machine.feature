@@ -184,7 +184,7 @@ Feature: kappa-machine
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_197_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_198_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_199_has_its_name
-    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_200_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_200_has_its_name, Kappa.Machine.KMA_11_refusal_203_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_201_has_no_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_219_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_220_has_no_name
