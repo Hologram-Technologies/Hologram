@@ -21,11 +21,11 @@ Feature: kappa-container
     When prism-code check has Lean's kernel prove Kappa.Container.KN_03_a_block_of_the_wrong_size_is_refused
     Then prism-code build replays the hub vectors
 
-  @KN-04 @build
-  Scenario: A block that links to another block than the list does is refused
+  @KN-04 @open
+  Scenario: retired, a container is one Node and the chained form is refused by KN-36
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Container.KN_04_a_link_to_another_block_is_refused
-    Then prism-code build replays the hub vectors
+    When the register marks KN-04 retired
+    Then no theorem is named for it and KN-36 refuses the chained form
 
   @KN-06 @build
   Scenario: A read at the first byte past the end of a file is refused
@@ -36,19 +36,19 @@ Feature: kappa-container
   @KN-07 @build
   Scenario: In the example named, a whole chain that matches its list is accepted
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Container.KN_07_a_whole_chain_is_accepted
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_07_a_whole_node_is_accepted
     Then prism-code build replays the hub vectors
 
   @KN-08 @build
   Scenario: In the example named, a list of the same blocks in another order is not accepted
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Container.KN_08_a_list_in_another_order_is_not_accepted
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_08_children_in_another_order_are_not_accepted
     Then prism-code build replays the hub vectors
 
   @KN-09 @build
   Scenario: In the example named, a list that starts at another block than the one asked for is refused
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Container.KN_09_a_list_for_another_head_is_refused
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_09_a_node_for_another_head_is_refused
     Then prism-code build replays the hub vectors
 
   @KN-10 @build
@@ -427,4 +427,28 @@ Feature: kappa-container
   Scenario: no address at or past the size is read
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Container.KN_35_no_address_at_or_past_the_size_is_read
+    Then prism-code build replays the hub vectors
+
+  @KN-34 @build
+  Scenario: and one block less one byte is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_34_and_one_block_less_one_byte_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-36 @build
+  Scenario: a chained container is refused where a node is required
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_36_a_chained_container_is_refused_where_a_node_is_required
+    Then prism-code build replays the hub vectors
+
+  @KN-36 @build
+  Scenario: and a node is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_36_and_a_node_is_accepted
+    Then prism-code build replays the hub vectors
+
+  @KN-36 @build
+  Scenario: no form but a node is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_36_no_form_but_a_node_is_accepted
     Then prism-code build replays the hub vectors
