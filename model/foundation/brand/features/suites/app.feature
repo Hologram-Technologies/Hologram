@@ -63,3 +63,9 @@ Feature: wordmark
     Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the LinkedIn cover theorem
     Then the glow sits on the centre of the second O, the wordmark is on whole pixels and it clears the logo square
+
+  @RDM-01 @build
+  Scenario: The README is the brand model's
+    Given the model in app/src/Readme.lex.tex
+    When prism-code check has Lean's kernel prove the README line count
+    Then the request "readme" answers the README's 135 lines, joined by newlines
