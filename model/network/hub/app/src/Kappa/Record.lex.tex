@@ -62,11 +62,19 @@ definition{name: stepLength, parameters: [s : Bytes], result: Nat, body: (((step
 
 definition{name: lengthHolds, parameters: [s : Bytes, n : Nat], result: Bool, body: ((Foundation.Text::len s) =? n)}
 
-definition{name: kindRefusal, parameters: [k : Nat, s : Bytes], result: Nat, body: (if (k =? 1) then (if ((readBE s 50 4) <=? (countMost)) then (if (lengthHolds s (nodeLength s)) then 0 else 210) else 210) else (if (k =? 2) then (if ((readBE s 38 4) <=? (countMost)) then (if (lengthHolds s (stepLength s)) then (if ((Foundation.Text::at s (stepFixed s)) =? 1) then 0 else (if ((Foundation.Text::at s (stepFixed s)) =? 2) then 0 else 211)) else 210) else 210) else (if (k =? 3) then (if (lengthHolds s 70) then 0 else 210) else (if (k =? 4) then (if ((readBE s 38 4) <=? (countMost)) then (if (lengthHolds s (keyLength s)) then 0 else 210) else 210) else (if (k =? 5) then (if (lengthHolds s 7) then (if ((Foundation.Text::at s 6) <=? 1) then 0 else 212) else 210) else 209)))))}
+definition{name: blockSize, parameters: [], result: Nat, body: 262144}
 
-definition{name: recordRefusal, parameters: [s : Bytes], result: Nat, body: (if ((Foundation.Text::len s) <? 6) then 210 else (if (not (Foundation.Text::sameBytes (Foundation.Text::cut s 0 4) (magic))) then 207 else (if (not ((Foundation.Text::at s 4) =? (version))) then 208 else (kindRefusal (Foundation.Text::at s 5) s))))}
+definition{name: blockHolds, parameters: [b : Nat], result: Bool, body: ((b =? 0) || (b =? (blockSize)))}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 207) then "record.magic" else (if (code =? 208) then "record.version" else (if (code =? 209) then "record.kind" else (if (code =? 210) then "record.length" else (if (code =? 211) then "record.scheme" else (if (code =? 212) then "record.verdict" else (if (code =? 213) then "record.equivocation" else (if (code =? 214) then "record.path-repeats" else ""))))))))}
+definition{name: kindRefusal, parameters: [k : Nat, s : Bytes], result: Nat, body: (if (k =? 1) then (if ((readBE s 50 4) <=? (countMost)) then (if (lengthHolds s (nodeLength s)) then (if (blockHolds (readBE s 46 4)) then 0 else 215) else 210) else 210) else (if (k =? 2) then (if ((readBE s 38 4) <=? (countMost)) then (if (lengthHolds s (stepLength s)) then (if ((Foundation.Text::at s (stepFixed s)) =? 1) then 0 else (if ((Foundation.Text::at s (stepFixed s)) =? 2) then (if ((readBE s ((stepFixed s) + 1) 2) =? 64) then 0 else 210) else 211)) else 210) else 210) else (if (k =? 3) then (if (lengthHolds s 70) then 0 else 210) else (if (k =? 4) then (if ((readBE s 38 4) <=? (countMost)) then (if (lengthHolds s (keyLength s)) then 0 else 210) else 210) else (if (k =? 5) then (if (lengthHolds s 7) then (if ((Foundation.Text::at s 6) <=? 1) then 0 else 212) else 210) else 209)))))}
+
+definition{name: isRecordStart, parameters: [s : Bytes], result: Bool, body: ((4 <=? (Foundation.Text::len s)) && (Foundation.Text::sameBytes (Foundation.Text::cut s 0 4) (magic)))}
+
+definition{name: formOf, parameters: [s : Bytes], result: Nat, body: (if (not (isRecordStart s)) then 0 else (if ((Foundation.Text::len s) <? 6) then 210 else (if (not ((Foundation.Text::at s 4) =? (version))) then 208 else (if ((kindRefusal (Foundation.Text::at s 5) s) =? 0) then (Foundation.Text::at s 5) else (kindRefusal (Foundation.Text::at s 5) s)))))}
+
+definition{name: recordRefusal, parameters: [s : Bytes], result: Nat, body: (if ((formOf s) =? 0) then 207 else (if ((formOf s) <=? 5) then 0 else (formOf s)))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 207) then "record.magic" else (if (code =? 208) then "record.version" else (if (code =? 209) then "record.kind" else (if (code =? 210) then "record.length" else (if (code =? 211) then "record.scheme" else (if (code =? 212) then "record.verdict" else (if (code =? 213) then "record.equivocation" else (if (code =? 214) then "record.path-repeats" else (if (code =? 215) then "record.block-size" else "")))))))))}
 
 definition{name: nodeSizeHolds, parameters: [size : Nat, childSizes : (List Nat)], result: Bool, body: (size =? (sumOf childSizes))}
 
@@ -199,5 +207,65 @@ theorem{name: KRC_08_a_path_that_repeats_an_object_is_refused, parameters: [], s
 theorem{name: KRC_08_and_a_path_of_distinct_objects_is_walked, parameters: [], statement: ((pathRefusal (cons (kA) (cons (kB) (cons (kC) (nil Bytes))))) = 0), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_08_each_refusal_has_its_name, parameters: [], statement: ((refusalName 213) = "record.equivocation"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_shared_vector_01_reads_as_stated, parameters: [], statement: ((formOf 0x4b524543010501) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_shared_vector_02_reads_as_stated, parameters: [], statement: ((formOf 0x4b524543010500) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_shared_vector_03_reads_as_stated, parameters: [], statement: ((formOf 0x4b524543010502) = 212), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_shared_vector_04_reads_as_stated, parameters: [], statement: ((formOf 0x4b524543010311111111111111111111111111111111111111111111111111111111111111112222222222222222222222222222222222222222222222222222222222222222) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_shared_vector_05_reads_as_stated, parameters: [], statement: ((formOf 0x4b52454301031111111111111111111111111111111111111111111111111111111111111111222222222222222222222222222222222222222222222222222222222222222200) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_shared_vector_06_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430104333333333333333333333333333333333333333333333333333333333333333300000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0000000000000007) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_shared_vector_07_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430104333333333333333333333333333333333333333333333333333333333333333300000002bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa0000000000000007) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_08_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000008000000040000000002c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2) = 215), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_09_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000008000000040000000003c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_shared_vector_10_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430102555555555555555555555555555555555555555555555555555555555555555500000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000000000000000166666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666777777777777777777777777777777777777777777777777777777777777777788888888888888888888888888888888888888888888888888888888888888880200405a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_shared_vector_11_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430102555555555555555555555555555555555555555555555555555555555555555500000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0000000000000001666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666667777777777777777777777777777777777777777777777777777777777777777888888888888888888888888888888888888888888888888888888888888888802003f5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_shared_vector_12_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430102555555555555555555555555555555555555555555555555555555555555555500000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb000000000000000166666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666666777777777777777777777777777777777777777777777777777777777777777788888888888888888888888888888888888888888888888888888888888888880300405a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a5a) = 211), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_13_reads_as_stated, parameters: [], statement: ((formOf 0x4b524544010501) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_14_reads_as_stated, parameters: [], statement: ((formOf 0x4b524543020501) = 208), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_15_reads_as_stated, parameters: [], statement: ((formOf 0x4b524543010601) = 209), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_16_reads_as_stated, parameters: [], statement: ((formOf 0x4b524543010001) = 209), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_17_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000008000000000000000002c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2c2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_18_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000400000004000000000001c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1c1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_shared_vector_19_reads_as_stated, parameters: [], statement: ((formOf 0x4b52454301043333333333333333333333333333333333333333333333333333333333333333000100000000000000000007) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_20_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000003e80000000000000001d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1d1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_21_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000003e80000000000000001d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2d2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_22_reads_as_stated, parameters: [], statement: ((formOf 0x4b52454301014444444444444444444444444444444444444444444444444444444444444444000000000000080000000000000000023c5e73b9194edd1bbced2c8c93901e1fdc5ceda0c1394fc64f4cf916845174e02b63578762ba51174e2873dbf06c1cdb02a7177cf63b33252929501c7a3034af) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_23_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000007d000000000000000023c5e73b9194edd1bbced2c8c93901e1fdc5ceda0c1394fc64f4cf916845174e02b63578762ba51174e2873dbf06c1cdb02a7177cf63b33252929501c7a3034af) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_shared_vector_24_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430102555555555555555555555555555555555555555555555555555555555555555500000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0000000000000007666666666666666666666666666666666666666666666666666666666666666677777777777777777777777777777777777777777777777777777777777777778888888888888888888888888888888888888888888888888888888888888888eaa39789c4a8deb1c81a93e91fa2510040af89a2418952c42a85dc356572909602004006a0aa50c4ccfe2c51600ab91413e8f7142ae6139bc894117a521fca75a8b7f1cf285b0b261bf227b8719575157656473b0f895f0d5b8d84e5bdefff8bd53f0d) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_shared_vector_25_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430102555555555555555555555555555555555555555555555555555555555555555500000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0000000000000007666666666666666666666666666666666666666666666666666666666666666677777777777777777777777777777777777777777777777777777777777777778888888888888888888888888888888888888888888888888888888888888888eaa39789c4a8deb1c81a93e91fa2510040af89a2418952c42a85dc356572909602004055a32cef174d5762e64b26c6432e040a3d700061d28098c4a396317852835ff84a84c2307d986b7f8249ae38e9f7b6a90e7e3891c0808aa63af0e3b842d9080b) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_shared_vector_26_reads_as_stated, parameters: [], statement: ((formOf 0x4b5245430102555555555555555555555555555555555555555555555555555555555555555500000002aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaabbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb0000000000000007666666666666666666666666666666666666666666666666666666666666666677777777777777777777777777777777777777777777777777777777777777778888888888888888888888888888888888888888888888888888888888888888eaa39789c4a8deb1c81a93e91fa2510040af89a2418952c42a85dc35657290960200401a7d95f9df08381b9b5522096ef5f511937f31b6a4b3ecb163d8e52783a79eb81e9d8bcede9eddbfa6100cd148b87013b4d35a0969c89ea9734952c85224d201) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_shared_vector_parent_of_2048_over_two_children_of_1000_is_refused_when_walked, parameters: [], statement: ((nodeSizeHolds 2048 (cons 1000 (cons 1000 (nil Nat)))) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_and_the_parent_of_2000_walks, parameters: [], statement: ((nodeSizeHolds 2000 (cons 1000 (cons 1000 (nil Nat)))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_plain_bytes_are_an_object_not_a_record, parameters: [], statement: ((formOf 0x00) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_block_size_other_than_0_or_262144_is_named, parameters: [], statement: ((refusalName 215) = "record.block-size"), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
