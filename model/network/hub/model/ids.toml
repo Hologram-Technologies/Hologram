@@ -2574,6 +2574,20 @@ statement = "Public holders are asked in a fixed order: Hologram's own, then Fil
 theorems = ["Kappa.Container.KN_29_the_first_public_holder_is_hologram_s_own", "Kappa.Container.KN_29_the_second_is_filebase", "Kappa.Container.KN_29_the_third_is_orbitor", "Kappa.Container.KN_29_and_there_is_no_other", "Kappa.Container.KN_29_and_no_holder_at_place_zero"]
 
 [[id]]
+id = "KN-31"
+level = "build"
+suite = "kappa-container"
+statement = "A holder that serves a byte that is not the address asked is struck from that address's holders and asked last thereafter; a right byte or a missing answer never strikes, and a strike stays"
+theorems = ["Kappa.Container.KN_31_a_wrong_byte_strikes_the_holder_for_that_kappa", "Kappa.Container.KN_31_a_right_byte_does_not_strike", "Kappa.Container.KN_31_a_missing_answer_does_not_strike", "Kappa.Container.KN_31_a_struck_holder_stays_struck_for_that_kappa", "Kappa.Container.KN_31_the_strike_reads_the_one_holder_check", "Kappa.Container.KN_31_a_struck_holder_is_asked_after_every_holder_not_struck", "Kappa.Container.KN_31_a_holder_not_struck_keeps_its_place"]
+
+[[id]]
+id = "KN-32"
+level = "build"
+suite = "kappa-container"
+statement = "Everything a kept root reaches is kept with N copies in allowed places, N being 2, or every allowed place when fewer are allowed (This device gives 1); a root short of N is reported, never silent; nothing is dropped by use, only with its root; a preset change deletes nothing; repair is a plain get in the order of asking"
+theorems = ["Kappa.Container.KN_32_two_allowed_places_keep_two_copies", "Kappa.Container.KN_32_more_allowed_places_still_keep_two", "Kappa.Container.KN_32_this_device_alone_keeps_one", "Kappa.Container.KN_32_never_more_than_two_and_never_more_than_the_allowed_places", "Kappa.Container.KN_32_a_root_short_of_its_copies_is_reported", "Kappa.Container.KN_32_a_root_with_its_copies_is_not_reported", "Kappa.Container.KN_32_what_a_kept_root_reaches_is_never_dropped_by_use", "Kappa.Container.KN_32_it_is_dropped_only_with_its_root", "Kappa.Container.KN_32_a_preset_change_deletes_nothing", "Kappa.Container.KN_32_repair_is_a_plain_get_in_the_order_of_asking"]
+
+[[id]]
 id = "KU-01"
 level = "build"
 suite = "kappa-run"

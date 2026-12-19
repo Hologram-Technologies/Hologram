@@ -452,3 +452,105 @@ Feature: kappa-container
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Container.KN_29_and_no_holder_at_place_zero
     Then prism-code build replays the hub vectors
+
+  @KN-31 @build
+  Scenario: a wrong byte strikes the holder for that kappa
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_31_a_wrong_byte_strikes_the_holder_for_that_kappa
+    Then prism-code build replays the hub vectors
+
+  @KN-31 @build
+  Scenario: a right byte does not strike
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_31_a_right_byte_does_not_strike
+    Then prism-code build replays the hub vectors
+
+  @KN-31 @build
+  Scenario: a missing answer does not strike
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_31_a_missing_answer_does_not_strike
+    Then prism-code build replays the hub vectors
+
+  @KN-31 @build
+  Scenario: a struck holder stays struck for that kappa
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_31_a_struck_holder_stays_struck_for_that_kappa
+    Then prism-code build replays the hub vectors
+
+  @KN-31 @build
+  Scenario: the strike reads the one holder check
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_31_the_strike_reads_the_one_holder_check
+    Then prism-code build replays the hub vectors
+
+  @KN-31 @build
+  Scenario: a struck holder is asked after every holder not struck
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_31_a_struck_holder_is_asked_after_every_holder_not_struck
+    Then prism-code build replays the hub vectors
+
+  @KN-31 @build
+  Scenario: a holder not struck keeps its place
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_31_a_holder_not_struck_keeps_its_place
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: two allowed places keep two copies
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_two_allowed_places_keep_two_copies
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: more allowed places still keep two
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_more_allowed_places_still_keep_two
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: this device alone keeps one
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_this_device_alone_keeps_one
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: never more than two and never more than the allowed places
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_never_more_than_two_and_never_more_than_the_allowed_places
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: a root short of its copies is reported
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_a_root_short_of_its_copies_is_reported
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: a root with its copies is not reported
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_a_root_with_its_copies_is_not_reported
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: what a kept root reaches is never dropped by use
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_what_a_kept_root_reaches_is_never_dropped_by_use
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: it is dropped only with its root
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_it_is_dropped_only_with_its_root
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: a preset change deletes nothing
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_a_preset_change_deletes_nothing
+    Then prism-code build replays the hub vectors
+
+  @KN-32 @build
+  Scenario: repair is a plain get in the order of asking
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_32_repair_is_a_plain_get_in_the_order_of_asking
+    Then prism-code build replays the hub vectors
