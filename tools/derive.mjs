@@ -74,7 +74,7 @@ function resolve() {
   const conflicted = sh("git", ["diff", "--name-only", "--diff-filter=U"]).split("\n").filter(Boolean);
   const mine = conflicted.filter(derived), theirs = conflicted.filter((p) => !derived(p));
   // This branch's side of kernel.json, read while the merge still holds it.
-  const ourPins = mine.includes("hosts/web/kernels/kernel.json") ? JSON.parse(sh("git", ["show", ":2:shell/kernels/kernel.json"])) : null;
+  const ourPins = mine.includes("hosts/web/kernels/kernel.json") ? JSON.parse(sh("git", ["show", ":2:hosts/web/kernels/kernel.json"])) : null;
   for (const path of mine) { sh("git", ["checkout", "--theirs", "--", path]); sh("git", ["add", "--", path]); }
   // The base's kernel.json does not know a kernel this branch added: its entry (where its holo lives, its words) is
   // carried over from this branch's side, and derive below builds and pins it.
@@ -121,7 +121,7 @@ function fromCache(entry, inputs) {
   try { pin = JSON.parse(readFileSync(join(at, "pin.json"), "utf8")); } catch { return false; }
   const holo = readFileSync(join(at, "kernel.holo"));
   if (parseArchive(holo).kappa !== pin.blake3) return false;
-  writeFileSync(join(ROOT, "shell", entry.holo), holo);
+  writeFileSync(join(ROOT, "hosts", "web", entry.holo), holo);
   for (const f of pin.files) writeFileSync(join(ROOT, f), readFileSync(join(at, "files", f)));
   Object.assign(entry, { blake3: pin.blake3, sha256: pin.sha256, vectors: pin.vectors });
   return true;
@@ -132,7 +132,7 @@ function toCache(k, entry, inputs) {
   const files = filesOf(k).filter(WRITTEN);
   for (const f of files) { mkdirSync(dirname(join(at, "files", f)), { recursive: true }); copyFileSync(join(ROOT, f), join(at, "files", f)); }
   mkdirSync(at, { recursive: true });
-  copyFileSync(join(ROOT, "shell", entry.holo), join(at, "kernel.holo"));
+  copyFileSync(join(ROOT, "hosts", "web", entry.holo), join(at, "kernel.holo"));
   writeFileSync(join(at, "pin.json"), JSON.stringify({ blake3: entry.blake3, sha256: entry.sha256, vectors: entry.vectors, files }));
 }
 
@@ -264,7 +264,7 @@ function derive() {
     const kappa = kernelKappas({ kernels: [k], prismCode })[k.name];
     const pass = passOf(k, kappa);
     if (pass) {
-      copyFileSync(pass.path, join(ROOT, "shell", entry.holo));
+      copyFileSync(pass.path, join(ROOT, "hosts", "web", entry.holo));
       Object.assign(entry, { blake3: pass.blake3, sha256: pass.sha256, vectors: pass.vectors });
       pinWords(k, entry);
       tally.fetched.push(k.name);
@@ -279,7 +279,7 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
     run("npx", ["-y", `prism-code@${prismCode}`, "verify"], dir);
     const built = builtHolo(k, entry);
     if (!built) throw new Error(`${k.name}: prism-code built no ${basename(entry.holo)}`);
-    copyFileSync(built, join(ROOT, "shell", entry.holo));
+    copyFileSync(built, join(ROOT, "hosts", "web", entry.holo));
     const bytes = readFileSync(built);
     const label = parseArchive(bytes).kappa;
     Object.assign(entry, { blake3: label, sha256: sha256Of(bytes), vectors: report.summary.vectorsPassed });
@@ -292,7 +292,7 @@ ${build.stdout?.slice(-3000)}${build.stderr?.slice(-2000)}`);
   }
   writeFileSync(join(ROOT, "hosts/web/kernels/kernel.json"), `${JSON.stringify(json, null, 1)}\n`);
   console.log(`kernels: built ${tally.built.join(", ") || "none"}; fetched ${tally.fetched.join(", ") || "none"}; reused ${tally.reused.join(", ") || "none"}; as ${base} ${tally.base.join(", ") || "none"} (${((Date.now() - started) / 1000).toFixed(1)} s)`);
-  const shell = join(ROOT, "shell");
+  const shell = join(ROOT, "hosts", "web");
   run("node", ["frame/build.mjs"], shell);
   run("node", ["bundle.mjs"], shell);
   run("node", ["precache.mjs"], shell);

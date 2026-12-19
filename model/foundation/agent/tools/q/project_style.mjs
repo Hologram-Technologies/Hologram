@@ -10,13 +10,13 @@ import { fileURLToPath } from "node:url";
 import { loadArchive, parseArchiveAsync } from "../../../../../hosts/web/vendor/prism-code/src/index.mjs";
 import { blake3Hex } from "../../../../../hosts/web/vendor/prism-code/src/blake3.mjs";
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..");
 export const TARGET = path.join(repo, "hosts/web/q-hub/q.css");
 
 export async function projectStyle() {
   const pinned = JSON.parse(await readFile(path.join(repo, "hosts/web/kernels/kernel.json"), "utf8"));
   const entry = [pinned, ...(pinned.onDemand ?? [])].find((k) => k.words?.includes("q"));
-  const bytes = new Uint8Array(await readFile(path.join(repo, "shell", entry.holo)));
+  const bytes = new Uint8Array(await readFile(path.join(repo, "hosts", "web", entry.holo)));
   if (`blake3:${blake3Hex(bytes)}` !== entry.blake3) throw new Error("Q's kernel is not the one its pin names");
   const k = await loadArchive(await parseArchiveAsync(bytes), { capabilities: null, capabilitySet: undefined, allowUnverified: false });
   const ask = async (m) => new TextDecoder().decode(await k.dispatch(new TextEncoder().encode(`q 4 ${m}\n`)));

@@ -100,24 +100,24 @@ createServer(async (req, res) => {
     return send(res, 200, types[".html"], page.replace("<script", `${extras.map((s) => `<script type="module" src="${s}"></script>`).join("")}<script`));
   }
   if (termsRepo && p === "/terms/terms.holo") return file(res, join(termsRepo, "terms", "app", ".prism", "build", "holohub-terms.holo"));
-  if (termsRepo && p.startsWith("/terms/vendor/prism-code/src/")) return file(res, normalize(join(repo, "shell", "vendor", "prism-code", "src", p.slice("/terms/vendor/prism-code/src/".length))));
-  if (termsRepo && p === "/terms/vendor/prism-id.mjs") return file(res, join(termsRepo, "shell", "frame", "source", "identity", "prism-id.mjs"));
+  if (termsRepo && p.startsWith("/terms/vendor/prism-code/src/")) return file(res, normalize(join(repo, "hosts", "web", "vendor", "prism-code", "src", p.slice("/terms/vendor/prism-code/src/".length))));
+  if (termsRepo && p === "/terms/vendor/prism-id.mjs") return file(res, join(termsRepo, "hosts", "web", "frame", "source", "identity", "prism-id.mjs"));
   if (termsRepo && p.startsWith("/terms/")) return file(res, normalize(join(termsRepo, "terms", "web", p.slice("/terms/".length))));
   if (p === "/dashboard/wallet-standin.mjs") return file(res, join(here, "wallet-standin.mjs"));
   if (p === "/dashboard/machines-standin.mjs") return file(res, join(here, "machines-standin.mjs"));
   if (p === "/dashboard/dashboard.mjs" || p === "/dashboard/worker.mjs" || p === "/dashboard/wallet-sign-in.mjs") return file(res, join(dashboard, "web", p.slice("/dashboard/".length)));
   if (p === "/dashboard/account.mjs") return file(res, join(here, "account-standin.mjs"));
-  if (p === "/dashboard/qr.mjs") return file(res, join(repo, "shell", "qr.mjs"));
+  if (p === "/dashboard/qr.mjs") return file(res, join(repo, "hosts", "web", "qr.mjs"));
   // The one hub project's holo: named accounts.holo until the keeper renames it hub.holo.
   if (p === "/dashboard/hub.holo") {
-    const built = join(repo, "hub", "app", ".prism", "build");
+    const built = join(repo, "model", "network", "hub", "app", ".prism", "build");
     return file(res, existsSync(join(built, "hub.holo")) ? join(built, "hub.holo") : join(built, "accounts.holo"));
   }
   if (p === "/dashboard/sources.json") {
     const o = `http://127.0.0.1:${port}`;
     return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=pay`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/router/api/buckets/you`, terms: termsRepo ? `${o}/terms/terms-section.mjs` : null }));
   }
-  if (p.startsWith("/dashboard/vendor/")) return file(res, normalize(join(repo, "shell", "vendor", p.slice("/dashboard/vendor/".length))));
+  if (p.startsWith("/dashboard/vendor/")) return file(res, normalize(join(repo, "hosts", "web", "vendor", p.slice("/dashboard/vendor/".length))));
   if (p.startsWith("/shell/")) return file(res, normalize(join(repo, p)));
   if (p === "/router/__test/sites") return send(res, 200, types[".json"], JSON.stringify(sites));
   if (p === "/router/api/v1/keys" && req.method === "POST") {

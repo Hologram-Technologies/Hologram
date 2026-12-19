@@ -8,7 +8,7 @@ from kgen import K, hexb
 from cover_word import covering, replace_vectors
 
 repo, word, after, stmt = sys.argv[1:5]
-k = K(json.load(open(f"{repo}/shell/test/specs/{word}.json", encoding="utf-8")))
+k = K(json.load(open(f"{repo}/hosts/web/test/specs/{word}.json", encoding="utf-8")))
 p = f"{repo}/runtime/app/src/HolospaceRuntime.lex.tex"
 s = open(p, encoding="utf-8").read()
 imp = f"\\importmodule{{{after}}}\n"

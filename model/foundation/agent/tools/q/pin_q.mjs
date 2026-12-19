@@ -9,11 +9,11 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { blake3Hex } from "../../../../../hosts/web/vendor/prism-code/src/blake3.mjs";
 
-const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../..");
 const vectors = Number(process.argv[2]);
 if (!Number.isSafeInteger(vectors) || vectors < 1) throw new Error("give the build's vector count");
 const kernel = process.argv[3] === "voice" ? "voice" : "agent";
-const build = path.join(repo, kernel === "voice" ? "voice/app/.prism/build" : "agent/app/.prism/build");
+const build = path.join(repo, kernel === "voice" ? "model/foundation/voice/app/.prism/build" : "model/foundation/agent/app/.prism/build");
 const holo = (await readdir(build)).find((f) => f.endsWith(".holo"));
 if (!holo) throw new Error(`no built holo in ${build}`);
 const bytes = await readFile(path.join(build, holo));

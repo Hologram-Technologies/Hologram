@@ -133,7 +133,7 @@ jobs:
         run: |
           node --input-type=module -e '
             const { readFile, writeFile } = await import("node:fs/promises");
-            const { labelOf } = await import("./shell/store.mjs");
+            const { labelOf } = await import("./hosts/web/store.mjs");
             const bytes = new Uint8Array(await readFile("out/hologram-core.wasm"));
             const pin = { wasm: "hologram-core.wasm", blake3: labelOf(bytes), bytes: bytes.length, core: { repository: process.env.CORE_REPOSITORY, commit: process.env.CORE_COMMIT }, source: process.env.GITHUB_SHA };
             await writeFile("out/hologram-core.json", JSON.stringify(pin, null, 1) + "\n");

@@ -37,7 +37,7 @@ Usage: python tools/hub/hosts.py [--base REF] [--write] [--repo]"""
 import hashlib, json, os, pathlib, re, subprocess, sys, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
-LEDGER = ROOT / "hub" / "model" / "hosts.toml"
+LEDGER = ROOT / "model" / "network" / "hub" / "model" / "hosts.toml"
 # A folder that moves keeps its old path here beside its new one, so both sides of a comparison sort it alike.
 SCOPE = ("dashboard/", "services/dashboard/", "services/payments/", "hub/", "payments/", "tools/hub/")
 SELF = "tools/hub/hosts.py"
@@ -265,7 +265,7 @@ def main():
     for c in sorted(caps - used - {d["id"] for d in declared if d.get("declared_for")}): print(f"UNUSED   capability {c}: no file needs it, and no session ledger is named in declared_for"); bad += 1
     if "--base" in sys.argv:
         ref = sys.argv[sys.argv.index("--base") + 1]
-        base = subprocess.run(["git", "show", f"{ref}:hub/model/hosts.toml"], cwd=ROOT, capture_output=True, text=True)
+        base = subprocess.run(["git", "show", f"{ref}:model/network/hub/model/hosts.toml"], cwd=ROOT, capture_output=True, text=True)
         if base.returncode == 0:
             # The gate itself is listed and counted exactly, but kept out of the total: it must grow when the owner's
             # rules do, and every change to it is a change to the gate that review sees.

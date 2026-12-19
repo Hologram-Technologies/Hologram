@@ -186,7 +186,7 @@ jobs:
           cp /tmp/request.json out/request.json
           node --input-type=module -e '
             const { readFile, writeFile } = await import("node:fs/promises");
-            const { labelOf } = await import("./shell/store.mjs");
+            const { labelOf } = await import("./hosts/web/store.mjs");
             const bytes = new Uint8Array(await readFile("out/holospace-app-words.wasm"));
             const pin = { wasm: "holospace-app-words.wasm", blake3: labelOf(bytes), bytes: bytes.length, lexlean: process.env.LEXLEAN_REV, source: process.env.GITHUB_SHA };
             await writeFile("out/holospace-app-words.json", JSON.stringify(pin, null, 1) + "\n");

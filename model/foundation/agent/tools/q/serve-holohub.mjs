@@ -13,7 +13,7 @@ import { fileURLToPath } from "node:url";
 import path from "node:path";
 
 const here = path.dirname(fileURLToPath(import.meta.url));
-const repo = path.resolve(here, "../../..");
+const repo = path.resolve(here, "../../../../..");
 const UP = "https://holohub.io";
 const port = Number(process.argv[2] ?? 8811);
 // /q/shell/* is this repository's shell/ (Q's panel, Prism ID, the vendored prism-code reader), served as it is, so
@@ -21,8 +21,8 @@ const port = Number(process.argv[2] ?? 8811);
 const TYPES = { ".mjs": "text/javascript", ".js": "text/javascript", ".css": "text/css", ".holo": "application/octet-stream", ".wasm": "application/wasm", ".json": "application/json" };
 function local(p) {
   if (!p.startsWith("/q/shell/")) return null;
-  const file = path.resolve(repo, "shell", decodeURIComponent(p.slice("/q/shell/".length)));
-  return file.startsWith(path.join(repo, "shell") + path.sep) ? file : null;
+  const file = path.resolve(repo, "hosts", "web", decodeURIComponent(p.slice("/q/shell/".length)));
+  return file.startsWith(path.join(repo, "hosts", "web") + path.sep) ? file : null;
 }
 const HOOK_AT = "document.title = `${m.name} · ${chrome.brand}`;";
 const HOOK = `${HOOK_AT} document.dispatchEvent(new CustomEvent("hub:page", { detail: { kind: "model", model: m } }));`;

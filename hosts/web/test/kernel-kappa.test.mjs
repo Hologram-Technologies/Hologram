@@ -74,7 +74,7 @@ test("a kept build is reused only for its own κ and kernel, and only while its 
   const pin = JSON.parse(readFileSync(join(repo, "hosts/web/kernels/kernel.json"), "utf8")).onDemand.find((k) => k.name === "fleet");
   const built = join(dir, "fleet/app/.prism/build/holospace-fleet-kernel.holo");
   mkdirSync(dirname(built), { recursive: true });
-  copyFileSync(join(repo, "shell", pin.holo), built);
+  copyFileSync(join(repo, "hosts", "web", pin.holo), built);
   const now = kappa();
   const pass = keepPass(fleet, now, built, pin.vectors, dir);
   assert.equal(pass.blake3, pin.blake3, "the record names the holo's own label");

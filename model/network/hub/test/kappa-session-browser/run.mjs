@@ -7,8 +7,8 @@ import { execSync } from "node:child_process";
 import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..", "..", "..");
-const holo = join(root, "hub", "app", ".prism", "build", "accounts.holo");
+const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..", "..", "..", "..", "..");
+const holo = join(root, "model", "network", "hub", "app", ".prism", "build", "accounts.holo");
 const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
 const server = createServer(async (req, res) => {
   const path = decodeURIComponent(new URL(req.url, "http://x").pathname);

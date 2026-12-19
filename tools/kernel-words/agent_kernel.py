@@ -118,11 +118,11 @@ def router(ks):
 
 def main(repo):
     repo = pathlib.Path(repo)
-    agent = repo / "agent"
+    agent = repo / "model" / "foundation" / "agent"
     src = agent / "app" / "src"
     ks = []
     for w in WORDS:
-        spec = json.loads((repo / "shell" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
+        spec = json.loads((repo / "hosts" / "web" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
         if w in HAND:
             assert spec["schema"] == "holospace/kernel-machine/1" and (src / f"{spec['module']}.lex.tex").exists(), w
             ks.append(Hand(spec)); continue

@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: 22
       - name: prism-code at the pinned version
-        run: echo "PRISM_CODE=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+        run: echo "PRISM_CODE=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
       - name: Check, prove, build and replay
         working-directory: hub
         run: npx -y "prism-code@${PRISM_CODE}" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
@@ -94,7 +94,7 @@ jobs:
           node-version: 22
       - uses: ./.github/actions/hub-site-model
       - name: prism-code at the pinned version
-        run: echo "PRISM_CODE=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+        run: echo "PRISM_CODE=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
       - name: Check, prove, build and replay
         working-directory: model/network/hub/site
         run: npx -y "prism-code@${PRISM_CODE}" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }

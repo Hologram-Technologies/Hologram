@@ -130,6 +130,6 @@ if __name__ == "__main__":
         # Under the minimal grant the words allow one thing only: the app's own window, with room.
         if all(v[f] in vals for f, vals in MINIMAL.items()):
             assert (got == "allow") == (v["act"] == "windowOpen" and v["origin"] == "self" and v["room"] == "yes"), ("minimal", combo, got)
-    for s in WORDS: open(f"{repo}/shell/test/specs/{s['word']}.json", "w", encoding="utf-8", newline="\n").write(json.dumps(s, separators=(",", ":"), ensure_ascii=False))
-    open(f"{repo}/shell/test/specs/app-dispatch.json", "w", encoding="utf-8", newline="\n").write(json.dumps({"schema": "holospace/app-dispatch/1", "reasons": REASONS, "dispatch": DISPATCH, "minimal": MINIMAL}, indent=1) + "\n")
+    for s in WORDS: open(f"{repo}/hosts/web/test/specs/{s['word']}.json", "w", encoding="utf-8", newline="\n").write(json.dumps(s, separators=(",", ":"), ensure_ascii=False))
+    open(f"{repo}/hosts/web/test/specs/app-dispatch.json", "w", encoding="utf-8", newline="\n").write(json.dumps({"schema": "holospace/app-dispatch/1", "reasons": REASONS, "dispatch": DISPATCH, "minimal": MINIMAL}, indent=1) + "\n")
     print(f"7 words; every guarantee holds on every request of its word; dispatch plus the words equal the wide table on all {n} requests")

@@ -182,7 +182,7 @@ jobs:
         with:
           node-version: 22
       - name: The prism-code the shell pins
-        run: echo "PRISM_CODE=$(node -p "require('./shell/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+        run: echo "PRISM_CODE=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
       # What every cache below is also keyed on: the runner, the Node.js and zlib that ran the step, and the prism-code.
       # A change to any of them misses every cache, so nothing is reused across tools.
       - name: The tools every cache is keyed on

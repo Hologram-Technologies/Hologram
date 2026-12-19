@@ -8,8 +8,8 @@ import { execSync } from "node:child_process";
 import { extname, join, normalize, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..", "..", "..");
-const holo = join(root, "hub", "app", ".prism", "build", "accounts.holo");
+const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..", "..", "..", "..", "..");
+const holo = join(root, "model", "network", "hub", "app", ".prism", "build", "accounts.holo");
 const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".wasm": "application/wasm", ".json": "application/json" };
 const blocks = new Map(), sigs = new Map(), grants = {}; let head = { cid: null, seq: 0 }, hostile = 0, reads = 0, corrupted = 0;
 const body = (req) => new Promise((ok) => { const p = []; req.on("data", (c) => p.push(c)); req.on("end", () => ok(Buffer.concat(p))); });

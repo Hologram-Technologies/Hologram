@@ -47,7 +47,7 @@ createServer(async (req, res) => {
   if (p === "/terms/glue.mjs") return file(res, join(here, "glue.mjs"));
   if (p === "/terms/terms.holo") return file(res, join(terms, "app", ".prism", "build", "holohub-terms.holo"));
   if (p.startsWith("/terms/vendor/prism-code/src/")) return file(res, normalize(join(prismSrc, p.slice("/terms/vendor/prism-code/src/".length))));
-  if (p === "/terms/vendor/prism-id.mjs") return file(res, join(repo, "shell", "frame", "source", "identity", "prism-id.mjs"));
+  if (p === "/terms/vendor/prism-id.mjs") return file(res, join(repo, "hosts", "web", "frame", "source", "identity", "prism-id.mjs"));
   if (p.startsWith("/terms/")) return file(res, normalize(join(repo, "services", "legal", p.slice("/terms/".length))));
   if (p === "/try/" || p === "/try/try.mjs") return file(res, join(here, p === "/try/" ? "try.html" : "try.mjs"));
   if (p === "/providers") return send(res, 200, types[".json"], JSON.stringify(rows()));

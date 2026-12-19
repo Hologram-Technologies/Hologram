@@ -33,7 +33,7 @@ jobs:
           node-version: 22
       - name: prism-code at the pinned version, for its BLAKE3
         run: |
-          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pc" "prism-code@$(node -p "require('./shell/toolchain/listing.json').prismCode.version")"
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pc" "prism-code@$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")"
           echo "PRISM_CODE_DIR=$RUNNER_TEMP/pc/node_modules/prism-code" >> "$GITHUB_ENV"
       - name: Every host file is in the ledger, the ledger is exact, and the total does not rise
         env:

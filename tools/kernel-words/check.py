@@ -6,7 +6,7 @@ from kgen import K
 here = pathlib.Path(__file__).resolve().parent
 kernel = sys.argv[sys.argv.index("--kernel") + 1] if "--kernel" in sys.argv else "runtime"
 src = here.parent.parent / kernel / "app" / "src"
-specs = here.parent.parent / "shell" / "test" / "specs"
+specs = here.parent.parent / "hosts" / "web" / "test" / "specs"
 WORDS = {"names": ["bind", "kind", "ready", "same"], "runtime": ["blocking", "builtin", "resolve", "tree", "install", "substitute", "format", "appwindow", "appdialog", "appfile", "appfetch", "appexternal", "appipc", "appapi"],
          "fleet": ["profile", "outbound", "quota", "pull"],
          "voice": ["voice", "turn", "relay", "place", "hear", "speak", "end", "manner"], "agent": ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "roster", "repair"]}[kernel]
