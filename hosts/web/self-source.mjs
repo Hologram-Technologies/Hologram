@@ -11,7 +11,7 @@ export const SELF = Object.freeze({
   repository: "Hologram-Technologies/holospace", ref: "main", name: "hologram",
   // The launch kernel's project and every LexLean project of the repository. The shell's own code and its built files
   // (97 MB) are not the model, and are not read.
-  folders: Object.freeze(["model/holospace", "ui", "agent", "work", "runtime", "voice", "net", "fleet", "names", "plugins"]),
+  folders: Object.freeze(["model/foundation/sandbox", "model/foundation/interface", "model/foundation/agent", "model/compute/workspace", "model/compute/runtime", "model/foundation/voice", "model/network/networking", "model/network/fleet", "model/network/names", "model/foundation/ui-kit"]),
   files: Object.freeze(["AGENTS.md", "README.md"]),
 });
 export const SELF_SCHEMA = "holospace/self/1";

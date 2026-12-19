@@ -599,14 +599,14 @@ removed_by = "Stays: tests check, they do not implement."
 file = "hosts/desktop/src-tauri/src/browser_model.rs"
 generated = true
 from = "model/foundation/interface/app/src/HologramBrowser.lex.tex"
-kappa = "blake3:33c98c8c571baad0def1f55bbd87a50ae474aa0c77f12478712983f5ac589d2c"
+kappa = "blake3:372ba630c81fa7c900140689abf3b2af223d88671f9c298f03e8ccf8aac36b24"
 checked_by = "projections.yml"
 
 [[host]]
 file = "hosts/desktop/src-tauri/src/window_model.rs"
 generated = true
 from = "model/foundation/interface/app/src/HologramWindow.lex.tex"
-kappa = "blake3:bb8e1d7c02d5765927311c4a4c01b8531497c750376a0754794c776b4484d7f0"
+kappa = "blake3:89110ed636b429f5fc3820c00f729aa443eaa8a2b22d05e48c75a59329cbb1fb"
 checked_by = "projections.yml"
 
 # Outside code kept as fetched: cited, never counted, while its bytes have the recorded upstream SHA-256.
