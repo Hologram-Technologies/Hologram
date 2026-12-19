@@ -8,14 +8,16 @@ blake3:c7602406eeb2d46d6b6970ea4a43076448647d986d2737a31734e4af02bf56da    1475 
 blake3:10b2a8b1d2e49cce90caa9e7facc977b3f2f0a4471c7c87cabd8c66c7e268724    1475  HoloHub_Wordmark_White.svg  request "svg holohub white"
 blake3:343938bc9c0960a10e4fbfd75ddad7c5d495c0beeaefc78bb925d29f92511c54    4585  Hologram_Lockup_Black.svg  request "svg lockup black"
 blake3:4b864a56c25c68638e79c4bd28b5fb7dfabea66445b46996a6da367250eae1dc    4585  Hologram_Lockup_White.svg  request "svg lockup white"
-blake3:aec838810b6dfd8abd8e3796721114495ffae303201f5025b44be791c66bd46c    4685  Hologram_Banner.svg  request "svg banner"
+blake3:0e70c62b70082b0d174bb34c8ff825dc2a17d0239aa7223902b416c77b7b3efa    4625  Hologram_Banner_White.svg  request "svg banner white"; transparent, for dark themes
+blake3:9095a3a8ace0cb3c99e2ab0d1ddd4010650a337b91d9f5ceed07731bedfc7104    4625  Hologram_Banner_Black.svg  request "svg banner black"; transparent, for light themes
 blake3:fd20a704f2fde4f50620173900a42c6a7a75ea97824b7254118f917a29ed9eeb    3134  Hologram_X_Avatar.svg  request "svg x avatar"
 blake3:dd314e261f702bdc84ed3194f3f2110c04741cdd6c97abd410b153683da032bf    1786  Hologram_X_Header.svg  request "svg x header"
 blake3:d0a5e1f86309b548e1e8229bf9c0b2b9b6af8c73fb0b1c57368494219d9ca0cb    3706  Hologram_X_Header_Earth.svg  request "svg x header earth"
 blake3:f115d173f3be3a6251d9a3f04fadb7628f798d1a3c1033557071166a498da033    3711  Hologram_LinkedIn_Cover.svg  request "svg linkedin cover"
 blake3:f62bfcc355f2fe449b953e23cb31f852f784cc205fca8fd402a1f6a090f14f97    3225  Hologram_Logomark_Black.svg  request "svg logomark black"; the same bytes holohub.io serves at logos/Hologram_Logomark_Black.svg
 blake3:03259f41a09a91e9908cefd13836781ab17e9a6110fbf88a884a10c7fae69576    3225  Hologram_Logomark_White.svg  request "svg logomark white"; the same bytes holohub.io serves at logos/Hologram_Logomark_White.svg
-blake3:1b7d91cae9ea738f746b7033dd4f01cf48cf0fc995f2bdcaf3390e8199422ddc    5405  Hologram_Readme_Demo.svg  request "svg readme demo"
+blake3:471f9c8bf7d7c0d1fab0267fe762ec7222149796c78a115619d47b4697887b2b    5406  Hologram_Readme_Demo.svg  request "svg readme demo"
+blake3:b10ecbd785522e1cb78c4ae0bdc70fb6de98dbf8bd0db5971ee3d006f43392dc    2083  demo-transcript.txt  the cold run the README demo quotes (DEMO-01)
 
 # Non-derivable inputs: not made by the model, pinned by kappa
 blake3:96a9cce684dcd5f548babc4f54bb2adb9ad0710564ab88a23833c3f6610acc2d   28290  earth-poster.jpg  Hologram hosts/web/media/earth-poster.jpg, the gethologram.ai sign-in photo; licence not recorded

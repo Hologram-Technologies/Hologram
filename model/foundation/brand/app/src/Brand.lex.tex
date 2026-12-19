@@ -996,20 +996,6 @@ definition{
 }
 
 definition{
-  name: bannerWidth,
-  parameters: [],
-  result: Nat,
-  body: 1600
-}
-
-definition{
-  name: bannerHeight,
-  parameters: [],
-  result: Nat,
-  body: 400
-}
-
-definition{
   name: lockupWidth,
   parameters: [],
   result: Nat,
@@ -1017,24 +1003,39 @@ definition{
 }
 
 definition{
+  name: bannerWidth,
+  parameters: [],
+  result: Nat,
+  body: ((lockupWidth) + (prim multiply 2 (clearSpace) : Nat))
+}
+
+definition{
+  name: bannerHeight,
+  parameters: [],
+  result: Nat,
+  body: ((markSize) + (prim multiply 2 (clearSpace) : Nat))
+}
+
+
+definition{
   name: bannerLeft,
   parameters: [],
   result: Nat,
-  body: (prim quotient (prim subtract (bannerWidth) (lockupWidth) : Nat) 2 0 : Nat)
+  body: (clearSpace)
 }
 
 definition{
   name: bannerTop,
   parameters: [],
   result: Nat,
-  body: (prim quotient (prim subtract (bannerHeight) (markSize) : Nat) 2 0 : Nat)
+  body: (clearSpace)
 }
 
 definition{
   name: bannerFile,
-  parameters: [],
+  parameters: [white : Bool],
   result: Bytes,
-  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect width=\"" : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" rx=\"16\" fill=\"#151312\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (bannerLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (bannerTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 208 208\" fill=\"#f6f5f4\">" : Bytes) (prim append (dotsText (logomarkDots)) (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"#f6f5f4\" transform=\"translate(" : Bytes) (prim append (numberText ((bannerLeft) + ((markSize) + (markGap)))) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText ((bannerTop) + (prim quotient (prim subtract (markSize) (capHeight) : Nat) 2 0 : Nat))) (prim append (prim utf8_encode ")\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (bannerLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (bannerTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 208 208\" fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\">" : Bytes) (prim append (dotsText (logomarkDots)) (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\" transform=\"translate(" : Bytes) (prim append (numberText ((bannerLeft) + ((markSize) + (markGap)))) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText ((bannerTop) + (prim quotient (prim subtract (markSize) (capHeight) : Nat) 2 0 : Nat))) (prim append (prim utf8_encode ")\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
 }
 
 definition{
@@ -1458,7 +1459,7 @@ definition{
   name: demoText,
   parameters: [k : Nat],
   result: Bytes,
-  body: (if (k =? 0) then (prim utf8_encode "npx prism-code init demo" : Bytes) else (if (k =? 1) then (prim utf8_encode "Creating demo in ./demo" : Bytes) else (if (k =? 2) then (prim utf8_encode "  prism.toml             application demo 0.1.0, no capabilities granted" : Bytes) else (if (k =? 3) then (prim utf8_encode "  app/src/               the model to edit, module PrismDemo: grow its one claim into your app" : Bytes) else (if (k =? 4) then (prim utf8_encode "                         build names the holo for the app: demo.holo" : Bytes) else (if (k =? 5) then (prim utf8_encode "npx prism-code check" : Bytes) else (if (k =? 6) then (prim utf8_encode "Took the model's semantic snapshot with LexLean as WebAssembly, in 2814 ms." : Bytes) else (if (k =? 7) then (prim utf8_encode "Asking Lean's kernel, in this process, to check every theorem of the model." : Bytes) else (if (k =? 8) then (prim utf8_encode "ok       check, in 8233 ms" : Bytes) else (if (k =? 9) then (prim utf8_encode "  model      3 modules; 1 of 1 theorems proved by Lean's kernel in this process" : Bytes) else (if (k =? 10) then (prim utf8_encode "  contract   1 IDs, 1 scenarios, 0 authorities, 0 claims; 0 violations" : Bytes) else (prim utf8_encode "" : Bytes))))))))))))
+  body: (if (k =? 0) then (prim utf8_encode "npx prism-code init demo" : Bytes) else (if (k =? 1) then (prim utf8_encode "Creating demo in ./demo" : Bytes) else (if (k =? 2) then (prim utf8_encode "  prism.toml             application demo 0.1.0, no capabilities granted" : Bytes) else (if (k =? 3) then (prim utf8_encode "  app/src/               the model to edit, module PrismDemo: grow its one claim into your app" : Bytes) else (if (k =? 4) then (prim utf8_encode "                         build names the holo for the app: demo.holo" : Bytes) else (if (k =? 5) then (prim utf8_encode "npx prism-code check" : Bytes) else (if (k =? 6) then (prim utf8_encode "Took the model's semantic snapshot with LexLean as WebAssembly, in 227 ms." : Bytes) else (if (k =? 7) then (prim utf8_encode "Asking Lean's kernel, in this process, to check every theorem of the model." : Bytes) else (if (k =? 8) then (prim utf8_encode "ok       check, in 5125 ms" : Bytes) else (if (k =? 9) then (prim utf8_encode "  model      3 modules; 1 of 1 theorems proved by Lean's kernel in this process" : Bytes) else (if (k =? 10) then (prim utf8_encode "  contract   1 IDs, 1 scenarios, 0 authorities, 0 claims; 0 violations" : Bytes) else (prim utf8_encode "" : Bytes))))))))))))
 }
 
 definition{
