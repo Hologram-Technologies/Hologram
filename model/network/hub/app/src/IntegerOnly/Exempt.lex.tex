@@ -51,7 +51,7 @@ definition{name: verdictCore, parameters: [count : Nat, covered : Bool], result:
 
 definition{name: capWord, parameters: [dependsOnExempt : Bool, word : Nat], result: Nat, body: (if dependsOnExempt then (if (word <=? 1) then word else 1) else word)}
 
-definition{name: twoTo, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ rest => (2 * (twoTo rest))), recursive_argument: n}
+definition{name: twoTo, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ rest => (prim multiply 2 (twoTo rest) : Nat)), recursive_argument: n}
 
 definition{name: limitOf, parameters: [target : Nat], result: Nat, body: (if (target =? 0) then 0 else (if (target =? 1) then (twoTo 127) else (if (target =? 2) then (twoTo 64) else 1)))}
 
