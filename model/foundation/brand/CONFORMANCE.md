@@ -33,6 +33,7 @@ The three honesty levels (R2):
 | `BRD-11` | `build` | Contrast, proved in integers: the model's sRGB floor and ceiling tables bracket the IEC 61966-2-1 transfer function at all 256 levels, and from them each of the 42 colour pairs of the light and dark modes meets its stated tier, as a lower bound on its contrast ratio: 33 pairs reach 4.5:1 for text, and 9 reach at least 3:1 and stay below 4.5:1, for large text and interface marks only | `Brand.the_srgb_table_brackets_the_transfer_function`, `Brand.every_colour_pair_meets_its_stated_contrast_tier` |
 | `BRD-12` | `build` | Scales: spacing steps rise on the 4 px grid, type sizes rise in even steps, radii rise, and the CSS radius equals the 10 px base over a 16 px rem | `Brand.the_scales_rise_on_their_grids` |
 | `BRD-13` | `build` | Minimum sizes: at 151 px wide the wordmark's thinnest stroke covers at least 2 px, and at 42 px the logomark's smallest dot covers at least 1 px; both bounds are tight | `Brand.the_minimum_sizes_keep_every_stroke_and_dot_visible` |
+| `RDM-01` | `build` | The README is the brand model's: the request "readme" answers Hologram's README, its 135 lines joined by newlines | `Readme.RDM_01_the_readme_has_this_many_lines` |
 
 ## Cited authorities
 

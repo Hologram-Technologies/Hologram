@@ -81,3 +81,9 @@ Feature: wordmark
     Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the minimum size theorem
     Then the wordmark at 151 px and the logomark at 42 px keep every stroke and dot visible
+
+  @RDM-01 @build
+  Scenario: The README is the brand model's
+    Given the model in app/src/Readme.lex.tex
+    When prism-code check has Lean's kernel prove the README line count
+    Then the request "readme" answers the README's 135 lines, joined by newlines
