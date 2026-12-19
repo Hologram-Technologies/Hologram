@@ -3809,8 +3809,8 @@ theorems = ["Kappa.Room.KRO_12_answer_201_is_named_too_large", "Kappa.Room.KRO_1
 id = "LAY-01"
 level = "build"
 suite = "words"
-statement = "Nothing is moved out of a folder that serves it; the project and host folders move whole in one run, and there is no other run"
-theorems = ["Words.Layout.LAY_01_nothing_moves_out_of_a_folder_that_serves_it", "Words.Layout.LAY_01_the_project_and_host_folders_move_whole_in_one_run", "Words.Layout.LAY_01_and_there_is_no_third_run"]
+statement = "Nothing is moved out of a folder that serves it; the project and host folders move whole in one run; a third run moves the storage rules' project source from hosts/web/kappa-rules to model/storage/content-store while the storage app it serves, kappa-storage.holo, stays; and there is no fourth run"
+theorems = ["Words.Layout.LAY_01_nothing_moves_out_of_a_folder_that_serves_it", "Words.Layout.LAY_01_the_project_and_host_folders_move_whole_in_one_run", "Words.Layout.LAY_01_a_third_run_moves_the_storage_rules_source_into_the_model", "Words.Layout.LAY_01_and_the_storage_app_it_serves_stays", "Words.Layout.LAY_01_and_there_is_no_fourth_run"]
 
 [[id]]
 id = "LAY-02"
