@@ -45,3 +45,16 @@ Feature: kappa-space
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Space.SPC_07_private_bytes_never_reach_a_public_holder, Kappa.Space.SPC_07_private_bytes_leave_this_device_only_sealed, Kappa.Space.SPC_07_bytes_go_only_where_the_placement_policy_allows, Kappa.Space.SPC_07_sealed_private_bytes_reach_a_named_provider_under_hybrid_cloud, Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_the_persons_other_device, Kappa.Space.SPC_07_a_public_update_reaches_a_private_cloud_device_from_a_public_holder
     Then prism-code build replays the hub vectors
+
+  @SPC-08 @build
+  Scenario: A Linux machine reaches the open internet only with the person's counted yes, never under This device
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_08_this_device_never_reaches_the_open_internet
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_08_without_a_counted_yes_no_machine_reaches_the_open_internet
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_08_a_missing_yes_is_off
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_08_a_counted_yes_turns_it_on_under_private_cloud
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_08_a_counted_yes_turns_it_on_under_hybrid_cloud
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_08_a_machine_on_this_device_stays_off_whatever_the_person_said
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_08_the_machine_record_without_the_yes_is_off
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_08_the_yes_counts_only_as_kappa_session_counts_it
+    Then prism-code build replays the hub vectors

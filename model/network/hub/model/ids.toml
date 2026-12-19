@@ -1776,6 +1776,13 @@ statement = "Bytes go only where the placement policy allows and the leaving rul
 theorems = ["Kappa.Space.SPC_07_private_bytes_reach_a_public_holder_only_sealed_and_only_under_hybrid_cloud", "Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_a_public_holder_even_under_hybrid_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_this_device", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_private_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_public_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_reach_a_public_holder_under_hybrid_cloud", "Kappa.Space.SPC_07_private_bytes_leave_this_device_only_sealed", "Kappa.Space.SPC_07_bytes_go_only_where_the_placement_policy_allows", "Kappa.Space.SPC_07_sealed_private_bytes_reach_a_named_provider_under_hybrid_cloud", "Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_the_persons_other_device", "Kappa.Space.SPC_07_a_public_update_reaches_a_private_cloud_device_from_a_public_holder"]
 
 [[id]]
+id = "SPC-08"
+level = "build"
+suite = "kappa-space"
+statement = "A Linux machine reaches the open internet only with the person's counted yes in its machine record (HCI-113, counted by Kappa.Session as SPC-01 counts a yes), and never when the person's or the machine's preset is This device; a missing or refused yes is off. Limits: whether the record holds the yes and the signature check are host facts; the agent and answerer checks are Kappa.Session's"
+theorems = ["Kappa.Space.SPC_08_this_device_never_reaches_the_open_internet", "Kappa.Space.SPC_08_without_a_counted_yes_no_machine_reaches_the_open_internet", "Kappa.Space.SPC_08_a_missing_yes_is_off", "Kappa.Space.SPC_08_a_counted_yes_turns_it_on_under_private_cloud", "Kappa.Space.SPC_08_a_counted_yes_turns_it_on_under_hybrid_cloud", "Kappa.Space.SPC_08_a_machine_on_this_device_stays_off_whatever_the_person_said", "Kappa.Space.SPC_08_the_machine_record_without_the_yes_is_off", "Kappa.Space.SPC_08_the_yes_counts_only_as_kappa_session_counts_it"]
+
+[[id]]
 id = "HCI-60"
 level = "build"
 suite = "hci"
