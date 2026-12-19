@@ -226,7 +226,7 @@ theorem{name: KN_26_and_a_refused_block_makes_nothing_whole, parameters: [], sta
 
 theorem{name: KN_26_and_a_place_past_the_end_too, parameters: [], statement: ((refusalName (handsRefusal (threeList) (cons (hand 4 0x0a 1) (nil Hand)))) = "container.place"), proof: reflexivity{}, axioms: []}
 
-definition{name: placeOpen, parameters: [personPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, public : Nat], result: Nat, body: (if ((Kappa.Space::policyAnswer personPreset machinePreset place named public) =? 1) then 1 else 0)}
+definition{name: placeOpen, parameters: [personPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], result: Nat, body: (if ((Kappa.Space::policyAnswer personPreset machinePreset place named public sealed) =? 1) then 1 else 0)}
 
 definition{name: np4, parameters: [o4 : Nat], result: Nat, body: (if (o4 =? 1) then 4 else 0)}
 
@@ -238,7 +238,7 @@ definition{name: np1, parameters: [o1 : Nat, o2 : Nat, o3 : Nat, o4 : Nat], resu
 
 definition{name: nextPlace, parameters: [from : Nat, o1 : Nat, o2 : Nat, o3 : Nat, o4 : Nat], result: Nat, body: (if (from =? 1) then (np1 o1 o2 o3 o4) else (if (from =? 2) then (np2 o2 o3 o4) else (if (from =? 3) then (np3 o3 o4) else (if (from =? 4) then (np4 o4) else 0))))}
 
-definition{name: nextPlaceFor, parameters: [personPreset : Nat, machinePreset : Nat, named : Nat, public : Nat, from : Nat], result: Nat, body: (nextPlace from (placeOpen personPreset machinePreset 1 named public) (placeOpen personPreset machinePreset 2 named public) (placeOpen personPreset machinePreset 3 named public) (placeOpen personPreset machinePreset 4 named public))}
+definition{name: nextPlaceFor, parameters: [personPreset : Nat, machinePreset : Nat, named : Nat, public : Nat, sealed : Nat, from : Nat], result: Nat, body: (nextPlace from (placeOpen personPreset machinePreset 1 named public sealed) (placeOpen personPreset machinePreset 2 named public sealed) (placeOpen personPreset machinePreset 3 named public sealed) (placeOpen personPreset machinePreset 4 named public sealed))}
 
 definition{name: holderUse, parameters: [fact : Nat], result: Nat, body: (if (fact =? 1) then 1 else (if (fact =? 2) then 2 else 0))}
 
@@ -248,9 +248,9 @@ definition{name: holderRefusal, parameters: [struck : Nat, askClass : Nat, ownDe
 
 definition{name: publicHolder, parameters: [i : Nat], result: Bytes, body: (if (i =? 1) then 0x686f6c6f6772616d else (if (i =? 2) then 0x66696c6562617365 else (if (i =? 3) then 0x6f726269746f72 else (Foundation.Text::empty))))}
 
-theorem{name: KN_27_the_order_link_reads_the_placement_policy, parameters: [a : Nat, b : Nat, p : Nat, n : Nat, u : Nat], statement: ((placeOpen a b p n u) = (if ((Kappa.Space::policyAnswer a b p n u) =? 1) then 1 else 0)), proof: reflexivity{}, axioms: []}
+theorem{name: KN_27_the_order_link_reads_the_placement_policy, parameters: [a : Nat, b : Nat, p : Nat, n : Nat, u : Nat, z : Nat], statement: ((placeOpen a b p n u z) = (if ((Kappa.Space::policyAnswer a b p n u z) =? 1) then 1 else 0)), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_27_and_asks_from_the_place_it_is_given, parameters: [a : Nat, b : Nat, n : Nat, u : Nat, f : Nat], statement: ((nextPlaceFor a b n u f) = (nextPlace f (placeOpen a b 1 n u) (placeOpen a b 2 n u) (placeOpen a b 3 n u) (placeOpen a b 4 n u))), proof: reflexivity{}, axioms: []}
+theorem{name: KN_27_and_asks_from_the_place_it_is_given, parameters: [a : Nat, b : Nat, n : Nat, u : Nat, z : Nat, f : Nat], statement: ((nextPlaceFor a b n u z f) = (nextPlace f (placeOpen a b 1 n u z) (placeOpen a b 2 n u z) (placeOpen a b 3 n u z) (placeOpen a b 4 n u z))), proof: reflexivity{}, axioms: []}
 
 theorem{name: KN_27_from_this_device_the_order_starts_at_this_device, parameters: [a : Nat, b : Nat, c : Nat, d : Nat], statement: ((nextPlace 1 a b c d) = (np1 a b c d)), proof: reflexivity{}, axioms: []}
 
@@ -332,7 +332,7 @@ definition{name: dropAllowed, parameters: [reachableFromKeptRoot : Nat, recently
 
 definition{name: presetChangeDeletes, parameters: [fromPreset : Nat, toPreset : Nat], result: Nat, body: 0}
 
-definition{name: repairNext, parameters: [personPreset : Nat, machinePreset : Nat, named : Nat, public : Nat, from : Nat], result: Nat, body: (nextPlaceFor personPreset machinePreset named public from)}
+definition{name: repairNext, parameters: [personPreset : Nat, machinePreset : Nat, named : Nat, public : Nat, sealed : Nat, from : Nat], result: Nat, body: (nextPlaceFor personPreset machinePreset named public sealed from)}
 
 definition{name: breaks_keep_at_most_two, parameters: [a : Nat], result: Bool, body: ((2 <? (keepCopies a)) || (a <? (keepCopies a)))}
 
