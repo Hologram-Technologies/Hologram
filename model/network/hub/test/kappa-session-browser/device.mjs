@@ -3,9 +3,9 @@
 // (run-devices.mjs): a block store addressed by κ and one head pointer that only moves on a matching compare.
 // Every decision about a step is the model's (Kappa.Session in the built accounts holo); this page moves bytes,
 // hashes and signs, and checks every block it fetches against its κ.
-import { load } from "/shell/vendor/prism-code/src/browser.mjs";
-import { wrap, unwrap, encode, cidOfBlock } from "/shell/kappa-blocks.mjs";
-import { asLabel, cidOf } from "/shell/kappa-cid.mjs";
+import { load } from "/hosts/web/vendor/prism-code/src/browser.mjs";
+import { wrap, unwrap, encode, cidOfBlock } from "/hosts/web/kappa-blocks.mjs";
+import { asLabel, cidOf } from "/hosts/web/kappa-cid.mjs";
 
 const dec = new TextDecoder(), hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, "0")).join("");
 const unhex = (h) => Uint8Array.from(h.match(/../g), (x) => parseInt(x, 16));

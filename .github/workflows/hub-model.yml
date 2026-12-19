@@ -112,7 +112,7 @@ jobs:
           ls -l model/network/hub/site/app/.prism/build/
           node --input-type=module -e '
             import { readFile, readdir } from "node:fs/promises";
-            const { load } = await import(process.cwd() + "/shell/vendor/prism-code/src/index.mjs");
+            const { load } = await import(process.cwd() + "/hosts/web/vendor/prism-code/src/index.mjs");
             const dir = "model/network/hub/site/app/.prism/build/", holos = (await readdir(dir)).filter((f) => f.endsWith(".holo"));
             if (holos.length !== 1) throw new Error(`expected one holo, found ${holos}`);
             const app = await load(new Uint8Array(await readFile(dir + holos[0])));

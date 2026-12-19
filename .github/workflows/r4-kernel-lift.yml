@@ -52,7 +52,7 @@ jobs:
           src="$GITHUB_WORKSPACE/tools/engine-harness/test/planted"
           for v in true false; do
             p="$RUNNER_TEMP/planted_$v"; cp -r "$src" "$p"; cd "$p"
-            cp "$GITHUB_WORKSPACE"/engine/app/{HologramEngineHost.lean,lake-manifest.json,lakefile.toml,lean-toolchain} .
+            cp "$GITHUB_WORKSPACE"/model/compute/engine/app/{HologramEngineHost.lean,lake-manifest.json,lakefile.toml,lean-toolchain} .
             if [ "$v" = false ]; then
               sed -i 's/((double 2) = 4)/((double 2) = 5)/' src/Planted.lex.tex
               [ "$(diff "$src/src/Planted.lex.tex" src/Planted.lex.tex | grep -c '^>')" = 1 ] || { echo "gate FAILED: the theorem was not changed"; exit 1; }

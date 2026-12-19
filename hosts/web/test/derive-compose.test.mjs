@@ -12,11 +12,11 @@ import { compose, derived, mergedPins } from "../../../tools/derive.mjs";
 const git = (cwd, ...argv) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@localhost", "-c", "commit.gpgsign=false", ...argv], { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const put = (dir, path, text) => { mkdirSync(join(dir, path, ".."), { recursive: true }); writeFileSync(join(dir, path), text); };
 // The fixture's derive: its one bundle is the concatenation of the sources it is made of.
-const bundleOf = (dir) => ["shell/a.mjs", "shell/b.mjs"].map((p) => readFileSync(join(dir, p), "utf8")).join("");
+const bundleOf = (dir) => ["hosts/web/a.mjs", "hosts/web/b.mjs"].map((p) => readFileSync(join(dir, p), "utf8")).join("");
 
 test("the derived paths are the ones derive writes", () => {
-  for (const p of ["shell/agent-page.bundle.mjs", "hosts/web/kernels/kernel.json", "shell/kernel-modules.json", "hosts/web/kernels/holospace-kernel.holo", "model/foundation/agent/CONFORMANCE.md"]) assert.ok(derived(p), p);
-  for (const p of ["hosts/web/agent-page.mjs", "tools/derive.mjs", "shell/sub/x.bundle.mjs"]) assert.ok(!derived(p), p);
+  for (const p of ["hosts/web/agent-page.bundle.mjs", "hosts/web/kernels/kernel.json", "hosts/web/kernel-modules.json", "hosts/web/kernels/holospace-kernel.holo", "model/foundation/agent/CONFORMANCE.md"]) assert.ok(derived(p), p);
+  for (const p of ["hosts/web/agent-page.mjs", "tools/derive.mjs", "hosts/web/sub/x.bundle.mjs"]) assert.ok(!derived(p), p);
 });
 
 test("pins: the base's, with every kernel either side adds", () => {
@@ -32,33 +32,33 @@ test("compose merges sources, takes conflicted derived files from the base, deri
     mkdirSync(repo);
     git(repo, "init", "-q", "-b", "main");
     git(repo, "config", "core.autocrlf", "false");
-    put(repo, "shell/a.mjs", "a\n");
-    put(repo, "shell/b.mjs", "b\n");
+    put(repo, "hosts/web/a.mjs", "a\n");
+    put(repo, "hosts/web/b.mjs", "b\n");
     put(repo, "notes.txt", "one\ntwo\nthree\n");
-    put(repo, "shell/x.bundle.mjs", "a\nb\n");
+    put(repo, "hosts/web/x.bundle.mjs", "a\nb\n");
     git(repo, "add", "-A");
     git(repo, "commit", "-q", "-m", "base");
     const branch = (name, files) => {
       git(repo, "checkout", "-q", "-b", name, "main");
       for (const [p, t] of Object.entries(files)) put(repo, p, t);
-      put(repo, "shell/x.bundle.mjs", bundleOf(repo)); // each branch derived its own bundle, as a branch does
+      put(repo, "hosts/web/x.bundle.mjs", bundleOf(repo)); // each branch derived its own bundle, as a branch does
       git(repo, "commit", "-q", "-am", name);
       return git(repo, "rev-parse", "HEAD").trim();
     };
     const refs = {
-      "feature/a": branch("feature/a", { "shell/a.mjs": "a changed\n" }),
-      "feature/b": branch("feature/b", { "shell/b.mjs": "b changed\n" }),
+      "feature/a": branch("feature/a", { "hosts/web/a.mjs": "a changed\n" }),
+      "feature/b": branch("feature/b", { "hosts/web/b.mjs": "b changed\n" }),
       "feature/clash": branch("feature/clash", { "notes.txt": "one\nTWO by clash\nthree\n" }),
       "feature/notes": branch("feature/notes", { "notes.txt": "one\nTWO by notes\nthree\n" }),
     };
     git(repo, "checkout", "-q", "main");
     let derivedIn = null;
     const into = join(top, "combined");
-    const result = compose({ repo, base: "main", refs, into, derive: (dir) => { derivedIn = dir; put(dir, "shell/x.bundle.mjs", bundleOf(dir)); } });
+    const result = compose({ repo, base: "main", refs, into, derive: (dir) => { derivedIn = dir; put(dir, "hosts/web/x.bundle.mjs", bundleOf(dir)); } });
     assert.deepEqual(result.merged, ["feature/a", "feature/b", "feature/clash"]);
     assert.deepEqual(result.left.map((l) => [l.ref, l.paths]), [["feature/notes", ["notes.txt"]]], "the one real conflict, by path");
     assert.equal(derivedIn, into);
-    assert.equal(readFileSync(join(into, "shell/x.bundle.mjs"), "utf8"), "a changed\nb changed\n", "the bundle derived from the combined sources");
+    assert.equal(readFileSync(join(into, "hosts/web/x.bundle.mjs"), "utf8"), "a changed\nb changed\n", "the bundle derived from the combined sources");
     assert.equal(git(into, "status", "--porcelain"), "", "everything committed");
     assert.equal(git(into, "log", "-1", "--format=%s").trim(), "compose: derived again");
     assert.equal(git(into, "diff", "--name-only", "--diff-filter=U"), "", "no conflict left in the tree");

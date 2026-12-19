@@ -118,7 +118,7 @@ createServer(async (req, res) => {
     return send(res, 200, types[".json"], JSON.stringify({ router: `${o}/router/`, sites: `${o}/router/__test/sites`, usage: `${o}/router/api/buckets/you/usage`, pay: `${o}/pay/`, walletFrame: realWallet ?? `http://127.0.0.1:${port + 10}/wallet.html?view=pay`, keys: `${o}/router/api/v1/keys`, buckets: `${o}/router/api/buckets/you`, terms: termsRepo ? `${o}/terms/terms-section.mjs` : null }));
   }
   if (p.startsWith("/dashboard/vendor/")) return file(res, normalize(join(repo, "hosts", "web", "vendor", p.slice("/dashboard/vendor/".length))));
-  if (p.startsWith("/shell/")) return file(res, normalize(join(repo, p)));
+  if (p.startsWith("/shell/")) return file(res, normalize(join(repo, "hosts", "web", p.slice("/shell/".length))));
   if (p === "/router/__test/sites") return send(res, 200, types[".json"], JSON.stringify(sites));
   if (p === "/router/api/v1/keys" && req.method === "POST") {
     const sent = await body(req);

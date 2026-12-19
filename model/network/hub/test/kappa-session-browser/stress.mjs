@@ -1,8 +1,8 @@
 // Stress and attack test of Kappa.Session as it runs in a browser: the accounts holo built by prism-code, loaded by
 // vendor/prism-code's browser loader as the dashboard loads it. run.mjs serves it and fails CI on any FAIL row.
-import { load } from "/shell/vendor/prism-code/src/browser.mjs";
-import { wrap, unwrap, Link, cidOfBlock } from "/shell/kappa-blocks.mjs";
-import { cidOf } from "/shell/kappa-cid.mjs";
+import { load } from "/hosts/web/vendor/prism-code/src/browser.mjs";
+import { wrap, unwrap, Link, cidOfBlock } from "/hosts/web/kappa-blocks.mjs";
+import { cidOf } from "/hosts/web/kappa-cid.mjs";
 const row = (name, ok, detail) => { const tr = document.createElement("tr"); tr.innerHTML = `<td class="${ok ? "ok" : "bad"}">${ok ? "pass" : "FAIL"}</td><td>${name}</td><td>${detail}</td>`; document.getElementById("t").append(tr); };
 const dec = new TextDecoder(); const results = [];
 const check = (name, ok, detail = "") => { results.push({ name, ok, detail }); row(name, ok, detail); };
