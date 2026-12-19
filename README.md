@@ -1,9 +1,9 @@
 <div align="center">
 
 
-<h2>Hyperconverged virtual infrastructure</h2>
+<h2>Hyperconverged virtual infrastructure, from one formally verified model</h2>
 
-<h3>Compute, storage and networking as one system, from one formally verified model.</h3>
+<h3>The aim: compute, storage and networking as one system. Today: apps, Node.js and Linux in a browser tab.</h3>
 
 <p><em>A self-verifying neural computer. Runs in your browser today; nothing to install.</em></p>
 
@@ -27,7 +27,7 @@
   <a href="https://x.com/hologramfuture"><img src="https://img.shields.io/badge/Follow-000000?style=flat&logo=x&logoColor=white" alt="Follow Hologram on X" /></a>
 </p>
 
-**Hologram** describes a whole system in one model, proves its rules, and generates everything else from it. Every piece is named by κ, a content address anyone can check (the UOR Foundation's standard), and anything whose bytes do not match is refused.
+**Hologram** describes a whole system in one model, proves its rules, and generates everything else from it. Every app, image and stored object is named by κ, a content address anyone can check (the UOR Foundation's standard), and is checked against it when read.
 
 Hologram provides:
 - **A model** in LexLean, a language whose claims are proved by Lean's kernel, a small proof checker.
@@ -36,10 +36,10 @@ Hologram provides:
 
 ## Why Hologram
 
-- **Formally verified:** every rule is a theorem checked by Lean's kernel. An app that does not match its proved model is refused.
-- **Model centric:** one model describes the system; code is generated from it, not written beside it. What is still hand-written is counted, and the count only falls.
-- **Content addressed:** every file, image and app is named by its κ, so anyone can check what they run.
-- **Sovereign:** your own keys decide what runs on your devices and in the cloud you choose.
+- **Formally verified:** every claim in the model is a theorem checked by Lean's kernel, and an app whose bytes do not match its sealed κ is refused.
+- **Model centric:** one model describes the system, and code is generated from it. What is still hand-written is [counted](GOVERNANCE.md#g1-hologram-is-written-in-lexlean), and the aim is that the count falls.
+- **Content addressed:** every app, image and stored object is named by its κ, so anyone can check what they run.
+- **Sovereign:** the model's rules give your keys and your chosen placement the last word on your data; the hosts are being wired to ask them.
 
 ## Quickstart
 
@@ -57,11 +57,6 @@ Three ways to start: in the browser, on the command line, or by testing the brow
 prism-code init
 ```
 
-3. Prove its one theorem in your tab:
-
-```sh
-prism-code check
-```
 
 </details>
 
@@ -102,7 +97,7 @@ npm test
 | **Compute** | Apps, Node.js and Linux, in a browser tab | Virtual machines on your devices or a hybrid cloud |
 | **Storage** | Your files, kept in your browser, named by κ | Volumes, images and backups, named by κ |
 | **Networking** | Encrypted links between your tabs and devices | Encrypted networks between your devices and the cloud |
-| **Agents** | Q, which acts only with your rights and calls only the AI models you allow | The same rules, across the whole system |
+| **Agents** | Q, which acts with your rights; its rules for what it may call are being made closed by default | The same rules, across the whole system |
 
 Hologram is early, not yet a product. The rules are proved; that the browser code follows them is tested, not proved. Much of Hologram's own code is [still written by hand](GOVERNANCE.md#g1-hologram-is-written-in-lexlean). See all [known limits](shell/README.md#known-limits).
 
