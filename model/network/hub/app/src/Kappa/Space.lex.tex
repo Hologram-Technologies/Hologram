@@ -380,5 +380,34 @@ theorem{name: SPC_08_the_machine_record_without_the_yes_is_off, parameters: [k :
 
 theorem{name: SPC_08_the_yes_counts_only_as_kappa_session_counts_it, parameters: [p : Nat, m : Nat, k : Nat, s : Nat, a : Nat, f : Nat, g : Nat], statement: ((internetAnswerFor p m 1 k s a f g) = (internetAnswer p m (yesAnswer k s a f g))), proof: reflexivity{}, axioms: []}
 
+definition{name: allPublic, parameters: [inputs : (List Nat)], result: Bool, body: (match inputs | List.nil => true | List.cons x more => ((x =? 1) && (allPublic more))), recursive_argument: inputs}
+
+definition{name: resultPublic, parameters: [inputs : (List Nat)], result: Nat, body: (match inputs | List.nil => 2 | List.cons x more => (if (allPublic inputs) then 1 else 2))}
+
+definition{name: cacheAsk, parameters: [personPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, inputs : (List Nat), sealed : Nat], result: Nat, body: (policyAnswer personPreset machinePreset place named (resultPublic inputs) sealed)}
+
+theorem{name: SPC_09_a_result_of_public_inputs_is_public, parameters: [], statement: ((resultPublic (cons 1 (cons 1 (cons 1 (nil Nat))))) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_09_a_result_with_a_private_first_input_is_private, parameters: [more : (List Nat)], statement: ((resultPublic (cons 2 more)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_09_a_private_input_anywhere_makes_it_private, parameters: [], statement: ((resultPublic (cons 1 (cons 1 (cons 2 (nil Nat))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_09_an_input_of_unknown_kind_makes_it_private, parameters: [], statement: ((resultPublic (cons 1 (cons 0 (nil Nat)))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_09_a_result_of_no_known_input_is_private, parameters: [], statement: ((resultPublic (nil Nat)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_a_cache_ask_is_a_placement_ask, parameters: [p : Nat, m : Nat, place : Nat, named : Nat, inputs : (List Nat), sealed : Nat], statement: ((cacheAsk p m place named inputs sealed) = (policyAnswer p m place named (resultPublic inputs) sealed)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_this_device_asks_no_cache_beyond_the_device, parameters: [], statement: ((cacheAsk 1 1 4 2 (cons 1 (cons 1 (nil Nat))) 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_this_device_asks_none_of_the_persons_other_devices, parameters: [], statement: ((cacheAsk 1 1 2 2 (cons 2 (nil Nat)) 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_private_cloud_asks_the_persons_own_cache, parameters: [], statement: ((cacheAsk 2 2 2 2 (cons 2 (nil Nat)) 2) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_private_cloud_asks_a_public_cache_for_a_public_result, parameters: [], statement: ((cacheAsk 2 2 4 2 (cons 1 (cons 1 (nil Nat))) 2) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_a_private_result_never_goes_to_a_public_cache_unsealed, parameters: [], statement: ((cacheAsk 4 4 4 2 (cons 1 (cons 2 (nil Nat))) 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_a_sealed_private_result_reaches_a_public_holder_only_under_hybrid_cloud, parameters: [], statement: ((cacheAsk 4 4 4 2 (cons 2 (nil Nat)) 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 \end{semanticmodule}
 \end{lexlean}
