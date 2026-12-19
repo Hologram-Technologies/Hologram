@@ -718,7 +718,7 @@ jobs:
             && cp target/wasm32-unknown-unknown/release/*.wasm "$RUNNER_TEMP/tab/loader.wasm" && ls -l "$RUNNER_TEMP/tab/loader.wasm" )
           root=$(node "$GITHUB_WORKSPACE/tools/engine-harness/tools/browser/cut.mjs" "$RUNNER_TEMP/q8/qwen.gguf" "$RUNNER_TEMP/tab/blocks"); echo "block list $root"
           # The programs as κ objects too, under the model they were generated from: the tab is given one manifest CID.
-          model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/engine/app/production/request.json"))["expect"]["semantic_id"])')
+          model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/model/compute/engine/app/production/request.json"))["expect"]["semantic_id"])')
           programs=$(node "$GITHUB_WORKSPACE/tools/engine-harness/tools/browser/programs.mjs" "$RUNNER_TEMP/tab/blocks" "$model" engine="$RUNNER_TEMP/bench-256mb.wasm" threads="$RUNNER_TEMP/bench-threads.wasm" loader="$RUNNER_TEMP/tab/loader.wasm" r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm"); echo "programs manifest $programs"
           (cd "$RUNNER_TEMP/pw" && npm init -y > /dev/null && npm install --silent playwright@1 > /dev/null 2>&1 && npx playwright install --with-deps chromium > /dev/null 2>&1; echo "playwright: $(npx playwright --version)")
           cp "$GITHUB_WORKSPACE/tools/engine-harness/tools/browser/chrome_run.mjs" "$RUNNER_TEMP/pw/"
@@ -841,7 +841,7 @@ jobs:
           cp "$GITHUB_WORKSPACE/tools/engine-harness/drop-in/transformers.mjs" drop-in/
           # Its programs by κ: open test/pipeline.html?programs=<the CID in programs.txt>.
           (cd "$GITHUB_WORKSPACE/hosts/web" && cp --parents kappa-tree.mjs kappa-blocks.mjs kappa-cid.mjs hash.mjs hash/wasm.mjs vendor/prism-code/src/*.mjs "$RUNNER_TEMP/tab-kit/shell/")
-          model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/engine/app/production/request.json"))["expect"]["semantic_id"])')
+          model=$(python3 -c 'import json; print(json.load(open("'"$GITHUB_WORKSPACE"'/model/compute/engine/app/production/request.json"))["expect"]["semantic_id"])')
           node "$GITHUB_WORKSPACE/tools/engine-harness/tools/browser/programs.mjs" blocks "$model" engine=bench.wasm r4-engine="$RUNNER_TEMP/wasm/r4-engine.wasm" r4-tokenizer="$RUNNER_TEMP/wasm/r4-tokenizer.wasm" > programs.txt
           cp worker.js tools/browser/; cp "$GITHUB_WORKSPACE/tools/engine-harness/test/pipeline.html" test/
           ls -l
