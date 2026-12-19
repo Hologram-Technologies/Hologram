@@ -92,7 +92,7 @@ test("hologram.skill/1: a call's values keep the order they were given in, so an
 });
 
 // LexLean refuses a bare percent sign, and every space character but the plain one, anywhere in a source (LLL1002): the
-// writer gives each by its number. Skills kept before that hold them bare, and are still read under their own label.
+// writer gives each by its number, and the reader takes only that spelling: a skill kept bare is rewritten once, by the conversion.
 const withText = (also) => { const r = structuredClone(RECORD); r.calls[1].args[1].slot.lit = also; return r; };
 const textWith = (written) => TEXT.replace('"a \\"q\\" b"', () => `"${written}"`);
 
@@ -106,15 +106,14 @@ test("hologram.skill/1: a percent sign and an unusual space are written by their
   }
 });
 
-test("hologram.skill/1: a text kept with those characters bare is still read; one that mixes the two, or numbers any other character, is refused", () => {
-  for (const value of ["50% off", "a b", "a b"]) assert.deepEqual(recordOfLexlean(textWith(value), TOOLS), withText(value));
-  for (const written of ["5% and 6\\u0025", "\\u0035", "\\u00A0"]) assert.throws(() => recordOfLexlean(textWith(written), TOOLS), (e) => e.code === "skill.text", written);
+test("hologram.skill/1: a text with those characters bare, one that mixes the two, or one that numbers any other character, is refused", () => {
+  for (const written of ["50% off", "a b", "a b", "5% and 6\\u0025", "\\u0035", "\\u00A0"]) assert.throws(() => recordOfLexlean(textWith(written), TOOLS), (e) => e.code === "skill.text", written);
 });
 
 test("hologram.skill/1: a skill kept with a bare percent sign is rewritten in the one spelling when the old list is converted, and is not kept a second time", async () => {
   const store = openStore(memoryBacking(new Map()), kernels);
   const { label: old } = await store.putBlob(utf8.encode(textWith("50% off")));
-  const label = labelOfCid(toBlocks(utf8.encode(textWith("50\\u0025 off"))).root).label; // kept as one object: the BLAKE3 of its block
+  const label = `blake3:${toHex(blake3(utf8.encode(textWith("50\\u0025 off"))))}`; // the BLAKE3 of the whole text
   // And one that names a tool not connected now: converted and kept, not dropped; it runs once the tool is there.
   const waiting = { schema: "hologram.skill/1", words: [{ lit: "plug" }, { hole: 0 }], calls: [{ tool: "plugin.look", args: [{ name: "q", slot: { hole: 0 } }] }], from: "person", tainted: false };
   const { label: pending } = await store.putBlob(utf8.encode(JSON.stringify(waiting)));
@@ -130,16 +129,11 @@ test("hologram.skill/1: a skill kept with a bare percent sign is rewritten in th
   const plugged = openSkills({ store, tools: () => new Set([...TOOLS, "plugin.look"]) });
   assert.deepEqual((await plugged.match("plug news")).calls, [{ name: "plugin.look", input: { q: "news" } }], "it runs once the tool connects");
   assert.notEqual(await store.getTag("holospace/skills", "skills"), manifest.label, "the old list is not read again");
-  // A kept list whose later block is not here yet is not read, and never taken for the old list: nothing is converted.
-  const { keptText, putText } = await import("../q-skills.mjs");
-  const many = Array.from({ length: 4000 }, (_, i) => `blake3:${toHex(blake3(utf8.encode(String(i))))}`);
-  const big = await putText(store, keptText(many));
-  await store.setTag("holospace/skills", "skills", big);
-  const { blocks } = toBlocks(utf8.encode(keptText(many)));
-  const later = labelOfCid([...blocks.keys()].find((cid) => labelOfCid(cid).label !== big)).label;
-  const partial = { ...store, getBlob: async (at) => (at === later ? null : store.getBlob(at)) };
-  await assert.rejects(openSkills({ store: partial, tools: () => TOOLS }).list(), (e) => e.code === "skill.missing");
-  assert.equal(await store.getTag("holospace/skills", "skills"), big, "the tag is unchanged");
+  // A kept list not here yet is not read, and never taken for the old list: nothing is converted.
+  const kept = await store.getTag("holospace/skills", "skills");
+  const partial = { ...store, getBlob: async (at) => (at === kept ? null : store.getBlob(at)) };
+  await assert.rejects(openSkills({ store: partial, tools: () => TOOLS }).list(), (e) => e.code === "skill.address");
+  assert.equal(await store.getTag("holospace/skills", "skills"), kept, "the tag is unchanged");
   const other = await skills.save(withText("60% off"));
   assert.notEqual(other, label);
   assert.equal(await getText(store, other), textWith("60\\u0025 off"));
