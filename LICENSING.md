@@ -6,7 +6,7 @@ Hologram is open source under the [GNU Affero General Public License, version 3 
 
 - Anyone may use, study, change, share and sell Hologram.
 - If you share a changed version, or let people use one over a network, you must offer them its source under the same licence.
-- To keep changes closed, ask the [UOR Foundation](https://uor.foundation) for a commercial licence.
+- To keep changes closed, ask [Hologram Technologies Inc.](https://gethologram.ai) for a commercial licence.
 
 This is a summary. The licence text decides.
 
