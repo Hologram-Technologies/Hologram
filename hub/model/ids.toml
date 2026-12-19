@@ -3734,3 +3734,31 @@ level = "build"
 suite = "kappa-room"
 statement = "Each refusal the room rules give has exactly one name. Left out: numbers this rule set does not give, which are tried and not proved"
 theorems = ["Kappa.Room.KRO_12_answer_201_is_named_too_large", "Kappa.Room.KRO_12_answer_202_is_named_withdrawn", "Kappa.Room.KRO_12_answer_203_is_named_has_a_machine", "Kappa.Room.KRO_12_answer_204_is_named_no_room", "Kappa.Room.KRO_12_answer_205_is_named_cost_unknown", "Kappa.Room.KRO_12_answer_207_is_named_too_many_threads", "Kappa.Room.KRO_12_answer_209_is_named_more_than_the_parent_has", "Kappa.Room.KRO_12_answer_210_is_named_not_named", "Kappa.Room.KRO_12_answer_211_is_named_no_link", "Kappa.Room.KRO_12_answer_212_is_named_no_second_device", "Kappa.Room.KRO_12_answer_0_is_named_nothing", "Kappa.Room.KRO_12_answer_206_is_named_nothing", "Kappa.Room.KRO_12_answer_208_is_named_nothing"]
+
+[[id]]
+id = "SRC-01"
+level = "build"
+suite = "hub-source"
+statement = "A source slot the hub picks holds its copy and has not failed, and unless the runner asks, it is vetted. Left out: whether the vetted mark and the copy record are true, which the facts hand in"
+theorems = ["Hub.Proofs.Source.vettedHolds0", "Hub.Proofs.Source.vettedHolds1", "Hub.Proofs.Source.vettedHolds2", "Hub.Proofs.Source.vettedHolds3", "Hub.Proofs.Source.vettedHoldsHigh", "Hub.Proofs.Source.soundHolds0", "Hub.Proofs.Source.soundHolds1", "Hub.Proofs.Source.soundHolds2", "Hub.Proofs.Source.soundHolds3", "Hub.Proofs.Source.soundHoldsHigh"]
+
+[[id]]
+id = "SRC-02"
+level = "build"
+suite = "hub-source"
+statement = "A source slot that is not vetted is picked only when the request names the object by its address. Left out: that the address names the right object, which the reader's own check decides"
+theorems = ["Hub.Proofs.Source.addressedHolds0", "Hub.Proofs.Source.addressedHolds1", "Hub.Proofs.Source.addressedHolds2", "Hub.Proofs.Source.addressedHolds3", "Hub.Proofs.Source.addressedHoldsHigh"]
+
+[[id]]
+id = "SRC-03"
+level = "build"
+suite = "hub-source"
+statement = "The source guard answers only the slot asked for, or none: a slot past the four answers none; with no pin it gives the asked slot whenever that slot is eligible; with a pin it gives only the pinned slot, and selection with a pin gives that slot. Left out: who sets the pin, which the person's own setting decides"
+theorems = ["Hub.Proofs.Source.guardedIsRow0", "Hub.Proofs.Source.guardedIsRow1", "Hub.Proofs.Source.guardedIsRow2", "Hub.Proofs.Source.guardedIsRow3", "Hub.Proofs.Source.guardedRefusesHigh", "Hub.Proofs.Source.guardHolds0", "Hub.Proofs.Source.guardHolds1", "Hub.Proofs.Source.guardHolds2", "Hub.Proofs.Source.guardHolds3", "Hub.Proofs.Source.guardHoldsHigh", "Hub.Proofs.Source.keepsHolds0", "Hub.Proofs.Source.keepsHolds1", "Hub.Proofs.Source.keepsHolds2", "Hub.Proofs.Source.keepsHolds3", "Hub.Proofs.Source.keepsHoldsHigh", "Hub.Proofs.Source.pinSentHolds0", "Hub.Proofs.Source.pinSentHolds1", "Hub.Proofs.Source.pinSentHolds2", "Hub.Proofs.Source.pinSentHolds3", "Hub.Proofs.Source.pinSentHoldsHigh", "Hub.Proofs.Source.selectGives0Pinned", "Hub.Proofs.Source.guardPasses0", "Hub.Proofs.Source.selectGives1Pinned", "Hub.Proofs.Source.guardPasses1", "Hub.Proofs.Source.selectGives2Pinned", "Hub.Proofs.Source.guardPasses2", "Hub.Proofs.Source.selectGives3Pinned", "Hub.Proofs.Source.guardPasses3"]
+
+[[id]]
+id = "SRC-04"
+level = "build"
+suite = "hub-source"
+statement = "With no pin and no slot asked, the hub picks the first usable source slot, else the first eligible one, else none, and these are the answers it gave before the guard. Left out: what makes a slot usable or eligible, which the facts hand in"
+theorems = ["Hub.Proofs.Source.selectFreeIsChain", "Hub.Proofs.Source.freeStep0", "Hub.Proofs.Source.freeArm0", "Hub.Proofs.Source.freeStep1", "Hub.Proofs.Source.freeArm1", "Hub.Proofs.Source.freeStep2", "Hub.Proofs.Source.freeArm2", "Hub.Proofs.Source.freeStep3", "Hub.Proofs.Source.freeArm3", "Hub.Proofs.Source.freeStep4", "Hub.Proofs.Source.freeArm4", "Hub.Proofs.Source.freeStep5", "Hub.Proofs.Source.freeArm5", "Hub.Proofs.Source.freeStep6", "Hub.Proofs.Source.freeArm6", "Hub.Proofs.Source.freeStep7", "Hub.Proofs.Source.freeArm7"]
