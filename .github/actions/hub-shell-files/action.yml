@@ -53,7 +53,7 @@ runs:
         file shell/kappa-providers.mjs holohub/web/kappa/storage/kappa-providers.mjs
         file shell/kappa-upload.mjs holohub/web/kappa/storage/kappa-upload.mjs
         file shell/kappa-decide.mjs holohub/web/kappa/storage/kappa-decide.mjs
-        file shell/kappa-rules/kappa-storage.holo holohub/web/kappa/storage/kappa-rules/kappa-storage.holo
+        file model/storage/content-store/kappa-storage.holo holohub/web/kappa/storage/kappa-rules/kappa-storage.holo
         file shell/vendor/prism-code/LICENSE holohub/web/kappa/storage/vendor/prism-code/LICENSE
         dir shell/vendor/prism-code/src holohub/web/kappa/storage/vendor/prism-code/src
         ROWS

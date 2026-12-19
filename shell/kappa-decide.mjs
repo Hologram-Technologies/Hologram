@@ -1,4 +1,4 @@
-// kappa-decide.mjs: the storage decisions, asked of the built LexLean app (shell/kappa-rules, built by prism-code into
+// kappa-decide.mjs: the storage decisions, asked of the built LexLean app (model/storage/content-store, built by prism-code into
 // kappa-rules/kappa-storage.holo). The hosts beside it fetch, hash-check and store; whenever they must choose, they lay
 // out the facts as bytes and take the app's answer. Nothing here decides: a question is facts in, the answer out.
 //
@@ -6,7 +6,7 @@
 // is a refusal, never a guess.
 import { loadArchive } from "./vendor/prism-code/src/index.mjs";
 
-const HOLO = new URL("./kappa-rules/kappa-storage.holo", import.meta.url);
+const HOLO = new URL("../model/storage/content-store/kappa-storage.holo", import.meta.url);
 let app = null;
 /** Where the rules app's bytes are read from when not from a file. A service worker reads its κ object here. */
 export const source = { get: (url) => fetch(url) };

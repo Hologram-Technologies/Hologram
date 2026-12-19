@@ -73,7 +73,7 @@ test("a mirror carries the loader, the blocks and, when asked, each page's own H
   assert.equal([...m.keys()].filter((k) => k.startsWith(".kappa/loader/")).length, 0, "no module files beside it");
   // The rules app travels as a κ object among the blocks, named by the loader, and reads back byte for byte.
   const { packRules, readRules } = await import("../kappa-site.mjs");
-  const app = new Uint8Array(readFileSync(new URL("../kappa-rules/kappa-storage.holo", import.meta.url))), rules = packRules(app);
+  const app = new Uint8Array(readFileSync(new URL("../../model/storage/content-store/kappa-storage.holo", import.meta.url))), rules = packRules(app);
   assert.match(dec.decode(m.get("index.html")), new RegExp(`"rules":"${rules.version}"`), "the loader names the rules app by its κ");
   for (const cid of rules.blocks.keys()) assert.ok(m.has(".kappa/blocks/" + cid), "every block of the rules app is on the mirror");
   assert.deepEqual(await readRules(rules.version, async (cid) => m.get(".kappa/blocks/" + cid)), app);

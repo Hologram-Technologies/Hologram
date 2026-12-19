@@ -23,7 +23,7 @@ test("a store holds an object only when it takes writes, failed nothing and plac
 });
 
 test("the app loads only as its own build: one changed byte is refused", async () => {
-  const bytes = new Uint8Array(readFileSync(new URL("../kappa-rules/kappa-storage.holo", import.meta.url)));
+  const bytes = new Uint8Array(readFileSync(new URL("../../model/storage/content-store/kappa-storage.holo", import.meta.url)));
   assert.equal((await loadArchive(bytes, {})).identities.verified, true);
   const bent = bytes.slice(); bent[bent.length >> 1] ^= 1;
   await assert.rejects(loadArchive(bent, {}));

@@ -19,7 +19,7 @@ on:
       - "shell/kappa-*.mjs"
       - "shell/frame/source/**"
       - "shell/vendor/prism-code/**"
-      - "shell/kappa-rules/kappa-storage.holo"
+      - "model/storage/content-store/kappa-storage.holo"
       - ".github/actions/hub-shell-files/**"
       - ".github/workflows/hub-runner.yml"
   push:
@@ -30,7 +30,7 @@ on:
       - "shell/kappa-*.mjs"
       - "shell/frame/source/**"
       - "shell/vendor/prism-code/**"
-      - "shell/kappa-rules/kappa-storage.holo"
+      - "model/storage/content-store/kappa-storage.holo"
 
 concurrency:
   group: hub-runner-${{ github.ref }}

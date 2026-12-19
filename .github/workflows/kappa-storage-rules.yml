@@ -1,4 +1,4 @@
-# The decisions Hologram's storage makes, as a LexLean app (shell/kappa-rules): the model in src/, built by prism-code
+# The decisions Hologram's storage makes, as a LexLean app (model/storage/content-store): the model in src/, built by prism-code
 # into kappa-storage.holo, which shell/kappa-decide.mjs loads and asks. The JavaScript beside it fetches, hash-checks
 # and stores; where it must choose, it asks the app. This job proves every theorem with Lean's kernel, replays the
 # app's acceptance vectors, and requires the committed kappa-storage.holo to be exactly the build of the model.
@@ -9,10 +9,10 @@ name: kappa storage rules
 
 on:
   pull_request:
-    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, hub/app/src/Kappa/Release.lex.tex, .github/workflows/kappa-storage-rules.yml]
+    paths: [model/storage/content-store/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, hub/app/src/Kappa/Release.lex.tex, .github/workflows/kappa-storage-rules.yml]
   push:
     branches: [main]
-    paths: [shell/kappa-rules/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, hub/app/src/Kappa/Release.lex.tex, .github/workflows/kappa-storage-rules.yml]
+    paths: [model/storage/content-store/**, shell/kappa-decide.mjs, shell/kappa-pointer.mjs, shell/kappa-channel.mjs, shell/kappa-private.mjs, hub/app/src/Kappa/Release.lex.tex, .github/workflows/kappa-storage-rules.yml]
 
 permissions:
   contents: read
@@ -31,12 +31,12 @@ jobs:
         with:
           node-version: 22
       - name: Place the hub's take rule for the build
-        run: mkdir -p shell/kappa-rules/src/Kappa && cp hub/app/src/Kappa/Release.lex.tex shell/kappa-rules/src/Kappa/Release.lex.tex
+        run: mkdir -p model/storage/content-store/src/Kappa && cp hub/app/src/Kappa/Release.lex.tex model/storage/content-store/src/Kappa/Release.lex.tex
       - name: Prove, build and replay (prism-code 0.11.14, the single gate)
-        working-directory: shell/kappa-rules
+        working-directory: model/storage/content-store
         run: |
           npx --yes prism-code@0.11.14 build --json | tee "$RUNNER_TEMP/build.json"
           npx --yes prism-code@0.11.14 verify --json | tee "$RUNNER_TEMP/verify.json"
       - name: The committed app is the build of the model
-        working-directory: shell/kappa-rules
+        working-directory: model/storage/content-store
         run: cmp .prism/build/kappa-storage.holo kappa-storage.holo
