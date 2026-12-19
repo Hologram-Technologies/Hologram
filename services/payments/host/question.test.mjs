@@ -6,7 +6,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { question, ask, word32 } from './question.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
-const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../model/network/hub/app/.prism/build/accounts.holo', import.meta.url)));
 
 const d = s => s.repeat(32).slice(0, 64);
 const NOW = 1_800_000_000;

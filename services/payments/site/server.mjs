@@ -21,7 +21,7 @@ const VENDOR = process.argv[2];
 const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta.url), 'utf8').split(/\r?\n/).filter(l => l.includes('=')).map(l => [l.slice(0, l.indexOf('=')).trim(), l.slice(l.indexOf('=') + 1).trim()]));
 const live = JSON.parse(readFileSync(new URL('../.live/state.json', import.meta.url), 'utf8'));
 const { load } = await import(pathToFileURL(join(VENDOR, 'src/index.mjs')).href);
-const app = await load(join(ROOT, 'hub/app/.prism/build/accounts.holo'));
+const app = await load(join(ROOT, 'model/network/hub/app/.prism/build/accounts.holo'));
 const relay = createRelay({ appId: env.PRIVY_APP_ID, appSecret: env.PRIVY_APP_SECRET });
 const settle = createSettler({ appId: env.PRIVY_APP_ID, appSecret: env.PRIVY_APP_SECRET, wallet: live.seller, asset: USDC_BASE_SEPOLIA, sponsor: true });
 const text = s => new TextEncoder().encode(s);

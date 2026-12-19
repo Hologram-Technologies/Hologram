@@ -162,7 +162,7 @@ fn public_cases() -> BTreeSet<(usize, usize, usize)> {
 /// it answers, and the answer it gives everything else. `route` refuses a
 /// request `readAnswer` gives 0, and otherwise answers with what it gives.
 fn route() -> (BTreeMap<(usize, usize, usize), usize>, usize) {
-    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
+    let model = read("../../model/network/hub/app/src/Hub/Kernel.lex.tex");
     let start = model
         .find("name: route,")
         .expect("the kernel defines route");
@@ -187,7 +187,7 @@ const REFUSED: usize = 4;
 /// That a proof module's `breaks` definition states `statement`, and the
 /// cases `readAnswer` answers, which that statement is over.
 fn cases_in(module: &str, breaks: &str, statement: &str) -> BTreeSet<(usize, usize, usize)> {
-    let text = read(&format!("../hub/app/src/Hub/Proofs/{module}.lex.tex"));
+    let text = read(&format!("../../model/network/hub/app/src/Hub/Proofs/{module}.lex.tex"));
     let at = text
         .find(&format!("name: {breaks},"))
         .unwrap_or_else(|| panic!("{module} defines {breaks}"));
@@ -199,14 +199,14 @@ fn cases_in(module: &str, breaks: &str, statement: &str) -> BTreeSet<(usize, usi
 }
 
 fn proved(module: &str, holds: &str, breaks: &str) {
-    let text = read(&format!("../hub/app/src/Hub/Proofs/{module}.lex.tex"));
+    let text = read(&format!("../../model/network/hub/app/src/Hub/Proofs/{module}.lex.tex"));
     assert!(
         text.contains(&format!("name: {holds},"))
             && text.contains(&format!("statement: (({breaks} method kind op) = false),")),
         "{module} must prove {holds}: (({breaks} method kind op) = false)"
     );
     assert!(
-        read("../hub/app/lexlean.toml").contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
+        read("../../model/network/hub/app/lexlean.toml").contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
         "{module} must be an entrypoint Lean checks"
     );
 }
@@ -486,8 +486,8 @@ fn word_is_its_table(word: &str, hk: &str) {
     let spec = words::table(&repo_model::repo_root(), word);
     let _ = hk;
     let module = format!("Holospace{}", cap(word));
-    let model = read(&format!("../hub/app/src/Hub/{module}.lex.tex"));
-    let proofs = read(&format!("../hub/app/src/Hub/{module}Proofs.lex.tex"));
+    let model = read(&format!("../../model/network/hub/app/src/Hub/{module}.lex.tex"));
+    let proofs = read(&format!("../../model/network/hub/app/src/Hub/{module}Proofs.lex.tex"));
     let req = format!("{}Request", cap(word));
     let c = |q: &str, f: &str, v: &str| {
         format!("((project request {f}) =? ({q}{word}{}{}))", cap(f), cap(v))
@@ -566,7 +566,7 @@ fn word_is_its_table(word: &str, hk: &str) {
         );
     }
     assert!(
-        read("../hub/app/lexlean.toml").contains(&format!("\"src/Hub/{module}Proofs.lex.tex\"")),
+        read("../../model/network/hub/app/lexlean.toml").contains(&format!("\"src/Hub/{module}Proofs.lex.tex\"")),
         "{module}'s proofs must be a build entrypoint"
     );
 }

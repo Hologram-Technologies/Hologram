@@ -43,7 +43,7 @@ fn pinned(
     arguments: &str,
     axioms: &str,
 ) {
-    let path = format!("../hub/app/src/Hub/Proofs/{module}.lex.tex");
+    let path = format!("../../model/network/hub/app/src/Hub/Proofs/{module}.lex.tex");
     let model = read(&path);
     let found = declaration(&model, breaks);
     assert!(
@@ -60,7 +60,7 @@ fn pinned(
             && holds.contains(&format!("axioms: [{axioms}]")),
         "{theorem} is proved by linear_arithmetic on exactly {axioms}:\n{holds}"
     );
-    let lexlean = read("../hub/app/lexlean.toml");
+    let lexlean = read("../../model/network/hub/app/lexlean.toml");
     assert!(
         lexlean.contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
         "{path} must be a build entrypoint, or Lean never checks {theorem}"
@@ -72,7 +72,7 @@ fn pinned(
 /// when `delivers` holds, and otherwise the same `04 00` whatever the sources
 /// hold; an accept request is answered by `accepts`.
 fn dispatch_decides_by(function: &str) {
-    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
+    let model = read("../../model/network/hub/app/src/Hub/Kernel.lex.tex");
     let dispatch = declaration(&model, "dispatch");
     assert!(
         dispatch.contains("then (plan (observeFacts value))")
@@ -179,7 +179,7 @@ fn kernel_hk_09() {
         "kind refFound length matched",
         "Quot.sound, propext",
     );
-    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
+    let model = read("../../model/network/hub/app/src/Hub/Kernel.lex.tex");
     assert!(
         declaration(&model, "observeFacts").contains(
             "revision := (revisionDecision (byteNat value 3) (byteNat value 4) (byteNat value 5) (prefixEqual value 24 64 (byteNat value 5)))"
@@ -319,7 +319,7 @@ fn kernel_hk_22() {
 /// `HK-10`: Received bytes are delivered exactly when their digest and size equal the expected digest and size
 #[test]
 fn kernel_hk_10() {
-    let proofs = read("../hub/app/src/Hub/Proofs/Accepts.lex.tex");
+    let proofs = read("../../model/network/hub/app/src/Hub/Proofs/Accepts.lex.tex");
     let decides = declaration(&proofs, "acceptsDecides");
     assert!(
         decides.contains(
@@ -328,7 +328,7 @@ fn kernel_hk_10() {
             && decides.contains("axioms: [propext]"),
         "HK-10's statement changed: accepts must be true exactly when Accepts holds, for every check:\n{decides}"
     );
-    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
+    let model = read("../../model/network/hub/app/src/Hub/Kernel.lex.tex");
     let accepts = declaration(&model, "Accepts");
     assert!(
         accepts.contains("((SameDigest (project check expected) (project check observed)) /\\ ((project check expectedSize) = (project check observedSize)))"),
@@ -348,7 +348,7 @@ fn kernel_hk_10() {
 /// one against the compiled kernel, so the model is held to its own examples.
 #[test]
 fn kernel_vectors_are_the_models() {
-    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
+    let model = read("../../model/network/hub/app/src/Hub/Kernel.lex.tex");
     let requests: Vec<&str> = model
         .split("AcceptanceVector {request := 0x")
         .skip(1)
@@ -364,14 +364,14 @@ fn kernel_vectors_are_the_models() {
 /// received bytes, and falls back to another source only while one is left.
 /// The four theorems below are about this function, so its body is fixed here.
 fn piece_decision_is_fixed() {
-    let model = read("../hub/app/src/Hub/Pieces.lex.tex");
+    let model = read("../../model/network/hub/app/src/Hub/Pieces.lex.tex");
     let decision = declaration(&model, "pieceDecision");
     assert!(
         decision.ends_with("  body: (if (tableHolds piece) then (if (cacheHolds piece) then (answerReuse) else (if (bytesHold piece) then (answerDeliver) else (fallback piece))) else (fallback piece))"),
         "pieceDecision changed:
 {decision}"
     );
-    let lexlean = read("../hub/app/lexlean.toml");
+    let lexlean = read("../../model/network/hub/app/lexlean.toml");
     assert!(
         lexlean.contains("\"src/Hub/Proofs/PieceVerified.lex.tex\""),
         "the piece proofs must be build entrypoints"
@@ -440,7 +440,7 @@ fn kernel_hk_42() {
 /// for it. The five theorems below are about this function, so its body is
 /// fixed here.
 fn identity_decision_is_fixed() {
-    let model = read("../hub/app/src/Hub/Kernel.lex.tex");
+    let model = read("../../model/network/hub/app/src/Hub/Kernel.lex.tex");
     let decision = declaration(&model, "identityDecision");
     assert!(
         decision.ends_with("  body: (if ((project pull minted) =? 1) then (if ((pullBlake3Holds pull) && ((pullSizeHolds pull) && ((project pull tensorsHold) =? 1))) then (identityServe) else (identityRefuse)) else (if ((pullNameHolds pull) && ((pullSizeHolds pull) && ((project pull tensorsHold) =? 1))) then (identityMint) else (identityRefuse)))"),
@@ -547,7 +547,7 @@ fn kernel_hk_59() {
         "resume",
         "Quot.sound, propext",
     );
-    let model = read("../hub/app/src/Hub/Stream.lex.tex");
+    let model = read("../../model/network/hub/app/src/Hub/Stream.lex.tex");
     assert!(
         declaration(&model, "releaseDecision").ends_with("  body: (if ((project release final) =? 1) then (if ((project release accepted) =? 1) then (answerSend) else (answerCut)) else (answerSend))"),
         "releaseDecision changed"

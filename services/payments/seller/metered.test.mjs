@@ -7,7 +7,7 @@ import * as pid from '../../../hosts/web/frame/source/identity/prism-id.mjs';
 import { createMeteredSeller } from './metered.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
-const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../model/network/hub/app/.prism/build/accounts.holo', import.meta.url)));
 const unb64 = s => JSON.parse(Buffer.from(s, 'base64').toString('utf8'));
 const body = o => new TextEncoder().encode(JSON.stringify(o));
 

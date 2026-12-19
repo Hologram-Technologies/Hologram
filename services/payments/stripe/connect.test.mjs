@@ -6,7 +6,7 @@ import { ask } from '../host/question.mjs';
 
 // Whether a checkout may open is the built rules app's answer, so the tests ask the real holo.
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
-const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../model/network/hub/app/.prism/build/accounts.holo', import.meta.url)));
 const decide = bytes => ask(app, bytes);
 
 const SELLER = 'sha256:' + 'aa'.repeat(32);

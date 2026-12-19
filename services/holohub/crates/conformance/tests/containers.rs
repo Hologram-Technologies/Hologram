@@ -54,8 +54,8 @@ fn word_is_its_table_run_by(word: &str, hk: &str, command: &str) {
     let spec = words::table(&repo_model::repo_root(), word);
     let _ = hk;
     let module = format!("Holospace{}", cap(word));
-    let model = read(&format!("../hub/app/src/Hub/{module}.lex.tex"));
-    let proofs = read(&format!("../hub/app/src/Hub/{module}Proofs.lex.tex"));
+    let model = read(&format!("../../model/network/hub/app/src/Hub/{module}.lex.tex"));
+    let proofs = read(&format!("../../model/network/hub/app/src/Hub/{module}Proofs.lex.tex"));
     let req = format!("{}Request", cap(word));
     let c = |q: &str, f: &str, v: &str| {
         format!("((project request {f}) =? ({q}{word}{}{}))", cap(f), cap(v))
@@ -134,7 +134,7 @@ fn word_is_its_table_run_by(word: &str, hk: &str, command: &str) {
         );
     }
     assert!(
-        read("../hub/app/lexlean.toml").contains(&format!("\"src/Hub/{module}Proofs.lex.tex\"")),
+        read("../../model/network/hub/app/lexlean.toml").contains(&format!("\"src/Hub/{module}Proofs.lex.tex\"")),
         "{module}'s proofs must be a build entrypoint"
     );
     runs_on_every_change(command);
@@ -1134,7 +1134,7 @@ fn containers_hk_114() {
         ],
     );
     assert!(
-        read("../hub/app/src/Hub/Kernel.lex.tex").contains("Hub.HolospaceHubClaim::hubClaimJudge"),
+        read("../../model/network/hub/app/src/Hub/Kernel.lex.tex").contains("Hub.HolospaceHubClaim::hubClaimJudge"),
         "the kernel answers operation 10 with the hubClaim word itself"
     );
 }

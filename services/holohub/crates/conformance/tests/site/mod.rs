@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 use std::path::Path;
 
 fn hub(root: &Path, module: &str) -> String {
-    std::fs::read_to_string(root.join(format!("../hub/app/src/Hub/{module}.lex.tex")))
+    std::fs::read_to_string(root.join(format!("../../model/network/hub/app/src/Hub/{module}.lex.tex")))
         .unwrap_or_else(|e| panic!("reading {module}: {e}"))
 }
 

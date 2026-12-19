@@ -8,7 +8,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { MODEL_FORMAT, ModelRefused, checkModel, modelBytes, modelFiles } from "../../tools/model-list.mjs";
 
-const app = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "hub", "app");
+const app = join(dirname(fileURLToPath(import.meta.url)), "..", "..", "..", "..", "model", "network", "hub", "app");
 const sha256 = (b) => createHash("sha256").update(b).digest("hex");
 const refusedWith = (promise, text) => assert.rejects(promise, (e) => e instanceof ModelRefused && e.message.includes(text));
 

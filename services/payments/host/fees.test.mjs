@@ -6,7 +6,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 import { ask, fundingQuestion, billingQuestion, platformFee, RAIL } from './question.mjs';
 
 const { load } = await import(process.env.PRISM_CODE ? pathToFileURL(process.env.PRISM_CODE).href : 'prism-code');
-const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../model/network/hub/app/.prism/build/accounts.holo', import.meta.url)));
 const verdict = q => ask(app, fundingQuestion(q));
 
 const amounts = [1, 999, 1_000, 10_000, 14_545_454, 14_545_455, 14_545_456, 10_000_000, 100_000_000, 123_456_789, 1_000_000_000_000];

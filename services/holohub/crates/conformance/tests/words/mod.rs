@@ -60,7 +60,7 @@ fn last_const(s: &str, before: &str) -> String {
 pub fn table(root: &Path, word: &str) -> Value {
     let module = format!("Holospace{}", cap(word));
     let read = |name: &str| {
-        std::fs::read_to_string(root.join(format!("../hub/app/src/Hub/{name}.lex.tex")))
+        std::fs::read_to_string(root.join(format!("../../model/network/hub/app/src/Hub/{name}.lex.tex")))
             .unwrap_or_else(|e| panic!("reading {name}: {e}"))
     };
     let model = read(&module);

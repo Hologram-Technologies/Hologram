@@ -21,7 +21,7 @@ const env = Object.fromEntries(readFileSync(new URL('../.env.local', import.meta
 const sponsor = env.PRIVY_SPONSOR_GAS !== 'false';
 const appId = env.PRIVY_APP_ID, relay = createRelay({ appId, appSecret: env.PRIVY_APP_SECRET });
 const { load } = await import(pathToFileURL(process.argv[2]).href);
-const app = await load(fileURLToPath(new URL('../../../hub/app/.prism/build/accounts.holo', import.meta.url)));
+const app = await load(fileURLToPath(new URL('../../../model/network/hub/app/.prism/build/accounts.holo', import.meta.url)));
 const enc = v => new TextEncoder().encode(JSON.stringify(v));
 const b64 = v => Buffer.from(JSON.stringify(v)).toString('base64');
 const unb64 = s => JSON.parse(Buffer.from(s, 'base64').toString('utf8'));
