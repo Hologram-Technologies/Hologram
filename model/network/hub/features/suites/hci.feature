@@ -686,3 +686,15 @@ Feature: hci
     And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_103_one_disk_missing_a_block_refuses_though_the_other_is_whole
     And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_103_a_disk_plan_of_no_blocks_is_refused
     Then prism-code build replays the hub vectors
+
+  @HCI-106 @build
+  Scenario: A KubeVirt description from Harvester is converted on one yes: a disk on the sata bus moves to virtio and a USB tablet input is removed, every change listed in order with its kind and place for the person to see; a converted description has nothing left to change. A start from a description goes on only when the κ of the description running is the κ the person approved; otherwise it is refused as machine.approved-not-running (201). Left out: how the yes is asked
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRead.HCI_106_a_sata_bus_becomes_virtio
+    And prism-code check has Lean's kernel prove Hci.MachineRead.HCI_106_a_virtio_bus_stays_as_it_is
+    And prism-code check has Lean's kernel prove Hci.MachineRead.HCI_106_a_usb_tablet_is_removed
+    And prism-code check has Lean's kernel prove Hci.MachineRead.HCI_106_a_tablet_on_another_bus_is_kept
+    And prism-code check has Lean's kernel prove Hci.MachineRead.HCI_106_a_sata_disk_and_a_usb_tablet_are_two_changes_listed_in_order
+    And prism-code check has Lean's kernel prove Hci.MachineRead.HCI_106_a_converted_machine_has_nothing_left_to_change
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_106_a_start_whose_running_description_is_not_the_approved_one_is_refused
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_106_with_the_approved_description_the_start_answers_as_its_rules_do

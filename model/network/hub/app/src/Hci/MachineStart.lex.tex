@@ -78,7 +78,17 @@ definition{name: deviceKindName, parameters: [kind : Nat], result: String, body:
 
 definition{name: answerWith, parameters: [platformOk : Nat, through : Nat], result: Nat, body: (if (platformOk =? 1) then through else 220)}
 
-definition{name: startFromDescription, parameters: [m : Hci.Machine::Machine, wanted : Nat, here : Nat, head : Bytes, state : Nat, ownApp : Nat, holder : Nat, step : Nat, listK : Nat, headK : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat, parent : Nat, parentState : Nat, saved : Nat, savedWhole : Nat, lastIsHead : Nat, newCores : Nat, lastCores : Nat, plans : (List DiskPlan)], result: Nat, body: (answerWith (platformFact wanted here) (memoryAnswer (memoryMiB (project m memory)) (deviceAnswer (unknownOf m) (diskPlanAnswer (planFact ((diskCount (project m disks)) =? (planCount plans)) plans) (Kappa.Machine::startThrough state ownApp holder step listK headK allHere allMatch engineAwake parent parentState saved savedWhole (Kappa.Object::addressFact (bootImage (project m disks)) head) lastIsHead newCores lastCores (project m cpu))))))}
+definition{name: approvedAnswer, parameters: [fact : Nat, through : Nat], result: Nat, body: (if (fact =? 1) then through else 201)}
+
+definition{name: breaks_106_a_start_whose_running_description_is_not_the_approved_one_is_refused, parameters: [fact : Nat, through : Nat], result: Bool, body: ((not (fact =? 1)) && (not ((approvedAnswer fact through) =? 201)))}
+
+definition{name: breaks_106_with_the_approved_description_the_start_answers_as_its_rules_do, parameters: [through : Nat], result: Bool, body: (not ((approvedAnswer 1 through) =? through))}
+
+theorem{name: HCI_106_a_start_whose_running_description_is_not_the_approved_one_is_refused, parameters: [fact : Nat, through : Nat], statement: ((breaks_106_a_start_whose_running_description_is_not_the_approved_one_is_refused fact through) = false), proof: linear_arithmetic{definitions: [approvedAnswer, breaks_106_a_start_whose_running_description_is_not_the_approved_one_is_refused]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_106_with_the_approved_description_the_start_answers_as_its_rules_do, parameters: [through : Nat], statement: ((breaks_106_with_the_approved_description_the_start_answers_as_its_rules_do through) = false), proof: linear_arithmetic{definitions: [approvedAnswer, breaks_106_with_the_approved_description_the_start_answers_as_its_rules_do]}, axioms: [Quot.sound, propext]}
+
+definition{name: startFromDescription, parameters: [m : Hci.Machine::Machine, wanted : Nat, here : Nat, approved : Bytes, running : Bytes, head : Bytes, state : Nat, ownApp : Nat, holder : Nat, step : Nat, listK : Nat, headK : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat, parent : Nat, parentState : Nat, saved : Nat, savedWhole : Nat, lastIsHead : Nat, newCores : Nat, lastCores : Nat, plans : (List DiskPlan)], result: Nat, body: (answerWith (platformFact wanted here) (approvedAnswer (Kappa.Object::addressFact approved running) (memoryAnswer (memoryMiB (project m memory)) (deviceAnswer (unknownOf m) (diskPlanAnswer (planFact ((diskCount (project m disks)) =? (planCount plans)) plans) (Kappa.Machine::startThrough state ownApp holder step listK headK allHere allMatch engineAwake parent parentState saved savedWhole (Kappa.Object::addressFact (bootImage (project m disks)) head) lastIsHead newCores lastCores (project m cpu)))))))}
 
 definition{name: breaks_a_start_goes_on_only_on_the_platform_the_description_names, parameters: [platformOk : Nat, through : Nat], result: Bool, body: ((((answerWith platformOk through) =? 3) || ((answerWith platformOk through) =? 8)) && (not (platformOk =? 1)))}
 
