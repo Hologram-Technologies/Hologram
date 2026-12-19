@@ -1,11 +1,11 @@
-# hosts/web/messenger
+# shell/messenger
 
 A messenger page carried from the holo-messenger client and its pinned engine, assembled by `assemble.mjs`.
 Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled page (`view/`) is an output and is not committed.
 
-    node hosts/web/frame/build.mjs
-    node hosts/web/messenger/assemble.mjs                          # from the parts carried here, no network
-    node hosts/web/messenger/assemble.mjs <holo-messenger checkout>  # refresh the carried parts first
+    node shell/frame/build.mjs
+    node shell/messenger/assemble.mjs                          # from the parts carried here, no network
+    node shell/messenger/assemble.mjs <holo-messenger checkout>  # refresh the carried parts first
 
 ## Carried parts
 
@@ -23,7 +23,7 @@ Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled pag
 - Emoji graphics: Twemoji 17.0.3 (jdecked/twemoji), copyright 2022 to present Jason Sofonia and Justine De Caires, and 2014 to 2021 Twitter, licensed under CC-BY 4.0 (https://creativecommons.org/licenses/by/4.0/). The graphics are unchanged, packed into shards by holo-messenger. The licence text is `licences/emoji-graphics-LICENSE-CC-BY-4.0`; the page shows the same credit under Help and about. This credit is the notice the licence asks for, nothing more.
 - A build from the carried parts and a build from the checkout gave the same three page files (same SHA-256), once.
 - The page runs under prism-code 0.11.14, the version the app in this repository pins. Its runtime files are copied unchanged from that npm release; the modules those files load only on demand (Node, registry and proving code) are not carried, and nothing in the page asks for them.
-- `carried-files.json` records the source and the SHA-256 of every carried engine and runtime file. `node hosts/web/messenger/check-carried.mjs` fails if a carried file differs from its record or from `worker-runtime/packaging.json`, is missing or is extra; given `--engine` (a checkout) it compares each engine file with its source at the recorded commit, and given `--runtime-tarball` (the npm tarball as the registry serves it) it fails unless the tarball's SHA-512 is the npm integrity `carried.json` pins, then compares each runtime file byte for byte with `package/src/` inside it. The 33 runtime files are committed here, not fetched by the build; a planted changed byte and a wrong tarball were each caught.
+- `carried-files.json` records the source and the SHA-256 of every carried engine and runtime file. `node shell/messenger/check-carried.mjs` fails if a carried file differs from its record or from `worker-runtime/packaging.json`, is missing or is extra; given `--engine` (a checkout) it compares each engine file with its source at the recorded commit, and given `--runtime-tarball` (the npm tarball as the registry serves it) it fails unless the tarball's SHA-512 is the npm integrity `carried.json` pins, then compares each runtime file byte for byte with `package/src/` inside it. The 33 runtime files are committed here, not fetched by the build; a planted changed byte and a wrong tarball were each caught.
 - Run once against both sources: 44 of 46 engine files (the sealing library among them) are byte-equal to their source, and 33 of 34 runtime files to the npm package (the 34th is the receipt). The engine's manifest and room kernel archive are release files with no source file. One planted changed byte was caught.
 
 ## What the assembly changes
@@ -31,7 +31,7 @@ Source here: `assemble.mjs`, this file, `model/` and `trial/`. The assembled pag
 - Engine, rules archive and runtime are fetched once, checked against their pins, and served from this folder.
 - The relay and the address server are the ones the device link already uses.
 - The assistant chat and its remote host are off.
-- The identity frame is the one built from `hosts/web/frame`.
+- The identity frame is the one built from `shell/frame`.
 - Signed in on this origin (`holo.account`): no welcome step, no name step, no notification step. The account's name is used only when the identities match (see Account binding).
 - The limits are shown once as a note, not as a screen to press through.
 - Opening a link starts the chat with no dialog. No prompt to name the other person. No prompt to pass messages on (stays off; a setting).
@@ -149,7 +149,7 @@ Two changes replace the earlier pass-through policy. Neither is the full rewrite
 
 All of it is in `assemble.mjs`: style appended to the page's own, and the changes listed in PATCHES. Each was tried once in a browser on one computer, with one test identity.
 
-- Colours, corners and typeface are the shell's (`hosts/web/shell.css`): corners 6, 8, 10, 12 and 14; panels are cards on a darker ground. Only the dark theme was looked at.
+- Colours, corners and typeface are the shell's (`shell/shell.css`): corners 6, 8, 10, 12 and 14; panels are cards on a darker ground. Only the dark theme was looked at.
 - The first message of a run carries one line with its author and the time, for your own messages too. The open conversation's row is filled; rows are 34 high.
 - The message box is one card: the text on top, its signs under it, send inside at the right.
 - While the pointer is on a message a bar shows react, reply, reply in thread and more. The thread opens in the side panel the client already had. Never shown on touch.
@@ -161,7 +161,7 @@ All of it is in `assemble.mjs`: style appended to the page's own, and the change
 - When framed, the page speaks only to its parent window, and only at frame origins fixed when it is built: a release build names hologram://localhost and http://hologram.localhost; `MESSENGER_DEV_FRAMES` (comma-separated) adds origins to a development build. It no longer uses its own origin for this. Tried once in a browser with a development build: a theme message from a sibling window at the right origin was refused, the same from the parent was taken; with a release build the parent at a development origin was refused. Chromium refuses hologram://localhost as a target for a post, so that post is skipped there; whether a webview that serves that scheme accepts it was not tried. The conversation-list post and the open message were not tried (no identity in that run).
 
 - `view/` is whole: the engine, the rules archive, the runtime and the identity frame's published files are copied into it, and the page names them there, because at an origin of its own only `view/` is served. Each is checked when loaded as before. Tried once with only `view/` served at http://page.<κ>.localhost on a spare port: the page started with no console errors and fetched its engine and frame from its own origin.
-- The identity frame in `view/frame/` is built for this page alone, from the shell's frame sources, with the host `./frame/`; the frame now reads its host against the page (`hosts/web/frame/source/frame/frame.mjs` and `panels.mjs`), so it finds its panels and Prism ID beside the page at any origin. The page pins the frame's SHA-256, the frame pins its panels' and the panels pin Prism ID's. Tried once with only `view/` served at http://page.<κ>.localhost on a spare port: a Prism ID was made, and every part came from the page's own origin. With one byte added to the served panels file the page stopped with "the panels module is not the one this frame names"; restored, it ran again.
+- The identity frame in `view/frame/` is built for this page alone, from the shell's frame sources, with the host `./frame/`; the frame now reads its host against the page (`shell/frame/source/frame/frame.mjs` and `panels.mjs`), so it finds its panels and Prism ID beside the page at any origin. The page pins the frame's SHA-256, the frame pins its panels' and the panels pin Prism ID's. Tried once with only `view/` served at http://page.<κ>.localhost on a spare port: a Prism ID was made, and every part came from the page's own origin. With one byte added to the served panels file the page stopped with "the panels module is not the one this frame names"; restored, it ran again.
 - That frame change alters the bytes, and so the SHA-256, of the frame every holospace loads, even where its host stays absolute.
 
 - The light theme: the page saves the theme the window frame chose (not the system one) for the identity frame, so the root is never marked light and dark at once; the browser's own controls follow the theme (`color-scheme`); the thread's opening message is marked in the shell's muted tone; text fields and the thread's reply box use the shell's control corner. Looked at once in each theme with a one-person test group: thread pane, reply box, chat list and message box.

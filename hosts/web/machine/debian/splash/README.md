@@ -10,7 +10,7 @@ The root, on Linux as root (mmdebstrap, from Debian's snapshot archive):
 
     SPLASH=1 sh machine/debian/root.sh <folder>
 
-`SPLASH=1` adds `plymouth` and `plymouth-themes` (Debian ships the two-step plugin there), copies `hosts/web/plymouth/hologram/` (the website splash's own files, unchanged) to `/usr/share/plymouth/themes/hologram`, makes it the default theme, and puts `bochs` in the initrd ([install.sh](install.sh)). `SPLASH_THEME=<folder>` names another theme folder. The theme must say `ModuleName=two-step` and `ImageDir=/usr/share/plymouth/themes/hologram`.
+`SPLASH=1` adds `plymouth` and `plymouth-themes` (Debian ships the two-step plugin there), copies `shell/plymouth/hologram/` (the website splash's own files, unchanged) to `/usr/share/plymouth/themes/hologram`, makes it the default theme, and puts `bochs` in the initrd ([install.sh](install.sh)). `SPLASH_THEME=<folder>` names another theme folder. The theme must say `ModuleName=two-step` and `ImageDir=/usr/share/plymouth/themes/hologram`.
 
 The machine, from `shell/`:
 

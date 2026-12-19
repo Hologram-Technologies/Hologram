@@ -5,8 +5,8 @@ The Debian guest in a browser tab reaches the real web over HTTPS with no server
 ## Flow
 
 1. The guest looks up a name. The emulator's NAT answers with a stand-in address and remembers the name.
-2. The guest opens TCP to that address on port 443. The page gets `OPEN_HOST(name, 443)` (`hosts/web/machine-net.mjs`).
-3. The guest's ClientHello arrives. The page reads its SNI (else the looked-up name), mints a certificate for it signed by the holospace's authority (`hosts/web/machine-ca.mjs`), and answers the handshake with rustls (`hosts/web/machine-tls.mjs`, `hosts/web/machine-tls.wasm`).
+2. The guest opens TCP to that address on port 443. The page gets `OPEN_HOST(name, 443)` (`shell/machine-net.mjs`).
+3. The guest's ClientHello arrives. The page reads its SNI (else the looked-up name), mints a certificate for it signed by the holospace's authority (`shell/machine-ca.mjs`), and answers the handshake with rustls (`shell/machine-tls.mjs`, `shell/machine-tls.wasm`).
 4. Each HTTP/1.1 request inside (keep-alive, pipelined, chunked or sized bodies, `Expect: 100-continue`) is performed as `fetchOut("https://<name><path>", { method, headers, body })` and the answer is written back over the same TLS. Connection headers are dropped both ways; the body arrives decoded, so `Content-Encoding` is dropped and `Content-Length` is the decoded length; `Alt-Svc` is dropped; redirects are passed to the guest, not followed.
 5. A fetch that fails or is refused becomes an HTTP error with a one-line reason (`502`, or `403` for the visitor's own network).
 
