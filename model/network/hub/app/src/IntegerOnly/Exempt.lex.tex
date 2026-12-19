@@ -69,9 +69,9 @@ definition{name: floatTotal, parameters: [entries : Bytes, i : Nat, fuel : Nat],
 
 definition{name: firstFloat, parameters: [entries : Bytes, i : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ rest => (if (Foundation.Text::isEmpty (Foundation.Text::field entries 44 i)) then (Foundation.Text::empty) else (if (isFloat (entryKind (Foundation.Text::field entries 44 i)) (entryOp (Foundation.Text::field entries 44 i))) then (Foundation.Text::field entries 44 i) else (firstFloat entries (i + 1) rest)))), recursive_argument: fuel}
 
-definition{name: verdictAnswer, parameters: [kappa : Bytes, entries : Bytes], result: Bytes, body: (verdictWords (verdictCore (floatTotal entries 0 ((Foundation.Text::len entries) + 1)) (0 <? (coveringRow kappa (floatTotal entries 0 ((Foundation.Text::len entries) + 1)) 0 (rowCount)))) kappa entries)}
-
 definition{name: verdictWords, parameters: [v : Nat, kappa : Bytes, entries : Bytes], result: Bytes, body: (if (v =? 1) then 0x706173730a else (if (v =? 2) then (Foundation.Text::cat 0x6578656d707420 (Foundation.Text::cat (rowName (prim subtract (coveringRow kappa (floatTotal entries 0 ((Foundation.Text::len entries) + 1)) 0 (rowCount)) 1 : Nat)) 0x0a)) else (Foundation.Text::cat 0x7265667573656420 (Foundation.Text::cat (firstFloat entries 0 ((Foundation.Text::len entries) + 1)) 0x0a))))}
+
+definition{name: verdictAnswer, parameters: [kappa : Bytes, entries : Bytes], result: Bytes, body: (verdictWords (verdictCore (floatTotal entries 0 ((Foundation.Text::len entries) + 1)) (0 <? (coveringRow kappa (floatTotal entries 0 ((Foundation.Text::len entries) + 1)) 0 (rowCount)))) kappa entries)}
 
 definition{name: rowLine, parameters: [i : Nat], result: Bytes, body: (Foundation.Text::cat (rowName i) (Foundation.Text::cat 0x20 (Foundation.Text::cat (rowReason i) (Foundation.Text::cat 0x206e6f742d726570726f64756369626c65207472616e736c6174656420 (Foundation.Text::cat (if (rowDecided i) then 0x64656369646564 else 0x6f70656e) (Foundation.Text::cat 0x20 (Foundation.Text::cat (rowNote i) 0x0a)))))))}
 
