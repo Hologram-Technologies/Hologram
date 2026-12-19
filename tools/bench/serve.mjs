@@ -10,7 +10,7 @@ import { CACHE } from "./fetch.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
-const SHELL = join(here, "..", "..", "shell");
+const SHELL = join(here, "..", "..", "hosts", "web");
 
 export function serve({ port = 0, isolated = true } = {}) {
   const server = createServer(async (request, response) => {

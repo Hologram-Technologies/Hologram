@@ -41,11 +41,11 @@ Product shape today. Two windows: the Editor Window (classic VS Code fork, "Open
 - Older layout (my recollection): mode and model pickers sat at the bottom-left of the input box as small text dropdowns. [UNVERIFIED]
 
 ### Input box
-- Multi-line composer. Enter = queue message while agent runs (default send when idle); Cmd+Enter = force send now; Escape unfocuses. [DOC] keyboard-shortcuts page, agent/overview.
+- Multi-line composer. Enter = queue message while agent runs (default send when idle); Cmd+Enter = force send now; Escape unfocuses. [DOC] keyboard-shortcuts page, model/foundation/agent/overview.
 - `@` opens mention menu: Files & Folders (type `/` after a folder to drill in), `@Terminals`, `@Chats` (past chats), `@Commit (Diff of Working State)`, `@Branch (Diff with Main)`, `@Browser`. [DOC] https://docs.grok.com/build/agents-window/agent/prompting
 - Removed in 2.0: @Definitions, @Web, @Link, @Recent Changes, @Linter Errors. [DOC] https://cursor.com/changelog/2-0
 - Files and folders render inline as pills inside the input (2.0). [DOC] https://cursor.com/changelog/2-0
-- `/` opens the skill/command menu; Enter attaches the skill to one message (it "fades" as the conversation moves on). [DOC] prompting page.
+- `/` opens the model/foundation/skill/command menu; Enter attaches the skill to one message (it "fades" as the conversation moves on). [DOC] prompting page.
 - `#` and `+` menus: not documented anywhere I found. [UNVERIFIED]
 - Images: drag-and-drop or paste (Cmd+V). Cmd+V of copied code adds it as reference context; Cmd+Shift+V pastes as plain text. Cmd+Shift+L adds editor selection as context; Cmd+L adds selection to a new chat. [DOC] prompting + keyboard-shortcuts pages.
 - Context ring next to the input shows window fullness; click opens a breakdown tray (System prompt, Tools, Rules, Skills, MCP, Subagents, Summarized conversation, Conversation); hover highlights a category. [DOC] prompting page.
@@ -64,7 +64,7 @@ Product shape today. Two windows: the Editor Window (classic VS Code fork, "Open
 - To-dos: structured list with dependencies, appears in chat, updates live, items checked off automatically; selected to-dos can be sent to new agents. Users report the list renders inline and request a floating pane. [DOC] https://cursor.com/changelog/1-2, https://cursor.com/changelog/2-2, [FORUM] https://forum.cursor.com/t/render-todo-progress-widget-as-a-floating-side-pane-instead-of-inline/163630
 - Plans: editable plan document, clarifying-question UI, Cmd+F searches plan, Mermaid in plans, saved to disk ("Save to workspace" moves it), click to build. Plan tabs behave like file tabs (3.1). [DOC] plan-mode page, https://cursor.com/changelog/2-1, https://cursor.com/changelog/2-2, https://cursor.com/changelog/3-1
 - Code blocks: Copy is present. The Apply button on chat code blocks (play-style button top-right) was intentionally removed from Ask mode per staff. [FORUM] https://forum.cursor.com/t/no-more-apply-in-ask-mode/148263
-- Generated images shown inline. [DOC] agent/overview.
+- Generated images shown inline. [DOC] model/foundation/agent/overview.
 
 ### Checkpoints
 - Checkpoints appear in the chat timeline; clicking one previews files at that point. "Restore Checkpoint" on previous requests (bottom-right of a hovered message); restoring reverts files only, keeps messages. [DOC] https://docs.grok.com/build/agents-window/agent/overview, https://docs.grok.com/build/agents-window/help/ai-features/agent

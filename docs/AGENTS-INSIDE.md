@@ -18,7 +18,7 @@ built in it. Creating a new app by voice and changing Hologram's own interface b
    server is needed (section 3). The key is sealed in the secret worker and attached there, only for the host it was
    granted for.
 3. **Claude Code joins as a driver of Q's tools, not as a second writer.** It connects over the existing MCP bridge
-   (`shell/mcp-bridge`), so its edits obey the same rule on the same branch and are promoted only on the person's yes.
+   (`hosts/web/mcp-bridge`), so its edits obey the same rule on the same branch and are promoted only on the person's yes.
    The Claude Agent SDK cannot run in the tab (section 4).
 4. **Hologram's own shell becomes a projection.** The shell's logic is modelled in LexLean: state, reducers, routing,
    layout decisions, the provider table and request shaping. That model is projected to TypeScript by LexLean's
@@ -50,16 +50,16 @@ largest Prism app the person has open.
 
 | Piece | Where | State |
 | --- | --- | --- |
-| One request shape for every provider | `shell/agent-providers.mjs` | Anthropic, OpenAI-compatible, Gemini; Featherless added here |
-| Keys sealed and attached off the page | `shell/secret-worker.mjs`, `agent-vault.mjs`, `agent-secrets.mjs` | egress word and secret word decide each send |
-| The person's grants | `shell/agent-grants.mjs`, `agent-panel.mjs` | first granted model is Q's model |
-| Q's tool loop on a branch | `shell/agent-session.mjs`, `agent-tools.mjs`, `agent-branch.mjs` | promote only on accept |
+| One request shape for every provider | `hosts/web/agent-providers.mjs` | Anthropic, OpenAI-compatible, Gemini; Featherless added here |
+| Keys sealed and attached off the page | `hosts/web/secret-worker.mjs`, `agent-vault.mjs`, `agent-secrets.mjs` | egress word and secret word decide each send |
+| The person's grants | `hosts/web/agent-grants.mjs`, `agent-panel.mjs` | first granted model is Q's model |
+| Q's tool loop on a branch | `hosts/web/agent-session.mjs`, `agent-tools.mjs`, `agent-branch.mjs` | promote only on accept |
 | LexLean check in the tab | toolchain worker, wasm | tier 1 about 110 ms warm (Chromium) |
-| Kernel decisions in LexLean | `agent/app/src/*.lex.tex` (egress, secret, model, source...) | proved by Lean's kernel |
-| Outside agents into the tab | `shell/mcp-bridge/bridge.mjs`, `agent-cli.mjs` | signed calls, pairing, branch only |
-| Voice in and out | `shell/ide-voice.mjs`, `voice*.mjs`, `voice/` kernel | local engines, mic only on a press |
-| Push and PR from the tab | `shell/github-push.mjs` (#82) | Git Data API, token in the vault |
-| In-tab models | `shell/agent-local.mjs`, `agent-models.mjs` | Tab completion only (Qwen2.5-Coder-0.5B) |
+| Kernel decisions in LexLean | `model/foundation/agent/app/src/*.lex.tex` (egress, secret, model, source...) | proved by Lean's kernel |
+| Outside agents into the tab | `hosts/web/mcp-bridge/bridge.mjs`, `agent-cli.mjs` | signed calls, pairing, branch only |
+| Voice in and out | `hosts/web/ide-voice.mjs`, `voice*.mjs`, `voice/` kernel | local engines, mic only on a press |
+| Push and PR from the tab | `hosts/web/github-push.mjs` (#82) | Git Data API, token in the vault |
+| In-tab models | `hosts/web/agent-local.mjs`, `agent-models.mjs` | Tab completion only (Qwen2.5-Coder-0.5B) |
 | Strict source rule | #38 | open |
 
 Missing pieces: no LexLean model of the shell exists, and the `ts-std` projection is not merged (section 5).
@@ -116,7 +116,7 @@ Missing pieces: no LexLean model of the shell exists, and the `ts-std` projectio
   stays in the worker.
 - **Claude Code through the MCP bridge** (recommended for a developer at a terminal): already built. Every call is
   signed, the tab's kernel decides it, and its writes go to Q's branch under the same source rule.
-- **Claude Agent SDK in the tab's Node** (`shell/node`): rejected.
+- **Claude Agent SDK in the tab's Node** (`hosts/web/node`): rejected.
   - It is Claude Code packaged as a library and starts the Claude Code program as a separate process. The tab's
     `child_process` runs only `node` workers and the holospace's own commands, so it cannot run that program.
   - It reads the key from an environment variable, which would put the key in the page.
@@ -145,12 +145,12 @@ A person wants to change how Hologram looks or works, by speaking. Here is what 
    - It matches rust-std on 1,894 seeded cases in Node and Chromium, and its output is not yet certified.
 6. **Render:** the View re-renders from the branch. For interfaces this is the surface renderer of section 8, which
    does not wait on step 5. For logic, the projected modules are hot-reloaded into the frame after step 5.
-7. **Test:** the shell's tests in the tab's own Node. *Unverified*: `npm test` has not been run in `shell/node`.
+7. **Test:** the shell's tests in the tab's own Node. *Unverified*: `npm test` has not been run in `hosts/web/node`.
 8. **Ship:** `github-push.mjs` pushes and opens a PR, Actions certifies it, and it merges only when green. Ready.
 
 The order of work this implies:
 - **(a)** Merge #38, so the rule is strict.
-- **(b)** Start a `shell/app/src` model with the pure parts that are easy to move:
+- **(b)** Start a `hosts/web/app/src` model with the pure parts that are easy to move:
   - the provider table and request shaping (`agent-providers.mjs`);
   - the AI settings' validation (`checkSettings`);
   - the panel's state;
@@ -161,7 +161,7 @@ The order of work this implies:
 - **(e)** Hot reload of the projection into the frame, for render as you speak: VerdantUI's mount-and-unmount swap,
   with a live path for look-and-feel (section 7).
 
-The kernel words already modelled in `agent/app/src` show this works for decisions. The shell is the same move,
+The kernel words already modelled in `model/foundation/agent/app/src` show this works for decisions. The shell is the same move,
 applied to logic.
 
 ## 6. The slice in this PR
@@ -174,7 +174,7 @@ applied to logic.
     model is one choice and a click.
   - Claude's three current models are offered the same way.
   - The key is sealed for `api.featherless.ai` only.
-- **Tests:** `shell/test/agents-inside.test.mjs`, with recorded providers, no network and no key:
+- **Tests:** `hosts/web/test/agents-inside.test.mjs`, with recorded providers, no network and no key:
   - a Featherless grant gives Q the Featherless adapter;
   - Q runs a tool loop on Featherless and edits a `.lex.tex` on its branch, not the live tree, with the key attached
     by the vault alone and absent from every stored prompt;
@@ -357,7 +357,7 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
 
 **Built (the first slice, in this PR).**
 
-- **`shell/surface.mjs`: the vocabulary, writer, reader and patches.**
+- **`hosts/web/surface.mjs`: the vocabulary, writer, reader and patches.**
   - A surface is one LexLean module. Its `surface : List SurfaceElement` holds a flat list of
     `{ id, parent, slot, text, variant, action }`, each element naming its parent, as Playground's world does.
   - `slot` is a component of Prism's own design catalogue, so a surface is styled by `prism.css` exactly as a
@@ -366,7 +366,7 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
     and alert, plus heading and text.
   - The writer writes LexLean's one canonical spelling: the pinned LexLean's `fmt --check` accepts it unchanged. The
     reader reads only that form and refuses anything else, so the module text stays the single source.
-- **`shell/surface-render.mjs`: the one renderer.**
+- **`hosts/web/surface-render.mjs`: the one renderer.**
   - It uses `createElement` and `textContent` only, so it writes no markup, runs no script, and passes Trusted Types.
   - It redraws by element id. An element that stayed keeps its node, and with it focus, caret and scroll. A text or
     variant change is made in place, and a move moves one node.
@@ -430,10 +430,10 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
   plumbing.
 - **(d) Started in this PR: Hologram's own screens as surfaces, with the AI settings screen first.**
   - **The model:** `ui/` is a new Prism project made by `npx prism-code init`, beside `agent/` and `voice/`.
-    `ui/app/src/AiSettingsSurface.lex.tex` holds the screen: its words, its sections in Cursor's order, and a
+    `model/foundation/interface/app/src/AiSettingsSurface.lex.tex` holds the screen: its words, its sections in Cursor's order, and a
     `region` for each live control. It builds and verifies with the pinned prism-code, and CI now builds and verifies
     it and checks its CONFORMANCE.md like the other projects.
-  - **The projection:** `shell/ui-sync.mjs` projects every surface of `ui/app/src` into `shell/ui-surfaces.mjs`.
+  - **The projection:** `hosts/web/ui-sync.mjs` projects every surface of `model/foundation/interface/app/src` into `hosts/web/ui-surfaces.mjs`.
     That file is derived and never edited by hand; `test/ui-surfaces.test.mjs` fails if it is not exactly the
     projection of the model as it is.
   - **Drawing:** `agent-panel.mjs` draws the screen from the projection with the one renderer, and mounts its live
@@ -488,7 +488,7 @@ VerdantUI's voice capture and Whisper engine exist but are not wired to anything
     - String fields are production-eligible: `check` passed with no diagnostics, and nothing was refused.
     - `serve` answered `application/vnd.hologram.surface+json` with 101 elements, labelled by κ (spec
       `lexlean/generated/1`). They are equal, element for element, to `SURFACES.AiSettingsSurface` in
-      `shell/ui-surfaces.mjs`.
+      `hosts/web/ui-surfaces.mjs`.
     - Timings on one kept instance (Node 22, WSL): wasm load 216 ms, once; first request 107 ms, once; kept check
       1.8 ms; surface facet 4.1 ms median over 20 runs (3.4 to 16.7 ms), without escaping.
     - That first router quoted each String without JSON escaping. The routers tried, timed the same way:
@@ -624,8 +624,8 @@ doors (irreversible): make them slowly, deliberately, at the top.
 
 **Built in this PR:**
 - **The `door` word (HK-92).**
-  - **Model:** it is written once as a rule table (`shell/test/specs/door.json`) and rendered into
-    `agent/app/src/HolospaceDoor.lex.tex` and its proofs by the repository's own generator (`tools/kernel-words`).
+  - **Model:** it is written once as a rule table (`hosts/web/test/specs/door.json`) and rendered into
+    `model/foundation/agent/app/src/HolospaceDoor.lex.tex` and its proofs by the repository's own generator (`tools/kernel-words`).
     The agent kernel builds (75 s) and verifies (32 s) with the pinned prism-code.
   - **Theorems,** six, all proved by Lean's kernel:
     - a one-way door is never crossed without the person's fresh yes;

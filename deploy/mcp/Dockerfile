@@ -9,7 +9,7 @@ WORKDIR /app
 RUN npm init -y >/dev/null && npm install --no-audit --no-fund playwright@1.56.1
 # Only what the server imports (deploy/mcp/files.txt), and the UOR MCP core it serves, pinned by its label.
 COPY deploy/mcp/files.txt /tmp/files.txt
-COPY shell/ /tmp/shell/
+COPY hosts/web/ /tmp/shell/
 RUN cd /tmp/shell && mkdir -p /app/shell && xargs -a /tmp/files.txt cp --parents -t /app/shell && rm -rf /tmp/shell /tmp/files.txt
 RUN mkdir -p /data && chown pwuser:pwuser /data
 USER pwuser

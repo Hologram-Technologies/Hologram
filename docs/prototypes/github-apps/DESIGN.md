@@ -17,7 +17,7 @@ BLAKE3 feeds all three.
 
 1. **Page.** A static web app's files are pieces; a frame on the app's own origin shows them, each hashed before it
    is answered. No machine. Built and measured here: first start 0.71 to 0.87 s, repeat start 58 to 98 ms.
-2. **Node in the tab.** A Node project runs on the Hologram app's existing Node layer (`shell/node`, `install.mjs`,
+2. **Node in the tab.** A Node project runs on the Hologram app's existing Node layer (`hosts/web/node`, `install.mjs`,
    `@holospace/api`): npm packages straight from the registry, each tarball checked and kept by BLAKE3. Exists in the
    Hologram repository; not joined to a GitHub address or a model. Theirs: Vite install 1.5 s, server ready 0.47 s,
    reinstall from the lockfile 0.15 s (Chromium).
@@ -324,7 +324,7 @@ every kind is judged again. `open.mjs` is the single entry: address in, plain se
 
 ## Node lane and the Hologram IDE (2026-12-08, later)
 
-The Hologram IDE page already does most of this. `shell/project.html?github=owner/repo` boots a container, imports
+The Hologram IDE page already does most of this. `hosts/web/project.html?github=owner/repo` boots a container, imports
 the repository with `importGitHub`, draws the file tree, the editor, the terminal and the preview pane, then runs a
 fixed recipe: `npm install`, then the start script. The lean join is to replace that fixed recipe with the model's
 plan, and nothing else:

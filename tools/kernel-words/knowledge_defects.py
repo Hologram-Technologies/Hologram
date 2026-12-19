@@ -9,7 +9,7 @@ DEFECT = {"ingest": "a parser that is not pinned never reads a document",
           "ground": "a name that is not in its chunk is not taken",
           "cite": "a citation to a chunk the model was not given is invented",
           "publish": "a private holospace's knowledge leaves only sealed"}
-os.makedirs(os.path.join(sys.argv[1], "shell", "test", "specs"), exist_ok=True)
+os.makedirs(os.path.join(sys.argv[1], "hosts", "web", "test", "specs"), exist_ok=True)
 for d in A.SPECS:
     if d["word"] not in DEFECT: continue
     bad = copy.deepcopy(d)

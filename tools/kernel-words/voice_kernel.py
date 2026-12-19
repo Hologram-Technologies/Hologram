@@ -11,7 +11,7 @@ from cover_word import covering
 WORDS = ["voice", "turn", "relay", "place", "hear", "speak", "end", "manner", "tongue", "utter"]
 PREFIX = "PrismHolospaceVoiceKernel"
 # The gap table's rows (docs/SPEECH-TO-SPEECH.md section 5) at the level each has: open, measured and reported, never
-# asserted. Each names the tests that measure it (shell/test/) and, where there is one, the number, with its engine.
+# asserted. Each names the tests that measure it (hosts/web/test/) and, where there is one, the number, with its engine.
 # What a word of this kernel proves is its own build row; a row here says only what was run and seen.
 # The voice loop's measured rows (docs/SPEECH-TO-SPEECH.md), open, measured and reported, never asserted.
 OPEN = []
@@ -59,11 +59,11 @@ def router(ks):
 
 def main(repo):
     repo = pathlib.Path(repo)
-    agent = repo / "voice"
+    agent = repo / "model" / "foundation" / "voice"
     src = agent / "app" / "src"
     ks = []
     for w in WORDS:
-        spec = json.loads((repo / "shell" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
+        spec = json.loads((repo / "hosts" / "web" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
         k = K(spec); k.statement = spec["statement"]; k.hk = spec["title"].split("(")[-1].rstrip(")")
         (src / f"{k.mod}.lex.tex").write_bytes(k.model().encode("utf-8"))
         (src / f"{k.mod}Proofs.lex.tex").write_bytes(k.proofs().encode("utf-8"))

@@ -10,12 +10,12 @@ from cover_word import covering
 
 WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate", "source", "door", "extend", "improve", "repair", "roster", "hold", "budget", "account", "arrive", "project", "steer", "compact", "drive"]
 # Words written by hand, because their guarantee is about a sequence of acts and not one request (an invariant: one
-# theorem for the initial state and one per action). Their modules in agent/app/src are the source and are never
-# rendered; shell/test/specs/<word>.json (holospace/kernel-machine/1) lists their theorems and examples.
+# theorem for the initial state and one per action). Their modules in model/foundation/agent/app/src are the source and are never
+# rendered; hosts/web/test/specs/<word>.json (holospace/kernel-machine/1) lists their theorems and examples.
 HAND = ["hold", "budget"]
 PREFIX = "PrismHolospaceAgentKernel"
 # The gap table's rows (docs/CURSOR-PARITY.md section 5) at the level each has: open, measured and reported, never
-# asserted. Each names the tests that measure it (shell/test/) and, where there is one, the number, with its engine.
+# asserted. Each names the tests that measure it (hosts/web/test/) and, where there is one, the number, with its engine.
 # What a word of this kernel proves is its own build row; a row here says only what was run and seen.
 OPEN = [
  ("CP-C1", "Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11", "agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs"),
@@ -48,7 +48,7 @@ OPEN = [
  ("CP-P11", "A Prism app shared by its link alone is re-proved in a fresh browser and audited clean; one with its proof record altered is blocked; Chromium, Firefox, WebKit; published from the page to IPFS and GitHub", "share-reprove.browser.test.mjs, prism-ipfs.test.mjs, prism-github.test.mjs"),
 ]
 INVALID = "0x696e76616c6964"
-# Q, Hologram's agent (docs/ONE-Q.md): written by agent/tools/q/gen_q.py, not rendered from a rule table. The router
+# Q, Hologram's agent (docs/ONE-Q.md): written by model/foundation/agent/tools/q/gen_q.py, not rendered from a rule table. The router
 # sends the word "q" to HolospaceQText.qDispatch, lets Q's longer requests past the 112-byte bound (qIsQ), lists Q's
 # own acceptance vectors first (qWithVectors), and keeps Q's rows in model/ids.toml (suite "q", features/suites/q.feature).
 Q_MODULES = ["HolospaceQ", "HolospaceQProofs", "HolospaceQText"]
@@ -118,11 +118,11 @@ def router(ks):
 
 def main(repo):
     repo = pathlib.Path(repo)
-    agent = repo / "agent"
+    agent = repo / "model" / "foundation" / "agent"
     src = agent / "app" / "src"
     ks = []
     for w in WORDS:
-        spec = json.loads((repo / "shell" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
+        spec = json.loads((repo / "hosts" / "web" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
         if w in HAND:
             assert spec["schema"] == "holospace/kernel-machine/1" and (src / f"{spec['module']}.lex.tex").exists(), w
             ks.append(Hand(spec)); continue

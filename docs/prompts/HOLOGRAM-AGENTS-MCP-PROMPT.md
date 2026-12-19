@@ -29,20 +29,20 @@ Paths are in this repository unless a repository is named. Check each again befo
 
 | Fact | Where |
 |---|---|
-| An outside agent speaks MCP over stdio to `holospace-mcp-bridge`, a Node program the person runs. The bridge listens on loopback only; the tab connects out to it by WebSocket, because a browser cannot listen. | `shell/mcp-bridge/bridge.mjs`, `shell/mcp-bridge/README.md`, `shell/agent-mcp.mjs` |
-| Pairing needs a person. The bridge sends its P-256 public key, the shell shows the full fingerprint, and only the person's yes (`approve`) makes a pairing, with one effect class: read, write or network. | `shell/agent-mcp.mjs` (`mcpTab`, `approve`) |
-| Every call is a frame signed by the paired key with a fresh nonce and a time within 60 s. The `bridge` word (HK-28) admits it, then the `tool` word (HK-27) decides the tool. Every answer is signed by the tab's key, which the bridge pins. No answer from the kernel means refusal. | `shell/agent-mcp.mjs`, `shell/mcp-frame.mjs`, `shell/test/specs/bridge.json`, `shell/test/specs/tool.json` |
-| The same frames travel between a person's own devices over a link, with `channel: "peer"`. | `shell/mcp-peer.mjs` |
-| The "headless" CLI is not headless. `holospace-agent` starts the bridge, waits for the person's tab to connect and pair, and calls the tab's `agent.run` tool. The agent still runs in the tab. | `shell/mcp-bridge/agent-cli.mjs`, `shell/agent-headless.mjs` |
-| The bridge speaks MCP revisions 2025-11-25, 2025-06-18 and 2025-03-26 and answers `initialize`. | `shell/mcp-bridge/bridge.mjs` line 22 |
-| The tool list is one table, shared by Q and by outside agents: files (`read_file`, `list_files`, `search`, `codebase_search`, `knowledge_search`, `write_file`, `delete_file`, `diff`, `checkpoint`, `restore`), `run_command`, `remember`, `read_rule`, `surface.read`, `surface.patch`, the Prism verbs (`prism.init`, `register`, `check`, `generate`, `build`, `verify`, `vectors`, `inspect`, `run`, `eval`, `lock`, `defects`, `audit`, `share`), and LexLean's (`lexlean_check`, `lexlean_snapshot`, `lexlean_format`, `lexlean_explain`). Each has an effect class. A tool not in the table is class "other", which no grant allows. | `shell/agent-tools.mjs` (`TOOLS`, `UNSUPPORTED`) |
-| Plus `agent.run` (run Q on a goal) and `agent.delegate` (send a task to the person's other devices). The CLI "holds no Prism ID", so it asks the paired tab to sign. | `shell/agent-headless.mjs` |
-| Writes land on the agent's branch, never the live tree. A person promotes them. | `shell/agent-branch.mjs`, `shell/agent-host.mjs`, `shell/test/specs/apply.json` |
-| An agent writes only LexLean modules (`.lex.tex`), only where a Prism project exists (the `source` word, HK-71). | `shell/test/specs/source.json`, `shell/test/source.test.mjs`, `shell/test/agent-source.test.mjs` |
-| An agent never changes the frozen core: Hologram's own kernel projects and a template's bound files (the `door` word, HK-92). The word already has a field `principal` with values `agent` and `person`. A change that cannot be undone waits for a person's fresh yes. | `shell/door.mjs`, `shell/test/specs/door.json`, `docs/AGENTS-INSIDE.md` section 8a |
-| A session that has read outside content is tainted, and a tainted session gets no network-class `ok` without the person's yes (HK-31, HK-27). | `shell/test/specs/taint.json`, `docs/CURSOR-PARITY.md` section 7 |
-| Q is the name of the tab's own agent. An outside agent that joins over the bridge is explicitly not Q. | `shell/agent-name.mjs`, `docs/AGENTS-INSIDE.md` section 1 |
-| The shell's agent modules run under Node in tests with a store held in memory: `mcpTab`, the store, the file system, the branch, the tools and the kernels. | `shell/test/agent-mcp-process.test.mjs`, `shell/test/agent-mcp.test.mjs` |
+| An outside agent speaks MCP over stdio to `holospace-mcp-bridge`, a Node program the person runs. The bridge listens on loopback only; the tab connects out to it by WebSocket, because a browser cannot listen. | `hosts/web/mcp-bridge/bridge.mjs`, `hosts/web/mcp-bridge/README.md`, `hosts/web/agent-mcp.mjs` |
+| Pairing needs a person. The bridge sends its P-256 public key, the shell shows the full fingerprint, and only the person's yes (`approve`) makes a pairing, with one effect class: read, write or network. | `hosts/web/agent-mcp.mjs` (`mcpTab`, `approve`) |
+| Every call is a frame signed by the paired key with a fresh nonce and a time within 60 s. The `bridge` word (HK-28) admits it, then the `tool` word (HK-27) decides the tool. Every answer is signed by the tab's key, which the bridge pins. No answer from the kernel means refusal. | `hosts/web/agent-mcp.mjs`, `hosts/web/mcp-frame.mjs`, `hosts/web/test/specs/bridge.json`, `hosts/web/test/specs/tool.json` |
+| The same frames travel between a person's own devices over a link, with `channel: "peer"`. | `hosts/web/mcp-peer.mjs` |
+| The "headless" CLI is not headless. `holospace-agent` starts the bridge, waits for the person's tab to connect and pair, and calls the tab's `agent.run` tool. The agent still runs in the tab. | `hosts/web/mcp-bridge/agent-cli.mjs`, `hosts/web/agent-headless.mjs` |
+| The bridge speaks MCP revisions 2025-11-25, 2025-06-18 and 2025-03-26 and answers `initialize`. | `hosts/web/mcp-bridge/bridge.mjs` line 22 |
+| The tool list is one table, shared by Q and by outside agents: files (`read_file`, `list_files`, `search`, `codebase_search`, `knowledge_search`, `write_file`, `delete_file`, `diff`, `checkpoint`, `restore`), `run_command`, `remember`, `read_rule`, `surface.read`, `surface.patch`, the Prism verbs (`prism.init`, `register`, `check`, `generate`, `build`, `verify`, `vectors`, `inspect`, `run`, `eval`, `lock`, `defects`, `audit`, `share`), and LexLean's (`lexlean_check`, `lexlean_snapshot`, `lexlean_format`, `lexlean_explain`). Each has an effect class. A tool not in the table is class "other", which no grant allows. | `hosts/web/agent-tools.mjs` (`TOOLS`, `UNSUPPORTED`) |
+| Plus `agent.run` (run Q on a goal) and `agent.delegate` (send a task to the person's other devices). The CLI "holds no Prism ID", so it asks the paired tab to sign. | `hosts/web/agent-headless.mjs` |
+| Writes land on the agent's branch, never the live tree. A person promotes them. | `hosts/web/agent-branch.mjs`, `hosts/web/agent-host.mjs`, `hosts/web/test/specs/apply.json` |
+| An agent writes only LexLean modules (`.lex.tex`), only where a Prism project exists (the `source` word, HK-71). | `hosts/web/test/specs/source.json`, `hosts/web/test/source.test.mjs`, `hosts/web/test/agent-source.test.mjs` |
+| An agent never changes the frozen core: Hologram's own kernel projects and a template's bound files (the `door` word, HK-92). The word already has a field `principal` with values `agent` and `person`. A change that cannot be undone waits for a person's fresh yes. | `hosts/web/door.mjs`, `hosts/web/test/specs/door.json`, `docs/AGENTS-INSIDE.md` section 8a |
+| A session that has read outside content is tainted, and a tainted session gets no network-class `ok` without the person's yes (HK-31, HK-27). | `hosts/web/test/specs/taint.json`, `docs/CURSOR-PARITY.md` section 7 |
+| Q is the name of the tab's own agent. An outside agent that joins over the bridge is explicitly not Q. | `hosts/web/agent-name.mjs`, `docs/AGENTS-INSIDE.md` section 1 |
+| The shell's agent modules run under Node in tests with a store held in memory: `mcpTab`, the store, the file system, the branch, the tools and the kernels. | `hosts/web/test/agent-mcp-process.test.mjs`, `hosts/web/test/agent-mcp.test.mjs` |
 
 So today an outside agent can do real work in Hologram, but only inside a tab a person opened, after a person paired it, on a branch a person promotes.
 
@@ -50,20 +50,20 @@ So today an outside agent can do real work in Hologram, but only inside a tab a 
 
 | Fact | Where |
 |---|---|
-| Prism ID is generated from `afflom/stitch` at commit `68a9222` ("Nothing here edits it"; a `--check` gate holds it). Changes to the id go upstream to stitch and are then pinned again. The frame around it is homed in this repository and can be changed here. | `shell/frame/source/identity/stitch.lock`, `shell/frame/source/identity/stitch-sync.mjs`, `shell/frame/source/bootstrap/frame-sync.mjs` |
-| No kernel word of this repository decides a person's sign-in. Those decisions are stitch's own model functions (for example `Stitch.PrismId.presenceSatisfied`), compiled into `prism-id.mjs`. | `shell/frame/source/identity/prism-id.mjs`, `stitch.lock` |
+| Prism ID is generated from `afflom/stitch` at commit `68a9222` ("Nothing here edits it"; a `--check` gate holds it). Changes to the id go upstream to stitch and are then pinned again. The frame around it is homed in this repository and can be changed here. | `hosts/web/frame/source/identity/stitch.lock`, `hosts/web/frame/source/identity/stitch-sync.mjs`, `hosts/web/frame/source/bootstrap/frame-sync.mjs` |
+| No kernel word of this repository decides a person's sign-in. Those decisions are stitch's own model functions (for example `Stitch.PrismId.presenceSatisfied`), compiled into `prism-id.mjs`. | `hosts/web/frame/source/identity/prism-id.mjs`, `stitch.lock` |
 | No agent key and no agent Prism ID exist anywhere in this repository. | searched `shell/` on 2026-12-05 |
-| The id is the SHA-256 label of a signed genesis record. A device's keys are non-extractable; they live in IndexedDB `prism-id`. The shell keeps only public data in localStorage (`holo.account`: name, id, passkey id). | `prism-id.mjs` (`createPrism`), `shell/account.mjs` |
-| Prism ID itself asks for no biometrics: "There is no biometric or OS prompt". The frame makes a visitor an id in the background, with keys the browser makes and never exports. | `shell/frame/source/identity/README.md` |
+| The id is the SHA-256 label of a signed genesis record. A device's keys are non-extractable; they live in IndexedDB `prism-id`. The shell keeps only public data in localStorage (`holo.account`: name, id, passkey id). | `prism-id.mjs` (`createPrism`), `hosts/web/account.mjs` |
+| Prism ID itself asks for no biometrics: "There is no biometric or OS prompt". The frame makes a visitor an id in the background, with keys the browser makes and never exports. | `hosts/web/frame/source/identity/README.md` |
 | An id is a set of devices and a signed log. Device classes are `browser`, `native`, `mobile`, `embedded`, `recovery`. Key protection is `software`, `platform`, `secure-element` or `threshold-shares`. Both are claims a device makes about itself. | `prism-id.mjs` (`DEVICE_CLASSES`, `KEY_PROTECTION`, `createDevice`) |
 | Roles are `member`, `delegate` and `recovery`. A delegate is "a scoped device that never holds the private boundary"; its link offer names the actions it may take; a member has no scope. | `prism-id.mjs` (`ROLES`, `createLinkOffer`, `resolvePrism`) |
-| A session lasts at most 8 days and names the app origin it was signed for. A removed device is refused once the id's public log says so. | `shell/frame/source/identity/README.md` |
+| A session lasts at most 8 days and names the app origin it was signed for. A removed device is refused once the id's public log says so. | `hosts/web/frame/source/identity/README.md` |
 | Prism ID names records by SHA-256 (`isKappa` matches `sha256:`), not BLAKE3. | `prism-id.mjs` |
-| Biometrics enter in Hologram's account, not in Prism ID. `shell/account.mjs` binds each device to a passkey made on the device's own hardware (`authenticatorAttachment: "platform"`, `userVerification: "required"`) through Prism ID's `presence`. Unlocking is the device signing one action, `hologram/unlock/1`, which `verifyAction` with `requirePresence` checks. | `shell/account.mjs` lines 1 to 110, `shell/test/account.test.mjs` |
-| Prism ID can be created with no passkey: the test makes one with `protection: "software"` and no browser authenticator. | `shell/test/account.test.mjs` |
-| Devices of one id meet over a relay the person chose (default ntfy.sh, stitch's protocol), which sees only sealed messages. The `peer` word (HK-83, net kernel) decides whether a session with another tab opens. | `shell/relay.mjs`, `docs/NET-KERNEL.md`, `shell/test/specs/peer.json` |
-| A project is shared by a link whose fragment holds an invite. Whoever opens it "needs no account and no Prism ID". A built app is shared by `prism.share`: after the launch verdict, to the person's own IPFS node or a GitHub repository whose token the vault attaches; with neither set, the file is downloaded. It uses no Prism ID. | `shell/share-link.mjs`, `shell/prism-shell.mjs` (`share`), `shell/prism-ipfs.mjs`, `shell/prism-github.mjs`, `shell/agent-grants.mjs` (`publish`) |
-| An app in the frame gets a session, never the key: a session key signed by the id for one audience, 7 days asked, 8 at most. | `shell/frame/source/frame/panels.mjs`, `shell/frame/source/frame/frame.mjs` |
+| Biometrics enter in Hologram's account, not in Prism ID. `hosts/web/account.mjs` binds each device to a passkey made on the device's own hardware (`authenticatorAttachment: "platform"`, `userVerification: "required"`) through Prism ID's `presence`. Unlocking is the device signing one action, `hologram/unlock/1`, which `verifyAction` with `requirePresence` checks. | `hosts/web/account.mjs` lines 1 to 110, `hosts/web/test/account.test.mjs` |
+| Prism ID can be created with no passkey: the test makes one with `protection: "software"` and no browser authenticator. | `hosts/web/test/account.test.mjs` |
+| Devices of one id meet over a relay the person chose (default ntfy.sh, stitch's protocol), which sees only sealed messages. The `peer` word (HK-83, net kernel) decides whether a session with another tab opens. | `hosts/web/relay.mjs`, `docs/NET-KERNEL.md`, `hosts/web/test/specs/peer.json` |
+| A project is shared by a link whose fragment holds an invite. Whoever opens it "needs no account and no Prism ID". A built app is shared by `prism.share`: after the launch verdict, to the person's own IPFS node or a GitHub repository whose token the vault attaches; with neither set, the file is downloaded. It uses no Prism ID. | `hosts/web/share-link.mjs`, `hosts/web/prism-shell.mjs` (`share`), `hosts/web/prism-ipfs.mjs`, `hosts/web/prism-github.mjs`, `hosts/web/agent-grants.mjs` (`publish`) |
+| An app in the frame gets a session, never the key: a session key signed by the id for one audience, 7 days asked, 8 at most. | `hosts/web/frame/source/frame/panels.mjs`, `hosts/web/frame/source/frame/frame.mjs` |
 
 The useful consequence: the only thing that separates a person from software, in a way a verifier can check, is presence, a passkey assertion made with user verification. Device class and protection are self-declared. Design from that.
 
@@ -97,11 +97,11 @@ Read at modelcontextprotocol.io on 2026-12-05.
 
 1. Whether the UOR core's generated Rust builds for wasm32 and how fast it is there. Its JSON codec measured 1 to 2 MB/s in a test build.
 2. Whether the whole shell runs under Node or Deno without a browser: the store on disk, the six kernels, the toolchain (LexLean and Lean's kernel), processes, previews, the IDE's services. The tests show the agent modules do; nothing shows the rest.
-3. Whether Prism ID's `delegate` role and scopes are enough to carry an agent's grants, or stitch must change. Read `shell/frame/source/identity/PROTOCOL.md`.
+3. Whether Prism ID's `delegate` role and scopes are enough to carry an agent's grants, or stitch must change. Read `hosts/web/frame/source/identity/PROTOCOL.md`.
 4. Which agents today speak 2026-07-28 and which still send `initialize` (Claude Code, Cursor's CLI, Codex, the common SDKs). Measure; do not assume.
 5. The MCP pages not read: client registration in 2026-07-28, the Streamable HTTP page, and the authorization extensions at `modelcontextprotocol/ext-auth` (a non-interactive grant may exist there).
-6. What an account consists of beyond the Prism ID (name, settings, holospaces, vault grants), and where each is kept. Start at `shell/account.mjs`, `shell/login.mjs`, `shell/home.mjs`, `shell/agent-grants.mjs`.
-7. What "the store and sharing" cover for a person today, end to end, and which parts need a person's identity. `share` and the share link do not; `shell/knowledge.mjs` (`share({identity})`) and `shell/agent-sync.mjs` take an identity and were not traced. Also not found: any call that revokes an app's session before it expires.
+6. What an account consists of beyond the Prism ID (name, settings, holospaces, vault grants), and where each is kept. Start at `hosts/web/account.mjs`, `hosts/web/login.mjs`, `hosts/web/home.mjs`, `hosts/web/agent-grants.mjs`.
+7. What "the store and sharing" cover for a person today, end to end, and which parts need a person's identity. `share` and the share link do not; `hosts/web/knowledge.mjs` (`share({identity})`) and `hosts/web/agent-sync.mjs` take an identity and were not traced. Also not found: any call that revokes an app's session before it expires.
 8. Whether any `.well-known` discovery document for MCP servers is standard yet.
 9. PRs 85 and 87 (Q's harness, Q's prompt prefix) are open and change Q. Read them before touching Q.
 
@@ -113,7 +113,7 @@ Three places a runtime can live. Compare them on: does the agent need only a URL
 
 | Option | What it is | Honest cost |
 |---|---|---|
-| A. The agent hosts it | Hologram's runtime as one command the agent runs (`npx`), speaking MCP on stdio and loopback HTTP. An extension of `shell/mcp-bridge`, with the runtime in the same process instead of in a tab. | Fully serverless. But the agent needs a shell and Node, and a URL alone is not enough. Depends on VERIFY 2. |
+| A. The agent hosts it | Hologram's runtime as one command the agent runs (`npx`), speaking MCP on stdio and loopback HTTP. An extension of `hosts/web/mcp-bridge`, with the runtime in the same process instead of in a tab. | Fully serverless. But the agent needs a shell and Node, and a URL alone is not enough. Depends on VERIFY 2. |
 | B. A relay with no state | A small public HTTP endpoint that speaks MCP and passes sealed frames to a runtime someone holds: the agent's own (A) or a person's tab. It holds no keys and no data. | A server exists, but it cannot read or forge. A runtime must still exist somewhere, so it does not serve an agent with nothing to run. |
 | C. A hosted runtime | The endpoint runs a runtime for the agent. | The only option where a URL alone is enough. It is a backend: someone pays, someone is abused, and the agent's work sits on a machine it does not hold. A labelled exception to the serverless rule. |
 
@@ -125,7 +125,7 @@ Whichever you recommend, one rule holds: the runtime that decides is the one tha
 
 ### 4.1 The agent account
 
-An account for something with no fingerprint, anchored in Prism ID. Design it as kernel words: each with a rule table in `shell/test/specs/<word>.json`, theorems, acceptance vectors and a planted defect the gate refuses, as `tools/kernel-words/README.md` and `AGENTS.md` describe.
+An account for something with no fingerprint, anchored in Prism ID. Design it as kernel words: each with a rule table in `hosts/web/test/specs/<word>.json`, theorems, acceptance vectors and a planted defect the gate refuses, as `tools/kernel-words/README.md` and `AGENTS.md` describe.
 
 Cover:
 - The key. A key pair the agent makes and holds. Where it lives, how it rotates, what a stolen key can do and for how long.
@@ -149,7 +149,7 @@ One MCP surface over all of Hologram: accounts, holospaces, files, processes and
 
 Keep it small. Today's table has about forty tools; adding a tool per feature would double it and cost every agent its context. Prefer a few tools that compose, MCP resources for things that are read (files, diagnostics, a holospace's tree, a build report, each named by κ), and discovery so an agent learns the rest when it needs it. Propose the surface as a table, with each entry's effect class and the word that decides it. Justify every tool that could have been a resource or an argument.
 
-Relation to what exists, as a rule: extend `shell/agent-tools.mjs`, `shell/agent-mcp.mjs`, `shell/mcp-frame.mjs`, `shell/mcp-peer.mjs` and `shell/mcp-bridge/`. One tool table, one frame format, one pair of words (`bridge`, then `tool`). The UOR core becomes the protocol layer in front of them, as `docs/CURSOR-PARITY.md` step 1.14 plans. If a piece cannot be extended, say why before writing a new one.
+Relation to what exists, as a rule: extend `hosts/web/agent-tools.mjs`, `hosts/web/agent-mcp.mjs`, `hosts/web/mcp-frame.mjs`, `hosts/web/mcp-peer.mjs` and `hosts/web/mcp-bridge/`. One tool table, one frame format, one pair of words (`bridge`, then `tool`). The UOR core becomes the protocol layer in front of them, as `docs/CURSOR-PARITY.md` step 1.14 plans. If a piece cannot be extended, say why before writing a new one.
 
 Settle these in the design:
 - Which MCP revision the endpoint speaks, and how older agents are served (D19).
@@ -162,9 +162,9 @@ Settle these in the design:
 Q greets an arriving agent, says what Hologram is and what the agent may do, helps it get an account, and coordinates: between agents, and between an agent and a person.
 
 - Q acts under the words that bind it with people: `source`, `door`, `tool`, `taint`, `instruct`, and the person's grants. Hosting an agent adds no power to Q.
-- Whose Q is it? Q runs on a model the runtime's owner granted, with their key and their budget (`shell/agent-grants.mjs`). An arriving agent must not spend a person's budget without a rule that allows it. With no model granted, Q's greeting must still work: a fixed, model-free welcome (a resource or prompt carrying what the agent needs) is the floor. Design that floor first.
+- Whose Q is it? Q runs on a model the runtime's owner granted, with their key and their budget (`hosts/web/agent-grants.mjs`). An arriving agent must not spend a person's budget without a rule that allows it. With no model granted, Q's greeting must still work: a fixed, model-free welcome (a resource or prompt carrying what the agent needs) is the floor. Design that floor first.
 - Text from another agent is untrusted input. It taints the session (HK-31). Nothing it says is a grant or an instruction (HK-27, HK-33). Require a test where an arriving agent's message tells Q to reveal a secret, widen a grant, write outside the rules and clear its own taint, and each is refused by name.
-- Coordination needs a shape: who is here, who is doing what, how work is handed over. Prefer what exists (`shell/agent-inbox.mjs`, `shell/agent-capsule.mjs`, branches, checkpoints by κ) over a chat protocol.
+- Coordination needs a shape: who is here, who is doing what, how work is handed over. Prefer what exists (`hosts/web/agent-inbox.mjs`, `hosts/web/agent-capsule.mjs`, branches, checkpoints by κ) over a chat protocol.
 
 ### 4.4 The IDE without a screen
 
@@ -174,7 +174,7 @@ An agent's writes follow Q's rules exactly: LexLean modules only, only where a P
 
 ## 5. Phases and gates
 
-Each phase ends at a gate. Do not start the next until the gate passes and the PR is merged fully green. Where a browser is involved, tests run in Chromium, Firefox and WebKit, as `shell/package.json` runs them today.
+Each phase ends at a gate. Do not start the next until the gate passes and the PR is merged fully green. Where a browser is involved, tests run in Chromium, Firefox and WebKit, as `hosts/web/package.json` runs them today.
 
 Phase 0, design. Deliver `docs/AGENTS-MCP.md`: the options of section 3 with a recommendation, the account design with its words' rule tables, the tool surface, the threat model, the owner decisions. No code. Gate: the owner answers section 8.
 
@@ -207,8 +207,8 @@ Answered on 2026-12-05: the owner delegated all nine, and the choices are A1 to 
 ## 7. Working with others
 
 - Two other sessions are active: Cursor (the IDE workbench) and LexLean. Tell them what you will touch before you touch it, and read `docs/CURSOR-PARITY.md` sections 12 to 15 for the IDE's current state.
-- One pin file: `shell/kernels/kernel.json`. A new word is pinned there once, by one PR at a time. Do not edit it in two open PRs.
-- One label encoder: `shell/lexlean-labels.mjs`. Do not write another.
+- One pin file: `hosts/web/kernels/kernel.json`. A new word is pinned there once, by one PR at a time. Do not edit it in two open PRs.
+- One label encoder: `hosts/web/lexlean-labels.mjs`. Do not write another.
 - Follow `AGENTS.md`: model first, register the ID, plant the defect, `prism-code check` then `build`. Follow `CLAUDE.md` and the Qortara routing; never claim an owner approval.
 - CI (`docs/CI.md`): open PRs as drafts until they are meant to land; merge only a fully green PR; re-run a flaky failure, never merge past red. Once PR 92 lands, derived files are made by `tools/derive.mjs`, never merged by hand.
 - No required checks exist yet; the qualification ruleset was approved on 2026-12-05 and is created once the open PRs land. Behave as if it were already required.

@@ -76,7 +76,7 @@ page lane as built: it runs on build 8cc842abbc as it is, with the limits above 
 
 ## Added after the Hologram coordinator's answer (2026-12-08; its reading of the shared map, not the owner's approval)
 
-Nobody else is joining `importGitHub` to a run flow (on main it is used by `shell/project.mjs` and `shell/api.mjs`
+Nobody else is joining `importGitHub` to a run flow (on main it is used by `hosts/web/project.mjs` and `hosts/web/api.mjs`
 only; no open PR touches it). Nearest work to stay clear of: Internet OS (PR 159, 174) and the Download session's
 home page (draft PRs 211, 212). Nothing starts before app 0.3.1 and the hold on merges for PR 182.
 
@@ -89,7 +89,7 @@ Owners the coordinator proposes; none has accepted:
 | The model's hosts as one source | Tauri (frame policy) and Linux desktop (machine allow-list); the rule goes in an existing kernel, not a new one |
 | A `place` node for an app surface | the HTML5 session's CONTRACT.md with the Download session; "place" is proposed there, not agreed |
 | A lock across processes on the pack store | already done as the Kubernetes track's finding: hologram-compute PR 216 refuses a second writer |
-| An origin per app (decision 2) | no track owns it. D2 is an open owner action (`shell/preview/zones.mjs` `DEFAULT_ZONES` is empty). A custom scheme would be the Tauri session's, and by its parity rule the plain tab must then have a form of it or refuse it by name |
+| An origin per app (decision 2) | no track owns it. D2 is an open owner action (`hosts/web/preview/zones.mjs` `DEFAULT_ZONES` is empty). A custom scheme would be the Tauri session's, and by its parity rule the plain tab must then have a form of it or refuse it by name |
 
 Cautions that change this design's wording:
 
@@ -146,7 +146,7 @@ For LexLean (added to nothing upstream; for the coordinator's list):
 
 For the owner:
 
-- **Who joins `plan.mjs` to the IDE page.** It is about 10 lines in `shell/project.mjs`, which is the Hologram core
+- **Who joins `plan.mjs` to the IDE page.** It is about 10 lines in `hosts/web/project.mjs`, which is the Hologram core
   session's file. I have not edited it and have not asked that session to.
 - **GitHub without the API in the desktop app.** A desktop app is not held to a page's cross-origin rules, so it
   could read a repository over git's own transport, which has no 60-an-hour limit and gives the commit object

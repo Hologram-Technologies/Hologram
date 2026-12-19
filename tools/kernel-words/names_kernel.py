@@ -9,8 +9,8 @@ from kgen import K, hexb
 from cover_word import covering
 
 WORDS = ["bind", "kind", "name", "ready", "same", "say"]
-# `name` is written by hand (names/app/src/HolospaceName.lex.tex): it scans a pasted name's bytes into the facts of
-# `kind`, has `kind`'s proved judge decide, and cuts the parts out. shell/test/specs/name.json lists its theorems,
+# `name` is written by hand (model/network/names/app/src/HolospaceName.lex.tex): it scans a pasted name's bytes into the facts of
+# `kind`, has `kind`'s proved judge decide, and cuts the parts out. hosts/web/test/specs/name.json lists its theorems,
 # its refusal and its examples, as the agent kernel's hand-written words are listed (README.md).
 HAND = ["name", "say"]  # say is rendered by names_say.py from its table of lines, and listed as name is
 REQUEST, RESPONSE = 1100, 2112  # a name of up to 1,024 bytes after its word; a URL answered with its host and itself
@@ -78,11 +78,11 @@ def router(ks):
 
 def main(repo):
     repo = pathlib.Path(repo)
-    net = repo / "names"
+    net = repo / "model" / "network" / "names"
     src = net / "app" / "src"
     ks = []
     for w in WORDS:
-        spec = json.loads((repo / "shell" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
+        spec = json.loads((repo / "hosts" / "web" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
         if w in HAND: ks.append(Hand(spec)); continue
         k = K(spec); k.statement = spec["statement"]; k.hk = spec["title"].split("(")[-1].rstrip(")")
         (src / f"{k.mod}.lex.tex").write_bytes(k.model().encode("utf-8"))

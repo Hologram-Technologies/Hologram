@@ -104,7 +104,7 @@ Spec: specs/refactor/02-space-contract.md. Trait: crates/hologram-space/src/subs
 - Licence: workspace `license = "MIT OR Apache-2.0"` (Cargo.toml L92), LICENSE-APACHE and LICENSE-MIT present; GitHub's detector reports only Apache-2.0.
 - Version: workspace 0.14.0 (Cargo.toml L89); latest GitHub release v0.13.0 (2026-09-06); README install example pins v0.13.1.
 - Tests: 171 integration test files under */tests/, about 1,250 `#[test]`-style attributes (local count, emulator files may differ slightly), 63 `.feature` BDD files (features/suites/s0..s7).
-- CI: ci.yml passes on d63cce2 (run 2026-11-27); nightly "Release CI" fails on main for d63cce2 and the prior head (runs 2026-11-26..30). Cross-target CI builds hologram-space, hologram-net, hologram-store (bare), hologram-runtime (engine-wasmi) for wasm32-unknown-unknown and thumbv7em (ci.yml L355-370); compute/exec are not in the wasm cross job but are covered by the wasm-conformance job (ci.yml L256-281).
+- CI: ci.yml passes on d63cce2 (run 2026-11-27); nightly "Release CI" fails on main for d63cce2 and the prior head (runs 2026-11-26..30). Cross-target CI builds hologram-space, hologram-net, hologram-store (bare), hologram-runtime (engine-wasmi) for wasm32-unknown-unknown and thumbv7em (ci.yml L355-370); model/compute/tensor/exec are not in the wasm cross job but are covered by the wasm-conformance job (ci.yml L256-281).
 
 ## 10. What could not be verified
 

@@ -6,7 +6,7 @@ headless), each run in a fresh browser so no cache carries over. This is how `do
 
 ```
 node tools/bench/run.mjs webcontainers 3      # @webcontainer/api 1.6.4, on a cross-origin isolated page
-node tools/bench/run.mjs holospace 3          # shell/api.mjs, on a page with no isolation headers (run `node shell/bundle.mjs` first)
+node tools/bench/run.mjs holospace 3          # hosts/web/api.mjs, on a page with no isolation headers (run `node hosts/web/bundle.mjs` first)
 node tools/bench/run.mjs <page> <runs> chromium,firefox   # a subset of engines
 ```
 

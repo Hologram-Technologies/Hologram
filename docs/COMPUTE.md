@@ -1,7 +1,7 @@
 # Compute: hologram-compute as one LexLean model
 
 Hologram-Technologies/hologram-compute (Rust, about 210,000 lines in 20 crates) is being folded into this repository as
-one canonical LexLean model, `compute/model`. The model is the only source of what compute means. Fast code is projected
+one canonical LexLean model, `model/compute/tensor/model`. The model is the only source of what compute means. Fast code is projected
 from it as certified Rust and is never written beside it. Once Holospace no longer pins hologram-compute, that
 repository is archived.
 
@@ -9,10 +9,10 @@ repository is archived.
 
 | Path | What it is |
 | --- | --- |
-| `compute/model/src/` | The model: LexLean 1.2 modules, each with a `…Proofs` module beside it. |
-| `compute/model/production/request.json` | The production roots projected to `rust-std`, and the source, semantic and lock identities they are built from. |
-| `compute/std/` | LexLean's standard library at release 0.4.6, unchanged, pinned by its tree κ in `compute/model/lexlean.lock`. It supplies the certified BLAKE3. |
-| `compute/differential/` | The projected κ, chunk κ and `.holo` seal, run against the shell's JavaScript. |
+| `model/compute/tensor/model/src/` | The model: LexLean 1.2 modules, each with a `…Proofs` module beside it. |
+| `model/compute/tensor/model/production/request.json` | The production roots projected to `rust-std`, and the source, semantic and lock identities they are built from. |
+| `model/compute/tensor/std/` | LexLean's standard library at release 0.4.6, unchanged, pinned by its tree κ in `model/compute/tensor/model/lexlean.lock`. It supplies the certified BLAKE3. |
+| `model/compute/tensor/differential/` | The projected κ, chunk κ and `.holo` seal, run against the shell's JavaScript. |
 | `.github/workflows/compute.yml` | Checks the lock, proves every theorem, projects every root and runs the differential. |
 
 ## What the model holds today
@@ -23,13 +23,13 @@ sorting or byte comparison, so claims that rest on those are tested and never ca
 
 | Part | Module | Status | Source in hologram-compute |
 | --- | --- | --- | --- |
-| Identity: an object's κ is the BLAKE3 of the first block of its UOR Containers block chain (RES-06) | `Identity/Kappa` | Block bytes pinned; κ tested against `shell/kappa-blocks.mjs` from 0 to 786,433 bytes | `hologram-archive/src/address.rs` |
-| Chunk κ: the BLAKE3 of raw bytes, for content-defined chunks only | `Identity/Kappa` | Tested against `shell/hash.mjs` | `address.rs` `address_bytes` |
+| Identity: an object's κ is the BLAKE3 of the first block of its UOR Containers block chain (RES-06) | `Identity/Kappa` | Block bytes pinned; κ tested against `hosts/web/kappa-blocks.mjs` from 0 to 786,433 bytes | `hologram-archive/src/address.rs` |
+| Chunk κ: the BLAKE3 of raw bytes, for content-defined chunks only | `Identity/Kappa` | Tested against `hosts/web/hash.mjs` | `address.rs` `address_bytes` |
 | Derived labels: the κ of opcode, parameters and operand labels, sorted when the operation commutes | `Identity/Derive` | Descriptor bytes pinned; the commutative order is tested | `address.rs` `derive_label`, `hologram-exec/src/session.rs` |
 | The `.holo` frame: header, section table, payloads, BLAKE3 footer | `Holo/Frame` | Frame bytes pinned to what hologram-compute's writer emits; version and kind ranges proved; seal tested | `hologram-archive/src/writer.rs`, `format.rs` |
 | Lifecycle: provisioned, running, suspended, terminated | `Space/Lifecycle` | Proved: termination is final, only boot or resume runs a container, only suspend suspends one | `hologram-runtime/src/lifecycle.rs` |
 | Capabilities: a delegated grant only narrows, with 0 meaning unbounded | `Space/Capability` | Proved: reflexive, transitive, never widens a bounded budget, priority cannot be amplified, store quota holds | `hologram-space/src/substrate.rs` `Capabilities::admits` |
-| Kernels: int8, int4 and byte dot products, bf16 matrix-vector, RMS norm, softmax | `Kernel/*` | Carried over from `kernels-trial/lexlean-dot`, with its proofs | `hologram-compute/src/cpu/` |
+| Kernels: int8, int4 and byte dot products, bf16 matrix-vector, RMS norm, softmax | `Kernel/*` | Carried over from `tools/engine-harness/lexlean-dot`, with its proofs | `hologram-compute/src/cpu/` |
 | Number formats: bf16, f16, f32, f8e4m3 | `Number/*` | Carried over, with its proofs | `hologram-types`, `cpu/lut.rs` |
 
 Still to model:
@@ -56,15 +56,15 @@ equal to them.
 hologram-compute named bytes by `blake3:` and the hex BLAKE3 of the raw bytes. The UOR Containers specification (RES-06)
 names an object by the BLAKE3 of its first block. A block is a canonical DAG-CBOR map `{data, next?}` holding at most
 262,144 bytes, and blocks are cut from the end. The model adopts the specification's κ for every object that is stored
-or shared, as `shell/kappa-blocks.mjs` already does. The BLAKE3 of raw bytes remains only for content-defined chunks.
+or shared, as `hosts/web/kappa-blocks.mjs` already does. The BLAKE3 of raw bytes remains only for content-defined chunks.
 Labels written by hologram-compute do not carry over.
 
 ## How every app benefits
 
 LexLean workspaces cannot import one another. Apps therefore reach compute through the runtime, in three ways:
 
-- `compute/` becomes an on-demand kernel pinned in `shell/kernels/kernel.json`.
-- Its projected packages replace the hologram-compute pins in `shell/vectors` and `desktop-tauri`.
+- `compute/` becomes an on-demand kernel pinned in `hosts/web/kernels/kernel.json`.
+- Its projected packages replace the hologram-compute pins in `hosts/web/vectors` and `desktop-tauri`.
 - A compute interface is added to the work kernel's program imports (HK-10).
 
 ## Toolchain
@@ -75,17 +75,17 @@ in `docs/qortara/governance-actions/compute-lexlean-decisions.json`.
 
 To change the model:
 
-1. Edit `compute/model/src`, then run `lexlean lock` and `lexlean check`.
+1. Edit `model/compute/tensor/model/src`, then run `lexlean lock` and `lexlean check`.
 2. Copy the new `source_id`, `semantic_id` and the lock's κ into `production/request.json`.
 3. Run `lexlean production build --request production/request.json`. This proves every theorem and projects every root,
    and takes about 17 minutes.
 
 ## Phases
 
-1. Done: record the decision, and promote `kernels-trial/lexlean-dot` into `compute/model`.
+1. Done: record the decision, and promote `tools/engine-harness/lexlean-dot` into `model/compute/tensor/model`.
 2. In progress: model identity, the frame, lifecycle and capabilities (done), then operations, tables, memo, store, sync
    and routing.
-3. Replace the `shell/vectors` and `desktop-tauri` pins with projected packages, and benchmark them against
+3. Replace the `hosts/web/vectors` and `desktop-tauri` pins with projected packages, and benchmark them against
    hologram-compute. Speed stays an open claim until it is measured.
 4. Wire in the on-demand kernel and the HK-10 compute interface.
 5. Archive hologram-compute, after the owner confirms.

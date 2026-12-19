@@ -1,6 +1,6 @@
 # Grok Build's agent window, as observed
 
-Looked at on the owner's machine on 2026-12-03, at the owner's invitation, by clicking through its start screen. Nothing was sent to its agent and no setting was changed. It is the reference for how the Holo Build home (`shell/agents.html`) should feel. What is below is what was on screen, not what its documentation says.
+Looked at on the owner's machine on 2026-12-03, at the owner's invitation, by clicking through its start screen. Nothing was sent to its agent and no setting was changed. It is the reference for how the Holo Build home (`hosts/web/agents.html`) should feel. What is below is what was on screen, not what its documentation says.
 
 ## The window
 

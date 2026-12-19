@@ -10,15 +10,15 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "runtime/app/**"
+      - "model/compute/runtime/app/**"
       - "tools/projections/**"
       - "tools/kernel-words/**"
       - "hosts/desktop/projections/**"
-      - "shell/test/specs/app*.json"
-      - "ui/app/src/HologramWindow.lex.tex"
-      - "ui/app/src/HologramBrowser.lex.tex"
-      - "desktop-tauri/src-tauri/generated/**"
-      - "desktop-tauri/src-tauri/src/window_model.rs"
+      - "hosts/web/test/specs/app*.json"
+      - "model/foundation/interface/app/src/HologramWindow.lex.tex"
+      - "model/foundation/interface/app/src/HologramBrowser.lex.tex"
+      - "hosts/desktop/src-tauri/generated/**"
+      - "hosts/desktop/src-tauri/src/window_model.rs"
       - ".github/workflows/projections.yml"
 
 concurrency:
@@ -104,13 +104,13 @@ jobs:
           tar -xzf "$dir/elan.tar.gz" -C "$dir"
           "$dir/elan-init" -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/elan" toolchain install "$(cat runtime/app/lean-toolchain)"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat model/compute/runtime/app/lean-toolchain)"
       - name: This lexlean is the one the lock was made with
-        working-directory: runtime/app
+        working-directory: model/compute/runtime/app
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
           lexlean --version
-          node -e 'const t=require("../../tools/projections/targets.json");process.stdout.write(t.lexlean.compiler_semantics_1_0)' > /tmp/pinned
+          node -e 'const t=require("../../../../tools/projections/targets.json");process.stdout.write(t.lexlean.compiler_semantics_1_0)' > /tmp/pinned
           lexlean --version | grep -qF "compiler-semantics $(cat /tmp/pinned)"
           cp lexlean.lock /tmp/lexlean.lock
           lexlean --color never lock
@@ -137,7 +137,7 @@ jobs:
           LEXLEAN_VERIFY_MEMORY_KIB: "12582912"
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
-          node tools/projections/assemble.mjs runtime/app /tmp/rt
+          node tools/projections/assemble.mjs model/compute/runtime/app /tmp/rt
           cd /tmp/rt
           lexlean --color never lock
           lexlean --color never check | tee /tmp/check.txt
@@ -174,19 +174,19 @@ jobs:
         working-directory: hosts/desktop/projections/wasm
         run: cargo build --release --offline --target wasm32-unknown-unknown
       - name: The runtime kernel's guest from this model
-        working-directory: runtime
+        working-directory: model/compute/runtime
         run: npx -y prism-code@0.11.14 build
       - name: Three witnesses, one answer
         run: |
           wasm=hosts/desktop/projections/wasm/target/wasm32-unknown-unknown/release/holospace_app_words.wasm
           ls -l "$wasm"
-          node tools/projections/guest.mjs hosts/desktop/projections/cases.json --holo runtime/app/.prism/build/holospace-runtime-kernel.holo --wasm "$wasm"
+          node tools/projections/guest.mjs hosts/desktop/projections/cases.json --holo model/compute/runtime/app/.prism/build/holospace-runtime-kernel.holo --wasm "$wasm"
           mkdir -p out
           cp "$wasm" out/holospace-app-words.wasm
           cp /tmp/request.json out/request.json
           node --input-type=module -e '
             const { readFile, writeFile } = await import("node:fs/promises");
-            const { labelOf } = await import("./shell/store.mjs");
+            const { labelOf } = await import("./hosts/web/store.mjs");
             const bytes = new Uint8Array(await readFile("out/holospace-app-words.wasm"));
             const pin = { wasm: "holospace-app-words.wasm", blake3: labelOf(bytes), bytes: bytes.length, lexlean: process.env.LEXLEAN_REV, source: process.env.GITHUB_SHA };
             await writeFile("out/holospace-app-words.json", JSON.stringify(pin, null, 1) + "\n");
@@ -199,9 +199,9 @@ jobs:
             hosts/desktop/projections/generated/*/provenance.json
           if-no-files-found: error
 
-  # The desktop core's judges, as certified Rust: the window's (ui/app/src/HologramWindow.lex.tex) and the Browser's
+  # The desktop core's judges, as certified Rust: the window's (model/foundation/interface/app/src/HologramWindow.lex.tex) and the Browser's
   # (HologramBrowser.lex.tex). For each, LexLean projects the one root on that module and Foundation alone, Lean's kernel
-  # checks its certificates, and the crate the core links (desktop-tauri/src-tauri/generated/<crate>) must be byte for
+  # checks its certificates, and the crate the core links (hosts/desktop/src-tauri/generated/<crate>) must be byte for
   # byte that output. The output is kept as the run's artifact, so a new or changed model's crate is taken from it and
   # committed. The core's own tests (desktop-tauri.yml) hold every request of each judge to the model's answers.
   window-judge:
@@ -244,12 +244,12 @@ jobs:
           tar -xzf "$dir/elan.tar.gz" -C "$dir"
           "$dir/elan-init" -y --no-modify-path --default-toolchain none
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          "$HOME/.elan/bin/elan" toolchain install "$(cat ui/app/lean-toolchain)"
+          "$HOME/.elan/bin/elan" toolchain install "$(cat model/foundation/interface/app/lean-toolchain)"
       - name: Check, then project the judge (Lean's kernel checks every certificate)
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
           lexlean --version | grep -qF "compiler-semantics $(node -p 'require("./tools/projections/targets.json").lexlean.compiler_semantics_1_0')"
-          node tools/projections/assemble.mjs ui/app /tmp/ui --modules ${{ matrix.module }}
+          node tools/projections/assemble.mjs model/foundation/interface/app /tmp/ui --modules ${{ matrix.module }}
           cd /tmp/ui
           lexlean --color never lock
           lexlean --color never check | tee /tmp/check.txt
@@ -268,8 +268,8 @@ jobs:
             require("fs").writeFileSync("/tmp/certified.txt", outputs[0].package.directory);
             console.log("one output, certified");' "$bundle"
           mkdir -p /tmp/out && cp -r "$bundle/$(cat /tmp/certified.txt)" "/tmp/out/${{ matrix.crate }}"
-          diff -r "/tmp/out/${{ matrix.crate }}" "desktop-tauri/src-tauri/generated/${{ matrix.crate }}"
-          echo "desktop-tauri/src-tauri/generated/${{ matrix.crate }} is LexLean's certified output"
+          diff -r "/tmp/out/${{ matrix.crate }}" "hosts/desktop/src-tauri/generated/${{ matrix.crate }}"
+          echo "hosts/desktop/src-tauri/generated/${{ matrix.crate }} is LexLean's certified output"
       - name: The certified crate, as the run's artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -278,15 +278,15 @@ jobs:
           path: /tmp/out/${{ matrix.crate }}
           if-no-files-found: ignore
       - name: The core's binding is generated from the model and the crate, never written by hand
-        run: node tools/projections/bind.mjs ui/app/src/${{ matrix.module }}.lex.tex desktop-tauri/src-tauri/generated/${{ matrix.crate }} ${{ matrix.crate }} desktop-tauri/src-tauri/src/${{ matrix.binding }} --check
+        run: node tools/projections/bind.mjs model/foundation/interface/app/src/${{ matrix.module }}.lex.tex hosts/desktop/src-tauri/generated/${{ matrix.crate }} ${{ matrix.crate }} hosts/desktop/src-tauri/src/${{ matrix.binding }} --check
       - name: The crate builds on its own, with no dependency
-        working-directory: desktop-tauri/src-tauri/generated/${{ matrix.crate }}
+        working-directory: hosts/desktop/src-tauri/generated/${{ matrix.crate }}
         run: cargo build --release
       # The judge as a WebAssembly module of its own, for a tab or a core that swaps it by its label. The wrapper is
       # generated and outside the certificate; rustc and the engine are trusted, not proved.
       - name: The judge as WebAssembly, built in two places, is one module
         run: |
-          crate="desktop-tauri/src-tauri/generated/${{ matrix.crate }}"
+          crate="hosts/desktop/src-tauri/generated/${{ matrix.crate }}"
           mkdir -p /tmp/elsewhere/deeper
           cp -r "$crate" /tmp/crate
           cp -r "$crate" /tmp/elsewhere/deeper/crate

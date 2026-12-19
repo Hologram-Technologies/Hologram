@@ -1,4 +1,4 @@
-// The Holospace side of the baseline: the same steps as webcontainers.mjs, through @holospace/api (shell/api.mjs),
+// The Holospace side of the baseline: the same steps as webcontainers.mjs, through @holospace/api (hosts/web/api.mjs),
 // on a page with no cross-origin isolation, and then the WebAssembly program steps WebContainers has no counterpart for.
 import { WebContainer } from "../shell/api.mjs";
 import { PROJECT, FILES_FOR_FS } from "./project.mjs";

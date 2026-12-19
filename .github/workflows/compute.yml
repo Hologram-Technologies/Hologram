@@ -1,13 +1,13 @@
-# The compute model (compute/model): every theorem proved by Lean's kernel, every production root projected to
+# The compute model (model/compute/tensor/model): every theorem proved by Lean's kernel, every production root projected to
 # certified Rust, and the projected κ, chunk κ and .holo seal compared with the shell's JavaScript.
 name: compute
 
 on:
   push:
     branches: [main]
-    paths: [compute/**, shell/kappa-blocks.mjs, shell/kappa-cid.mjs, shell/hash.mjs, .github/workflows/compute.yml]
+    paths: [model/compute/tensor/**, hosts/web/kappa-blocks.mjs, hosts/web/kappa-cid.mjs, hosts/web/hash.mjs, .github/workflows/compute.yml]
   pull_request:
-    paths: [compute/**, shell/kappa-blocks.mjs, shell/kappa-cid.mjs, shell/hash.mjs, .github/workflows/compute.yml]
+    paths: [model/compute/tensor/**, hosts/web/kappa-blocks.mjs, hosts/web/kappa-cid.mjs, hosts/web/hash.mjs, .github/workflows/compute.yml]
   workflow_dispatch:
 
 permissions:
@@ -41,10 +41,10 @@ jobs:
           chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
           "$bin" --version
       - name: The lock is the sources as they are
-        working-directory: compute/model
+        working-directory: model/compute/tensor/model
         run: lexlean lock --check
       - name: Prove every theorem and project every production root
-        working-directory: compute/model
+        working-directory: model/compute/tensor/model
         run: |
           # The request stores the rust-std target's digest once, on its first root; every other root's copy is derived
           # here. LexLean refuses the request if that digest is not its own target's.
@@ -52,11 +52,11 @@ jobs:
           lexlean production build --request "$RUNNER_TEMP/request.json"
       - name: Projected κ, chunk κ and seal against the shell
         run: |
-          packages=$(ls -d "$PWD"/compute/model/.lexlean/production/*/packages/rust-std | head -1)
-          cp -r compute/differential "$RUNNER_TEMP/differential"
+          packages=$(ls -d "$PWD"/model/compute/tensor/model/.lexlean/production/*/packages/rust-std | head -1)
+          cp -r model/compute/tensor/differential "$RUNNER_TEMP/differential"
           sed -i "s#PACKAGES#$packages#" "$RUNNER_TEMP/differential/Cargo.toml"
           (cd "$RUNNER_TEMP/differential" && cargo build --release)
-          node compute/differential/compare.mjs "$RUNNER_TEMP/differential/target/release/kappa_diff"
+          node model/compute/tensor/differential/compare.mjs "$RUNNER_TEMP/differential/target/release/kappa_diff"
       - name: Projected BLAKE3 against the 35 official BLAKE3 test vectors (input byte i is i mod 251)
         run: |
           bin="$RUNNER_TEMP/differential/target/release/kappa_diff"; fail=0

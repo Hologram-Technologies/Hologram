@@ -1,10 +1,10 @@
 // The judge's WebAssembly module held to its native build: every request the model can be asked, and the refused
 // ones, one answer each. Also what the module is: no import, `judge` and its memory the only exports. Writes the
-// module's pin (its BLAKE3 label, as shell/kernel.mjs names bytes). Exits 1 on the first difference, naming it.
+// module's pin (its BLAKE3 label, as hosts/web/kernel.mjs names bytes). Exits 1 on the first difference, naming it.
 //
 //   node tools/projections/judge-wasm-witness.mjs <judge.wasm> <native vectors.txt> <crate dir> <pin.json>
 import { readFile, writeFile } from "node:fs/promises";
-import { kappa } from "../../shell/kernel.mjs";
+import { kappa } from "../../hosts/web/kernel.mjs";
 
 const [wasmPath, vectorsPath, crateDir, pinPath] = process.argv.slice(2);
 const fail = (why) => { console.error(`judge-wasm-witness: ${why}`); process.exit(1); };

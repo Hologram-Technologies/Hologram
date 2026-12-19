@@ -11,7 +11,7 @@
   "delegated_choices": [
     {
       "id": "D26",
-      "choice": "Delegated choice, 2026-12-01, awaiting the owner. Parsers in the tab, none of them a service: Holospace's own readers for text, Markdown, code, CSV and TSV, HTML, EPUB, DOCX, PPTX, XLSX and OpenDocument (shell/knowledge-parse.mjs), reading zip archives with the browser's own DecompressionStream (deflate-raw), with a 64 MiB inflate cap; PDF by pdf.js (pdfjs-dist 6.5.438, Apache-2.0, legacy build; npm integrity sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==), pinned file by file by BLAKE3 piece table and run from its own verified bytes with eval off. Any other format is skipped by HK-64, never guessed at; a document that fails to parse is named as failed, never decoded as text."
+      "choice": "Delegated choice, 2026-12-01, awaiting the owner. Parsers in the tab, none of them a service: Holospace's own readers for text, Markdown, code, CSV and TSV, HTML, EPUB, DOCX, PPTX, XLSX and OpenDocument (hosts/web/knowledge-parse.mjs), reading zip archives with the browser's own DecompressionStream (deflate-raw), with a 64 MiB inflate cap; PDF by pdf.js (pdfjs-dist 6.5.438, Apache-2.0, legacy build; npm integrity sha512-vg8Pw1x+AFKy4AMDvhuWl5cOYV8d698UoEANoFFhc79hqXDnZQqnOXoxw3HG907WHOg1JYOvLhP756boddFxpA==), pinned file by file by BLAKE3 piece table and run from its own verified bytes with eval off. Any other format is skipped by HK-64, never guessed at; a document that fails to parse is named as failed, never decoded as text."
     },
     {
       "id": "D27",

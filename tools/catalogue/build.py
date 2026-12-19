@@ -1,4 +1,4 @@
-"""Writes shell/catalogue.json: one catalogue of the skills, MCP servers and plugins Q can find (docs/Q-HARNESS.md,
+"""Writes hosts/web/catalogue.json: one catalogue of the skills, MCP servers and plugins Q can find (docs/Q-HARNESS.md,
 section 10), from Skillz (Knapp-Kevin/skillz: its authored-skills index and release manifest) and the Hermes Agent
 marketplace (the entries of hermes-agent.nousresearch.com/marketplace, read from the page's own data). Each entry is
 one record: kind, name, what it does, where it comes from, pinned (a commit; for Skillz also the SKILL.md's git blob),

@@ -1,6 +1,6 @@
 # The structural address: what the code does
 
-This describes `shell/structure.mjs` and how `shell/names.mjs` uses it, as built in PR #167. It is a statement of
+This describes `hosts/web/structure.mjs` and how `hosts/web/names.mjs` uses it, as built in PR #167. It is a statement of
 code, with vectors another track can run. Section 6 states the two decisions the owner asked for on 2026-12-07
 ("proceed with optimal solution") and why each is the one taken.
 
@@ -127,9 +127,9 @@ Still open:
 
 ## 7. Vectors
 
-`shell/test/specs/structure-vectors.json`: for each text, its canonical text, the SHA-256 and the BLAKE3 of that
+`hosts/web/test/specs/structure-vectors.json`: for each text, its canonical text, the SHA-256 and the BLAKE3 of that
 text, and whether uor-addr 0.4.0 gives the same; then the texts on which it differs with its values; then refused
-texts with their codes. `shell/test/names.test.mjs` holds this module to every one. To check another
+texts with their codes. `hosts/web/test/names.test.mjs` holds this module to every one. To check another
 implementation: canonicalise `text`, compare with `canonical`, hash, compare.
 
 | Text | Canonical text | SHA-256 (structural address) |
