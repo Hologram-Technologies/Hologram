@@ -4036,6 +4036,7 @@ suite = "kappa-channel"
 statement = "What the worker serves from the site. Joins oursAnswer and servesAnswer and afterLook. Limits: 0 of 7 theorems hold for every input; 7 hold at the stated inputs only (no induction). The facts are the host's."
 theorems = ["Kappa.Channel.KSR_24_a_request_that_is_not_the_sites_or_is_for_the_loaders_own_files_is_passed_on", "Kappa.Channel.KSR_24_a_request_is_answered_from_the_site_only_when_every_fact_is_told", "Kappa.Channel.KSR_24_nothing_is_served_from_a_site_that_did_not_open", "Kappa.Channel.KSR_24_the_first_file_found_in_the_order_tried_is_served", "Kappa.Channel.KSR_24_a_read_that_failed_never_shows_as_a_missing_page", "Kappa.Channel.KSR_24_a_page_not_in_the_site_gets_the_sites_own_missing_page_or_a_plain_one", "Kappa.Channel.KSR_24_a_look_that_fails_keeps_the_site_opened_before"]
 
+[[id]]
 id = "INT-01"
 level = "build"
 suite = "int"
@@ -4062,6 +4063,8 @@ level = "build"
 suite = "int"
 statement = "Integer limits, one row per target: the evaluator is unbounded, prism-code's WebAssembly is exact below 2^127 and LexLean's JavaScript below 2^64, and each refuses at its limit rather than round; targets are claimed to agree only below 2^64. That the targets carry these limits is their own claim, tested by their vectors, not proved here"
 theorems = ["IntegerOnly.Exempt.INT_06_the_evaluator_is_exact_for_every_number", "IntegerOnly.Exempt.INT_06_javascript_is_exact_below_2_64", "IntegerOnly.Exempt.INT_06_javascript_refuses_2_64", "IntegerOnly.Exempt.INT_06_webassembly_is_exact_below_2_127", "IntegerOnly.Exempt.INT_06_webassembly_refuses_2_127", "IntegerOnly.Exempt.INT_06_targets_agree_below_the_javascript_limit"]
+
+[[id]]
 id = "SRC-01"
 level = "build"
 suite = "hub-source"
@@ -4088,6 +4091,8 @@ level = "build"
 suite = "hub-source"
 statement = "With no pin and no slot asked, the hub picks the first usable source slot, else the first eligible one, else none, and these are the answers it gave before the guard. Left out: what makes a slot usable or eligible, which the facts hand in"
 theorems = ["Hub.Proofs.Source.selectFreeIsChain", "Hub.Proofs.Source.freeStep0", "Hub.Proofs.Source.freeArm0", "Hub.Proofs.Source.freeStep1", "Hub.Proofs.Source.freeArm1", "Hub.Proofs.Source.freeStep2", "Hub.Proofs.Source.freeArm2", "Hub.Proofs.Source.freeStep3", "Hub.Proofs.Source.freeArm3", "Hub.Proofs.Source.freeStep4", "Hub.Proofs.Source.freeArm4", "Hub.Proofs.Source.freeStep5", "Hub.Proofs.Source.freeArm5", "Hub.Proofs.Source.freeStep6", "Hub.Proofs.Source.freeArm6", "Hub.Proofs.Source.freeStep7", "Hub.Proofs.Source.freeArm7"]
+
+[[id]]
 id = "QKP-01"
 level = "build"
 suite = "q-keep"
