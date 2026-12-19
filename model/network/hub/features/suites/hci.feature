@@ -579,7 +579,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-104 @build
-  Scenario: A machine description runs on this hypervisor only with cores at most the host's limit, read from Hci.Machine's description; more are refused by name. Unknown device kinds are refused by HCI-101 against this host's four kinds, not here
+  Scenario: A machine description runs on this hypervisor only with cores at most the host's limit, read from Hci.Machine's description; more are refused by name. The first example description asks 4 cores (read from Hci.Machine::example1, not proved: a theorem over it would reach its text) and 4 cores are proved to run here. Unknown device kinds are refused by HCI-101 against this host's four kinds, not here
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Hardware.HCI_104_more_cores_than_the_host_runs_are_refused
     Then prism-code build replays the hub vectors

@@ -321,7 +321,7 @@ theorem{name: HCI_104_cores_the_host_runs_are_never_refused, parameters: [cores 
 
 theorem{name: HCI_104_too_many_cores_is_named, parameters: [], statement: ((coresRefusalName (coresRefusalOf 9)) = "hardware.cores"), proof: reflexivity{}, axioms: []}
 
-theorem{name: HCI_104_the_first_example_description_runs_here, parameters: [], statement: (((coresRefusal (Hci.Machine::example1)) =? 0) = true), proof: decide{}, axioms: []}
+theorem{name: HCI_104_four_cores_as_in_the_first_example_run_here, parameters: [], statement: (((coresRefusalOf 4) =? 0) = true), proof: decide{}, axioms: []}
 
 \end{semanticmodule}
 \end{lexlean}
