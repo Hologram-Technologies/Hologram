@@ -3832,3 +3832,171 @@ level = "build"
 suite = "words"
 statement = "The words a person reads are one list, each word with one plain meaning, and an unknown term request answers nothing"
 theorems = ["Words.Terms.TRM_01_the_term_list_has_this_many_words", "Words.Terms.TRM_01_and_an_unknown_request_answers_nothing", "Words.Terms.TRM_01_and_a_request_past_the_last_answers_nothing"]
+
+[[id]]
+id = "KSR-01"
+level = "build"
+suite = "kappa-storage"
+statement = "A head is signed only once enough stores hold every block. Limits: 0 of 3 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_head_is_never_signed_when_no_store_holds_every_block", "Kappa.Storage.a_head_is_never_signed_with_fewer_holders_than_needed", "Kappa.Storage.a_head_may_be_signed_once_enough_stores_hold_every_block"]
+
+[[id]]
+id = "KSR-02"
+level = "build"
+suite = "kappa-storage"
+statement = "A source is asked only when the person's lists allow it. Limits: 2 of 3 theorems hold for every input; 1 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.an_ignored_source_is_never_asked", "Kappa.Storage.with_an_only_list_a_source_outside_it_is_never_asked", "Kappa.Storage.with_no_lists_every_source_is_asked"]
+
+[[id]]
+id = "KSR-03"
+level = "build"
+suite = "kappa-storage"
+statement = "Sources are asked in the person's order, then the fixed order: the device first, billed stores last. Limits: 1 of 3 theorems hold for every input; 2 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_picked_source_stands_where_the_person_put_it", "Kappa.Storage.the_fixed_order_asks_the_device_first_and_billed_stores_last", "Kappa.Storage.a_network_with_its_own_names_is_asked_after_ipfs_and_before_a_billed_store"]
+
+[[id]]
+id = "KSR-04"
+level = "build"
+suite = "kappa-storage"
+statement = "A pin is kept only when it is named ours and was uploaded. Limits: 1 of 3 theorems hold for every input; 2 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_pin_the_store_names_otherwise_is_never_kept", "Kappa.Storage.nothing_is_kept_that_was_not_uploaded", "Kappa.Storage.a_pin_named_as_ours_is_kept"]
+
+[[id]]
+id = "KSR-05"
+level = "build"
+suite = "kappa-storage"
+statement = "A block is given only when its bytes are its name, it is in the table and its length is as tabled. Limits: 1 of 4 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.no_table_makes_other_bytes_right", "Kappa.Storage.a_range_of_the_wrong_length_is_a_miss", "Kappa.Storage.a_block_missing_from_the_table_is_a_miss", "Kappa.Storage.a_found_block_of_the_right_bytes_is_given"]
+
+[[id]]
+id = "KSR-06"
+level = "build"
+suite = "kappa-storage"
+statement = "A store holds an object only when it takes writes, every block was placed and none failed. Limits: 1 of 3 theorems hold for every input; 2 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_store_that_takes_no_writes_holds_nothing", "Kappa.Storage.one_failed_block_means_the_store_does_not_hold_the_object", "Kappa.Storage.every_block_placed_and_none_failed_means_it_holds_the_object"]
+
+[[id]]
+id = "KSR-07"
+level = "build"
+suite = "kappa-storage"
+statement = "A price is shown only with its small print and date, and an unconfirmed one only when marked. Limits: 2 of 3 theorems hold for every input; 1 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_price_is_never_shown_without_its_small_print", "Kappa.Storage.a_price_is_never_shown_without_its_date", "Kappa.Storage.an_unconfirmed_price_is_shown_only_when_marked"]
+
+[[id]]
+id = "KSR-08"
+level = "build"
+suite = "kappa-storage"
+statement = "A head is admitted only when its owner signed it, it follows and its counts are true. Limits: 1 of 8 theorems hold for every input; 7 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_head_signed_by_another_person_is_never_admitted", "Kappa.Storage.a_head_of_another_action_is_never_admitted", "Kappa.Storage.a_payload_that_is_not_the_head_is_never_admitted", "Kappa.Storage.a_head_prism_id_refuses_is_never_admitted", "Kappa.Storage.a_head_that_does_not_follow_is_never_admitted", "Kappa.Storage.a_head_for_a_version_nobody_holds_is_never_admitted", "Kappa.Storage.a_head_with_untrue_counts_is_never_admitted", "Kappa.Storage.a_true_following_head_by_its_owner_is_admitted"]
+
+[[id]]
+id = "KSR-09"
+level = "build"
+suite = "kappa-storage"
+statement = "A store counts as working only when it wrote, read back and knew what it lacks. Limits: 1 of 4 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_store_is_not_shown_as_working_before_it_wrote", "Kappa.Storage.a_store_that_returns_other_bytes_is_not_proved", "Kappa.Storage.a_store_that_answers_for_what_it_never_got_is_not_proved", "Kappa.Storage.a_store_that_wrote_read_back_and_knew_what_it_lacks_is_proved"]
+
+[[id]]
+id = "KSR-10"
+level = "build"
+suite = "kappa-storage"
+statement = "A private bucket leaves only sealed, and its key only sealed for the person's own devices. Limits: 2 of 4 theorems hold for every input; 2 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.nothing_of_a_private_bucket_leaves_the_device_unsealed", "Kappa.Storage.a_public_bucket_leaves_as_it_is", "Kappa.Storage.a_bucket_key_never_leaves_unless_sealed_for_the_persons_own_devices", "Kappa.Storage.a_sealed_file_with_its_key_sealed_may_leave"]
+
+[[id]]
+id = "KSR-11"
+level = "build"
+suite = "kappa-storage"
+statement = "A sealed segment is given only when its seal opens in its own place with the key. Limits: 1 of 4 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.bytes_whose_seal_does_not_open_are_never_given", "Kappa.Storage.a_segment_of_another_file_or_place_is_never_given", "Kappa.Storage.nothing_is_given_without_the_bucket_key", "Kappa.Storage.a_segment_that_opens_in_its_own_place_with_the_key_is_given"]
+
+[[id]]
+id = "KSR-12"
+level = "build"
+suite = "kappa-storage"
+statement = "Blocks a first reply needs are fetched first, and a file it does not need is never fetched. Joins before and fetched. Limits: 0 of 3 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_block_a_first_reply_needs_is_fetched_before_any_weight_block", "Kappa.Storage.weights_are_fetched_from_the_front_of_the_file", "Kappa.Storage.a_file_a_reply_does_not_need_is_never_fetched"]
+
+[[id]]
+id = "KSR-13"
+level = "build"
+suite = "kappa-storage"
+statement = "A copy is complete only when it holds every planned block of a plan that is not empty. Limits: 0 of 3 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_copy_with_a_block_missing_is_not_complete", "Kappa.Storage.an_empty_plan_is_never_complete", "Kappa.Storage.a_copy_holding_every_planned_block_is_complete"]
+
+[[id]]
+id = "KSR-14"
+level = "build"
+suite = "kappa-storage"
+statement = "Free providers are offered before paid ones, then a decentralized network before a company. Limits: 0 of 4 theorems hold for every input; 4 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_free_provider_is_offered_before_a_paid_one_whatever_its_network", "Kappa.Storage.a_paid_decentralized_provider_is_not_offered_before_a_free_company", "Kappa.Storage.among_equally_free_providers_a_decentralized_network_comes_first", "Kappa.Storage.offered_order_never_puts_a_row_before_itself"]
+
+[[id]]
+id = "KSR-15"
+level = "build"
+suite = "kappa-storage"
+statement = "A vault is published only with files, the person's approval and enough holders, in two steps. Joins vaultPublished and publishSteps. Limits: 0 of 6 theorems hold for every input; 6 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_vault_is_its_first_publish_with_no_separate_create_step", "Kappa.Storage.nothing_is_published_without_the_person_approving", "Kappa.Storage.nothing_is_published_without_files", "Kappa.Storage.nothing_is_published_until_enough_holders_keep_every_block", "Kappa.Storage.publishing_takes_two_steps_with_no_login_form_or_install", "Kappa.Storage.each_extra_gate_adds_a_step"]
+
+[[id]]
+id = "KSR-16"
+level = "build"
+suite = "kappa-storage"
+statement = "Why a head is not signed is named in an order the person can act on. Limits: 1 of 5 theorems hold for every input; 4 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.enough_holders_sign_whatever_else_refused", "Kappa.Storage.a_store_asking_to_be_paid_is_reported_first", "Kappa.Storage.terms_are_reported_when_agreement_would_have_been_enough", "Kappa.Storage.otherwise_too_few_stores_held_it", "Kappa.Storage.no_need_of_zero_ever_signs"]
+
+[[id]]
+id = "KSR-17"
+level = "build"
+suite = "kappa-storage"
+statement = "A signed head is taken only when every fact holds, and the first that fails is named. Limits: 0 of 6 theorems hold for every input; 6 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_link_with_every_fact_true_is_taken", "Kappa.Storage.a_malformed_head_is_named_before_anything_else", "Kappa.Storage.another_persons_bucket_is_named_before_the_log_or_signature", "Kappa.Storage.a_log_that_drops_records_is_refused_even_with_a_good_signature", "Kappa.Storage.a_head_that_does_not_follow_is_refused", "Kappa.Storage.untrue_counts_are_the_last_refusal"]
+
+[[id]]
+id = "KSR-18"
+level = "build"
+suite = "kappa-storage"
+statement = "Which head of a vault counts. Joins chosen and laterWins. Limits: 1 of 4 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.no_live_chain_means_no_current_head", "Kappa.Storage.one_newest_end_is_current", "Kappa.Storage.two_ends_at_the_newest_seq_are_a_fork", "Kappa.Storage.the_later_head_wins_and_never_its_equal"]
+
+[[id]]
+id = "KSR-19"
+level = "build"
+suite = "kappa-storage"
+statement = "A pointer is taken only when well formed and signed, and kept only from a trusted key at a higher seq. Joins pointerFails and pointerKept. Limits: 2 of 5 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.a_pointer_whose_signature_fails_is_never_taken", "Kappa.Storage.a_well_formed_signed_pointer_is_taken", "Kappa.Storage.an_untrusted_key_is_never_kept_whatever_its_seq", "Kappa.Storage.only_a_higher_seq_replaces_the_kept_pointer", "Kappa.Storage.the_first_trusted_pointer_is_kept"]
+
+[[id]]
+id = "KSR-20"
+level = "build"
+suite = "kappa-storage"
+statement = "Sizes pad to their class. Limits: 0 of 3 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Storage.sizes_pad_to_their_class", "Kappa.Storage.a_padded_size_is_its_own_class", "Kappa.Storage.class_edges_pad_as_stated"]
+
+[[id]]
+id = "KSR-21"
+level = "build"
+suite = "kappa-channel"
+statement = "A promotion moves the checkpoint only when held, signed, trusted, newer and descending. Limits: 4 of 6 theorems hold for every input; 2 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Channel.a_promotion_moves_the_checkpoint_only_when_held_signed_trusted_newer_and_descending_and_two_at_one_seq_conflict", "Kappa.Channel.the_js_mirror_gives_the_same_decision_in_every_case", "Kappa.Channel.an_untrusted_key_never_moves_it", "Kappa.Channel.bytes_that_are_not_their_kappa_never_move_it", "Kappa.Channel.a_bad_signature_never_moves_it", "Kappa.Channel.with_no_checkpoint_a_history_that_does_not_reach_its_first_promotion_is_a_conflict"]
+
+[[id]]
+id = "KSR-22"
+level = "build"
+suite = "kappa-channel"
+statement = "A signer set is enough only with enough valid signatures. Limits: 1 of 2 theorems hold for every input; 1 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Channel.a_signer_set_that_needs_no_signature_is_never_enough", "Kappa.Channel.fewer_valid_signatures_than_needed_are_never_enough_and_enough_are"]
+
+[[id]]
+id = "KSR-23"
+level = "build"
+suite = "kappa-channel"
+statement = "When a device looks for a newer release, and when the loader reloads. Joins looksAgain and loaderReloads. Limits: 0 of 3 theorems hold for every input; 3 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Channel.a_device_that_has_opened_nothing_always_looks", "Kappa.Channel.a_newer_release_is_looked_for_only_after_the_interval_has_passed", "Kappa.Channel.a_loader_page_reloads_once_and_not_again_within_ten_seconds"]
+
+[[id]]
+id = "KSR-24"
+level = "build"
+suite = "kappa-channel"
+statement = "What the worker serves from the site. Joins oursAnswer and servesAnswer and afterLook. Limits: 0 of 7 theorems hold for every input; 7 hold at the stated inputs only (no induction). The facts are the host's."
+theorems = ["Kappa.Channel.a_request_that_is_not_the_sites_or_is_for_the_loaders_own_files_is_passed_on", "Kappa.Channel.a_request_is_answered_from_the_site_only_when_every_fact_is_told", "Kappa.Channel.nothing_is_served_from_a_site_that_did_not_open", "Kappa.Channel.the_first_file_found_in_the_order_tried_is_served", "Kappa.Channel.a_read_that_failed_never_shows_as_a_missing_page", "Kappa.Channel.a_page_not_in_the_site_gets_the_sites_own_missing_page_or_a_plain_one", "Kappa.Channel.a_look_that_fails_keeps_the_site_opened_before"]
