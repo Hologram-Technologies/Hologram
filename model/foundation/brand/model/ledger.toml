@@ -25,7 +25,7 @@ statement = "The Earth photo is Hologram's own site asset, shell/media/earth-pos
 [[claim]]
 id = "DEMO-01"
 level = "open"
-statement = "The README demo's lines are real output of npx prism-code@0.11.14 recorded by DevOps on 2026-12-19 (local path replaced by ./demo); the model copies them and does not run prism-code. Text is drawn in the reader's monospace font and stretched to 7.2 px a character by textLength, so letter shapes vary by platform; GitHub plays the SMIL animation in an img, which is tested by eye, not proved"
+statement = "The README demo's lines are lines of a cold run of prism-code 0.11.14 recorded on 2026-12-19, an empty PRISM_HOME and no .prism, under pc-lease: init demo, then check in ./demo. The demo shows selected lines verbatim and omits the rest. generated/demo-transcript.txt is that run's whole output, with only the scratch folder's absolute path replaced by ./demo and pc-lease's own lines removed, pinned by kappa in generated/MANIFEST.kappa.txt, which also records the kappa of the unedited log (2,599 bytes), not committed because it holds a local path. The model copies the lines and does not run prism-code; timings are that run's, and vary by machine. Text is drawn in the reader's monospace font and stretched to 7.2 px a character by textLength, so letter shapes vary by platform; GitHub plays the SMIL animation in an img, which is tested by eye, not proved"
 
 [[claim]]
 id = "LI-01"
