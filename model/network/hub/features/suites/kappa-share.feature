@@ -108,6 +108,7 @@ Feature: kappa-share
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_an_open_for_writing_stays_read_only
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_of_a_whole_object_answers_its_bytes
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_answers_the_bytes_from_its_offset
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_at_the_end_answers_no_bytes
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_past_the_end_answers_no_bytes
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_of_an_object_not_whole_is_an_io_error
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_11_a_read_of_a_fid_not_opened_is_bad_fid
