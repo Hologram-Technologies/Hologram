@@ -79,7 +79,7 @@ definition{name: tagsAt, parameters: [labels : Bytes, p : Nat, fuel : Nat], resu
 
 definition{name: tags, parameters: [labels : Bytes], result: (List Hci.Machine::Pair), body: (tagsAt labels (Hci.Json::firstMember labels) (most))}
 
-definition{name: nicWith, parameters: [nets : Bytes, leases : Bytes, i : Bytes, name : Bytes], result: Hci.Machine::Nic, body: (record Hci.Machine::Nic {name := name, model := (str i (prim utf8_encode "model" : Bytes)), network := (str (Hci.Json::member (named nets name) (prim utf8_encode "multus" : Bytes)) (prim utf8_encode "networkName" : Bytes)), waitForLease := (listHas leases name)})}
+definition{name: nicWith, parameters: [nets : Bytes, leases : Bytes, i : Bytes, name : Bytes], result: Hci.Machine::Nic, body: (record Hci.Machine::Nic {name := name, model := (str i (prim utf8_encode "model" : Bytes)), network := (str (Hci.Json::member (named nets name) (prim utf8_encode "multus" : Bytes)) (prim utf8_encode "networkName" : Bytes)), waitForLease := (listHas leases name), vlan := 0})}
 
 definition{name: nicsAt, parameters: [nets : Bytes, leases : Bytes, items : Bytes, i : Nat, fuel : Nat], result: (List Hci.Machine::Nic), body: (match fuel | Nat.zero => (nil Hci.Machine::Nic) | Nat.succ more => (if (endAt items i) then (nil Hci.Machine::Nic) else (cons (nicWith nets leases (Hci.Json::value items i) (str (Hci.Json::value items i) (prim utf8_encode "name" : Bytes))) (nicsAt nets leases items (Hci.Json::afterItem items i) more)))), recursive_argument: fuel}
 

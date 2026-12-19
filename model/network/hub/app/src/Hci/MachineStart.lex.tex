@@ -88,7 +88,25 @@ theorem{name: HCI_106_a_start_whose_running_description_is_not_the_approved_one_
 
 theorem{name: HCI_106_with_the_approved_description_the_start_answers_as_its_rules_do, parameters: [through : Nat], statement: ((breaks_106_with_the_approved_description_the_start_answers_as_its_rules_do through) = false), proof: linear_arithmetic{definitions: [approvedAnswer, breaks_106_with_the_approved_description_the_start_answers_as_its_rules_do]}, axioms: [Quot.sound, propext]}
 
-definition{name: startFromDescription, parameters: [m : Hci.Machine::Machine, wanted : Nat, here : Nat, approved : Bytes, running : Bytes, head : Bytes, state : Nat, ownApp : Nat, holder : Nat, step : Nat, listK : Nat, headK : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat, parent : Nat, parentState : Nat, saved : Nat, savedWhole : Nat, lastIsHead : Nat, newCores : Nat, lastCores : Nat, plans : (List DiskPlan)], result: Nat, body: (answerWith (platformFact wanted here) (approvedAnswer (Kappa.Object::addressFact approved running) (memoryAnswer (memoryMiB (project m memory)) (deviceAnswer (unknownOf m) (diskPlanAnswer (planFact ((diskCount (project m disks)) =? (planCount plans)) plans) (Kappa.Machine::startThrough state ownApp holder step listK headK allHere allMatch engineAwake parent parentState saved savedWhole (Kappa.Object::addressFact (bootImage (project m disks)) head) lastIsHead newCores lastCores (project m cpu)))))))}
+definition{name: vlanMost, parameters: [], result: Nat, body: 4094}
+
+definition{name: vlanAnswer, parameters: [vlan : Nat, through : Nat], result: Nat, body: (if ((vlanMost) <? vlan) then 206 else through)}
+
+definition{name: highestVlan, parameters: [items : (List Hci.Machine::Nic)], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => (if ((highestVlan rest) <? (project item vlan)) then (project item vlan) else (highestVlan rest))), recursive_argument: items}
+
+definition{name: breaks_107_a_vlan_past_4094_is_refused, parameters: [vlan : Nat, through : Nat], result: Bool, body: ((4094 <? vlan) && (not ((vlanAnswer vlan through) =? 206)))}
+
+definition{name: breaks_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do, parameters: [vlan : Nat, through : Nat], result: Bool, body: ((vlan <=? 4094) && (not ((vlanAnswer vlan through) =? through)))}
+
+theorem{name: HCI_107_a_vlan_past_4094_is_refused, parameters: [vlan : Nat, through : Nat], statement: ((breaks_107_a_vlan_past_4094_is_refused vlan through) = false), proof: linear_arithmetic{definitions: [breaks_107_a_vlan_past_4094_is_refused, vlanAnswer, vlanMost]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do, parameters: [vlan : Nat, through : Nat], statement: ((breaks_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do vlan through) = false), proof: linear_arithmetic{definitions: [breaks_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do, vlanAnswer, vlanMost]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_107_vlan_4094_is_accepted, parameters: [], statement: ((vlanAnswer 4094 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_107_vlan_4095_is_refused, parameters: [], statement: ((vlanAnswer 4095 0) = 206), proof: reflexivity{}, axioms: []}
+
+definition{name: startFromDescription, parameters: [m : Hci.Machine::Machine, wanted : Nat, here : Nat, approved : Bytes, running : Bytes, head : Bytes, state : Nat, ownApp : Nat, holder : Nat, step : Nat, listK : Nat, headK : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat, parent : Nat, parentState : Nat, saved : Nat, savedWhole : Nat, lastIsHead : Nat, newCores : Nat, lastCores : Nat, plans : (List DiskPlan)], result: Nat, body: (answerWith (platformFact wanted here) (approvedAnswer (Kappa.Object::addressFact approved running) (memoryAnswer (memoryMiB (project m memory)) (deviceAnswer (unknownOf m) (vlanAnswer (highestVlan (project m nics)) (diskPlanAnswer (planFact ((diskCount (project m disks)) =? (planCount plans)) plans) (Kappa.Machine::startThrough state ownApp holder step listK headK allHere allMatch engineAwake parent parentState saved savedWhole (Kappa.Object::addressFact (bootImage (project m disks)) head) lastIsHead newCores lastCores (project m cpu))))))))}
 
 definition{name: breaks_a_start_goes_on_only_on_the_platform_the_description_names, parameters: [platformOk : Nat, through : Nat], result: Bool, body: ((((answerWith platformOk through) =? 3) || ((answerWith platformOk through) =? 8)) && (not (platformOk =? 1)))}
 

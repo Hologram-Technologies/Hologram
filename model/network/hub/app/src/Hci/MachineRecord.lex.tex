@@ -11,7 +11,7 @@ structure{
   name: MachineRecord,
   type_parameters: [],
   parameters: [],
-  fields: [{name: manifest, type: Bytes}, {name: config, type: Bytes}, {name: initrd, type: Bytes}, {name: tape, type: Bytes}, {name: guest, type: Nat}, {name: internet, type: Nat}]
+  fields: [{name: manifest, type: Bytes}, {name: config, type: Bytes}, {name: initrd, type: Bytes}, {name: tape, type: Bytes}, {name: seed, type: Bytes}, {name: guest, type: Nat}, {name: internet, type: Nat}]
 }
 
 definition{name: guestDevices, parameters: [], result: Nat, body: 1}
@@ -24,7 +24,7 @@ definition{name: internetOf, parameters: [asked : Nat, key : Nat, sign : Nat, an
 
 definition{name: reaches, parameters: [internet : Nat], result: Bool, body: (internet =? 1)}
 
-definition{name: recordOf, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], result: MachineRecord, body: (record MachineRecord {manifest := manifest, config := config, initrd := initrd, tape := tape, guest := guest, internet := (internetOf asked key sign answerer actsFor agent)})}
+definition{name: recordOf, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], result: MachineRecord, body: (record MachineRecord {manifest := manifest, config := config, initrd := initrd, tape := tape, seed := seed, guest := guest, internet := (internetOf asked key sign answerer actsFor agent)})}
 
 definition{name: guestMismatch, parameters: [], result: Nat, body: 203}
 
@@ -32,15 +32,15 @@ definition{name: guestRefusal, parameters: [saved : Nat, now : Nat], result: Nat
 
 definition{name: number, parameters: [n : Nat], result: Bytes, body: (Foundation.Text::digitText n)}
 
-definition{name: recordBytes, parameters: [r : MachineRecord], result: Bytes, body: (Hci.Machine::object (cons (Hci.Machine::pair (prim utf8_encode "config" : Bytes) (Hci.Machine::quoted (project r config))) (cons (Hci.Machine::pair (prim utf8_encode "guest" : Bytes) (number (project r guest))) (cons (Hci.Machine::pair (prim utf8_encode "initrd" : Bytes) (Hci.Machine::quoted (project r initrd))) (cons (Hci.Machine::pair (prim utf8_encode "internet" : Bytes) (number (project r internet))) (cons (Hci.Machine::pair (prim utf8_encode "manifest" : Bytes) (Hci.Machine::quoted (project r manifest))) (cons (Hci.Machine::pair (prim utf8_encode "tape" : Bytes) (Hci.Machine::quoted (project r tape))) (nil Bytes))))))))}
+definition{name: recordBytes, parameters: [r : MachineRecord], result: Bytes, body: (Hci.Machine::object (cons (Hci.Machine::pair (prim utf8_encode "config" : Bytes) (Hci.Machine::quoted (project r config))) (cons (Hci.Machine::pair (prim utf8_encode "guest" : Bytes) (number (project r guest))) (cons (Hci.Machine::pair (prim utf8_encode "initrd" : Bytes) (Hci.Machine::quoted (project r initrd))) (cons (Hci.Machine::pair (prim utf8_encode "internet" : Bytes) (number (project r internet))) (cons (Hci.Machine::pair (prim utf8_encode "manifest" : Bytes) (Hci.Machine::quoted (project r manifest))) (cons (Hci.Machine::pair (prim utf8_encode "seed" : Bytes) (Hci.Machine::quoted (project r seed))) (cons (Hci.Machine::pair (prim utf8_encode "tape" : Bytes) (Hci.Machine::quoted (project r tape))) (nil Bytes)))))))))}
 
-definition{name: exampleRecord, parameters: [], result: MachineRecord, body: (recordOf (Foundation.Text::empty) (Foundation.Text::empty) (Foundation.Text::empty) (Foundation.Text::empty) 1 0 0 0 0 0 0)}
+definition{name: exampleRecord, parameters: [], result: MachineRecord, body: (recordOf (Foundation.Text::empty) (Foundation.Text::empty) (Foundation.Text::empty) (Foundation.Text::empty) (Foundation.Text::empty) 1 0 0 0 0 0 0)}
 
-theorem{name: HCI_109_the_record_names_its_initrd, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape guest asked key sign answerer actsFor agent) initrd) = initrd), proof: reflexivity{}, axioms: []}
-theorem{name: HCI_109_the_record_names_its_manifest, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape guest asked key sign answerer actsFor agent) manifest) = manifest), proof: reflexivity{}, axioms: []}
-theorem{name: HCI_109_the_record_names_its_image_config, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape guest asked key sign answerer actsFor agent) config) = config), proof: reflexivity{}, axioms: []}
-theorem{name: HCI_110_the_record_names_its_tape, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape guest asked key sign answerer actsFor agent) tape) = tape), proof: reflexivity{}, axioms: []}
-theorem{name: HCI_111_the_record_names_its_guest_kind, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape guest asked key sign answerer actsFor agent) guest) = guest), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_109_the_record_names_its_initrd, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) initrd) = initrd), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_109_the_record_names_its_manifest, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) manifest) = manifest), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_109_the_record_names_its_image_config, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) config) = config), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_110_the_record_names_its_tape, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) tape) = tape), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_111_the_record_names_its_guest_kind, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) guest) = guest), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_111_a_missing_guest_kind_does_not_hold, parameters: [], statement: ((guestHolds 0) = false), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_111_a_machine_with_devices_holds, parameters: [], statement: ((guestHolds 1) = true), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_111_the_engines_own_kernel_holds, parameters: [], statement: ((guestHolds 2) = true), proof: reflexivity{}, axioms: []}
@@ -50,10 +50,30 @@ theorem{name: HCI_113_another_persons_click_leaves_it_off, parameters: [], state
 theorem{name: HCI_113_an_agents_answer_leaves_it_off, parameters: [], statement: ((internetOf 1 2 0 9 7 9) = 2), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_113_unasked_leaves_it_off, parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((internetOf 0 key sign answerer actsFor agent) = 2), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_113_a_missing_yes_counts_as_off, parameters: [], statement: ((reaches 0) = false), proof: reflexivity{}, axioms: []}
-theorem{name: HCI_113_the_record_holds_the_checked_yes, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape guest asked key sign answerer actsFor agent) internet) = (internetOf asked key sign answerer actsFor agent)), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_113_the_record_holds_the_checked_yes, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) internet) = (internetOf asked key sign answerer actsFor agent)), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_114_the_same_guest_resumes, parameters: [], statement: ((guestRefusal 1 1) = 0), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_114_the_engines_own_kernel_resumes_as_itself, parameters: [], statement: ((guestRefusal 2 2) = 0), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_114_another_guest_is_refused, parameters: [], statement: ((guestRefusal 1 2) = 203), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_114_a_missing_guest_never_permits, parameters: [now : Nat], statement: ((guestRefusal 0 now) = 203), proof: reflexivity{}, axioms: []}
+definition{name: seedOnResume, parameters: [], result: Nat, body: 205}
+
+definition{name: seedAnswer, parameters: [resuming : Nat, seedLength : Nat, through : Nat], result: Nat, body: (if ((resuming =? 1) && (0 <? seedLength)) then (seedOnResume) else through)}
+
+definition{name: breaks_108_a_seed_handed_to_a_resume_is_refused, parameters: [seedLength : Nat, through : Nat], result: Bool, body: ((0 <? seedLength) && (not ((seedAnswer 1 seedLength through) =? 205)))}
+
+definition{name: breaks_108_a_fresh_start_takes_its_seed, parameters: [seedLength : Nat, through : Nat], result: Bool, body: (not ((seedAnswer 0 seedLength through) =? through))}
+
+definition{name: breaks_108_a_resume_with_no_seed_answers_as_its_rules_do, parameters: [through : Nat], result: Bool, body: (not ((seedAnswer 1 0 through) =? through))}
+
+theorem{name: HCI_108_a_seed_handed_to_a_resume_is_refused, parameters: [seedLength : Nat, through : Nat], statement: ((breaks_108_a_seed_handed_to_a_resume_is_refused seedLength through) = false), proof: linear_arithmetic{definitions: [breaks_108_a_seed_handed_to_a_resume_is_refused, seedAnswer, seedOnResume]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_108_a_fresh_start_takes_its_seed, parameters: [seedLength : Nat, through : Nat], statement: ((breaks_108_a_fresh_start_takes_its_seed seedLength through) = false), proof: linear_arithmetic{definitions: [breaks_108_a_fresh_start_takes_its_seed, seedAnswer, seedOnResume]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_108_a_resume_with_no_seed_answers_as_its_rules_do, parameters: [through : Nat], statement: ((breaks_108_a_resume_with_no_seed_answers_as_its_rules_do through) = false), proof: linear_arithmetic{definitions: [breaks_108_a_resume_with_no_seed_answers_as_its_rules_do, seedAnswer, seedOnResume]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_108_a_fresh_start_with_a_32_byte_seed_goes_on, parameters: [], statement: ((seedAnswer 0 32 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_108_the_same_seed_handed_to_a_resume_is_refused, parameters: [], statement: ((seedAnswer 1 32 0) = 205), proof: reflexivity{}, axioms: []}
+
 \end{semanticmodule}
 \end{lexlean}

@@ -698,3 +698,20 @@ Feature: hci
     And prism-code check has Lean's kernel prove Hci.MachineRead.HCI_106_a_converted_machine_has_nothing_left_to_change
     And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_106_a_start_whose_running_description_is_not_the_approved_one_is_refused
     And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_106_with_the_approved_description_the_start_answers_as_its_rules_do
+
+  @HCI-107 @build
+  Scenario: A machine's link carries its VLAN as a whole number: 0 is untagged and 1 to 4094 are tagged; a link past 4094 refuses the start as machine.vlan-out-of-range (206). A NetworkAttachmentDefinition maps a name to a link and its VLAN; the link itself is Network's row. Left out: reading the NetworkAttachmentDefinition's CNI text
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineStart.HCI_107_a_vlan_past_4094_is_refused
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_107_vlan_4094_is_accepted
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_107_vlan_4095_is_refused
+
+  @HCI-108 @build
+  Scenario: A machine record names by κ its first-boot seed (cloud-init NoCloud user data and network data), sealed as private; only the seed's κ is ever in a public record. The seed goes in only at a fresh start: a resume runs from its record, and a seed handed to a resume is refused as machine.seed-on-resume (205)
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_108_a_seed_handed_to_a_resume_is_refused
+    And prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_108_a_fresh_start_takes_its_seed
+    And prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_108_a_resume_with_no_seed_answers_as_its_rules_do
+    And prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_108_a_fresh_start_with_a_32_byte_seed_goes_on
+    And prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_108_the_same_seed_handed_to_a_resume_is_refused
