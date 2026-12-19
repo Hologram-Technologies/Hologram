@@ -343,9 +343,8 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
       return { ...e, record, said: target ? `${isAlias(record) ? `${record.words} = ` : ""}${said(target)}` : "" };
     })),
     /** What the one-time conversion of the old list could not carry over, one line each, until the person dismisses it. */
-    async dropped() { await load(); const at = await store.getTag(SKILL_REPOSITORY, DROPPED); return at ? droppedOf(await readText(at)) : []; },
-    /** The person has seen what was dropped: it is no longer shown. Its old bytes stay until they remove them. */
-    async dismissDropped() { await store.setTag(SKILL_REPOSITORY, DROPPED, await putText(store, droppedText([]))); },
+    dropped: () => droppedSkills(store, name),
+    dismissDropped: () => dismissDropped(store, name),
     save, remove, match, fitting, fromRun, byLabel, nearest, alias, setSeeds,
     seeds: () => seeds.slice(),
     pending: () => [...proposed].map(([label, record]) => ({ label, record, said: said(record) })),
@@ -557,6 +556,13 @@ export function recordOfLexlean(text, tools) {
 }
 
 const isBlock = (bytes) => { try { const b = cborDecode(bytes); return b?.data instanceof Uint8Array && Object.keys(b).every((k) => k === "data" || k === "next"); } catch { return false; } };
+/**
+ * What the one-time conversion of the old list could not carry over, one line each, until the person dismisses it.
+ * Read alone, never by loading the list, so a view that asks before Q's tools are known starts no conversion.
+ */
+export async function droppedSkills(store, name = "skills") { const at = await store.getTag(SKILL_REPOSITORY, `${name}.dropped`); return at ? droppedOf(await getText(store, at)) : []; }
+/** The person has seen what was dropped: it is no longer shown. Its old bytes stay until they remove them. */
+export async function dismissDropped(store, name = "skills") { await store.setTag(SKILL_REPOSITORY, `${name}.dropped`, await putText(store, droppedText([]))); }
 /** A text kept as one object, read through the one reader: every block checked against its κ, the whole or nothing. */
 export const getText = async (store, label) => dec.decode(await fromBlocks(cidOf(label, "dag-cbor"), (cid) => store.getBlob(labelOfCid(cid).label).catch(() => null)));
 /** Keep a text as one object (its blocks in `store`); gives its label, the BLAKE3 of the first block. */
