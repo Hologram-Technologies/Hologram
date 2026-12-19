@@ -3901,7 +3901,9 @@ id = "KSH-10"
 level = "build"
 suite = "kappa-share"
 statement = "Each 9p frame is read and answered in bytes: a malformed frame is invalid, a refused kind gets its Rlerror, the version handshake and clunk are answered in full. Limits: at the stated frames only; the success replies are KSH-11"
-theorems = ["Kappa.Share.KSH_10_the_version_handshake_is_answered_with_9p2000_l", "Kappa.Share.KSH_10_another_version_is_answered_unknown", "Kappa.Share.KSH_10_a_clunk_of_a_known_fid_is_answered", "Kappa.Share.KSH_10_a_clunk_of_an_unknown_fid_is_bad_fid", "Kappa.Share.KSH_10_a_write_frame_is_answered_read_only", "Kappa.Share.KSH_10_a_frame_whose_size_is_wrong_is_invalid"][[id]]
+theorems = ["Kappa.Share.KSH_10_the_version_handshake_is_answered_with_9p2000_l", "Kappa.Share.KSH_10_another_version_is_answered_unknown", "Kappa.Share.KSH_10_a_clunk_of_a_known_fid_is_answered", "Kappa.Share.KSH_10_a_clunk_of_an_unknown_fid_is_bad_fid", "Kappa.Share.KSH_10_a_write_frame_is_answered_read_only", "Kappa.Share.KSH_10_a_frame_whose_size_is_wrong_is_invalid"]
+
+[[id]]
 id = "KSH-11"
 level = "build"
 suite = "kappa-share"
