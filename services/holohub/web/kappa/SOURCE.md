@@ -23,18 +23,18 @@ They were written from the public IPLD DAG-CBOR and CID specifications. Nothing 
 
 | File | holospace path | Commit | SHA-256 |
 | --- | --- | --- | --- |
-| `storage/kappa-cid.mjs` | `hosts/web/kappa-cid.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `11412b8e828ba18ab06c0d73da16ad09fc83126adcd2af40dee6d50cb9a4f850` |
-| `storage/kappa-blocks.mjs` | `hosts/web/kappa-blocks.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `b6f6ad7cf6b7d193c9e31f423fadc3d23613058ed81fadee2fccead9fb9754b2` |
-| `storage/kappa-tree.mjs` | `hosts/web/kappa-tree.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `545982f0d938b4a08eea82f557e8af883d333bb208138ec4d29de1d37dad2f24` |
-| `storage/kappa-bucket.mjs` | `hosts/web/kappa-bucket.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `7a5051074c5301dfc57a279f615db7709218bb247f187f21c5907990809489d8` |
-| `storage/kappa-hf.mjs` | `hosts/web/kappa-hf.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `5862053b8688ac3a0bf0e71b14c49d5b8e9b84f3c88b420e29eedd9c83e7f042` |
-| `storage/kappa-pointer.mjs` | `hosts/web/kappa-pointer.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `1bd3a69f23444aa0d4a1ec7936ac0c36584ac5c999d8e8fef8b9ca65b4cf2c7b` |
-| `storage/kappa-sources.mjs` | `hosts/web/kappa-sources.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `01923d7b1bc7e86aecaaf0e1853d6960ce5ecf1162c4e8c94514b7aedf9b9307` |
-| `storage/kappa-providers.mjs` | `hosts/web/kappa-providers.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `c2baaf3ae2f18efd678f421344b9e713fddba807ab0c25df9b4813a06de98d81` |
-| `storage/kappa-provider-facts.mjs` | `hosts/web/kappa-provider-facts.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `7441dac49c47bb9d3b93d36c28b2027e37346ddbd9ee66c4d9a417e8f67913b7` |
-| `storage/kappa-storage.mjs` | `hosts/web/kappa-storage.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `f5220d934658a4273759f4dda72df219901b603f4ba22d41ffb348fe97f532be` |
-| `storage/kappa-upload.mjs` | `hosts/web/kappa-upload.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `8c4926c42474bff88332762a70cca40173723205e93c66321ce49847f030f652` |
-| `storage/kappa-decide.mjs` | `hosts/web/kappa-decide.mjs` | `66c57169139d7d1024c2feb0ae4a1b9699fea772` (shell/signed-list-take) | `1f4d300ca7c71b54a072bc64b4bfc65f9e9e9f97dbac439e1516465c7da004df` |
+| `storage/kappa-cid.mjs` | `shell/kappa-cid.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `11412b8e828ba18ab06c0d73da16ad09fc83126adcd2af40dee6d50cb9a4f850` |
+| `storage/kappa-blocks.mjs` | `shell/kappa-blocks.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `b6f6ad7cf6b7d193c9e31f423fadc3d23613058ed81fadee2fccead9fb9754b2` |
+| `storage/kappa-tree.mjs` | `shell/kappa-tree.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `545982f0d938b4a08eea82f557e8af883d333bb208138ec4d29de1d37dad2f24` |
+| `storage/kappa-bucket.mjs` | `shell/kappa-bucket.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `7a5051074c5301dfc57a279f615db7709218bb247f187f21c5907990809489d8` |
+| `storage/kappa-hf.mjs` | `shell/kappa-hf.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `5862053b8688ac3a0bf0e71b14c49d5b8e9b84f3c88b420e29eedd9c83e7f042` |
+| `storage/kappa-pointer.mjs` | `shell/kappa-pointer.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `1bd3a69f23444aa0d4a1ec7936ac0c36584ac5c999d8e8fef8b9ca65b4cf2c7b` |
+| `storage/kappa-sources.mjs` | `shell/kappa-sources.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `01923d7b1bc7e86aecaaf0e1853d6960ce5ecf1162c4e8c94514b7aedf9b9307` |
+| `storage/kappa-providers.mjs` | `shell/kappa-providers.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `c2baaf3ae2f18efd678f421344b9e713fddba807ab0c25df9b4813a06de98d81` |
+| `storage/kappa-provider-facts.mjs` | `shell/kappa-provider-facts.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `7441dac49c47bb9d3b93d36c28b2027e37346ddbd9ee66c4d9a417e8f67913b7` |
+| `storage/kappa-storage.mjs` | `shell/kappa-storage.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `f5220d934658a4273759f4dda72df219901b603f4ba22d41ffb348fe97f532be` |
+| `storage/kappa-upload.mjs` | `shell/kappa-upload.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `8c4926c42474bff88332762a70cca40173723205e93c66321ce49847f030f652` |
+| `storage/kappa-decide.mjs` | `shell/kappa-decide.mjs` | `66c57169139d7d1024c2feb0ae4a1b9699fea772` (shell/signed-list-take) | `1f4d300ca7c71b54a072bc64b4bfc65f9e9e9f97dbac439e1516465c7da004df` |
 
 None of the storage set is committed: `.github/actions/hub-shell-files` places shell's bytes here before any job builds or tests holohub, and refuses a committed copy of them anywhere under `holohub/`. `kappa-decide.mjs` asks shell's storage rules app, so the action also places `kappa-rules/kappa-storage.holo` and shell's vendored prism-code (`vendor/prism-code/`, MIT, with its licence) beside it. That guard lets no copy stand.
 
