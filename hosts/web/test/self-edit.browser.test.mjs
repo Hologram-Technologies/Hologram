@@ -478,7 +478,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The person saves at each moment of a Keep all, in the file being kept, and the files are looked at again at once,
       // as at the end of a run: what they saved is never written over.
       await t.test("what the person saves at any moment of a Keep all stays, also when the files are looked at again before the next step", async () => {
-        const rename = (word) => s.ask(`Rename the Agents heading to "${word}".`, (turn) => [reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]), reply([["c", "prism.check", { dir: "ui" }]])][turn - 1] ?? reply([], "Set."), "Set.");
+        const rename = (word) => s.ask(`Rename the Agents heading to "${word}".`, (turn) => [reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]), reply([["c", "prism.check", { dir: "model/foundation/interface" }]])][turn - 1] ?? reply([], "Set."), "Set.");
         const press = async (moment) => {
           await page.evaluate(([when, path]) => {
             const home = globalThis.holospaceHome, project = home.open, ai = project.ai, ws = project.space.workspace;
