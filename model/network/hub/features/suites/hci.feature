@@ -619,3 +619,70 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_114_the_same_guest_resumes, Hci.MachineRecord.HCI_114_the_engines_own_kernel_resumes_as_itself, Hci.MachineRecord.HCI_114_another_guest_is_refused, Hci.MachineRecord.HCI_114_a_missing_guest_never_permits
     Then prism-code build replays the hub vectors
+
+  @HCI-98 @build
+  Scenario: A machine starts from its description only on the platform the description names (amd64 or arm64, the architecture names KubeVirt uses), and its boot disk's image counts as the release's head only when Kappa.Object's one address check finds both the same 32 bytes; anything else is refused as machine.platform-mismatch, and on its platform the start answers as the machine rules do. Left out: whether the platform handed in for this host or engine is true, and the description's sealed setup data, which a later row adds
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineStart.HCI_98_a_start_goes_on_only_on_the_platform_the_description_names
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_98_a_platform_matches_only_when_both_are_named_and_equal
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_98_on_its_platform_the_start_answers_as_the_machine_rules_do
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_98_an_arm64_image_on_an_amd64_host_is_refused
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_98_a_description_with_no_platform_is_refused
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_98_an_arm64_image_on_an_arm64_engine_goes_on
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_98_platform_1_is_named_amd64_as_kubevirt_names_it
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_98_platform_2_is_named_arm64_as_kubevirt_names_it
+    Then prism-code build replays the hub vectors
+
+  @HCI-100 @build
+  Scenario: A machine starts from its description only when its memory is a whole number of 2 MB units, at least one, read from the description's size in Mi or Gi (the numbers, units and answers are proved; reading the size's text is not); anything else, an unknown unit or no size included, is refused as machine.memory-not-whole-2mb. Left out: whether the host has that memory free, which Kappa.Device's rows decide
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineStart.HCI_100_a_start_goes_on_only_with_memory_in_whole_2mb_units
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_100_with_memory_in_whole_2mb_units_the_start_answers_as_its_rules_do
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_100_4_gi_is_4096_mib
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_100_2048_mi_is_2048_mib
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_100_a_size_in_an_unknown_unit_is_no_memory
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_100_4_gi_goes_on
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_100_3_mi_is_refused
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_100_no_memory_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-101 @build
+  Scenario: A machine's devices are given to the engine in one order: its disks in description order, then the console, then its named links, then the entropy device. A disk not on the virtio bus, a link that is unnamed or not virtio, or any input device is of a kind not on that list and refuses the start as machine.device-kind-unknown, and the refusal names the first such device by its kind (disk, link or input) and its place in its own list, so the person can remove it
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_a_device_of_an_unknown_kind_refuses_the_start
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_with_every_device_known_the_start_answers_as_its_rules_do
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_the_disks_come_first_in_description_order
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_the_console_comes_right_after_the_disks
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_the_named_links_come_after_the_console
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_the_entropy_device_comes_last
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_two_disks_and_one_link_are_disk_disk_console_link_entropy
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_nothing_follows_the_entropy_device
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_an_unknown_disk_is_named_first
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_an_unknown_link_is_named_when_every_disk_is_known
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_an_input_is_named_when_every_disk_and_link_is_known
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_nothing_is_named_when_every_device_is_known
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_the_named_place_is_the_unknown_disks_place
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_the_second_disk_unknown_is_named_disk_2
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_kind_1_is_named_disk
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_kind_3_is_named_link
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_101_kind_5_is_named_input
+    Then prism-code build replays the hub vectors
+
+  @HCI-102 @build
+  Scenario: A machine's boot arguments are optional: when none are told the console is the board's serial port (console=ttyAMA0), and arguments told are taken as told, console=hvc0 included. Left out: what the guest's kernel does with them
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineStart.HCI_102_boot_arguments_told_are_taken_as_told
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_102_with_none_told_the_default_is_used
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_102_the_default_is_the_serial_port_ttyAMA0
+    Then prism-code build replays the hub vectors
+
+  @HCI-103 @build
+  Scenario: A machine starts from its description only with one block plan per disk, each whole as Kappa.Container's isWhole decides: every place of the plan held by a block whose address is its place's; anything else is refused as machine.disk-plan-not-whole. Left out: fetching what is missing, which the pull plan does, and reading the plan from the disk's head, which Kappa.Record will do
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineStart.HCI_103_a_disk_plan_not_whole_refuses_the_start
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_103_with_every_disk_plan_whole_the_start_answers_as_its_rules_do
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_103_a_disk_whose_three_blocks_are_all_held_goes_on
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_103_a_disk_missing_a_block_is_refused
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_103_one_disk_missing_a_block_refuses_though_the_other_is_whole
+    And prism-code check has Lean's kernel prove Hci.MachineStart.HCI_103_a_disk_plan_of_no_blocks_is_refused
+    Then prism-code build replays the hub vectors
