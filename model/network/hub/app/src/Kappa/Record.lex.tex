@@ -1,0 +1,203 @@
+\begin{lexlean}{Kappa.Record}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Object}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: magic, parameters: [], result: Bytes, body: 0x4b524543}
+
+definition{name: version, parameters: [], result: Nat, body: 1}
+
+definition{name: kindNode, parameters: [], result: Nat, body: 1}
+
+definition{name: kindStep, parameters: [], result: Nat, body: 2}
+
+definition{name: kindClaim, parameters: [], result: Nat, body: 3}
+
+definition{name: kindKey, parameters: [], result: Nat, body: 4}
+
+definition{name: kindVerdict, parameters: [], result: Nat, body: 5}
+
+definition{name: countMost, parameters: [], result: Nat, body: 65535}
+
+definition{name: be, parameters: [n : Nat, w : Nat], result: Bytes, body: (Kappa.Object::bigEndian n w)}
+
+definition{name: byte, parameters: [n : Nat], result: Bytes, body: (Kappa.Object::byteOf n)}
+
+definition{name: head, parameters: [kind : Nat], result: Bytes, body: (Foundation.Text::cat (magic) (Foundation.Text::cat (byte (version)) (byte kind)))}
+
+definition{name: joinAll, parameters: [xs : (List Bytes)], result: Bytes, body: (match xs | List.nil => (Foundation.Text::empty) | List.cons x more => (Foundation.Text::cat x (joinAll more))), recursive_argument: xs}
+
+definition{name: countOf, parameters: [xs : (List Bytes)], result: Nat, body: (match xs | List.nil => 0 | List.cons x more => ((countOf more) + 1)), recursive_argument: xs}
+
+definition{name: sumOf, parameters: [xs : (List Nat)], result: Nat, body: (match xs | List.nil => 0 | List.cons x more => (x + (sumOf more))), recursive_argument: xs}
+
+definition{name: encodeNode, parameters: [type : Bytes, size : Nat, block : Nat, kids : (List Bytes)], result: Bytes, body: (Foundation.Text::cat (head (kindNode)) (Foundation.Text::cat type (Foundation.Text::cat (be size 8) (Foundation.Text::cat (be block 4) (Foundation.Text::cat (be (countOf kids) 4) (joinAll kids))))))}
+
+definition{name: encodeKey, parameters: [by : Bytes, from : (List Bytes), n : Nat], result: Bytes, body: (Foundation.Text::cat (head (kindKey)) (Foundation.Text::cat by (Foundation.Text::cat (be (countOf from) 4) (Foundation.Text::cat (joinAll from) (be n 8)))))}
+
+definition{name: signedPart, parameters: [by : Bytes, from : (List Bytes), n : Nat, to : Bytes, state : Bytes, attestation : Bytes, signer : Bytes], result: Bytes, body: (Foundation.Text::cat (head (kindStep)) (Foundation.Text::cat by (Foundation.Text::cat (be (countOf from) 4) (Foundation.Text::cat (joinAll from) (Foundation.Text::cat (be n 8) (Foundation.Text::cat to (Foundation.Text::cat state (Foundation.Text::cat attestation signer))))))))}
+
+definition{name: signature, parameters: [scheme : Nat, sig : Bytes], result: Bytes, body: (Foundation.Text::cat (byte scheme) (Foundation.Text::cat (be (Foundation.Text::len sig) 2) sig))}
+
+definition{name: encodeStep, parameters: [by : Bytes, from : (List Bytes), n : Nat, to : Bytes, state : Bytes, attestation : Bytes, signer : Bytes, scheme : Nat, sig : Bytes], result: Bytes, body: (Foundation.Text::cat (signedPart by from n to state attestation signer) (signature scheme sig))}
+
+definition{name: stepKey, parameters: [by : Bytes, from : (List Bytes), n : Nat, to : Bytes, state : Bytes, attestation : Bytes, signer : Bytes], result: Bytes, body: (encodeKey by from n)}
+
+definition{name: encodeClaim, parameters: [key : Bytes, result : Bytes], result: Bytes, body: (Foundation.Text::cat (head (kindClaim)) (Foundation.Text::cat key result))}
+
+definition{name: encodeVerdict, parameters: [pass : Bool], result: Bytes, body: (Foundation.Text::cat (head (kindVerdict)) (byte (if pass then 1 else 0)))}
+
+definition{name: readBE, parameters: [s : Bytes, off : Nat, w : Nat], result: Nat, body: (match w | Nat.zero => 0 | Nat.succ more => ((prim multiply (readBE s off more) 256 : Nat) + (Foundation.Text::at s (off + more)))), recursive_argument: w}
+
+definition{name: nodeLength, parameters: [s : Bytes], result: Nat, body: (54 + (prim multiply 32 (readBE s 50 4) : Nat))}
+
+definition{name: keyLength, parameters: [s : Bytes], result: Nat, body: (50 + (prim multiply 32 (readBE s 38 4) : Nat))}
+
+definition{name: stepFixed, parameters: [s : Bytes], result: Nat, body: (178 + (prim multiply 32 (readBE s 38 4) : Nat))}
+
+definition{name: stepLength, parameters: [s : Bytes], result: Nat, body: (((stepFixed s) + 3) + (readBE s ((stepFixed s) + 1) 2))}
+
+definition{name: lengthHolds, parameters: [s : Bytes, n : Nat], result: Bool, body: ((Foundation.Text::len s) =? n)}
+
+definition{name: kindRefusal, parameters: [k : Nat, s : Bytes], result: Nat, body: (if (k =? 1) then (if ((readBE s 50 4) <=? (countMost)) then (if (lengthHolds s (nodeLength s)) then 0 else 210) else 210) else (if (k =? 2) then (if ((readBE s 38 4) <=? (countMost)) then (if (lengthHolds s (stepLength s)) then (if ((Foundation.Text::at s (stepFixed s)) =? 1) then 0 else (if ((Foundation.Text::at s (stepFixed s)) =? 2) then 0 else 211)) else 210) else 210) else (if (k =? 3) then (if (lengthHolds s 70) then 0 else 210) else (if (k =? 4) then (if ((readBE s 38 4) <=? (countMost)) then (if (lengthHolds s (keyLength s)) then 0 else 210) else 210) else (if (k =? 5) then (if (lengthHolds s 7) then (if ((Foundation.Text::at s 6) <=? 1) then 0 else 212) else 210) else 209)))))}
+
+definition{name: recordRefusal, parameters: [s : Bytes], result: Nat, body: (if ((Foundation.Text::len s) <? 6) then 210 else (if (not (Foundation.Text::sameBytes (Foundation.Text::cut s 0 4) (magic))) then 207 else (if (not ((Foundation.Text::at s 4) =? (version))) then 208 else (kindRefusal (Foundation.Text::at s 5) s))))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 207) then "record.magic" else (if (code =? 208) then "record.version" else (if (code =? 209) then "record.kind" else (if (code =? 210) then "record.length" else (if (code =? 211) then "record.scheme" else (if (code =? 212) then "record.verdict" else (if (code =? 224) then "record.equivocation" else (if (code =? 225) then "record.path-repeats" else ""))))))))}
+
+definition{name: nodeSizeHolds, parameters: [size : Nat, childSizes : (List Nat)], result: Bool, body: (size =? (sumOf childSizes))}
+
+definition{name: occursIn, parameters: [x : Bytes, xs : (List Bytes)], result: Bool, body: (match xs | List.nil => false | List.cons y more => ((Foundation.Text::sameBytes x y) || (occursIn x more))), recursive_argument: xs}
+
+definition{name: repeats, parameters: [path : (List Bytes)], result: Bool, body: (match path | List.nil => false | List.cons x more => ((occursIn x more) || (repeats more))), recursive_argument: path}
+
+definition{name: pathRefusal, parameters: [path : (List Bytes)], result: Nat, body: (if (repeats path) then 225 else 0)}
+
+definition{name: releaseRoot, parameters: [type : Bytes, size : Nat, parts : (List Bytes)], result: Bytes, body: (encodeNode type size 0 parts)}
+
+definition{name: labelOf, parameters: [proofAccepted : Bool, families : Nat, signers : Nat, checkedHere : Bool, admittedOrOwn : Bool], result: Nat, body: (if proofAccepted then 4 else (if ((2 <=? families) && (2 <=? signers)) then 3 else (if checkedHere then 2 else (if admittedOrOwn then 1 else 0))))}
+
+definition{name: labelName, parameters: [label : Nat], result: String, body: (if (label =? 4) then "certified" else (if (label =? 3) then "verified" else (if (label =? 2) then "checked" else (if (label =? 1) then "translated" else "hint"))))}
+
+definition{name: standing, parameters: [struck : (List Bool)], result: Nat, body: (match struck | List.nil => 0 | List.cons s more => (if s then (standing more) else ((standing more) + 1))), recursive_argument: struck}
+
+definition{name: leastFrom, parameters: [xs : (List Nat), best : Nat], result: Nat, body: (match xs | List.nil => best | List.cons x more => (leastFrom more (if (x <? best) then x else best))), recursive_argument: xs}
+
+definition{name: compositeLabel, parameters: [parts : (List Nat), wholeProof : Bool], result: Nat, body: (if wholeProof then 4 else (leastFrom parts 4))}
+
+definition{name: replayLabel, parameters: [rerunAgrees : Bool, label : Nat], result: Nat, body: (if rerunAgrees then label else (if (label <? 1) then label else 1))}
+
+structure{name: Said, type_parameters: [], parameters: [], fields: [{name: signer, type: Bytes}, {name: key, type: Bytes}, {name: result, type: Bytes}]}
+
+definition{name: pairOutcome, parameters: [a : Said, b : Said], result: Nat, body: (if (not (Foundation.Text::sameBytes (project a key) (project b key))) then 0 else (if (Foundation.Text::sameBytes (project a result) (project b result)) then 1 else (if (Foundation.Text::sameBytes (project a signer) (project b signer)) then 224 else 2)))}
+
+definition{name: kA, parameters: [], result: Bytes, body: 0x1111111111111111111111111111111111111111111111111111111111111111}
+
+definition{name: kB, parameters: [], result: Bytes, body: 0x2222222222222222222222222222222222222222222222222222222222222222}
+
+definition{name: kC, parameters: [], result: Bytes, body: 0x3333333333333333333333333333333333333333333333333333333333333333}
+
+definition{name: sig64, parameters: [], result: Bytes, body: 0x44444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444444}
+
+definition{name: oneNode, parameters: [], result: Bytes, body: (encodeNode (kA) 5 0 (cons (kB) (nil Bytes)))}
+
+definition{name: oneStep, parameters: [], result: Bytes, body: (encodeStep (kA) (cons (kB) (nil Bytes)) 7 (kC) (kC) (kA) (kB) 1 (sig64))}
+
+definition{name: said, parameters: [signer : Bytes, key : Bytes, result : Bytes], result: Said, body: (record Said {signer := signer, key := key, result := result})}
+
+theorem{name: KRC_01_a_node_in_its_one_byte_form_is_read, parameters: [], statement: ((recordRefusal (oneNode)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_node_counting_one_child_more_than_it_holds_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (head (kindNode)) (Foundation.Text::cat (kA) (Foundation.Text::cat (be 5 8) (Foundation.Text::cat (be 0 4) (Foundation.Text::cat (be 2 4) (kB))))))) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_node_with_one_trailing_byte_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (oneNode) 0x00)) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_nodes_size_is_the_sum_of_its_childrens, parameters: [], statement: ((nodeSizeHolds 5 (cons 2 (cons 3 (nil Nat)))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_and_a_size_off_by_one_is_refused, parameters: [], statement: ((nodeSizeHolds 5 (cons 2 (cons 4 (nil Nat)))) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_record_without_the_magic_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat 0x4a524543 (Foundation.Text::from (oneNode) 4))) = 207), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_record_of_version_2_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (magic) (Foundation.Text::cat (byte 2) (Foundation.Text::from (oneNode) 5)))) = 208), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_record_of_kind_6_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (head 6) (Foundation.Text::from (oneNode) 6))) = 209), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_and_of_kind_0, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (head 0) (Foundation.Text::from (oneNode) 6))) = 209), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_record_shorter_than_its_header_is_refused, parameters: [], statement: ((recordRefusal (magic)) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_a_step_in_its_one_byte_form_is_read, parameters: [], statement: ((recordRefusal (oneStep)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_a_step_signed_by_an_unknown_scheme_is_refused, parameters: [], statement: ((recordRefusal (encodeStep (kA) (cons (kB) (nil Bytes)) 7 (kC) (kC) (kA) (kB) 3 (sig64))) = 211), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_a_step_with_one_trailing_byte_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (oneStep) 0x00)) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_the_signed_span_is_every_byte_before_the_signature, parameters: [], statement: ((Foundation.Text::sameBytes (signedPart (kA) (cons (kB) (nil Bytes)) 7 (kC) (kC) (kA) (kB)) (Foundation.Text::cut (oneStep) 0 210)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_and_a_span_that_includes_the_signature_is_not_it, parameters: [], statement: ((Foundation.Text::sameBytes (signedPart (kA) (cons (kB) (nil Bytes)) 7 (kC) (kC) (kA) (kB)) (oneStep)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_02_and_a_span_without_the_last_field_is_not_it, parameters: [], statement: ((Foundation.Text::sameBytes (signedPart (kA) (cons (kB) (nil Bytes)) 7 (kC) (kC) (kA) (kB)) (Foundation.Text::cut (oneStep) 0 178)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_03_a_stored_step_whose_rerun_disagrees_stays_translated, parameters: [], statement: ((replayLabel false 3) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_03_and_one_whose_rerun_agrees_keeps_its_label, parameters: [], statement: ((replayLabel true 3) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_03_two_results_under_one_key_by_one_signer_are_equivocation, parameters: [], statement: ((pairOutcome (said (kA) (kB) (kC)) (said (kA) (kB) (kA))) = 224), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_03_by_two_signers_they_are_a_conflict, parameters: [], statement: ((pairOutcome (said (kA) (kB) (kC)) (said (kB) (kB) (kA))) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_03_agreeing_results_under_one_key_agree, parameters: [], statement: ((pairOutcome (said (kA) (kB) (kC)) (said (kB) (kB) (kC))) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_03_results_under_two_keys_are_unrelated, parameters: [], statement: ((pairOutcome (said (kA) (kB) (kC)) (said (kA) (kC) (kA))) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_a_steps_key_is_its_key_record_alone, parameters: [by : Bytes, from : (List Bytes), n : Nat, to1 : Bytes, state1 : Bytes, att1 : Bytes, signer1 : Bytes, to2 : Bytes, state2 : Bytes, att2 : Bytes, signer2 : Bytes], statement: ((stepKey by from n to1 state1 att1 signer1) = (stepKey by from n to2 state2 att2 signer2)), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_a_key_in_its_one_byte_form_is_read, parameters: [], statement: ((recordRefusal (encodeKey (kA) (cons (kB) (cons (kC) (nil Bytes))) 1)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_inputs_in_another_order_give_another_key, parameters: [], statement: ((Foundation.Text::sameBytes (encodeKey (kA) (cons (kB) (cons (kC) (nil Bytes))) 1) (encodeKey (kA) (cons (kC) (cons (kB) (nil Bytes))) 1)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_another_fuel_gives_another_key, parameters: [], statement: ((Foundation.Text::sameBytes (encodeKey (kA) (cons (kB) (nil Bytes)) 1) (encodeKey (kA) (cons (kB) (nil Bytes)) 2)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_a_claim_in_its_one_byte_form_is_read, parameters: [], statement: ((recordRefusal (encodeClaim (kA) (kB))) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_a_claim_with_one_trailing_byte_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (encodeClaim (kA) (kB)) 0x00)) = 210), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_a_verdict_in_its_one_byte_form_is_read, parameters: [], statement: ((recordRefusal (encodeVerdict true)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_05_a_verdict_byte_other_than_0_or_1_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (head (kindVerdict)) 0x02)) = 212), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_an_accepted_proof_certifies, parameters: [], statement: ((labelOf true 0 0 false false) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_two_families_and_two_signers_verify, parameters: [], statement: ((labelOf false 2 2 false false) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_one_family_never_verifies, parameters: [], statement: ((labelOf false 1 5 false true) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_a_struck_signer_counts_for_nothing, parameters: [], statement: ((standing (cons false (cons true (nil Bool)))) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_so_two_signers_one_struck_do_not_verify, parameters: [], statement: ((labelOf false 2 (standing (cons false (cons true (nil Bool)))) false true) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_a_check_drawn_here_is_checked, parameters: [], statement: ((labelOf false 1 1 true false) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_admitted_or_own_derived_is_translated, parameters: [], statement: ((labelOf false 1 1 false true) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_anything_else_is_a_hint, parameters: [], statement: ((labelOf false 1 1 false false) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_a_composite_is_its_least_part, parameters: [], statement: ((compositeLabel (cons 4 (cons 3 (cons 1 (nil Nat)))) false) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_unless_one_proof_covers_the_whole, parameters: [], statement: ((compositeLabel (cons 4 (cons 3 (cons 1 (nil Nat)))) true) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_06_each_label_has_its_name, parameters: [], statement: ((labelName 2) = "checked"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_07_a_tape_is_a_node, parameters: [], statement: ((recordRefusal (encodeNode (kC) 0 0 (cons (kA) (cons (kB) (nil Bytes))))) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_08_a_release_root_is_a_node, parameters: [], statement: ((recordRefusal (releaseRoot (kC) 9 (cons (kA) (cons (kB) (nil Bytes))))) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_08_a_path_that_repeats_an_object_is_refused, parameters: [], statement: ((pathRefusal (cons (kA) (cons (kB) (cons (kA) (nil Bytes))))) = 225), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_08_and_a_path_of_distinct_objects_is_walked, parameters: [], statement: ((pathRefusal (cons (kA) (cons (kB) (cons (kC) (nil Bytes))))) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_08_each_refusal_has_its_name, parameters: [], statement: ((refusalName 224) = "record.equivocation"), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
