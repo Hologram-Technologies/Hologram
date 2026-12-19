@@ -1,0 +1,78 @@
+Feature: kappa-share
+
+  A Linux machine reads Hologram objects as read-only files /k/<kappa> over 9P2000.L. Each request is answered from
+  facts: the fid table, the name, the placement answer and the one reader's blocks (Kappa.Container::isWhole). Left out:
+  parsing and writing the 9p frames, the fid table's truth, and the bytes a read returns. Nothing asks these rules yet.
+
+  @KSH-01 @build
+  Scenario: Only version 9P2000.L is spoken
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_01_version_9p2000_l_is_the_one_spoken
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_01_any_other_version_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KSH-02 @build
+  Scenario: An attach takes only a free fid
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_02_an_attach_takes_a_free_fid
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_02_an_attach_never_takes_a_fid_in_use
+    Then prism-code build replays the hub vectors
+
+  @KSH-03 @build
+  Scenario: A walk reaches the k folder or an object the one reader holds whole and its place allows, from a known fid to a free one
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_03_a_walk_from_an_unknown_fid_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_03_a_walk_never_takes_a_new_fid_in_use
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_03_the_k_folder_is_walked_to
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_03_a_name_that_is_not_a_kappa_is_not_found
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_03_an_object_its_place_does_not_allow_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_03_an_object_the_reader_does_not_hold_whole_is_not_found
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_03_an_object_the_reader_holds_whole_is_walked_to
+    Then prism-code build replays the hub vectors
+
+  @KSH-04 @build
+  Scenario: Getattr answers only a known fid
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_04_getattr_answers_a_known_fid
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_04_getattr_refuses_an_unknown_fid
+    Then prism-code build replays the hub vectors
+
+  @KSH-05 @build
+  Scenario: An open is taken only read-only: writing, creating or truncating is refused EROFS
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_05_a_read_only_open_is_taken
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_05_an_open_for_writing_is_refused_read_only
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_05_an_open_that_creates_is_refused_read_only
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_05_an_open_that_truncates_is_refused_read_only
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_05_an_open_of_an_unknown_fid_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KSH-06 @build
+  Scenario: A read is served only from an opened fid and only when the one reader holds the object whole; otherwise an I/O error, never bytes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_06_a_read_of_an_unopened_fid_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_06_a_read_is_served_only_when_the_reader_holds_the_object_whole
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_06_a_read_of_an_object_not_whole_is_an_io_error_never_bytes
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_06_a_read_of_an_object_of_no_blocks_is_an_io_error
+    Then prism-code build replays the hub vectors
+
+  @KSH-07 @build
+  Scenario: Clunk answers only a known fid
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_07_clunk_answers_a_known_fid
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_07_clunk_refuses_an_unknown_fid
+    Then prism-code build replays the hub vectors
+
+  @KSH-08 @build
+  Scenario: Readdir is a read kind and answers only a known fid
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_08_readdir_is_a_read_kind
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_08_readdir_refuses_an_unknown_fid
+    Then prism-code build replays the hub vectors
+
+  @KSH-09 @build
+  Scenario: Every write kind is refused EROFS, and a kind neither read nor write is not supported
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_09_every_write_kind_is_refused_read_only
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_09_a_kind_neither_read_nor_write_is_not_supported
+    Then prism-code build replays the hub vectors

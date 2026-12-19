@@ -1,0 +1,111 @@
+\begin{lexlean}{Kappa.Share}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Container}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: ok, parameters: [], result: Nat, body: 0}
+
+definition{name: enoent, parameters: [], result: Nat, body: 2}
+
+definition{name: eio, parameters: [], result: Nat, body: 5}
+
+definition{name: ebadf, parameters: [], result: Nat, body: 9}
+
+definition{name: eacces, parameters: [], result: Nat, body: 13}
+
+definition{name: erofs, parameters: [], result: Nat, body: 30}
+
+definition{name: eopnotsupp, parameters: [], result: Nat, body: 95}
+
+definition{name: inList, parameters: [xs : (List Nat), x : Nat], result: Bool, body: (match xs | List.nil => false | List.cons y more => (if (y =? x) then true else (inList more x))), recursive_argument: xs}
+
+definition{name: byteAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat))}
+
+definition{name: isHex, parameters: [b : Nat], result: Bool, body: (((48 <=? b) && (b <=? 57)) || ((97 <=? b) && (b <=? 102)))}
+
+definition{name: hexFrom, parameters: [s : Bytes, i : Nat, n : Nat], result: Bool, body: (match n | Nat.zero => true | Nat.succ more => ((isHex (byteAt s i)) && (hexFrom s (i + 1) more))), recursive_argument: n}
+
+definition{name: isKappaName, parameters: [name : Bytes], result: Bool, body: (((Foundation.Text::len name) =? 64) && (hexFrom name 0 64))}
+
+definition{name: writeKinds, parameters: [], result: (List Nat), body: (cons 14 (cons 16 (cons 18 (cons 20 (cons 26 (cons 32 (cons 50 (cons 70 (cons 72 (cons 74 (cons 76 (cons 118 (cons 122 (nil Nat))))))))))))))}
+
+definition{name: readKinds, parameters: [], result: (List Nat), body: (cons 100 (cons 104 (cons 110 (cons 24 (cons 12 (cons 116 (cons 120 (cons 40 (nil Nat)))))))))}
+
+definition{name: kindAnswer, parameters: [kind : Nat], result: Nat, body: (if (inList (readKinds) kind) then (ok) else (if (inList (writeKinds) kind) then (erofs) else (eopnotsupp)))}
+
+definition{name: versionAnswer, parameters: [version : Bytes], result: Nat, body: (if (Foundation.Text::sameBytes version (prim utf8_encode "9P2000.L" : Bytes)) then (ok) else (eopnotsupp))}
+
+definition{name: attachAnswer, parameters: [fids : (List Nat), fid : Nat], result: Nat, body: (if (inList fids fid) then (ebadf) else (ok))}
+
+definition{name: walkAnswer, parameters: [fids : (List Nat), fid : Nat, newfid : Nat, name : Bytes, placeAllowed : Nat, l : (List Bytes), hs : (List Kappa.Container::Hand)], result: Nat, body: (if (not (inList fids fid)) then (ebadf) else (if ((not (newfid =? fid)) && (inList fids newfid)) then (ebadf) else (if (Foundation.Text::sameBytes name (prim utf8_encode "k" : Bytes)) then (ok) else (if (not (isKappaName name)) then (enoent) else (if (not (placeAllowed =? 1)) then (eacces) else (if (Kappa.Container::isWhole l hs) then (ok) else (enoent)))))))}
+
+definition{name: fidAnswer, parameters: [fids : (List Nat), fid : Nat], result: Nat, body: (if (inList fids fid) then (ok) else (ebadf))}
+
+definition{name: bit, parameters: [flags : Nat, place : Nat], result: Nat, body: (prim remainder (prim quotient flags place : Nat) 2 : Nat)}
+
+definition{name: lopenAnswer, parameters: [fids : (List Nat), fid : Nat, flags : Nat], result: Nat, body: (if (not (inList fids fid)) then (ebadf) else (if ((not ((prim remainder flags 4 : Nat) =? 0)) || (((bit flags 64) =? 1) || ((bit flags 512) =? 1))) then (erofs) else (ok)))}
+
+definition{name: readAnswer, parameters: [opened : (List Nat), fid : Nat, l : (List Bytes), hs : (List Kappa.Container::Hand)], result: Nat, body: (if (not (inList opened fid)) then (ebadf) else (if (Kappa.Container::isWhole l hs) then (ok) else (eio)))}
+
+definition{name: everyWriteKindIsReadOnly, parameters: [], result: Bool, body: (((kindAnswer 14) =? 30) && (((kindAnswer 16) =? 30) && (((kindAnswer 18) =? 30) && (((kindAnswer 20) =? 30) && (((kindAnswer 26) =? 30) && (((kindAnswer 32) =? 30) && (((kindAnswer 50) =? 30) && (((kindAnswer 70) =? 30) && (((kindAnswer 72) =? 30) && (((kindAnswer 74) =? 30) && (((kindAnswer 76) =? 30) && (((kindAnswer 118) =? 30) && ((kindAnswer 122) =? 30)))))))))))))}
+
+theorem{name: KSH_01_version_9p2000_l_is_the_one_spoken, parameters: [], statement: ((versionAnswer (prim utf8_encode "9P2000.L" : Bytes)) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_01_any_other_version_is_refused, parameters: [], statement: ((versionAnswer (prim utf8_encode "9P2000" : Bytes)) = 95), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_02_an_attach_takes_a_free_fid, parameters: [], statement: ((attachAnswer (cons 1 (cons 2 (nil Nat))) 3) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_02_an_attach_never_takes_a_fid_in_use, parameters: [], statement: ((attachAnswer (cons 1 (cons 2 (nil Nat))) 2) = 9), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_03_a_walk_from_an_unknown_fid_is_refused, parameters: [], statement: ((walkAnswer (cons 1 (cons 2 (nil Nat))) 7 3 (prim utf8_encode "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" : Bytes) 1 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) = 9), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_03_a_walk_never_takes_a_new_fid_in_use, parameters: [], statement: ((walkAnswer (cons 1 (cons 2 (nil Nat))) 1 2 (prim utf8_encode "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" : Bytes) 1 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) = 9), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_03_the_k_folder_is_walked_to, parameters: [], statement: ((walkAnswer (cons 1 (cons 2 (nil Nat))) 1 3 (prim utf8_encode "k" : Bytes) 1 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_03_a_name_that_is_not_a_kappa_is_not_found, parameters: [], statement: ((walkAnswer (cons 1 (cons 2 (nil Nat))) 1 3 (prim utf8_encode "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaag" : Bytes) 1 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_03_an_object_its_place_does_not_allow_is_refused, parameters: [], statement: ((walkAnswer (cons 1 (cons 2 (nil Nat))) 1 3 (prim utf8_encode "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" : Bytes) 2 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) = 13), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_03_an_object_the_reader_does_not_hold_whole_is_not_found, parameters: [], statement: ((walkAnswer (cons 1 (cons 2 (nil Nat))) 1 3 (prim utf8_encode "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" : Bytes) 1 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand)))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_03_an_object_the_reader_holds_whole_is_walked_to, parameters: [], statement: ((walkAnswer (cons 1 (cons 2 (nil Nat))) 1 3 (prim utf8_encode "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa" : Bytes) 1 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_04_getattr_answers_a_known_fid, parameters: [], statement: ((fidAnswer (cons 1 (cons 2 (nil Nat))) 1) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_04_getattr_refuses_an_unknown_fid, parameters: [], statement: ((fidAnswer (cons 1 (cons 2 (nil Nat))) 7) = 9), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_05_a_read_only_open_is_taken, parameters: [], statement: ((lopenAnswer (cons 1 (cons 2 (nil Nat))) 1 0) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_05_an_open_for_writing_is_refused_read_only, parameters: [], statement: ((lopenAnswer (cons 1 (cons 2 (nil Nat))) 1 2) = 30), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_05_an_open_that_creates_is_refused_read_only, parameters: [], statement: ((lopenAnswer (cons 1 (cons 2 (nil Nat))) 1 64) = 30), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_05_an_open_that_truncates_is_refused_read_only, parameters: [], statement: ((lopenAnswer (cons 1 (cons 2 (nil Nat))) 1 512) = 30), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_05_an_open_of_an_unknown_fid_is_refused, parameters: [], statement: ((lopenAnswer (cons 1 (cons 2 (nil Nat))) 7 0) = 9), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_06_a_read_of_an_unopened_fid_is_refused, parameters: [], statement: ((readAnswer (cons 1 (cons 2 (nil Nat))) 7 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) = 9), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_06_a_read_is_served_only_when_the_reader_holds_the_object_whole, parameters: [], statement: ((readAnswer (cons 1 (cons 2 (nil Nat))) 1 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_06_a_read_of_an_object_not_whole_is_an_io_error_never_bytes, parameters: [], statement: ((readAnswer (cons 1 (cons 2 (nil Nat))) 1 (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand)))) = 5), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_06_a_read_of_an_object_of_no_blocks_is_an_io_error, parameters: [hs : (List Kappa.Container::Hand)], statement: ((readAnswer (cons 1 (cons 2 (nil Nat))) 1 (nil Bytes) hs) = 5), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_07_clunk_answers_a_known_fid, parameters: [], statement: ((fidAnswer (cons 1 (cons 2 (nil Nat))) 2) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_07_clunk_refuses_an_unknown_fid, parameters: [], statement: ((fidAnswer (cons 1 (cons 2 (nil Nat))) 9) = 9), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_08_readdir_is_a_read_kind, parameters: [], statement: ((kindAnswer 40) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_08_readdir_refuses_an_unknown_fid, parameters: [], statement: ((fidAnswer (nil Nat) 1) = 9), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_09_every_write_kind_is_refused_read_only, parameters: [], statement: ((everyWriteKindIsReadOnly) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_09_a_kind_neither_read_nor_write_is_not_supported, parameters: [], statement: ((kindAnswer 999) = 95), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}
