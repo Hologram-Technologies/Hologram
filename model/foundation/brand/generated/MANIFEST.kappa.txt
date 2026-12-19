@@ -60,5 +60,6 @@ blake3:f43d04e1671a598dacc8b0f16e651fab412c0468d89b7e2b9b0272d13870fd34    7292 
 blake3:1c8d9ddab593b25ea295375f19780098552cdb7425174cc38f7f02875423a5ab    7288  fonts/GeistMono-Regular.woff2  OFL font, the same file as services/holohub/site/fonts/GeistMono-Regular.woff2
 blake3:36d18167e4af8552d2b5e770badc768245293434899cec04f536081b9763ad3f    4388  fonts/OFL-Archivo.txt  OFL font, the same file as services/holohub/site/fonts/OFL-Archivo.txt
 blake3:1a11dff8bf758d177b2b11f9bd90f505448ac9244a4c0a113048a2069de3115b    4383  fonts/OFL-Geist.txt  OFL font, the same file as services/holohub/site/fonts/OFL-Geist.txt
+blake3:15fa1079fa66acfe61ed91b53369ac6cddb78058d0d28eb16a8341d103ad0bfe    3078  ../THIRD-PARTY.md  the MIT notices of shadcn/ui and Tailwind CSS, whose colour values the model holds
 
 # PNGs are not in this PR: Edge rasterised them from the model's SVGs, outside the model (open, 10.10); Raster.lex.tex replaces that later.
