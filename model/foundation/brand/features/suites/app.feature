@@ -82,6 +82,12 @@ Feature: wordmark
     When prism-code check has Lean's kernel prove the minimum size theorem
     Then the wordmark at 151 px and the logomark at 42 px keep every stroke and dot visible
 
+  @BRD-19 @build
+  Scenario: The banner's mark ripples outward at one speed
+    Given the model in app/src/Brand.lex.tex
+    When prism-code check has Lean's kernel prove the ripple theorem
+    Then every dot's delay matches its distance from the centre and its peak never passes full ink
+
   @RDM-01 @build
   Scenario: The README is the brand model's
     Given the model in app/src/Readme.lex.tex
