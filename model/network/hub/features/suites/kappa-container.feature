@@ -284,3 +284,171 @@ Feature: kappa-container
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Container.KN_26_and_a_place_past_the_end_too
     Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: the order link reads the placement policy
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_the_order_link_reads_the_placement_policy
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: and asks from the place it is given
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_and_asks_from_the_place_it_is_given
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: from this device the order starts at this device
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_from_this_device_the_order_starts_at_this_device
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: from own devices it starts at own devices
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_from_own_devices_it_starts_at_own_devices
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: from the named provider it starts there
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_from_the_named_provider_it_starts_there
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: from public holders it starts there
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_from_public_holders_it_starts_there
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: no place comes before this device
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_no_place_comes_before_this_device
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: and none after public holders
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_and_none_after_public_holders
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: this device open is asked first
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_this_device_open_is_asked_first
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: this device closed passes to own devices
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_this_device_closed_passes_to_own_devices
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: own devices open are asked next
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_own_devices_open_are_asked_next
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: own devices closed pass to the named provider
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_own_devices_closed_pass_to_the_named_provider
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: the named provider open is asked next
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_the_named_provider_open_is_asked_next
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: the named provider closed passes to public holders
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_the_named_provider_closed_passes_to_public_holders
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: public holders open are asked last
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_public_holders_open_are_asked_last
+    Then prism-code build replays the hub vectors
+
+  @KN-27 @build
+  Scenario: with no open place the answer is wait
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_27_with_no_open_place_the_answer_is_wait
+    Then prism-code build replays the hub vectors
+
+  @KN-28 @build
+  Scenario: the holder check is the one address check
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_28_the_holder_check_is_the_one_address_check
+    Then prism-code build replays the hub vectors
+
+  @KN-28 @build
+  Scenario: bytes that are their address are used
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_28_bytes_that_are_their_address_are_used
+    Then prism-code build replays the hub vectors
+
+  @KN-28 @build
+  Scenario: a holder that served a wrong byte is struck and its bytes never used
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_28_a_holder_that_served_a_wrong_byte_is_struck_and_its_bytes_never_used
+    Then prism-code build replays the hub vectors
+
+  @KN-28 @build
+  Scenario: a missing answer never strikes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_28_a_missing_answer_never_strikes
+    Then prism-code build replays the hub vectors
+
+  @KN-28 @build
+  Scenario: and no other fact uses or strikes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_28_and_no_other_fact_uses_or_strikes
+    Then prism-code build replays the hub vectors
+
+  @KN-28 @build
+  Scenario: a struck holder is never asked again
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_28_a_struck_holder_is_never_asked_again
+    Then prism-code build replays the hub vectors
+
+  @KN-28 @build
+  Scenario: a holder not struck follows the class rule
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_28_a_holder_not_struck_follows_the_class_rule
+    Then prism-code build replays the hub vectors
+
+  @KN-29 @build
+  Scenario: the first public holder is hologram's own
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_29_the_first_public_holder_is_hologram_s_own
+    Then prism-code build replays the hub vectors
+
+  @KN-29 @build
+  Scenario: the second is filebase
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_29_the_second_is_filebase
+    Then prism-code build replays the hub vectors
+
+  @KN-29 @build
+  Scenario: the third is orbitor
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_29_the_third_is_orbitor
+    Then prism-code build replays the hub vectors
+
+  @KN-29 @build
+  Scenario: and there is no other
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_29_and_there_is_no_other
+    Then prism-code build replays the hub vectors
+
+  @KN-29 @build
+  Scenario: and no holder at place zero
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_29_and_no_holder_at_place_zero
+    Then prism-code build replays the hub vectors
