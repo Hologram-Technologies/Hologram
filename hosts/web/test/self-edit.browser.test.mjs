@@ -409,7 +409,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         ["m", "write_file", { path: "model/foundation/interface/README.md", content: "changed" }],
         ["t", "write_file", { path: "model/foundation/interface/prism.toml", content: "changed" }],
         ["v", "write_file", { path: "model/foundation/interface/app/view/app.js", content: "changed" }],
-        ["p", "surface.patch", { path: "agent/app/src/NewSurface.lex.tex", module: "NewSurface", patches: [{ add: { id: "home", parent: "", slot: "page" } }] }],
+        ["p", "surface.patch", { path: "model/foundation/agent/app/src/NewSurface.lex.tex", module: "NewSurface", patches: [{ add: { id: "home", parent: "", slot: "page" } }] }],
       ]) : reply([], refusedDone)), refusedDone);
       const answers = Object.fromEntries(resultsOf(refused.bodies[1]).map((r) => [r.id, r.text]));
       // A LexLean module of a kernel project is the door word's to refuse; a file that is not a LexLean module is
