@@ -2,17 +2,17 @@
 # into kappa-storage.holo, which hosts/web/kappa-decide.mjs loads and asks. The JavaScript beside it fetches, hash-checks
 # and stores; where it must choose, it asks the app. This job proves every theorem with Lean's kernel, replays the
 # app's acceptance vectors, and requires the committed kappa-storage.holo to be exactly the build of the model.
-# The take rule is the hub's own module (model/network/hub/app/src/Kappa/Release.lex.tex), placed here for the build and never
-# committed here, so there is one text of it: a change to the hub's rule changes this build, and the comparison fails
-# until the app is built again.
+# The rules are the hub's own modules (Kappa.Release, Kappa.Storage, Kappa.Channel, Kappa.StorageRoute), placed here for
+# the build and never committed here, so there is one text of them: a change to the hub's rules changes this build, and
+# the comparison fails until the app is built again. Only src/App.lex.tex, the app record with its vectors, lives here.
 name: kappa storage rules
 
 on:
   pull_request:
-    paths: [hosts/web/kappa-rules/**, hosts/web/kappa-decide.mjs, hosts/web/kappa-pointer.mjs, hosts/web/kappa-channel.mjs, hosts/web/kappa-private.mjs, model/network/hub/app/src/Kappa/Release.lex.tex, .github/workflows/kappa-storage-rules.yml]
+    paths: [hosts/web/kappa-rules/**, hosts/web/kappa-decide.mjs, hosts/web/kappa-pointer.mjs, hosts/web/kappa-channel.mjs, hosts/web/kappa-private.mjs, model/network/hub/app/src/Kappa/Release.lex.tex, model/network/hub/app/src/Kappa/Storage.lex.tex, model/network/hub/app/src/Kappa/Channel.lex.tex, model/network/hub/app/src/Kappa/StorageRoute.lex.tex, .github/workflows/kappa-storage-rules.yml]
   push:
     branches: [main]
-    paths: [hosts/web/kappa-rules/**, hosts/web/kappa-decide.mjs, hosts/web/kappa-pointer.mjs, hosts/web/kappa-channel.mjs, hosts/web/kappa-private.mjs, model/network/hub/app/src/Kappa/Release.lex.tex, .github/workflows/kappa-storage-rules.yml]
+    paths: [hosts/web/kappa-rules/**, hosts/web/kappa-decide.mjs, hosts/web/kappa-pointer.mjs, hosts/web/kappa-channel.mjs, hosts/web/kappa-private.mjs, model/network/hub/app/src/Kappa/Release.lex.tex, model/network/hub/app/src/Kappa/Storage.lex.tex, model/network/hub/app/src/Kappa/Channel.lex.tex, model/network/hub/app/src/Kappa/StorageRoute.lex.tex, .github/workflows/kappa-storage-rules.yml]
 
 permissions:
   contents: read
@@ -30,8 +30,11 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Place the hub's take rule for the build
-        run: mkdir -p hosts/web/kappa-rules/src/Kappa && cp model/network/hub/app/src/Kappa/Release.lex.tex hosts/web/kappa-rules/src/Kappa/Release.lex.tex
+      - name: Place the hub's rules for the build (a generated copy, until an import by kappa exists)
+        run: |
+          mkdir -p hosts/web/kappa-rules/src/Kappa hosts/web/kappa-rules/src/Foundation/View/Text/V1
+          for m in Release Storage Channel StorageRoute; do cp model/network/hub/app/src/Kappa/$m.lex.tex hosts/web/kappa-rules/src/Kappa/; done
+          cp model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex hosts/web/kappa-rules/src/Foundation/View/Text/V1/
       - name: Prove, build and replay (prism-code 0.11.14, the single gate)
         working-directory: hosts/web/kappa-rules
         run: |
