@@ -675,6 +675,23 @@ jobs:
           rm -f site/plymouth/build.mjs
           open="./space.html#app=${address}&holo=${SITE}/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
+      # Every app the site serves that is built from Hologram's model carries its model and the record of its proofs,
+      # and both hold: prism-code verify proves it again from the holo alone (reproved) and reads its sources again
+      # (sources). No remembered verdict is used: kappa/kernel-path is deleted first. The fixtures are test data, some
+      # refused on purpose, and are not apps built from the model.
+      - name: Every served app carries its model and its proofs, proved again
+        run: |
+          rm -rf ~/.prism/kappa/kernel-path
+          holos=$(find site -name '*.holo' -not -path 'site/fixtures/*' | sort)
+          [ -n "$holos" ] || { echo "::error::the site serves no app"; exit 1; }
+          for f in $holos; do
+            npx -y "prism-code@${PRISM_CODE}" verify "$f" --json > "$RUNNER_TEMP/carry.json" || true
+            node -e '
+              const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), s = r.summary ?? {}, f = process.argv[2];
+              const ok = r.ok !== false && s.reproved?.passed === true && s.sources?.present === true && s.sources?.matchesSnapshot === true;
+              console.log(`${ok ? "ok    " : "FAILED"} ${f}: reproved ${s.reproved?.passed === true ? `${s.reproved.theorems.length} theorems` : s.reproved?.reason ?? "no record"}; sources ${s.sources?.present ? (s.sources.matchesSnapshot === true ? "give the snapshot" : "do NOT give the snapshot") : "not carried"}`);
+              if (!ok) process.exit(1);' "$RUNNER_TEMP/carry.json" "$f" || { cat "$RUNNER_TEMP/carry.json"; echo "::error::$f does not carry its model and proofs, proved again"; exit 1; }
+          done
       # Signing writes to the public transparency log, which at times answers 500 (three pushes to main on
       # 2026-12-11). It is asked up to three times, 30 s and then 90 s apart; a third refusal fails the job.
       - name: Name the holos to sign
