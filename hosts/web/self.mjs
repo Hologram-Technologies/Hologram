@@ -12,7 +12,7 @@ import { fileURLToPath } from "node:url";
 import { labelOf } from "./store.mjs";
 import { SELF_SCHEMA, selfKeep } from "./self-source.mjs";
 
-const repo = fileURLToPath(new URL("../", import.meta.url));
+const repo = fileURLToPath(new URL("../../", import.meta.url));
 const out = new URL("./self/", import.meta.url);
 const git = (args, options = {}) => execFileSync("git", args, { cwd: repo, maxBuffer: 1 << 28, ...options });
 
