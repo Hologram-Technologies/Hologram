@@ -2098,6 +2098,13 @@ statement = "A length is written with its shortest head"
 theorems = ["Kappa.Object.KO_11_a_length_takes_its_shortest_head"]
 
 [[id]]
+id = "KO-12"
+level = "build"
+suite = "kappa-object"
+statement = "An address matches its contents only when the address stated and the BLAKE3 computed of the bytes are both whole 32-byte addresses and equal byte for byte; a different one is refused, and a missing or not-whole one is unknown and never matches"
+theorems = ["Kappa.Object.KO_12_an_address_matches_only_when_both_sides_are_whole", "Kappa.Object.KO_12_the_same_address_matches", "Kappa.Object.KO_12_a_different_address_is_refused", "Kappa.Object.KO_12_a_missing_address_is_unknown", "Kappa.Object.KO_12_two_equal_short_strings_are_unknown", "Kappa.Object.KO_12_an_address_one_byte_too_long_is_unknown"]
+
+[[id]]
 id = "KK-01"
 level = "build"
 suite = "kappa-object"

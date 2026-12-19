@@ -71,6 +71,12 @@ Feature: kappa-object
     When prism-code check has Lean's kernel prove Kappa.Object.KO_11_a_length_takes_its_shortest_head
     Then prism-code build replays the hub vectors
 
+  @KO-12 @build
+  Scenario: An address matches its contents only when both sides are whole and equal
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Object.KO_12_an_address_matches_only_when_both_sides_are_whole
+    Then prism-code build replays the hub vectors
+
   @KK-01 @build
   Scenario: A format that is not a row of Kappa.Kind is neither read nor written
     Given the model in app/src/Kappa/
