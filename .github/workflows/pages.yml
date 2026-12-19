@@ -199,6 +199,10 @@ jobs:
           path: ~/.prism/kappa
           key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('model/foundation/sandbox/**', 'model/compute/workspace/**', 'model/compute/runtime/**', 'model/foundation/agent/**', 'model/foundation/voice/**', 'model/network/networking/**', 'model/network/fleet/**', 'model/network/names/**', 'model/foundation/skill/**', 'model/foundation/onboarding/**', 'model/network/browser/**', 'model/foundation/home/**') }}
           restore-keys: prism-proofs-${{ env.TOOLS }}-
+      # prism-code 0.11.14 counts a theorem proved when its verdict is in kappa/kernel-path, without asking Lean's kernel.
+      # Kept proofs are judged again; kept verdicts are not, so none is brought from an earlier run.
+      - name: Bring no remembered verdicts
+        run: rm -rf ~/.prism/kappa/kernel-path
       # Each kernel's κ (tools/derive.mjs --kappa), taken before anything is built: the key its verified build is kept
       # under and fetched by (.github/actions/kernel-kappa).
       - name: Each kernel's κ
@@ -349,9 +353,11 @@ jobs:
           path: |
             model/foundation/skill/app/.prism
             model/foundation/skill/app/session.json
-          key: kernel-skill-${{ env.TOOLS }}-${{ hashFiles('model/foundation/skill/**', 'model/network/hub/app/src/Skill/**') }}
-          restore-keys: kernel-skill-${{ env.TOOLS }}-
+          key: kernel-skill-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/skill/**', 'model/network/hub/app/src/Skill/**') }}
+          restore-keys: kernel-skill-cold-1-${{ env.TOOLS }}-
       # The skill kernel's QSkill is the one model's Skill folder (model/network/hub/app/src/Skill), placed here for the build.
+      - name: Bring no remembered build records for skill
+        run: rm -rf model/foundation/skill/app/.prism/cache
       - uses: ./.github/actions/skill-model
       - name: Build the skill kernel
         working-directory: model/foundation/skill
@@ -368,8 +374,10 @@ jobs:
           path: |
             model/foundation/onboarding/app/.prism
             model/foundation/onboarding/app/session.json
-          key: kernel-way-${{ env.TOOLS }}-${{ hashFiles('model/foundation/onboarding/**') }}
-          restore-keys: kernel-way-${{ env.TOOLS }}-
+          key: kernel-way-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/onboarding/**') }}
+          restore-keys: kernel-way-cold-1-${{ env.TOOLS }}-
+      - name: Bring no remembered build records for onboarding
+        run: rm -rf model/foundation/onboarding/app/.prism/cache
       - name: Build the way kernel
         working-directory: model/foundation/onboarding
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -385,8 +393,10 @@ jobs:
           path: |
             model/network/browser/app/.prism
             model/network/browser/app/session.json
-          key: kernel-browser-${{ env.TOOLS }}-${{ hashFiles('model/network/browser/**') }}
-          restore-keys: kernel-browser-${{ env.TOOLS }}-
+          key: kernel-browser-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/network/browser/**') }}
+          restore-keys: kernel-browser-cold-1-${{ env.TOOLS }}-
+      - name: Bring no remembered build records for browser
+        run: rm -rf model/network/browser/app/.prism/cache
       - name: Build the Browser
         working-directory: model/network/browser
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -401,9 +411,11 @@ jobs:
           path: |
             model/foundation/home/app/.prism
             model/foundation/home/app/session.json
-          key: kernel-home-${{ env.TOOLS }}-${{ hashFiles('model/foundation/home/**', 'model/network/hub/app/src/Home/**') }}
-          restore-keys: kernel-home-${{ env.TOOLS }}-
+          key: kernel-home-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/home/**', 'model/network/hub/app/src/Home/**') }}
+          restore-keys: kernel-home-cold-1-${{ env.TOOLS }}-
       # The boot app's model is the one model's Home folder (model/network/hub/app/src/Home), placed here for the build.
+      - name: Bring no remembered build records for home
+        run: rm -rf model/foundation/home/app/.prism/cache
       - uses: ./.github/actions/home-model
       - name: Build the boot app
         working-directory: model/foundation/home
@@ -663,6 +675,23 @@ jobs:
           rm -f site/plymouth/build.mjs
           open="./space.html#app=${address}&holo=${SITE}/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
+      # Every app the site serves that is built from Hologram's model carries its model and the record of its proofs,
+      # and both hold: prism-code verify proves it again from the holo alone (reproved) and reads its sources again
+      # (sources). No remembered verdict is used: kappa/kernel-path is deleted first. The fixtures are test data, some
+      # refused on purpose, and are not apps built from the model.
+      - name: Every served app carries its model and its proofs, proved again
+        run: |
+          rm -rf ~/.prism/kappa/kernel-path
+          holos=$(find site -name '*.holo' -not -path 'site/fixtures/*' | sort)
+          [ -n "$holos" ] || { echo "::error::the site serves no app"; exit 1; }
+          for f in $holos; do
+            npx -y "prism-code@${PRISM_CODE}" verify "$f" --json > "$RUNNER_TEMP/carry.json" || true
+            node -e '
+              const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), s = r.summary ?? {}, f = process.argv[2];
+              const ok = r.ok !== false && s.reproved?.passed === true && s.sources?.present === true && s.sources?.matchesSnapshot === true;
+              console.log(`${ok ? "ok    " : "FAILED"} ${f}: reproved ${s.reproved?.passed === true ? `${s.reproved.theorems.length} theorems` : s.reproved?.reason ?? "no record"}; sources ${s.sources?.present ? (s.sources.matchesSnapshot === true ? "give the snapshot" : "do NOT give the snapshot") : "not carried"}`);
+              if (!ok) process.exit(1);' "$RUNNER_TEMP/carry.json" "$f" || { cat "$RUNNER_TEMP/carry.json"; echo "::error::$f does not carry its model and proofs, proved again"; exit 1; }
+          done
       # Signing writes to the public transparency log, which at times answers 500 (three pushes to main on
       # 2026-12-11). It is asked up to three times, 30 s and then 90 s apart; a third refusal fails the job.
       - name: Name the holos to sign

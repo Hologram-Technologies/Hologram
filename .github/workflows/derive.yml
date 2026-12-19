@@ -48,6 +48,8 @@ jobs:
           path: ~/.prism/kappa
           key: prism-proofs-${{ env.TOOLS }}-
           restore-keys: prism-proofs-${{ env.TOOLS }}-
+      - name: Bring no remembered verdicts
+        run: rm -rf ~/.prism/kappa/kernel-path
       # A kernel's κ is of its sources as they will be built, so the routers this branch must render are rendered
       # first; derive renders them again below, to the same bytes.
       - name: Render the routers of the kernels this branch changes

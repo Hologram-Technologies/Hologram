@@ -328,7 +328,11 @@ def main():
                 if f in was_in and was_in[f][1] != h and was_in[f][0] == rev:
                     print(f"REIMPORT {f}: its hash changed but its upstream revision {rev} did not: an edit, not an import"); bad += 1
             # Citing a file already here is a reclassification; outside code new since the base is a rise in imports.
-            for f in sorted(f for f in is_in if raw_at(ref, f) is None):
+            # A file is moved, not new, when its bytes were at the base and no base path still holds them: a rename
+            # passes, a second copy of the same outside code does not.
+            held_then = lambda h: [p for p, (_, k) in was_in.items() if k == h]
+            moved = lambda h: held_then(h) and not any((b := raw_at(None, p)) is not None and hashlib.sha256(b).hexdigest() == h for p in held_then(h))
+            for f in sorted(f for f, (_, h) in is_in.items() if raw_at(ref, f) is None and not moved(h)):
                 print(f"ROSE     imported {f}: outside code new since {ref}: bring the behavior in by its model"); bad += 1
             for k, v in now_repo.items():
                 if k.startswith("imported"): print(f"repo     {k} {v} ({then[k]} at {ref})")
