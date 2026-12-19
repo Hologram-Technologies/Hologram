@@ -31,7 +31,7 @@ test("the release kept at install holds both pages and every module the host pag
 test("every file the release lists is one the site build publishes: a listed file that is not there would stop the worker installing", async () => {
   // The list alone: the version is a hash over the files and needs the bundles, which a test run may not have built.
   const files = ["./", ...(await listed()).filter((name) => name !== "index.html").map((name) => `./${name}`)];
-  const lines = (await text("../.github/workflows/pages.yml")).split("\n");
+  const lines = (await text("../../.github/workflows/pages.yml")).split("\n");
   // Every `cp -r <names> _site/<dir>/` that keeps each name's place: into _site/ itself, or into the folder the name is
   // already in (the frame into _site/frame/, Prism ID into _site/frame/source/identity/).
   // site-files.txt's names are copied into _site/ itself.

@@ -20,7 +20,7 @@ const SHELL_PAGES = ["agent.html", "console.html", "space.html", "project.html",
 
 /** The pages the site build publishes: the .html files it copies, and any inside the folders it copies. */
 async function publishedPages() {
-  const workflow = await text("../.github/workflows/pages.yml");
+  const workflow = await text("../../.github/workflows/pages.yml");
   const copied = [...siteFiles(), ...[...workflow.matchAll(/^\s*(?:mkdir -p \S+ && )?cp -r (.+) _site\/\S*$/gm)].flatMap(([, list]) => list.trim().split(/\s+/))];
   const pages = [];
   const walk = async (path) => {

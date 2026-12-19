@@ -84,7 +84,7 @@ test("the pages carry Hologram's mark as their icon and its name as their title;
 
 // The boot's rule is the one model's (model/network/hub/app/src/Home/Boot.lex.tex): the same answers as its acceptance vectors.
 test("decide answers the boot app's own examples", async () => {
-  const model = await text("../hub/app/src/Home/Boot.lex.tex");
+  const model = await text("../../model/network/hub/app/src/Home/Boot.lex.tex");
   const vectors = [...model.matchAll(/request := 0x([0-9a-f]+), response := 0x([0-9a-f]+)/g)].map(([, q, a]) => [Buffer.from(q, "hex"), Buffer.from(a, "hex")]);
   const answered = vectors.filter(([q, a]) => q.length === 3 && a.length === 2);
   assert.ok(answered.length >= 5, "the model carries the boot's examples");
