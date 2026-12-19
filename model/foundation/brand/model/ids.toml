@@ -74,3 +74,24 @@ level = "build"
 suite = "brand"
 statement = "The LinkedIn cover is the Earth header at LinkedIn's 4200 by 700: the wordmark is drawn at twice its size, centred both ways on whole pixels; the photo is shown at exactly three times its size, so the measured sun centre lands on the centre of the second O with no rounding, and it covers the whole cover; the wordmark starts right of the logo square that overlaps the cover's lower left. The LinkedIn logo is the X avatar object itself, one object with one kappa."
 theorems = ["Brand.the_linkedin_cover_keeps_the_glow_on_the_o_and_clears_the_logo"]
+
+[[id]]
+id = "BRD-11"
+level = "build"
+suite = "brand"
+statement = "Contrast, proved in integers: the model's sRGB floor and ceiling tables bracket the IEC 61966-2-1 transfer function at all 256 levels, and from them each of the 42 colour pairs of the light and dark modes meets its stated tier, as a lower bound on its contrast ratio: 33 pairs reach 4.5:1 for text, and 9 reach at least 3:1 and stay below 4.5:1, for large text and interface marks only"
+theorems = ["Brand.the_srgb_table_brackets_the_transfer_function", "Brand.every_colour_pair_meets_its_stated_contrast_tier"]
+
+[[id]]
+id = "BRD-12"
+level = "build"
+suite = "brand"
+statement = "Scales: spacing steps rise on the 4 px grid, type sizes rise in even steps, radii rise, and the CSS radius equals the 10 px base over a 16 px rem"
+theorems = ["Brand.the_scales_rise_on_their_grids"]
+
+[[id]]
+id = "BRD-13"
+level = "build"
+suite = "brand"
+statement = "Minimum sizes: at 151 px wide the wordmark's thinnest stroke covers at least 2 px, and at 42 px the logomark's smallest dot covers at least 1 px; both bounds are tight"
+theorems = ["Brand.the_minimum_sizes_keep_every_stroke_and_dot_visible"]
