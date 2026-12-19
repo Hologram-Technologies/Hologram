@@ -13,7 +13,7 @@ import { isSurface, readSurface } from "./surface.mjs";
 import { isRoles, readRoles } from "./helper-roles.mjs";
 import { isDesk, readDesk } from "./desk-words.mjs";
 
-const model = new URL("../ui/app/src/", import.meta.url);
+const model = new URL("../../model/foundation/interface/app/src/", import.meta.url);
 const out = new URL("./ui-surfaces.mjs", import.meta.url);
 
 /** The projection's text, from the model's surface modules, in the order of their names. */

@@ -14,7 +14,7 @@ const time = async (f, n = 5) => { const t = []; let r; for (let i = 0; i < n; i
 
 async function corpus() {
   const out = [];
-  for (const [dir, re] of [["docs/", /\.md$/], ["shell/", /\.mjs$/]]) {
+  for (const [dir, re] of [["docs/", /\.md$/], ["hosts/web/", /\.mjs$/]]) {
     for (const name of await readdir(new URL(dir, root))) if (re.test(name) && !name.includes(".bundle.")) {
       const text = await readFile(new URL(dir + name, root), "utf8");
       out.push(...chunksOf(dir + name, text));
