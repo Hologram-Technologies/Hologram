@@ -110,7 +110,7 @@ jobs:
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
           lexlean --version
-          node -e 'const t=require("../../tools/projections/targets.json");process.stdout.write(t.lexlean.compiler_semantics_1_0)' > /tmp/pinned
+          node -e 'const t=require("../../../../tools/projections/targets.json");process.stdout.write(t.lexlean.compiler_semantics_1_0)' > /tmp/pinned
           lexlean --version | grep -qF "compiler-semantics $(cat /tmp/pinned)"
           cp lexlean.lock /tmp/lexlean.lock
           lexlean --color never lock

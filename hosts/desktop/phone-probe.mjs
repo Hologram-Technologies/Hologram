@@ -252,7 +252,7 @@ const kappaOfTree = (dir) => kappa(readdirSync(dir, { recursive: true }).map(Str
 // --- The front door's proved word on this device. `door` is a LexLean model (model/foundation/agent/app/src/HolospaceDoor.lex.tex),
 // proved for every input; hosts/web/test/door-table.json is its whole table, named by the model's κ (`holo`). The page's
 // five facts are read here, the table says what the word answers for them, and the page must have done that.
-const DOOR_TABLE = join(HERE, "..", "shell", "test", "door-table.json");
+const DOOR_TABLE = join(HERE, "..", "web", "test", "door-table.json");
 const Q_DOOR_FACTS = `(() => { const e = window.hologramLinuxEntry, l = document.getElementById("linux-entry");
   let later = null; try { later = sessionStorage.getItem("holo.linux-later") === "1"; } catch {}
   return { bridge: typeof window.hologramMachine === "object" && window.hologramMachine !== null, later, entry: e ? { phase: e.state?.phase, can: e.can } : null, shown: l ? !l.hidden : null }; })()`;

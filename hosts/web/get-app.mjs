@@ -1,4 +1,4 @@
-// "Get the app" in the homepage's top bar: Hologram's desktop app (desktop-tauri/), its installer for the visitor's system.
+// "Get the app" in the homepage's top bar: Hologram's desktop app (hosts/desktop/), its installer for the visitor's system.
 // The files are the newest release's, under names that do not change: each desktop release puts copies of its
 // installers in the release desktop-latest (.github/workflows/desktop-tauri.yml), so the site never names a version.
 // Inside the desktop app itself the button is not shown.

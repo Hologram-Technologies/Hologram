@@ -41,7 +41,7 @@ export function inResolved(metadata) {
 }
 
 function main() {
-  const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..");
+  const here = dirname(fileURLToPath(import.meta.url)), root = join(here, "..", "..");
   const manifest = join(here, "src-tauri", "Cargo.toml");
   const found = [...inManifest(readFileSync(manifest, "utf8"), "hosts/desktop/src-tauri/Cargo.toml")];
   const flows = join(root, ".github", "workflows");

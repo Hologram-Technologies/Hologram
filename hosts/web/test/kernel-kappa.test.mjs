@@ -22,7 +22,7 @@ const git = (...args) => execFileSync("git", args, { cwd: dir, encoding: "utf8",
 const put = (path, text) => { mkdirSync(dirname(join(dir, path)), { recursive: true }); writeFileSync(join(dir, path), text); };
 const commit = (path, text) => { put(path, text); git("add", "-A"); git("commit", "-q", "-m", path); };
 
-const fleet = { name: "fleet", dir: "fleet", render: "fleet_kernel.py", check: "fleet" };
+const fleet = { name: "fleet", dir: "model/network/fleet", render: "fleet_kernel.py", check: "fleet" };
 const launch = { name: "launch", dir: "model/foundation/sandbox", render: null, check: null };
 const kappa = (k = fleet, prismCode = "1.0.0") => kernelKappas({ kernels: [k], root: dir, prismCode })[k.name];
 
