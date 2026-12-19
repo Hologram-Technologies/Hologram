@@ -1,4 +1,4 @@
-"""Writes the net kernel's rule tables (holospace/kernel-spec/1) into shell/test/specs/, one per word, after checking
+"""Writes the net kernel's rule tables (holospace/kernel-spec/1) into hosts/web/test/specs/, one per word, after checking
 on every request that each stated guarantee holds and each example answers as stated. A dev aid: the kernel decides;
 this only writes the tables kgen.py renders and Lean's kernel then proves. Usage: net_specs.py <repo>"""
 import sys

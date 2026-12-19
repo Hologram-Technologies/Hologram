@@ -1,4 +1,4 @@
-# home/ carries no copy of its model: the model is hub/app/src/Home, part of the one model. prism-code builds one
+# model/foundation/home/ carries no copy of its model: the model is model/network/hub/app/src/Home, part of the one model. prism-code builds one
 # application per project and reads only its own folder (UOR-Foundation/PrismPM issue 974), so a job that builds or
 # checks home places the model's files there first. Nothing placed is ever committed: the first step refuses a tree
 # that already holds one, and the last refuses a placed file that differs from its source.
@@ -7,14 +7,14 @@ description: Place the one model's Home folder where the home project reads it.
 runs:
   using: composite
   steps:
-    - name: Place hub/app/src/Home at home/app/src/Home
+    - name: Place model/network/hub/app/src/Home at model/foundation/home/app/src/Home
       shell: bash
       run: |
         set -euo pipefail
-        if [ -n "$(git ls-files home/app/src/Home)" ]; then
-          echo "::error::home/app/src/Home is committed: home must not carry a copy of hub/app/src/Home"; exit 1
+        if [ -n "$(git ls-files model/foundation/home/app/src/Home)" ]; then
+          echo "::error::home/app/src/Home is committed: home must not carry a copy of model/network/hub/app/src/Home"; exit 1
         fi
-        rm -rf home/app/src/Home
-        mkdir -p home/app/src
-        cp -R hub/app/src/Home home/app/src/Home
-        diff -r hub/app/src/Home home/app/src/Home
+        rm -rf model/foundation/home/app/src/Home
+        mkdir -p model/foundation/home/app/src
+        cp -R model/network/hub/app/src/Home model/foundation/home/app/src/Home
+        diff -r model/network/hub/app/src/Home model/foundation/home/app/src/Home

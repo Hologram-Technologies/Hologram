@@ -1,14 +1,14 @@
 name: mcp core
-# Builds Hologram's MCP core (mcp/README.md, docs/AGENTS-MCP.md 8c): UOR-Foundation/mcp's protocol core at the commit it
-# is pinned to, with Hologram's provider (mcp/src) beside it, checked and exported by LexLean at the core's own pinned
+# Builds Hologram's MCP core (services/mcp/README.md, docs/AGENTS-MCP.md 8c): UOR-Foundation/mcp's protocol core at the commit it
+# is pinned to, with Hologram's provider (services/mcp/src) beside it, checked and exported by LexLean at the core's own pinned
 # revision, with Lean's kernel proving its certificates, then built to WebAssembly. The toolchains are installed by the
 # core's own CI helpers (.github/lexlean-ci/lib.sh there), so this builds with what the core is checked with. It
-# publishes the module and its BLAKE3 label as an artifact; pinning it in shell/mcp-bridge/hologram-core.json is a
+# publishes the module and its BLAKE3 label as an artifact; pinning it in hosts/web/mcp-bridge/hologram-core.json is a
 # commit of its own, held to that label.
 on:
   workflow_dispatch:
   pull_request:
-    paths: ["mcp/**", "tools/mcp-core/**", ".github/workflows/mcp-core.yml"]
+    paths: ["services/mcp/**", "tools/mcp-core/**", ".github/workflows/mcp-core.yml"]
 concurrency:
   group: mcp-core-${{ github.ref }}
   cancel-in-progress: true
@@ -67,7 +67,7 @@ jobs:
       # label checked again below), and a push that changes none of them costs no export.
       - name: The inputs' label
         id: inputs
-        run: echo "key=hologram-core-$(cat mcp/src/*.lex.tex mcp/shim/Cargo.toml mcp/shim/src/lib.rs tools/mcp-core/assemble.mjs core/.github/lexlean.rev | sha256sum | cut -c1-64)-${{ env.CORE_COMMIT }}" >> "$GITHUB_OUTPUT"
+        run: echo "key=hologram-core-$(cat services/mcp/src/*.lex.tex services/mcp/shim/Cargo.toml services/mcp/shim/src/lib.rs tools/mcp-core/assemble.mjs core/.github/lexlean.rev | sha256sum | cut -c1-64)-${{ env.CORE_COMMIT }}" >> "$GITHUB_OUTPUT"
       - name: A build for these inputs
         id: built
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -121,7 +121,7 @@ jobs:
           cp -r "$package" ../mcp/hologram_mcp
       - name: WebAssembly
         if: steps.built.outputs.cache-hit != 'true'
-        working-directory: mcp/shim
+        working-directory: services/mcp/shim
         run: |
           rustup target add wasm32-unknown-unknown
           RUSTFLAGS="-C link-arg=-zstack-size=8388608" cargo build --release --target wasm32-unknown-unknown
@@ -133,7 +133,7 @@ jobs:
         run: |
           node --input-type=module -e '
             const { readFile, writeFile } = await import("node:fs/promises");
-            const { labelOf } = await import("./shell/store.mjs");
+            const { labelOf } = await import("./hosts/web/store.mjs");
             const bytes = new Uint8Array(await readFile("out/hologram-core.wasm"));
             const pin = { wasm: "hologram-core.wasm", blake3: labelOf(bytes), bytes: bytes.length, core: { repository: process.env.CORE_REPOSITORY, commit: process.env.CORE_COMMIT }, source: process.env.GITHUB_SHA };
             await writeFile("out/hologram-core.json", JSON.stringify(pin, null, 1) + "\n");

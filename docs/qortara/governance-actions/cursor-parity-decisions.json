@@ -43,7 +43,7 @@
     },
     {
       "id": "D12",
-      "answer": "The AI surface in the IDE is a Holospace-owned VS Code web extension (shell/ide-extension/) that Prism IDE loads, with a dark look of its own in Cursor's manner (no Cursor branding); accepted 2026-12-01."
+      "answer": "The AI surface in the IDE is a Holospace-owned VS Code web extension (hosts/web/ide-extension/) that Prism IDE loads, with a dark look of its own in Cursor's manner (no Cursor branding); accepted 2026-12-01."
     },
     {
       "id": "D19",
@@ -83,7 +83,7 @@
     },
     {
       "id": "D15",
-      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. A fourth on-demand holo, as built: the agent kernel (`agent/`, 18 words, 144 theorems, 234 vectors) opens only when a word is first asked, so a first visit carries none of it; HK-23 `egress` is the agent kernel's."
+      "answer": "Delegated choice, 2026-12-01: the owner wrote 'proceed with optimal answers to open decisions, making sure it is aligned with Prism SDK and LexLean ... feel free to check with Prism specs', and Claude chose, against prism-code 0.11.13's own specification; the owner may reverse it. A fourth on-demand holo, as built: the agent kernel (`model/foundation/agent/`, 18 words, 144 theorems, 234 vectors) opens only when a word is first asked, so a first visit carries none of it; HK-23 `egress` is the agent kernel's."
     },
     {
       "id": "D16",

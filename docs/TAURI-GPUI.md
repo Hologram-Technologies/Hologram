@@ -22,24 +22,24 @@ Firefox and WebKit round `performance.now()` to the millisecond, so their small 
 What this means:
 - **The ask itself is cheap everywhere.** The cost of a new answer is starting an instance.
 - **WebKit is the outlier.** It pays about 16 ms per instance and 15 ms per compile.
-- **`shell/kernel.mjs` makes a fresh instance for each request it has not answered before.** So in WebKit each new decision costs about 16 ms. Reusing an instance, or a pool of them, removes that, and compiling the evaluator once removes the 15 ms per edit (step 1c).
+- **`hosts/web/kernel.mjs` makes a fresh instance for each request it has not answered before.** So in WebKit each new decision costs about 16 ms. Reusing an instance, or a pool of them, removes that, and compiling the evaluator once removes the 15 ms per edit (step 1c).
 
 ### Edit to checked model
 
-`npx prism-code@0.11.14 check`, a cold run and then a check after a one-word change to a text in a surface model. The edit changed "Undo all" to "Undo alX" in `ui/app/src/AgentsChangesSurface.lex.tex` and was then restored.
+`npx prism-code@0.11.14 check`, a cold run and then a check after a one-word change to a text in a surface model. The edit changed "Undo all" to "Undo alX" in `model/foundation/interface/app/src/AgentsChangesSurface.lex.tex` and was then restored.
 
 | Workspace | Modules, theorems | Semantic snapshot | Whole check | Wall time including `npx` |
 |---|---|---|---|---|
-| `ui/` cold | 15, 9 | 297 ms | 5,289 ms | 17.8 s |
-| `ui/` after the edit | 15, 9 | 297 ms | 5,010 ms | 8.0 s |
-| `runtime/` (this branch's model) | 32, 116 | 1,203 to 1,549 ms | 9,342 to 12,232 ms | not taken |
-| `runtime/` build (977 vectors replayed) | 32, 116 | 1,203 ms | 470,722 ms | 7 min 55 s |
+| `model/foundation/interface/` cold | 15, 9 | 297 ms | 5,289 ms | 17.8 s |
+| `model/foundation/interface/` after the edit | 15, 9 | 297 ms | 5,010 ms | 8.0 s |
+| `model/compute/runtime/` (this branch's model) | 32, 116 | 1,203 to 1,549 ms | 9,342 to 12,232 ms | not taken |
+| `model/compute/runtime/` build (977 vectors replayed) | 32, 116 | 1,203 ms | 470,722 ms | 7 min 55 s |
 
 That table is the CLI's path: every `npx prism-code check` is a new process, which opens Lean's kernel (about 2.5 to 3 s, even resumed from its kept image) and LexLean before it reads the model. The live loop does not take that path.
 
 ### Edit to checked model, in a kept process
 
-The same model and edit, with prism-code's own steps called in one Node process (`lexlean-wasm.mjs` `wasmSnapshot`, then `model-prove.mjs` `modelProve` on a kernel opened once), which is what the tab's kept toolchain worker does (`shell/toolchain.mjs` `keep`, `shell/toolchain-job.mjs` `warm`):
+The same model and edit, with prism-code's own steps called in one Node process (`lexlean-wasm.mjs` `wasmSnapshot`, then `model-prove.mjs` `modelProve` on a kernel opened once), which is what the tab's kept toolchain worker does (`hosts/web/toolchain.mjs` `keep`, `hosts/web/toolchain-job.mjs` `warm`):
 
 | Run | Semantic snapshot | Proof | Theorems judged / remembered |
 |---|---|---|---|
@@ -57,7 +57,7 @@ What this means:
 
 ### The DOM surface renderer
 
-`tools/bench/native/render.mjs` (raw results: `tools/bench/native/render.json`). `shell/surface-render.mjs` draws a surface once, then 50 times changes one element's text and draws again, each timed with the layout that follows. Times are in milliseconds; Firefox and WebKit round to the millisecond.
+`tools/bench/native/render.mjs` (raw results: `tools/bench/native/render.json`). `hosts/web/surface-render.mjs` draws a surface once, then 50 times changes one element's text and draws again, each timed with the layout that follows. Times are in milliseconds; Firefox and WebKit round to the millisecond.
 
 | Engine | Surface | First draw | One change, median / p95 |
 |---|---|---|---|
@@ -129,9 +129,9 @@ The rule: the browser is the first-class path, and the desktop app is the same H
 
 "Serverless", as the owner confirmed it on 2026-12-07: Hologram may rely on existing public infrastructure (package registries, CDNs, static hosting, DNS, public relays, peers). It may not need a server, cloud account or VPS that the person must rent or run, nor any service run by Hologram. The desktop app adds none of these: its page is the published static site, and its core talks to nothing but that page and the person's own browser.
 
-The list is `desktop-tauri/parity.json`. Two tests hold it:
-- `shell/test/tauri-parity.test.mjs` (node) reads the app as built: `tauri.conf.json`'s capabilities and `withGlobalTauri`, and `main.rs`'s commands and plugins. Everything that reaches the page must be listed with its tab form. No shell module may reach for Tauri unless the list names its fallback.
-- `shell/test/tauri-parity.browser.test.mjs` opens a plain page in Chromium, Firefox and WebKit with no Tauri present. It checks each tab form there. Where an engine lacks a form, the page must give the listed refusal by name.
+The list is `hosts/desktop/parity.json`. Two tests hold it:
+- `hosts/web/test/tauri-parity.test.mjs` (node) reads the app as built: `tauri.conf.json`'s capabilities and `withGlobalTauri`, and `main.rs`'s commands and plugins. Everything that reaches the page must be listed with its tab form. No shell module may reach for Tauri unless the list names its fallback.
+- `hosts/web/test/tauri-parity.browser.test.mjs` opens a plain page in Chromium, Firefox and WebKit with no Tauri present. It checks each tab form there. Where an engine lacks a form, the page must give the listed refusal by name.
 
 | What the app adds | In a plain tab | Chromium | Firefox | WebKit (Playwright, Windows) |
 |---|---|---|---|---|
@@ -146,7 +146,7 @@ Planted defects, each caught by the node test: an unlisted command (`machine_wak
 
 Found while writing the test: in a browser that gives a page no microphone, `openMicrophone` failed with an unnamed `TypeError`. Now it refuses as `voice.microphone`.
 
-Step 2d's commands are under `commands`, each held to the `machine` entry and its tab form above, and granted by `capabilities/machine.json` to Hologram's own page alone. The core decides nothing about them: every call names its window and hologram-hv's proved policy answers it (`machine.grant`, `machine.busy`, `machine.call`, `machine.failed`). A machine is kept by κ: the core records its base, its last sleep and the backend that slept it, wakes it from that sleep on the next start, and never offers one backend's sleep to another. `machine_look` returns the changed 64-pixel tiles as bytes, the plugin being the one caller of `look` for a machine. hologram-hv is pinned by commit; its engine runs on Linux with KVM and on Windows with the Windows Hypervisor Platform (hologram-compute PR 202, backend `whp`; a WHP sleep is never offered to KVM, or the reverse), and elsewhere each call is refused as `machine.failed` with the reason. The page's side is `shell/machine-native-display.mjs`: `startNativeMachine` gives the interface `startMachine` gives the tab, its display hands `attachDisplay` the changed tiles as whole rows, and the console reaches the page as the guest writes it. The engine word comes from the core (`machine_list`), never from the page, and the app offers no emulator.
+Step 2d's commands are under `commands`, each held to the `machine` entry and its tab form above, and granted by `capabilities/machine.json` to Hologram's own page alone. The core decides nothing about them: every call names its window and hologram-hv's proved policy answers it (`machine.grant`, `machine.busy`, `machine.call`, `machine.failed`). A machine is kept by κ: the core records its base, its last sleep and the backend that slept it, wakes it from that sleep on the next start, and never offers one backend's sleep to another. `machine_look` returns the changed 64-pixel tiles as bytes, the plugin being the one caller of `look` for a machine. hologram-hv is pinned by commit; its engine runs on Linux with KVM and on Windows with the Windows Hypervisor Platform (hologram-compute PR 202, backend `whp`; a WHP sleep is never offered to KVM, or the reverse), and elsewhere each call is refused as `machine.failed` with the reason. The page's side is `hosts/web/machine-native-display.mjs`: `startNativeMachine` gives the interface `startMachine` gives the tab, its display hands `attachDisplay` the changed tiles as whole rows, and the console reaches the page as the guest writes it. The engine word comes from the core (`machine_list`), never from the page, and the app offers no emulator.
 
 The first start makes the published Linux image ready once (`machine_prepare`, `src/machine_base.rs`). The page hands the core the release's `machine/native-base.json`; the core fetches its two files from this repository's releases only (HTTPS through rustls on ring), checks each file's length and SHA-256 as it arrives, unpacks the disk from zstd as it streams, and runs hologram-hv's own import. The image is used only when the import gives the kernel, initrd and disk κ the manifest names. The base record's own κ holds the disk's local path, so the core keeps a map from the published base to its own import, and a wake by the published κ opens that. Progress reaches the page as `hologramMachine.onProgress({ stage, done, total })`. Every wake reads the sleep's pages in behind the guest (`HV_PREFETCH=all`, hologram-compute PR 208, KVM): the first open after a wake no longer waits on the store, at the cost of about 920 MB held by the monitor instead of about 270 MB.
 
@@ -182,8 +182,8 @@ Not done, said plainly:
 
 **No surface needs the GPU path today, so the `render/` crate is not built.** After two cheaper changes to the DOM renderer, every size step 1a measured, and a 10,000-line terminal scroll, keeps p95 at or under 2 ms in Chromium, Firefox and WebKit, against the 8.3 ms budget. The GPU path's own bar (p95 at least two times better than the DOM's) has nothing left to win where the DOM is already under a quarter of the budget.
 
-What changed in `shell/surface-render.mjs`:
-- **A redraw of the same tree touches only what changed.** The renderer keeps the six fields it last drew of each element. When a draw has the same ids, parents and components in the same order, it checks and touches only the elements whose text, variant or action differ (`checkFields`, split out of `checkSurface` in `shell/surface.mjs`). It reads no DOM and places nothing. Before, every redraw checked the whole surface and read and placed every node. No per-element blake3 κ is computed: hashing 10,000 elements per draw costs more than comparing their fields, and the fields are what the κ would address.
+What changed in `hosts/web/surface-render.mjs`:
+- **A redraw of the same tree touches only what changed.** The renderer keeps the six fields it last drew of each element. When a draw has the same ids, parents and components in the same order, it checks and touches only the elements whose text, variant or action differ (`checkFields`, split out of `checkSurface` in `hosts/web/surface.mjs`). It reads no DOM and places nothing. Before, every redraw checked the whole surface and read and placed every node. No per-element blake3 κ is computed: hashing 10,000 elements per draw costs more than comparing their fields, and the fields are what the κ would address.
 - **A list of more than 1,000 rows is drawn only where it is seen.** It draws the rows in view, 20 either side, and any row holding the focus or either end of the selection. Each run of rows not drawn becomes one `aria-hidden` spacer of their height, so the list keeps its full height and scroll. A scroll redraws only that list's rows in the next frame; a row that stays is never moved, so focus, selection and an IME composition in it survive. Drawn rows carry `aria-setsize` and `aria-posinset` for the whole list. No surface Hologram has today holds a list that long, so they draw exactly as before.
 
 Method: `tools/bench/native/render.mjs` (raw results: `tools/bench/native/render.json`), as in step 1a, with each size drawn into a fresh container. Two sizes are new: the 10,000-row list with every change made to a row in view, and a 10,000-line terminal in a 600 px pane scrolled a screen at a time, timing the renderer's redraw and the layout that follows. "Before" is the renderer at `origin/main` `bf2472ca`, served by the same bench (`SURFACE_RENDER`); "after" is commit `23c995cc`. One run per engine of 50 changes or 50 scrolls each, not section 9's 20 repetitions. Paint is not in the timing, as in step 1a. Local run, 2026-12-08, Windows 11 Home, AMD Ryzen AI Max 390, 28 GB, Playwright's headless builds. Firefox and WebKit round to the millisecond.
@@ -198,14 +198,14 @@ One change (or one scroll), median / p95 in ms, before → after:
 
 First draw of the 10,000-row list, before → after: Chromium 91 → 12 ms, Firefox 78 → 13 ms, WebKit 462 → 21 ms, with 51 of its 10,002 elements drawn. The old renderer draws every line of the terminal, so a scroll draws nothing and has no renderer time to compare.
 
-How it is held (`shell/test/surface-long.browser.test.mjs`, each engine, under the shell's Trusted Types policy):
+How it is held (`hosts/web/test/surface-long.browser.test.mjs`, each engine, under the shell's Trusted Types policy):
 - the ARIA snapshot of a 2,000-row list's drawn rows equals the snapshot of the same rows drawn as a plain short list, before and after a scroll that holds a row out of the window;
 - a focused button keeps its node and the focus when scrolled far away, and Enter still sends its action;
 - a selection keeps its text across a change and a scroll;
 - an input keeps its node, the focus, the composed text and the caret through a redraw and a scroll in the middle of a composition, with no blur. Chromium composes through CDP's `Input.imeSetComposition`. Firefox and WebKit have no IME a test can drive, so there the composition events are dispatched and the text typed between them;
 - a fast redraw still refuses a change the catalogue does not allow, and draws none of it.
 
-Planted defects, each run in Chromium and restored: no row held for the focus (fails "the focused row stays drawn"), spacers not `aria-hidden` (fails the ARIA comparison), changed fields not checked (fails the refusal). `shell/test/surface.browser.test.mjs` passes unchanged in all three engines.
+Planted defects, each run in Chromium and restored: no row held for the focus (fails "the focused row stays drawn"), spacers not `aria-hidden` (fails the ARIA comparison), changed fields not checked (fails the refusal). `hosts/web/test/surface.browser.test.mjs` passes unchanged in all three engines.
 
 Which surface would need the GPU path: one whose rows are not uniform DOM text. Candidates are a terminal that draws per-cell colour and glyph runs at 120 Hz, where one line becomes hundreds of spans, or a canvas-like surface (a minimap, a waveform, a large table scrolled horizontally and vertically at once). Neither exists in Hologram today. When one does, it is measured with this bench first, and moves only if it misses 8.3 ms.
 

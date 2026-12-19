@@ -16,7 +16,7 @@ const repo = join(terms, "..", "..", "..");
 const port = Number(process.argv[2] ?? 8765);
 const dashboard = process.argv[3] ?? "http://127.0.0.1:8761";
 const prismSrc = process.argv[4];
-const { createPrism, signAction } = await import(new URL("../../../../shell/frame/source/identity/prism-id.mjs", import.meta.url).href);
+const { createPrism, signAction } = await import(new URL("../../../../hosts/web/frame/source/identity/prism-id.mjs", import.meta.url).href);
 const types = { ".html": "text/html; charset=utf-8", ".mjs": "text/javascript", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".holo": "application/octet-stream", ".css": "text/css" };
 const send = (res, status, type, body) => { res.writeHead(status, { "content-type": type, "cache-control": "no-store" }); res.end(body); };
 const body = (req) => new Promise((ok) => { let b = ""; req.on("data", (c) => (b += c)); req.on("end", () => { try { ok(JSON.parse(b || "{}")); } catch { ok({}); } }); });

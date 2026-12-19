@@ -2,15 +2,15 @@
 
 Moved here from the top-level `README.md` on 2026-12-03, when the README was rewritten to lead with the product. The text and table below are that README's, unchanged except where a note says so.
 
-The Holospace kernel decides every Holospace question in proved LexLean models, one request and one answer each. Browser hosts run it and hold no rules of their own. Note (2026-12-03): the old README named `holospace-shell` as a separate repository; the shell is now `shell/` in this one.
+The Holospace kernel decides every Holospace question in proved LexLean models, one request and one answer each. Browser hosts run it and hold no rules of their own. Note (2026-12-03): the old README named `holospace-shell` as a separate repository; the shell is now `hosts/web/` in this one.
 
-It is several Prism apps, each its own holo, so that a visit opens only what it needs. The Holospace kernel, in `app/`, decides what every visit needs before an app runs, and a host opens it with its page. The work kernel, in `work/`, decides the work inside a running holospace, and a host opens it only when one of its words is first asked. The runtime kernel, in `runtime/`, decides how Node workloads run (`NODE-DECISION.md`), and is opened the same way. Each answers the others' words `invalid`. Splitting changed no decision: each module, its theorems and its vectors moved whole.
+It is several Prism apps, each its own holo, so that a visit opens only what it needs. The Holospace kernel, in `app/`, decides what every visit needs before an app runs, and a host opens it with its page. The work kernel, in `model/compute/workspace/`, decides the work inside a running holospace, and a host opens it only when one of its words is first asked. The runtime kernel, in `model/compute/runtime/`, decides how Node workloads run (`NODE-DECISION.md`), and is opened the same way. Each answers the others' words `invalid`. Splitting changed no decision: each module, its theorems and its vectors moved whole.
 
-Note (2026-12-03): the old README said three Prism apps. There are four: the agent kernel, in `agent/`, decides what an agent, a model call, a tool and the knowledge base may do, and is opened on demand like the work and runtime kernels (`shell/kernels/kernel.json`).
+Note (2026-12-03): the old README said three Prism apps. There are four: the agent kernel, in `model/foundation/agent/`, decides what an agent, a model call, a tool and the knowledge base may do, and is opened on demand like the work and runtime kernels (`hosts/web/kernels/kernel.json`).
 
 ## Routes, HK-01 to HK-22
 
-This table stops at HK-22, as the old README did. The complete registers, with every claim and the theorems that prove it, are generated from each kernel's model: [`CONFORMANCE.md`](../CONFORMANCE.md) (HK-01 to HK-06, HK-16), [`work/CONFORMANCE.md`](../work/CONFORMANCE.md) (HK-07 to HK-15), [`runtime/CONFORMANCE.md`](../runtime/CONFORMANCE.md) (HK-17 to HK-22, HK-40) and [`agent/CONFORMANCE.md`](../agent/CONFORMANCE.md) (HK-23 and above).
+This table stops at HK-22, as the old README did. The complete registers, with every claim and the theorems that prove it, are generated from each kernel's model: [`CONFORMANCE.md`](../CONFORMANCE.md) (HK-01 to HK-06, HK-16), [`model/compute/workspace/CONFORMANCE.md`](../model/compute/workspace/CONFORMANCE.md) (HK-07 to HK-15), [`model/compute/runtime/CONFORMANCE.md`](../model/compute/runtime/CONFORMANCE.md) (HK-17 to HK-22, HK-40) and [`model/foundation/agent/CONFORMANCE.md`](../model/foundation/agent/CONFORMANCE.md) (HK-23 and above).
 
 | Route | Kernel | Holo | Decides |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ This table stops at HK-22, as the old README did. The complete registers, with e
 | `tree` | HK-21 `HolospaceTree` | runtime kernel | what a tree from outside (a mount, a snapshot, a kept tree read back, a pulled object) may hold, entry by entry: never a name a file system does not hold, never deeper than 256 folders, never a link that leads out of the tree |
 | `install` | HK-22 `HolospaceInstall` | runtime kernel | what a package install may take: asked before each fetch and after each tarball is hashed; only a registry range, over HTTPS from the registry's own host, for this platform, whose bytes match the registry's integrity; tampered bytes refuse the install; an optional package that cannot be had is skipped |
 
-Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06 and HK-16), `work/` for the work kernel (HK-07 to HK-15), `runtime/` for the runtime kernel and `agent/` for the agent kernel. In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
+Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06 and HK-16), `model/compute/workspace/` for the work kernel (HK-07 to HK-15), `model/compute/runtime/` for the runtime kernel and `model/foundation/agent/` for the agent kernel. In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
 
 What each proved statement does and does not cover, guarantee by guarantee, is in [`KERNELS.md`](KERNELS.md).
 

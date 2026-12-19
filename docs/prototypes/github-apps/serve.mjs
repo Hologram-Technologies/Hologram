@@ -26,13 +26,13 @@ createServer(async (request, response) => {
 const ORIGIN = new Map([["/boot.html", "origin/boot.html"], ["/boot.mjs", "origin/boot.mjs"], ["/app-sw.js", "origin/app-sw.js"], ["/stage.mjs", "origin/stage.mjs"], ["/lib/blake3.mjs", "lib/blake3.mjs"]]);
 // the engine: search and open run in this third origin, not in the Hologram page and not beside any app
 // the builder: a fourth origin, where an app's install and build run; it serves the shell copy (read-only) and nothing of the engine's
-const BUILDER = new Map([["/shell/", "shell-built/"], ["/builder.html", "origin/builder.html"], ["/builder.mjs", "origin/builder.mjs"], ["/build.mjs", "build.mjs"], ["/plan.mjs", "plan.mjs"], ["/lib/blake3.mjs", "lib/blake3.mjs"]]);
+const BUILDER = new Map([["/hosts/web/", "shell-built/"], ["/builder.html", "origin/builder.html"], ["/builder.mjs", "origin/builder.mjs"], ["/build.mjs", "build.mjs"], ["/plan.mjs", "plan.mjs"], ["/lib/blake3.mjs", "lib/blake3.mjs"]]);
 const ENGINE = new Map([["/libs.mjs", "libs.mjs"], ["/model.mjs", "model.mjs"], ["/lib/kept-wasi.mjs", "lib/kept-wasi.mjs"], ["/lib/erase.mjs", "lib/erase.mjs"], ["/lib/kappa.mjs", "lib/kappa.mjs"], ["/rules.lex.txt", "rules.lex.txt"], ["/lexlean.wasm", "../html-projection/page/lexlean-8cc842abbc.wasm"],
   ...["lexlean.toml", "lakefile.toml", "lean-toolchain", "lexlean.lock", "lake-manifest.json"].map((n) => [`/model/${n}`, `model/${n}`]), ["/lib/blake3.mjs", "lib/blake3.mjs"], ["/engine.html", "origin/engine.html"], ["/engine.mjs", "origin/engine.mjs"], ["/import.mjs", "import.mjs"], ["/decide.mjs", "decide.mjs"], ["/lib/ts-runtime.mjs", "lib/ts-runtime.mjs"], ["/rules.projected.mjs", "rules.projected.mjs"], ["/rules-pin.json", "example/rules-once.json"]]);
 // Pages that may frame this origin: this prototype's own page, and the home page prototype where it is served.
 const serve = (files, at, policy, stage) => createServer(async (request, response) => {
   try {
-    const path = new URL(request.url, "http://x").pathname, staged = stage && new RegExp("^/run/[0-9a-f]{64}/").test(path), name = staged ? "origin/stage.html" : files.get(path) ?? (files.has("/shell/") && path.startsWith("/shell/") && !path.includes("..") ? `shell-built/${path.slice(7)}` : undefined);
+    const path = new URL(request.url, "http://x").pathname, staged = stage && new RegExp("^/run/[0-9a-f]{64}/").test(path), name = staged ? "origin/stage.html" : files.get(path) ?? (files.has("/hosts/web/") && path.startsWith("/hosts/web/") && !path.includes("..") ? `shell-built/${path.slice(7)}` : undefined);
     if (!name) { response.writeHead(404, { "content-type": "text/plain" }).end("this origin serves no file here; an app's files come from checked pieces"); return; }
     send(response, await readFile(join(root, name)), name, staged ? stage : policy);
   } catch { response.writeHead(404).end(); }

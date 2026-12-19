@@ -8,7 +8,7 @@ Terms used here:
 - **Node**: a machine that has joined a Kubernetes cluster and runs `kubelet` (Kubernetes' per-machine agent).
 - **Control plane**: the Kubernetes API server, scheduler, controllers and their datastore.
 - **κ**: a BLAKE3 content label, `blake3:<hex>`.
-- **Word**: one decision of a proved LexLean kernel, pinned by κ in `shell/kernels/kernel.json`.
+- **Word**: one decision of a proved LexLean kernel, pinned by κ in `hosts/web/kernels/kernel.json`.
 - **Guest time**: the time the machine's own clock shows. In the tab it advances per instruction, not per wall second (section 4.2).
 - `VERIFY` marks a statement this brief could not check. Check it before relying on it.
 
@@ -60,7 +60,7 @@ This brief takes Compute Engine's concepts, not Google's names, marks or screens
 
 - A Kubernetes look-alike. No API server written in JavaScript, no simulated scheduler, no mock `kubectl`. If the real thing cannot run, the feature is refused by name.
 - Re-deciding in LexLean what Kubernetes decides. No word places a Pod.
-- A server. No hosted control plane, no build farm, no proxy that carries a guest's traffic, no account beyond Prism ID. The relay (`shell/relay.mjs`) carries only sealed signalling between a person's own devices, as it does today.
+- A server. No hosted control plane, no build farm, no proxy that carries a guest's traffic, no account beyond Prism ID. The relay (`hosts/web/relay.mjs`) carries only sealed signalling between a person's own devices, as it does today.
 - A new emulator, a second κ store or a second network stack. The machine, the store and the net kernel exist (section 4).
 - Running production workloads for other people. A cluster in a tab serves the person in front of it.
 - Passing every number in section 9 before the measurements in Phase 0 say which are reachable.
@@ -88,17 +88,17 @@ Everything here was read on 2026-12-07 with `git show origin/main:<path>` in thi
 
 ### 4.1 The machine in the tab (this repository)
 
-- **What boots.** `shell/machine/base.json` pins every machine by SHA-256. Unmodified Alpine 3.24.4 (`x64`) boots from Alpine's official ISO with its own kernel. Unmodified Debian 13 (`debian`) boots its own `linux-image-amd64` 6.12 with systemd as PID 1, built reproducibly by `shell/machine/debian/root.sh` (mmdebstrap, minbase). Debian has 1 GiB of RAM and a 1,536 MiB disk by default.
-- **Visitors never boot.** `shell/machine/build-x64.mjs` boots each machine once, snapshots the shell prompt and publishes it (`holospace/machine/2`). A page resumes it by name.
-- **Lazy resume by κ.** `shell/machine-pieces.mjs`: RAM pages and disk blocks are 4 KiB pieces named by BLAKE3. The page fetches a hot pack, then a warm pack, then cold packs in the background, and any piece asked for early by a Range request. Packs are kept in the Cache API by their content address.
-- **The worker.** `shell/machine-worker.mjs` (540 lines) holds the emulator and the machine's network and nothing else. Whether a start, suspend or resume is allowed is decided first by the lifecycle kernel (`shell/host.mjs`, `shell/holospace.mjs`: `lifecycle.refused`).
-- **The network.** `shell/machine-net.mjs` (423 lines). The emulator gives the guest a network card behind a NAT (`10.0.2.15`, gateway `10.0.2.2`). The guest's TCP connections reach the page as frames and are answered as HTTP: port 80 from a κ-named mirror or by fetch; port 443 by ending the guest's TLS in the page (`shell/machine-tls.mjs`, rustls as WebAssembly) with a certificate from the holospace's own authority (`shell/machine-ca.mjs`, a non-exportable WebCrypto key that only that guest trusts); an HTTP proxy on port 3128. Anything else is refused.
-- **Reaching past CORS.** `shell/router-extension.mjs`: a browser extension the person may install gives a fetch without CORS, carrying no cookie of theirs.
-- **Files.** `shell/machine-workspace.mjs` keeps the guest's `/workspace` (9p) and the holospace's workspace as one folder.
-- **Display.** `shell/machine-display.mjs` draws the guest's framebuffer by WebGPU or a 2D canvas.
-- **Naming.** `shell/machine-app.mjs`: an app names its machine by answering `holospace.machine` with `machine blake3:<label>`. `shell/machine/catalog.mjs` writes the list of machines offered (`holospace/machines/1`).
-- **Refusals in use today** (grep of `shell/*.mjs`): `machine.name`, `machine.record`, `machine.fetch`, `machine.altered`, `machine.arch`, `machine.emulator`, `machine.snapshot`, `machine.size`, `machine.running`, `machine.not…`, `machine.fs`, `machine.request`, `machine.closed`, `machine.holo`.
-- **Not found.** No file in `shell/` runs two machines that can reach each other. No file wires a port from the page into the guest, though the engine has one (4.2). `VERIFY` both by grep before building.
+- **What boots.** `hosts/web/machine/base.json` pins every machine by SHA-256. Unmodified Alpine 3.24.4 (`x64`) boots from Alpine's official ISO with its own kernel. Unmodified Debian 13 (`debian`) boots its own `linux-image-amd64` 6.12 with systemd as PID 1, built reproducibly by `hosts/web/machine/debian/root.sh` (mmdebstrap, minbase). Debian has 1 GiB of RAM and a 1,536 MiB disk by default.
+- **Visitors never boot.** `hosts/web/machine/build-x64.mjs` boots each machine once, snapshots the shell prompt and publishes it (`holospace/machine/2`). A page resumes it by name.
+- **Lazy resume by κ.** `hosts/web/machine-pieces.mjs`: RAM pages and disk blocks are 4 KiB pieces named by BLAKE3. The page fetches a hot pack, then a warm pack, then cold packs in the background, and any piece asked for early by a Range request. Packs are kept in the Cache API by their content address.
+- **The worker.** `hosts/web/machine-worker.mjs` (540 lines) holds the emulator and the machine's network and nothing else. Whether a start, suspend or resume is allowed is decided first by the lifecycle kernel (`hosts/web/host.mjs`, `hosts/web/holospace.mjs`: `lifecycle.refused`).
+- **The network.** `hosts/web/machine-net.mjs` (423 lines). The emulator gives the guest a network card behind a NAT (`10.0.2.15`, gateway `10.0.2.2`). The guest's TCP connections reach the page as frames and are answered as HTTP: port 80 from a κ-named mirror or by fetch; port 443 by ending the guest's TLS in the page (`hosts/web/machine-tls.mjs`, rustls as WebAssembly) with a certificate from the holospace's own authority (`hosts/web/machine-ca.mjs`, a non-exportable WebCrypto key that only that guest trusts); an HTTP proxy on port 3128. Anything else is refused.
+- **Reaching past CORS.** `hosts/web/router-extension.mjs`: a browser extension the person may install gives a fetch without CORS, carrying no cookie of theirs.
+- **Files.** `hosts/web/machine-workspace.mjs` keeps the guest's `/workspace` (9p) and the holospace's workspace as one folder.
+- **Display.** `hosts/web/machine-display.mjs` draws the guest's framebuffer by WebGPU or a 2D canvas.
+- **Naming.** `hosts/web/machine-app.mjs`: an app names its machine by answering `holospace.machine` with `machine blake3:<label>`. `hosts/web/machine/catalog.mjs` writes the list of machines offered (`holospace/machines/1`).
+- **Refusals in use today** (grep of `hosts/web/*.mjs`): `machine.name`, `machine.record`, `machine.fetch`, `machine.altered`, `machine.arch`, `machine.emulator`, `machine.snapshot`, `machine.size`, `machine.running`, `machine.not…`, `machine.fs`, `machine.request`, `machine.closed`, `machine.holo`.
+- **Not found.** No file in `hosts/web/` runs two machines that can reach each other. No file wires a port from the page into the guest, though the engine has one (4.2). `VERIFY` both by grep before building.
 
 ### 4.2 The engine (hologram-compute, read at `629be88`)
 
@@ -124,16 +124,16 @@ A Prism app whose proved kernel answers `holospace.machine` with the machine's l
 
 ### 4.4 The rest of Hologram this work stands on
 
-- **Kernels.** `shell/kernels/kernel.json` pins the kernel and its on-demand kernels (`work`, `runtime`, `agent`, `voice`, `net`, and others). `tools/derive.mjs` derives every pinned file from sources.
+- **Kernels.** `hosts/web/kernels/kernel.json` pins the kernel and its on-demand kernels (`work`, `runtime`, `agent`, `voice`, `net`, and others). `tools/derive.mjs` derives every pinned file from sources.
 - **One grant.** `docs/ELECTRON.md` and PR #145 (open): the seven `app` words decide Electron apps, Tauri apps and Hologram's windows, with `denyRoots` and per-window channels.
-- **The net kernel.** `shell/net-kernel.mjs`, `docs/NET-KERNEL.md`: `peer`, `carry`, `serve`, `flow`, `reach`. Two of a person's tabs or devices are joined by WebRTC, with every frame held to its label. `reach` refuses any public host by name. `shell/port-share.mjs` carries a port from one device to another as a stream.
-- **The store.** `shell/store.mjs` is laid out as a kappa-registry: blobs by κ, large objects as OCI image manifests whose digests are κ labels, and every read hashed again.
-- **The page side of the native machine.** PR #143 (open, based on #108's branch, not `main`): `shell/machine-native.mjs` gives the tab machine's face over the desktop app's `machine` plugin (`wake`, `run`, `type`, `console`, `files`, `sleep`, `stop`, `engine`). PR #136 (merged) added `docs/NATIVE-MACHINE.md`. The plugin itself is not on `main`: `desktop-tauri/src-tauri/src/main.rs` names it as step 2d.
+- **The net kernel.** `hosts/web/net-kernel.mjs`, `docs/NET-KERNEL.md`: `peer`, `carry`, `serve`, `flow`, `reach`. Two of a person's tabs or devices are joined by WebRTC, with every frame held to its label. `reach` refuses any public host by name. `hosts/web/port-share.mjs` carries a port from one device to another as a stream.
+- **The store.** `hosts/web/store.mjs` is laid out as a kappa-registry: blobs by κ, large objects as OCI image manifests whose digests are κ labels, and every read hashed again.
+- **The page side of the native machine.** PR #143 (open, based on #108's branch, not `main`): `hosts/web/machine-native.mjs` gives the tab machine's face over the desktop app's `machine` plugin (`wake`, `run`, `type`, `console`, `files`, `sleep`, `stop`, `engine`). PR #136 (merged) added `docs/NATIVE-MACHINE.md`. The plugin itself is not on `main`: `hosts/desktop/src-tauri/src/main.rs` names it as step 2d.
 - **Cross-origin isolation.** Decision D22 in `docs/CURSOR-PARITY.md` keeps it opt-in per holospace. The session that commissioned this brief reports the owner approved it for gethologram.ai on 2026-12-07. `VERIFY` that a governance action records it before depending on it.
 - **The desktop app today.** `desktop-tauri/` on `main` (Tauri 2.13.0, exact versions): one window on gethologram.ai, locked to that origin, with `capabilities: []`, so the page can call nothing in the core. Its README lists as not yet there: the core's commands, the bundled shell served by κ, the Browser pane and the native machine. `docs/TAURI-GPUI.md`: a 3.4 MB binary against Electron's 358 MB runtime; on Windows its memory was not lower in the first reading (313 MB against 244 MB).
 - **The Linux desktop exploration.** PR #148 (open, docs only), `docs/LINUX-DESKTOP-EXPLORATION.md`: one machine by κ on two engines, the app first. It found that `hologram-hv` has no display device and no port forwarding yet, and that the live site is not cross-origin isolated. Its decisions L1 to L6 bind this work where they overlap (section 13).
-- **The toolchain.** prism-code is pinned at 0.11.14, carrying LexLean 0.4.3, language 1.2 (the Phase 3 hand-over, `VERIFY` in `shell/vendor/prism-code`). `main` has a ruleset requiring the `qualification` check.
-- **Node in the tab.** `shell/node/*.mjs`, behind a WebContainers-compatible API (`docs/WEBCONTAINERS-PARITY.md`).
+- **The toolchain.** prism-code is pinned at 0.11.14, carrying LexLean 0.4.3, language 1.2 (the Phase 3 hand-over, `VERIFY` in `hosts/web/vendor/prism-code`). `main` has a ruleset requiring the `qualification` check.
+- **Node in the tab.** `hosts/web/node/*.mjs`, behind a WebContainers-compatible API (`docs/WEBCONTAINERS-PARITY.md`).
 
 ### 4.5 Kubernetes, from this brief's knowledge, not read today
 
@@ -156,19 +156,19 @@ Status: **exists** (in the code today), **extends** (an existing piece gains som
 
 | Concept in the owner's text | Hologram form | Status | Where |
 |---|---|---|---|
-| Virtual machine | A machine: unmodified Debian 13 on its own kernel, in a worker | exists | `shell/machine-worker.mjs`, `shell/machine/base.json`; engine in hologram-compute |
+| Virtual machine | A machine: unmodified Debian 13 on its own kernel, in a worker | exists | `hosts/web/machine-worker.mjs`, `hosts/web/machine/base.json`; engine in hologram-compute |
 | Machine type (processors, memory) | A record naming processor count and RAM, admitted by a word. One processor today; more need the engine's SMP plan | extends | new record beside `holospace/machine/2`; `2026-12-04-x64-smp-and-chromium-plan.md` |
-| Disk, sized by the person | The published disk by κ under a copy-on-write overlay; size chosen at creation | extends | `shell/machine-pieces.mjs`; `crates/hologram-hv/src/disk.rs` has the overlay natively |
+| Disk, sized by the person | The published disk by κ under a copy-on-write overlay; size chosen at creation | extends | `hosts/web/machine-pieces.mjs`; `crates/hologram-hv/src/disk.rs` has the overlay natively |
 | Regular and Spot machines | Regular: kept by κ at every sleep and restored. Spot: never persisted, and the first taken back under memory pressure, with notice to `kubelet` so Pods drain | new | a `reclaim` word; the lifecycle kernel |
-| Node | A machine resumed from a node image with `kubelet` and containerd already started | new | a `root.sh` variant in `shell/machine/debian/`; `build-x64.mjs` |
+| Node | A machine resumed from a node image with `kubelet` and containerd already started | new | a `root.sh` variant in `hosts/web/machine/debian/`; `build-x64.mjs` |
 | Node pool | A record: one node image κ, one machine type, a count, minimum and maximum. Identical nodes share every unchanged page by κ | new | a `pool` word; the console |
 | Control plane, managed by the platform | Option A: a machine the person does not see as a node. Option B: upstream's control plane built to WebAssembly, in a worker (section 6.5) | new | decided in Phase 0 |
 | Scheduler | Upstream `kube-scheduler`, unmodified | new to Hologram, nothing written | inside the distribution |
 | `kubelet`, container runtime | Upstream `kubelet`, containerd and runc, unmodified, in the guest | new to Hologram, nothing written | the node image |
-| Pod networking | The distribution's own plugin over a virtual switch between machines | new | engine: raw frames out of the card; `shell/machine-switch.mjs` (new) |
-| Network between tabs and devices | The switch's frames carried over the net kernel's session | extends | `shell/net-kernel.mjs`, `shell/port-share.mjs`, `shell/relay.mjs` |
+| Pod networking | The distribution's own plugin over a virtual switch between machines | new | engine: raw frames out of the card; `hosts/web/machine-switch.mjs` (new) |
+| Network between tabs and devices | The switch's frames carried over the net kernel's session | extends | `hosts/web/net-kernel.mjs`, `hosts/web/port-share.mjs`, `hosts/web/relay.mjs` |
 | Storage drivers | First the distribution's local-disk provisioner. Then volumes as κ disks attached to a node | new | engine: more than one disk |
-| Container images | Pulled by containerd through the page: a κ-named mirror first, then fetch, then the router extension | extends | `shell/machine-net.mjs`, `shell/router-extension.mjs`, `shell/store.mjs` |
+| Container images | Pulled by containerd through the page: a κ-named mirror first, then fetch, then the router extension | extends | `hosts/web/machine-net.mjs`, `hosts/web/router-extension.mjs`, `hosts/web/store.mjs` |
 | Monitoring and logging agents | From outside the guest, free: instructions, memory, disk and network per machine, read from the engine. From inside: upstream's metrics server and `kubectl logs` | extends | `machine-worker.mjs` stats; the distribution |
 | Autoscaling of Pods | Upstream's HorizontalPodAutoscaler | new to Hologram, nothing written | inside the distribution |
 | Autoscaling of nodes | Upstream's Cluster Autoscaler asks for and gives up machines through its external provider interface; the `pool` word admits each request; the host creates or stops the machine | new | section 6.8 |
@@ -225,7 +225,7 @@ Make the most of κ:
 
 Today each machine sits alone behind its own NAT. A cluster needs the machines on one network.
 
-- **In one tab.** The engine hands the card's raw Ethernet frames to the page (new in hologram-compute; today the NAT ends them inside the module). `shell/machine-switch.mjs` (new) is a learning switch between workers over `MessageChannel`. Each machine keeps a second path, or a gateway on the switch, for egress through `machine-net.mjs`.
+- **In one tab.** The engine hands the card's raw Ethernet frames to the page (new in hologram-compute; today the NAT ends them inside the module). `hosts/web/machine-switch.mjs` (new) is a learning switch between workers over `MessageChannel`. Each machine keeps a second path, or a gateway on the switch, for egress through `machine-net.mjs`.
 - **Across tabs of one browser.** The same frames over a `MessagePort` held by a shared worker.
 - **Across a person's devices.** The same frames over the net kernel's WebRTC session, each stream decided by `serve` and `flow`. Measure throughput and added latency against `docs/NET-KERNEL.md`'s figures (5.8 to 23.4 MB/s on loopback).
 
@@ -329,7 +329,7 @@ One table, so nothing is built twice. `VERIFY` each API at the commit pinned.
 |---|---|---|
 | A published machine fetched lazily | `machine-pieces.mjs`, 4 KiB κ pieces in packs | every node image and cluster snapshot |
 | Identical nodes | the same piece names | a pool of N nodes fetches and stores one image |
-| Image layers | `shell/store.mjs` (OCI manifests of κ blobs), `PieceTree`, `StreamVerifier` | layers verified as they stream, stored once, read by range |
+| Image layers | `hosts/web/store.mjs` (OCI manifests of κ blobs), `PieceTree`, `StreamVerifier` | layers verified as they stream, stored once, read by range |
 | Persistent disks | 4 KiB blocks under an overlay (`hologram-hv` `disk.rs`); OPFS store | a volume is a base κ plus changed blocks |
 | Not booting twice | `derive_label`, `GraphMemo` | a cluster of given inputs is a lookup |
 | Not compiling twice | compiled blocks named by BLAKE3 | keep them across reloads and across nodes running the same code; measure the gain |
@@ -342,12 +342,12 @@ Engine changes this work needs from hologram-compute, as requests to its owners 
 
 ### 6.11 Aligned with Prism and LexLean
 
-The owner's words: "make sure it aligns with prism and lexlean specs." This section is binding. It was written from `AGENTS.md`, the Prism skill's `SKILL.md` and its two references (LexLean 1.2 as a Prism app uses it; the template contract), `tools/kernel-words/README.md`, `docs/KERNEL-WORDS.md`, the layout of `net/`, and `crates/hologram-hv/model/` in hologram-compute.
+The owner's words: "make sure it aligns with prism and lexlean specs." This section is binding. It was written from `AGENTS.md`, the Prism skill's `SKILL.md` and its two references (LexLean 1.2 as a Prism app uses it; the template contract), `tools/kernel-words/README.md`, `docs/KERNEL-WORDS.md`, the layout of `model/network/networking/`, and `crates/hologram-hv/model/` in hologram-compute.
 
 **The kernel is a Prism app of its own.**
-- `fleet/` is a template contract 2 workspace, started with `npx prism-code@latest init fleet` (6.13), laid out as `net/` is: `prism.toml`, `app/lexlean.toml`, `app/lexlean.lock`, `app/src/*.lex.tex`, `model/ids.toml`, `model/authorities.toml`, `model/ledger.toml`, `features/suites/`, `template.lock`.
+- `model/network/fleet/` is a template contract 2 workspace, started with `npx prism-code@latest init fleet` (6.13), laid out as `model/network/networking/` is: `prism.toml`, `app/lexlean.toml`, `app/lexlean.lock`, `app/src/*.lex.tex`, `model/ids.toml`, `model/authorities.toml`, `model/ledger.toml`, `features/suites/`, `template.lock`.
 - `prism.toml` stays deny by default with an empty capability set. A kernel that only decides needs no grant.
-- It is opened on demand and pinned in `shell/kernels/kernel.json` by `node tools/derive.mjs`, never by hand. IDs continue the repository's `HK-` register; take the next free numbers from the registers, not from this brief.
+- It is opened on demand and pinned in `hosts/web/kernels/kernel.json` by `node tools/derive.mjs`, never by hand. IDs continue the repository's `HK-` register; take the next free numbers from the registers, not from this brief.
 - Use the LexLean project spec the pinned prism-code accepts. Every kernel here is `lexlean/project/1` on LexLean 0.4.3; `hologram-hv`'s model is `lexlean/project/2`. Do not mix them in one workspace, and do not move this repository to project/2 inside this work (decision T4 of the Tauri brief).
 
 **The model is LexLean 1.2 and nothing else.**
@@ -357,7 +357,7 @@ The owner's words: "make sure it aligns with prism and lexlean specs." This sect
 - No `sorry`, no undeclared axiom, no placeholder, no flag (R4).
 
 **Two kinds of word, each written the repository's way.**
-- **Rule tables**: `quota`, `join`, `attach`, `pull`, `expose`. Each starts as `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`): fields, values, outcomes, ordered rules, the default, and the guarantees. `kgen.py` renders the model and its proofs; `add_word.py` adds the route, vectors, `ids.toml` row and scenario; `cover_word.py` keeps the vectors to a covering set (LexLean reads at most 1,024 nesting levels); `check.py` holds the rendering byte for byte.
+- **Rule tables**: `quota`, `join`, `attach`, `pull`, `expose`. Each starts as `hosts/web/test/specs/<word>.json` (`holospace/kernel-spec/1`): fields, values, outcomes, ordered rules, the default, and the guarantees. `kgen.py` renders the model and its proofs; `add_word.py` adds the route, vectors, `ids.toml` row and scenario; `cover_word.py` keeps the vectors to a covering set (LexLean reads at most 1,024 nesting levels); `check.py` holds the rendering byte for byte.
 - **State machines**: `pool`, `scale`, `reclaim`. Their guarantees are about a sequence of acts, so each is an invariant: one theorem for the initial state and one per action, as `hold` and `budget` are in the agent kernel (`holospace/kernel-machine/1`).
 - Test boundaries in every ordered table (zero, the greatest, one either side of a threshold), so an earlier rule never shadows a later one.
 - The shell's tests hold the built kernel to a reference written again by hand, over every request where the space is finite.
@@ -386,9 +386,9 @@ The owner's words: "make sure it aligns with prism and lexlean specs." This sect
 - A holo is judged before it runs (`prism-code verify`), and one that is refused is not run.
 - Published snapshots carry build provenance signed without a key in CI, as `pages.yml` signs the kernels', and are named by both SHA-256 and BLAKE3.
 
-**The console is model data.** Its surfaces are LexLean modules under `ui/app/src/` drawn by `shell/surface-render.mjs`. No surface holds a rule, and no markup is written by hand.
+**The console is model data.** Its surfaces are LexLean modules under `model/foundation/interface/app/src/` drawn by `hosts/web/surface-render.mjs`. No surface holds a rule, and no markup is written by hand.
 
-**The gate.** In `fleet/`: `prism-code check` after every edit, then `build` (which writes `CONFORMANCE.md`; never edit it), then `verify`, then a planted defect per word in `model/brief.toml` caught by `prism-code defects`. After `init`, use the repository's pinned prism-code (6.13). Say "proved" only for what Lean's kernel proved and "tested" for what vectors and tests cover.
+**The gate.** In `model/network/fleet/`: `prism-code check` after every edit, then `build` (which writes `CONFORMANCE.md`; never edit it), then `verify`, then a planted defect per word in `model/brief.toml` caught by `prism-code defects`. After `init`, use the repository's pinned prism-code (6.13). Say "proved" only for what Lean's kernel proved and "tested" for what vectors and tests cover.
 
 ### 6.12 The desktop app: a local machine
 
@@ -456,7 +456,7 @@ The owner's words: "make the most of lexlean and prism sdk to deliver this capab
 | Judging before running | `prism-code verify <holo>`, `inspect` | a node image's app or a shared cluster's app is judged before a machine starts |
 | The model, readable | `prism-code publish-model` | the fleet model published beside its holo, so anyone can read why a request was refused |
 | Authoring | `prism-code dev`; the LexLean MCP tools where the session has them | the check and replay loop while writing words |
-| The console | LexLean surfaces under `ui/app/src/`, the live projection (`shell/projection.mjs`, `VERIFY` it is on `main`) | an edit to a console surface shows in place, as Hologram's other surfaces do |
+| The console | LexLean surfaces under `model/foundation/interface/app/src/`, the live projection (`hosts/web/projection.mjs`, `VERIFY` it is on `main`) | an edit to a console surface shows in place, as Hologram's other surfaces do |
 | Later, faster | LexLean 0.5 `serve`; LexLean writing WebAssembly directly (its PR 654, `VERIFY`) | adopt when a version can be pinned; not a dependency of this work |
 
 **Proof-based computation, applied to a cluster.**
@@ -475,31 +475,31 @@ The owner's words: "seamless, fast and secure sovereign cloud experience to ever
 |---|---|---|
 | The machines run on the person's own devices | the tab's workers; `hologram-hv` in the app | with the network off after first load, a cluster reopens and schedules a Pod from an image in the store |
 | The data never leaves unless the person sends it | the κ store in the browser or on disk; no upload path exists | the page's network log during a full session shows only fetches of public, κ-named objects and what `egress` allowed |
-| The keys are the person's | Prism ID; the holospace's certificate authority is a non-exportable key (`shell/machine-ca.mjs`); cluster secrets sit in the person's sealed snapshots | no key or token appears in any request; a published cluster image holds none |
+| The keys are the person's | Prism ID; the holospace's certificate authority is a non-exportable key (`hosts/web/machine-ca.mjs`); cluster secrets sit in the person's sealed snapshots | no key or token appears in any request; a published cluster image holds none |
 | No one else can switch it off | no account, no licence check, no hosted control plane | the same test with the network off; and the pinned site files served from another origin open the same cluster by its κ |
 | It can leave | a cluster is a record of labels in an open layout (OCI manifests of κ blobs); manifests are upstream Kubernetes' own | the cluster's workloads, exported with `kubectl get -o yaml`, apply unchanged to a k3s outside Hologram |
 | It can be checked | every decision names its word and κ; every byte is taken only if it is its label; holos verify before they run | a planted altered piece, kernel or image layer is refused by name |
-| No one can read the traffic between the person's devices | the net kernel's session; the relay sees only sealed signalling | the relay's log in the two-device test holds no plaintext, as `shell/test/share.browser.test.mjs` already shows |
+| No one can read the traffic between the person's devices | the net kernel's session; the relay sees only sealed signalling | the relay's log in the two-device test holds no plaintext, as `hosts/web/test/share.browser.test.mjs` already shows |
 
 **Where sovereignty stops, said plainly.**
 - The first load comes from a host (GitHub Pages behind Cloudflare today). After it, the pinned files are in the browser, and the desktop app will carry them (the Tauri brief, step 2a).
-- The default relay is Hologram's (`relay.gethologram.ai`). It sees sealed text only, the person may name another, or turn it off (`shell/relay.mjs`).
+- The default relay is Hologram's (`relay.gethologram.ai`). It sees sealed text only, the person may name another, or turn it off (`hosts/web/relay.mjs`).
 - A public container image comes from its registry or the mirror, which learn that an image was fetched. The store keeps it after that.
 - The browser and the operating system are the person's to trust. Hologram cannot check them.
 - A cluster on one device is as available as that device. There is no second site unless the person adds a second device (K8).
 
 **Every agent, the same cloud.** An agent is a user with the same rights and the same limits, never a side door.
 - **How it arrives: through the MCP access Hologram already has.** The owner: "hologram already has MCP for agent access; we just need to integrate with it", "so that agents can seamlessly spin up and manage real Linux VMs with Kubernetes, all natively in Hologram". It is on `main` and this work adds no endpoint, transport, pairing or signing of its own. Read these first:
-  - `shell/agent-tools.mjs`: the one tool table (`TOOLS`, `mcpToolList`), the same tools for the agent in the tab and an agent outside, each with an effect class (read, write, network; anything unlisted is refused), each call decided by the tool word (HK-27).
-  - `shell/mcp-serve.mjs`: MCP's methods answered once for every way in. `shell/mcp-core.mjs`: the host of UOR-Foundation/mcp's proved protocol core.
-  - `shell/agent-mcp.mjs` with `shell/mcp-bridge/bridge.mjs`: an agent on the person's machine reaches the person's tab over loopback. The person approves the pairing and its effect class; every frame is signed; the bridge word (HK-28) decides, then the tool word. `shell/mcp-peer.mjs` carries the same to another of the person's devices.
-  - `shell/mcp-bridge/hologram-agent.mjs`: Hologram run by the agent itself with no tab, over stdio or loopback HTTP.
+  - `hosts/web/agent-tools.mjs`: the one tool table (`TOOLS`, `mcpToolList`), the same tools for the agent in the tab and an agent outside, each with an effect class (read, write, network; anything unlisted is refused), each call decided by the tool word (HK-27).
+  - `hosts/web/mcp-serve.mjs`: MCP's methods answered once for every way in. `hosts/web/mcp-core.mjs`: the host of UOR-Foundation/mcp's proved protocol core.
+  - `hosts/web/agent-mcp.mjs` with `hosts/web/mcp-bridge/bridge.mjs`: an agent on the person's machine reaches the person's tab over loopback. The person approves the pairing and its effect class; every frame is signed; the bridge word (HK-28) decides, then the tool word. `hosts/web/mcp-peer.mjs` carries the same to another of the person's devices.
+  - `hosts/web/mcp-bridge/hologram-agent.mjs`: Hologram run by the agent itself with no tab, over stdio or loopback HTTP.
 - **What to add: tools, nothing else.** Machine and cluster tools are new rows in `TOOLS`, so both the agent in the tab and every MCP client get them by the existing list and the existing call path. The order of decision for one call is: bridge word, tool word, then the `fleet` word for what the call asks. A tool the fleet word refuses is an error of the call, with the refusal's text.
 - **Effect classes.** A tool that only reads state (list machines, get Pods, read events) is read. A tool that creates, changes, sleeps, wakes or deletes a machine or cluster is at least write. A tool that makes a machine reach outside the person's devices (pull an image, expose a Service, change egress) is network. Today write means "writes the workspace" (Foundry FA-96); a machine is not the workspace. Do not widen that meaning in code alone: state in the agent kernel's model what a write grant covers for machines, prove it, and list it for the owner (section 15).
 - **With no tab.** `hologram-agent.mjs` runs in Node. `VERIFY` whether the tab machine runs there (the emulator's Wasm under Node) or whether it should use `hologram-hv` where the host has it. Until one is measured working, the machine tools under `hologram-agent` answer a typed refusal, not a stub.
 - **Exit test.** An MCP client paired through the bridge with a network grant creates a machine, forms a cluster, applies a Deployment and reads its Pods running, using only tools from `tools/list`. The same client paired with a read grant is refused each changing call, by name. Add this to Phase 3's exit tests.
 - **What it can do.** Everything the console can, as tools over the same API: create a machine, form a cluster, apply a manifest, read Pods and events, scale a pool, sleep and wake. Each tool is a typed request that becomes a question for a word before anything happens. Each tool's schema is generated from the fleet model (`prism-code generate`), not written by hand, then registered in `TOOLS`.
-- **Under whose authority.** In its own runtime, the agent's own account and quota. In a person's holospace, only by that person's delegation or their yes, with a scope, an effect class and an expiry, decided by the agent kernel's `delegate`, `tool` and `budget` words (`shell/kernels/kernel.json`). A cluster command is a write and is never covered by a read delegation.
+- **Under whose authority.** In its own runtime, the agent's own account and quota. In a person's holospace, only by that person's delegation or their yes, with a scope, an effect class and an expiry, decided by the agent kernel's `delegate`, `tool` and `budget` words (`hosts/web/kernels/kernel.json`). A cluster command is a write and is never covered by a read delegation.
 - **What it gets back.** Refusals by name with their registered sentence, so an agent can act on one; every answer with its word and κ; and the same machine-readable state the console draws.
 - **Q.** Hologram's own agent uses the same tools, with no private path.
 - **Never a credential.** An agent enters no registry password and no token, in a guest or anywhere else (section 11).
@@ -555,7 +555,7 @@ The owner's words: "fully compatible with CNCF standards and existing Kubernetes
    - the sum of the machines' RAM never exceeds the quota; a refused request changes nothing.
 2. **Resource arithmetic.** Kubernetes' quantities (processor in thousandths, memory in MiB) are small naturals. `scale` and `quota` compute with them in `Nat`, and theorems state that what is admitted fits and that the autoscaler's answer is the smallest size that fits within bounds.
 3. **The provider's answers.** Each call of the autoscaler's provider interface (which pools exist, a pool's size, grow by n, remove these nodes) is answered by a word. The host only moves bytes. So what Kubernetes is told about its machines is a function of the model.
-4. **The standards, kept in their tier.** Each row of the table above is an authority in `fleet/model/authorities.toml`, citing the specification at its pinned version, with the IDs that are evidence for it. The generated `CONFORMANCE.md` then lists, for each standard, what holds it: upstream's suite, a test here, or nothing yet. Nothing about a standard is restated as a local theorem (R2).
+4. **The standards, kept in their tier.** Each row of the table above is an authority in `model/network/fleet/model/authorities.toml`, citing the specification at its pinned version, with the IDs that are evidence for it. The generated `CONFORMANCE.md` then lists, for each standard, what holds it: upstream's suite, a test here, or nothing yet. Nothing about a standard is restated as a local theorem (R2).
 5. **The records.** A machine type, a pool, a cluster record and a published image list are LexLean structures with a validity predicate, so a record the host reads is either valid by the model or refused by name. The request-line codec stays host code, held by vectors.
 6. **Certified both ways.** The same words are the kernel's guest in the tab and `rust-core` crates in the app (6.12), equal on every vector.
 7. **Policy as proof, as an option for the person.** Kubernetes' own extension point for admission (a validating webhook) can be answered by a LexLean word the person writes, so a cluster's rules are proved before they are enforced. This uses upstream's interface and replaces nothing; it is offered beside the ecosystem's existing policy tools, and is a later step (decision K14).
@@ -563,7 +563,7 @@ The owner's words: "fully compatible with CNCF standards and existing Kubernetes
 
 What LexLean does not do here: it does not prove Kubernetes, containerd, the Linux kernel or the engine. Those are imported, tested and named as such.
 
-Exit tests for this section: the ecosystem tests in the table are added to Phase 3 (Helm, Kustomize, an operator, a client-go program, a second network plugin, the CSI tests) and Phase 5 (conformance in the programme's form). The invariants are theorems in `fleet/`, each with a planted defect.
+Exit tests for this section: the ecosystem tests in the table are added to Phase 3 (Helm, Kustomize, an operator, a client-go program, a second network plugin, the CSI tests) and Phase 5 (conformance in the programme's form). The invariants are theorems in `model/network/fleet/`, each with a planted defect.
 
 ## 7. Architecture
 
@@ -616,7 +616,7 @@ Decision K1: k3s, because it is one binary with the smallest stated agent, keeps
 
 ### Phase 1: one node, one Pod
 
-- Files: `shell/machine/debian/root.sh` (a `node` variant), `shell/machine/build-x64.mjs`, `shell/machine/base.json`, `shell/machine-worker.mjs` (port forward), `shell/cluster.mjs` (new: the cluster record), the first words (`quota`, `pull`, with PR #148's `profile` and `egress`), tests.
+- Files: `hosts/web/machine/debian/root.sh` (a `node` variant), `hosts/web/machine/build-x64.mjs`, `hosts/web/machine/base.json`, `hosts/web/machine-worker.mjs` (port forward), `hosts/web/cluster.mjs` (new: the cluster record), the first words (`quota`, `pull`, with PR #148's `profile` and `egress`), tests.
 - One machine runs the control plane and `kubelet`. It is booted once in CI and published by κ.
 - The build's log of that boot (kernel messages, the distribution starting, the node becoming Ready) is published beside the snapshot, so anyone can read the real boot that the resume stands for.
 - **Exit test:** on the native engine, the cluster boots from cold in front of the test, kernel to node Ready, with nothing resumed. In the tab, the same cold boot completes, however long it takes, and its time is recorded. Then: a fresh browser opens a link, resumes the cluster, and `kubectl apply -f` of an unmodified manifest (a Deployment of one replica of a small public image, and a Service) brings the Pod to Running; `kubectl logs` and `kubectl exec` answer; a request to the Service through the port forward returns the container's page. The image is pulled through the page, not pre-seeded, in one run and from the κ store in the next. Closing and reopening restores the same Pods from the snapshot. Planted defects: a registry the `pull` word does not list is refused by name; a snapshot with one altered piece is refused.
@@ -625,7 +625,7 @@ Decision K1: k3s, because it is one binary with the smallest stated agent, keeps
 
 ### Phase 2: a cluster, and a node lost
 
-- Files: `shell/machine-switch.mjs` (new), the engine's raw-frame mode (hologram-compute), `shell/cluster.mjs`, the `join` word, the clock bound of 6.6, tests.
+- Files: `hosts/web/machine-switch.mjs` (new), the engine's raw-frame mode (hologram-compute), `hosts/web/cluster.mjs`, the `join` word, the clock bound of 6.6, tests.
 - One control plane and two worker nodes in one tab, from one node image.
 - **Exit test:** a Deployment of three replicas spreads over both workers; a Pod on one node reaches a Pod on the other by its Service name; stopping one worker's machine marks the node not ready and its Pods run again on the other, with upstream's own timings in guest time (a manifest may shorten its tolerations, as any user may); the second node's start fetches no image bytes from the network. Then the same cluster with the second worker in another tab, and recorded once across two devices.
 - **Proves:** a real multi-node cluster, real rescheduling, κ sharing between nodes, the network between machines.
@@ -633,7 +633,7 @@ Decision K1: k3s, because it is one binary with the smallest stated agent, keeps
 
 ### Phase 3: node pools, autoscaling, upgrades, Spot, disks
 
-- Files: the `pool`, `scale`, `reclaim` and `attach` words; `shell/pool.mjs` (new); the engine's second disk; tests.
+- Files: the `pool`, `scale`, `reclaim` and `attach` words; `hosts/web/pool.mjs` (new); the engine's second disk; tests.
 - **Exit test:**
   - a pool resized from one to three nodes and back, with Pods drained before a node leaves;
   - a Deployment whose replicas do not fit makes upstream's Cluster Autoscaler ask for a node, which `scale` admits and the host starts; removing the load removes it; `kubectl scale` on a pool's resource does the same by hand;
@@ -649,7 +649,7 @@ Decision K1: k3s, because it is one binary with the smallest stated agent, keeps
 
 ### Phase 4: the console
 
-- Files: `ui/app/src/*Surface.lex.tex` (new surfaces: machines, a machine, clusters, a cluster, a pool, workloads), their hosts, tests. Surfaces are LexLean data drawn by `shell/surface-render.mjs`, as Hologram's others are.
+- Files: `model/foundation/interface/app/src/*Surface.lex.tex` (new surfaces: machines, a machine, clusters, a cluster, a pool, workloads), their hosts, tests. Surfaces are LexLean data drawn by `hosts/web/surface-render.mjs`, as Hologram's others are.
 - The console shows machines, their type, engine and speed; clusters, pools and nodes; workloads and events read from the real API; budgets used and left; and for every refusal, its name and sentence. It offers a terminal with `kubectl` beside it. Everything the console does, `kubectl` or a word can do without it.
 - **Exit test:** an agent, through its tools alone, makes the same journey, with one command allowed by a delegation and one refused by name for lack of it (6.14). A person with no prior knowledge creates a machine, a three-node cluster and a workload from the console alone, in each browser; every action in the console is the same request a test makes; the accessibility tree is checked; a keyboard-only run passes.
 - **Proves:** the experience in section 1, end to end.
@@ -701,7 +701,7 @@ How measurement is done: Playwright's Chromium, Firefox and WebKit, as the exist
 
 ### 9.3 Threats, each with its refusal
 
-Names follow decision K10 and are final once registered in `fleet/model/ids.toml`.
+Names follow decision K10 and are final once registered in `model/network/fleet/model/ids.toml`.
 
 | Threat | What stops it | Refusal |
 |---|---|---|
@@ -742,10 +742,10 @@ Names follow decision K10 and are final once registered in `fleet/model/ids.toml
 - Read `AGENTS.md`, `GOVERNANCE.md`, `SECURITY.md` and `ARCHITECTURE_INDEX.md` first. Run the Qortara checks they name before protected work. Do not edit `.qortara/` by hand, and do not claim owner approval. Record any NOT_ESTABLISHED policy as an open owner action and continue only work that does not depend on it.
 - R1 to R6 apply in full. The model is the single source. A capability begins as a registered ID and a scenario. Nothing is stubbed or hidden behind a flag. Every refusal is registered with a rejecting scenario and a refused vector. Shipped outputs use only locked production dependencies.
 - **Merge only when every check is green.** Re-run a flaky check; never merge past a red one. `main` requires the `qualification` check.
-- **Derived files only through `node tools/derive.mjs`**: kernel holos, their pins in `shell/kernels/kernel.json`, `CONFORMANCE.md`, `shell/kernel-modules.json` and the committed bundles. In a stopped merge, `--resolve`.
+- **Derived files only through `node tools/derive.mjs`**: kernel holos, their pins in `hosts/web/kernels/kernel.json`, `CONFORMANCE.md`, `hosts/web/kernel-modules.json` and the committed bundles. In a stopped merge, `--resolve`.
 - **Kernel words only through `tools/kernel-words`** (`kgen.py`, `add_word.py`, `check.py`). Read its README first. No decision in a JavaScript table.
-- **Tests hold behaviour to the real thing.** A test of Kubernetes runs real Kubernetes. A test of the native face is a contract against the tab's, as `shell/test/machine-native.test.mjs` is. Every gate is evidence only after a planted defect shows it can fail; record the defect, the failing command, the diagnostic and the restored result.
-- **Every machine input is pinned** by SHA-256 in `shell/machine/base.json` and used only with that hash, as today. The distribution's binary and every image baked into a node image are inputs.
+- **Tests hold behaviour to the real thing.** A test of Kubernetes runs real Kubernetes. A test of the native face is a contract against the tab's, as `hosts/web/test/machine-native.test.mjs` is. Every gate is evidence only after a planted defect shows it can fail; record the defect, the failing command, the diagnostic and the restored result.
+- **Every machine input is pinned** by SHA-256 in `hosts/web/machine/base.json` and used only with that hash, as today. The distribution's binary and every image baked into a node image are inputs.
 - **Never enter credentials.** No registry login, no token, no password, in a guest, a page or a workflow. Where a step needs one, stop and list it for the owner.
 - **Engine changes are requests.** hologram-compute and holo-linux have their own owners and sessions. Open an issue or a PR there; do not vendor a patched engine here (R6).
 - **CI cost** (`docs/CI.md`): open PRs as drafts, stack on the branch below, and do not merge `main` in only to stay current.
@@ -818,7 +818,7 @@ The work is done when:
 - Whether upstream's control plane builds for WebAssembly at all (6.5, option B).
 - Which registries allow a page's origin, and whether kappa-registry serves the OCI pull protocol as containerd speaks it.
 - The emulator's current processor feature list, whether SSE3 has landed, and whether a second disk fits the device layout.
-- That nothing in `shell/` already joins two machines or forwards a port into a guest; this was a grep, not a reading of every file.
+- That nothing in `hosts/web/` already joins two machines or forwards a port into a guest; this was a grep, not a reading of every file.
 - hologram-compute beyond commit `629be88` of the local checkout, which was not fetched today.
 - Resume time by name for the Debian machine in any browser.
 - Memory limits per tab in each browser, and any figure on a phone.

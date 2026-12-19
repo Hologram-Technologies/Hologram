@@ -1,5 +1,5 @@
-# Writes ui/app/src/HelperRoles.lex.tex: the roles Q may start helpers in (docs/Q-HARNESS.md, feature 3), each a
-# record the shell reads (shell/helper-roles.mjs readRoles, projected by ui-sync.mjs), and the guarantee Lean's kernel
+# Writes model/foundation/interface/app/src/HelperRoles.lex.tex: the roles Q may start helpers in (docs/Q-HARNESS.md, feature 3), each a
+# record the shell reads (hosts/web/helper-roles.mjs readRoles, projected by ui-sync.mjs), and the guarantee Lean's kernel
 # proves of them. A dev aid trusted only for reproducing the module. Usage: helper_roles.py <path>
 import sys
 ROLES = [

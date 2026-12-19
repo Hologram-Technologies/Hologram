@@ -1,12 +1,12 @@
 // The project LexLean's production build runs on (.github/workflows/projections.yml): the runtime kernel's app words
 // alone. The whole runtime kernel's verification by Lean exhausts a hosted runner's memory (its slowest modules are
 // words not projected here, such as semver), so the build verifies only what the projected roots reach: the seven app
-// words' modules and their proofs, the shared reasons, and Foundation. Every file is copied from runtime/app
+// words' modules and their proofs, the shared reasons, and Foundation. Every file is copied from model/compute/runtime/app
 // unchanged, so each root has the same name and the same definition as in the repository's model. The gate then holds
 // the crates equal, on every request, to the guest built from the whole model.
 //
-//   node tools/projections/assemble.mjs <runtime/app> <dest>
-//   node tools/projections/assemble.mjs <ui/app> <dest> --modules HologramWindow
+//   node tools/projections/assemble.mjs <model/compute/runtime/app> <dest>
+//   node tools/projections/assemble.mjs <model/foundation/interface/app> <dest> --modules HologramWindow
 //
 // With --modules, the project is those modules of the given app and Foundation: the UI's window judge
 // (HologramWindow.lex.tex) imports nothing, so the desktop core's crate is verified apart from the UI's other modules.

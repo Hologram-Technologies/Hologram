@@ -3,13 +3,13 @@
 The owner, 2026-12-12: "lets unify Q from holohub and hologram into one agent / written 100% in lexlean".
 
 **Where it stands:**
-- **One kernel builds today.** Hologram's agent kernel (`agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 661 acceptance vectors pass.
-- **Both hosts open it the same way.** holohub.io's panel and the Hologram desktop open it by its BLAKE3 κ, from the shell's one pin file, `shell/kernels/kernel.json`.
+- **One kernel builds today.** Hologram's agent kernel (`model/foundation/agent/`, `holospace-agent-kernel`) now also answers Q's own word, `q`, with everything holohub's Q decided. All 336 theorems are proved by Lean's kernel, and all 661 acceptance vectors pass.
+- **Both hosts open it the same way.** holohub.io's panel and the Hologram desktop open it by its BLAKE3 κ, from the shell's one pin file, `hosts/web/kernels/kernel.json`.
 - **Not finished.** Most of Q's decisions in the Hologram app are still made in JavaScript beside the kernel. The plan below says which ones, and in what order they move.
 
 ## 1. The two Qs, side by side
 
-| | Hologram's Q (`agent/`, `shell/agent-*.mjs`, `shell/q.mjs`) | holohub's Q (was `qhub/`, now in `agent/`; `shell/q-hub/`) |
+| | Hologram's Q (`model/foundation/agent/`, `hosts/web/agent-*.mjs`, `hosts/web/q.mjs`) | holohub's Q (was `qhub/`, now in `model/foundation/agent/`; `hosts/web/q-hub/`) |
 |---|---|---|
 | Kernel | 37 judge words (egress, secret, model, context, tool, bridge, apply, taint, budget, account, roster, improve, repair...), 328 theorems, 605 vectors | 1 conversational word: intent, language, verdict and the answer text; 8 theorems, 45 vectors |
 | What Q says | English sentences in JavaScript: the guide and greeting (`agent-q.mjs`), the desktop replies (`q/commands.mjs`), about 40 panel status lines (`agent-panel.mjs`) | Every answer, title, step line and refusal in the kernel, in 12 languages |
@@ -33,8 +33,8 @@ The owner, 2026-12-12: "lets unify Q from holohub and hologram into one agent / 
 
 ## 2. One Q
 
-- **One LexLean project:** `agent/` in the Hologram repository. Q's modules are `HolospaceQ` (rules), `HolospaceQProofs` (guarantees) and `HolospaceQText` (words, answers, 12 languages). They sit beside the 37 judge words, and `HolospaceAgent.route` sends the word `q` to them.
-- **One κ:** the built holo is pinned in `shell/kernels/kernel.json` as the kernel answering `q` and the judge words. Every host opens it only when its bytes are that κ.
+- **One LexLean project:** `model/foundation/agent/` in the Hologram repository. Q's modules are `HolospaceQ` (rules), `HolospaceQProofs` (guarantees) and `HolospaceQText` (words, answers, 12 languages). They sit beside the 37 judge words, and `HolospaceAgent.route` sends the word `q` to them.
+- **One κ:** the built holo is pinned in `hosts/web/kernels/kernel.json` as the kernel answering `q` and the judge words. Every host opens it only when its bytes are that κ.
 - **Differences are data, not code paths.** A request carries:
   - the page kind: holohub's seven, plus 7 for the Hologram app;
   - the level and budget the person signed;
@@ -50,8 +50,8 @@ Only thin hosts stay outside: whatever touches a screen, a network, a key, a mic
 
 **Stays, about 2,200 lines of Hologram's 8,941:**
 - **I/O hosts:** `agent-kernel` (request lines), `agent-branch`, `agent-providers` (provider HTTP), `agent-local`, `agent-host`, `agent-bridge` (loopback socket), `agent-context` (reads files), `agent-embed`, `agent-hold`, `agent-mcp-client`, `agent-memo`, `agent-memories`, `agent-page`, `agent-parallel`, `agent-pieces`, `agent-prefix`, `agent-rerank`, `agent-review`, `agent-secrets`, `agent-sync`, `agent-vault`.
-- **holohub's side:** `shell/q-hub/q.mjs` (panel, signing, storage), `q-voice.mjs` (engines) and `q-wallet.mjs` (the frame).
-- **The desktop shell:** `shell/q.mjs`, with its orb and window management.
+- **holohub's side:** `hosts/web/q-hub/q.mjs` (panel, signing, storage), `q-voice.mjs` (engines) and `q-wallet.mjs` (the frame).
+- **The desktop shell:** `hosts/web/q.mjs`, with its orb and window management.
 
 **Moves into the kernel, about 2,100 lines that mostly decide:**
 - `agent-q.mjs`: the guide, greeting, next-step advice and topicOf regular expressions. These become text rows and the `q` word's intents.
@@ -88,8 +88,8 @@ Only thin hosts stay outside: whatever touches a screen, a network, a key, a mic
 1. **Permission ladder.** Read is class 0. Write is classes 1 and 2, each on the person's yes. Own is classes 0 to 2 within the budget. This is built in `HolospaceQ`: a question or "my vaults" is class 0, a vault made or deleted is class 1, and a paid run is class 2. One choice of mine is stricter than the proposal: at Own, words from untrusted content wait for a yes before *any* change, not only before class 2, so the proved guarantee that untrusted words never act unasked still holds.
 2. **One budget: the wallet's limits.** Done, on the owner's own yes in this session. Q's daily budget is the wallet's per-day limit, less what the wallet spent and holds today (`hologram.wallet/1`). Q keeps no cap or spending count of its own; the panel shows the budget and sends the person to the wallet to change it.
 3. **One Prism ID per device, the key on the accounts origin.** Done, on the owner's own yes in this session. The panel keeps no key; it reads the Prism ID from the wallet frame (`hologram.id/1` state) and has the frame sign Q's grant (`q.grant.person`), which the frame asks the person about on its own sheet. Q's change records (`q.change`, `q.undo`) are sent to the frame too, but it does not list them yet, so until Payments adds them, Q makes no vault change and says so.
-4. **`qhub/` is retired.** Q's generator is `agent/tools/q/gen_q.py`, and it writes into `agent/app/src`. holohub.io serves the agent kernel by κ.
-5. **Translations.** English is the only reviewed language (`REVIEWED` in `agent/tools/q/q_texts.py`). The kernel marks every other answer, and both hosts show "Machine translated".
+4. **`qhub/` is retired.** Q's generator is `model/foundation/agent/tools/q/gen_q.py`, and it writes into `model/foundation/agent/app/src`. holohub.io serves the agent kernel by κ.
+5. **Translations.** English is the only reviewed language (`REVIEWED` in `model/foundation/agent/tools/q/q_texts.py`). The kernel marks every other answer, and both hosts show "Machine translated".
 
 ## 5. What still decides outside LexLean (2026-12-12)
 
@@ -97,15 +97,15 @@ Moved into the agent kernel this step: the project (HK-75), steer (HK-76), compa
 
 | File | Lines | What still decides there |
 | --- | --- | --- |
-| shell/agent-session.mjs | 589 | session turns, step limits, when to stop |
-| shell/agent-graph.mjs | 321 | which tool runs next |
-| shell/agent-link.mjs | 157 | linkTable, a rule table not yet moved |
-| shell/q/commands.mjs | 142 | the desktop commands Q recognizes |
-| shell/agent-q.mjs | 108 | the guide's next-step choice |
-| shell/agent-policy.mjs | 82 | allow and deny lists |
-| shell/agent-scoreboard.mjs | 80 | how a run is scored |
-| shell/agent-always.mjs | 74 | the always-allowed list |
+| hosts/web/agent-session.mjs | 589 | session turns, step limits, when to stop |
+| hosts/web/agent-graph.mjs | 321 | which tool runs next |
+| hosts/web/agent-link.mjs | 157 | linkTable, a rule table not yet moved |
+| hosts/web/q/commands.mjs | 142 | the desktop commands Q recognizes |
+| hosts/web/agent-q.mjs | 108 | the guide's next-step choice |
+| hosts/web/agent-policy.mjs | 82 | allow and deny lists |
+| hosts/web/agent-scoreboard.mjs | 80 | how a run is scored |
+| hosts/web/agent-always.mjs | 74 | the always-allowed list |
 
-shell/q-hub/q.mjs and q-wallet.mjs draw and carry; they decide nothing Q's kernel does not. Line counts are whole files, not only deciding lines; Payments' ledger format in hub-kernel.md is not there yet, so this table will move to it when it is.
+hosts/web/q-hub/q.mjs and q-wallet.mjs draw and carry; they decide nothing Q's kernel does not. Line counts are whole files, not only deciding lines; Payments' ledger format in hub-kernel.md is not there yet, so this table will move to it when it is.
 
 Owner, 2026-12-12: all code is generated from LexLean, never hand-written. The full debt ledger, with `needs` in hosts.toml's capability names, is q-ledger.md in the shared notes folder; the plan it follows is generated-only-plan.md there.

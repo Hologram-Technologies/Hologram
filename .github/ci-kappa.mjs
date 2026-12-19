@@ -1,14 +1,14 @@
 // The κ of what a CI run tests: the BLAKE3 label of its exact inputs, so a run never tests twice what a run already
 // passed. The inputs are the repository's whole tree (git's content address of every file, this script, the plan and
 // the workflows among them) and the runner image the jobs run on; the browsers and Node.js are pinned by the workflow
-// files, which are in the tree. Keyed on the whole tree and not on shell/ alone, since the shell's tests read files
+// files, which are in the tree. Keyed on the whole tree and not on hosts/web/ alone, since the shell's tests read files
 // outside it (test/site.test.mjs reads .github/workflows/pages.yml).
 //
 //   node .github/ci-kappa.mjs [tree]   prints blake3:<64 hex>; the tree defaults to HEAD's
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { blake3Hex } from "../shell/vendor/prism-code/src/blake3.mjs";
+import { blake3Hex } from "../hosts/web/vendor/prism-code/src/blake3.mjs";
 
 export const SCHEME = "holospace/ci-pass/1";
 
@@ -37,8 +37,8 @@ export const scopedKappa = ({ scope, entries, image }) => {
 
 /**
  * The paths a workflow's `pull_request` filter names, as the κ reads them: read from the workflow file itself, so the κ
- * and the filter cannot drift apart. A glob is cut to the directory before its first wildcard ("shell/**" is shell,
- * "shell/test/specs/app*.json" is shell/test/specs), which holds the κ to at least what the filter can start on. A
+ * and the filter cannot drift apart. A glob is cut to the directory before its first wildcard ("hosts/web/**" is shell,
+ * "hosts/web/test/specs/app*.json" is hosts/web/test/specs), which holds the κ to at least what the filter can start on. A
  * negated entry is dropped, which only widens it. Reads the inline form (paths: ["a", "b"]) and the block form.
  */
 export const filterPaths = (text) => {

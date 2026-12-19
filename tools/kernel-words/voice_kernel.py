@@ -1,7 +1,7 @@
-"""Assembles the voice kernel (voice/, made by npx prism-code init) from its words' rule tables: renders each word with kgen.py, writes the router
+"""Assembles the voice kernel (model/foundation/voice/, made by npx prism-code init) from its words' rule tables: renders each word with kgen.py, writes the router
 HolospaceVoiceKernel.lex.tex (route, dispatch, the application record with each word's covering acceptance vectors), the
 modules in app/lexlean.toml, one row per word in model/ids.toml and its scenario in features/suites/holospace.feature.
-Idempotent: run it again after a spec changes, then `npx prism-code@<the pinned version> build` in voice/. A dev aid trusted only
+Idempotent: run it again after a spec changes, then `npx prism-code@<the pinned version> build` in model/foundation/voice/. A dev aid trusted only
 for reproducing, byte for byte, what Lean's kernel then proves (check.py --kernel voice).
 Usage: voice_kernel.py <repo>"""
 import json, pathlib, re, sys
@@ -11,7 +11,7 @@ from cover_word import covering
 WORDS = ["voice", "turn", "relay", "place", "hear", "speak", "end", "manner", "tongue", "utter"]
 PREFIX = "PrismHolospaceVoiceKernel"
 # The gap table's rows (docs/SPEECH-TO-SPEECH.md section 5) at the level each has: open, measured and reported, never
-# asserted. Each names the tests that measure it (shell/test/) and, where there is one, the number, with its engine.
+# asserted. Each names the tests that measure it (hosts/web/test/) and, where there is one, the number, with its engine.
 # What a word of this kernel proves is its own build row; a row here says only what was run and seen.
 # The voice loop's measured rows (docs/SPEECH-TO-SPEECH.md), open, measured and reported, never asserted.
 OPEN = []

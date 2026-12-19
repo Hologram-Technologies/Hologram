@@ -5,15 +5,15 @@
 //
 //   node tools/projections/guest.mjs <cases.json> [--holo <runtime.holo>] [--wasm <app-words.wasm>]
 //
-// Without --holo, the runtime kernel pinned in shell/kernels/kernel.json is asked. A built holo given with --holo is
+// Without --holo, the runtime kernel pinned in hosts/web/kernels/kernel.json is asked. A built holo given with --holo is
 // asked under its own label: the gate is then about the model in this tree, not the pin.
 import { readFile } from "node:fs/promises";
-import { loadKernels, kappa } from "../../shell/kernel.mjs";
+import { loadKernels, kappa } from "../../hosts/web/kernel.mjs";
 
 const args = process.argv.slice(2);
 const flag = (name) => { const i = args.indexOf(name); return i < 0 ? null : args[i + 1]; };
 const { cases } = JSON.parse(await readFile(args[0], "utf8"));
-const shell = new URL("../../shell/", import.meta.url);
+const shell = new URL("../../hosts/web/", import.meta.url);
 
 const pinned = JSON.parse(await readFile(new URL("kernels/kernel.json", shell), "utf8")).onDemand.find((k) => k.name === "runtime");
 const holoBytes = new Uint8Array(await readFile(flag("--holo") ?? new URL(pinned.holo, shell)));

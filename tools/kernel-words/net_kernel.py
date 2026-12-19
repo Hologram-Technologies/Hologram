@@ -1,7 +1,7 @@
-"""Assembles the net kernel (net/) from its words' rule tables: renders each word with kgen.py, writes the router
+"""Assembles the net kernel (model/network/networking/) from its words' rule tables: renders each word with kgen.py, writes the router
 HolospaceNet.lex.tex (route, dispatch, the application record with each word's covering acceptance vectors), the
 modules in app/lexlean.toml, one row per word in model/ids.toml and its scenario in features/suites/holospace.feature.
-Idempotent: run it again after a spec changes, then `npx prism-code@<the pinned version> build` in net/. A dev aid
+Idempotent: run it again after a spec changes, then `npx prism-code@<the pinned version> build` in model/network/networking/. A dev aid
 trusted only for reproducing, byte for byte, what Lean's kernel then proves.
 Usage: net_kernel.py <repo>"""
 import json, pathlib, re, sys

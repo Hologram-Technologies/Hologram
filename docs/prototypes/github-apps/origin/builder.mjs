@@ -16,7 +16,7 @@ addEventListener("message", async (event) => {
   if (busy) { reply({ failed: "another build is running" }); return; }
   busy = true;
   try {
-    const { WebContainer } = await import("/shell/api.mjs"), gate = hostGate();
+    const { WebContainer } = await import("/hosts/web/api.mjs"), gate = hostGate();
     const out = await buildApp(WebContainer, build.got, build.read, gate, { rules: build.rules, limit: Number(build.limit) > 0 ? Number(build.limit) : undefined, say: (command) => reply({ progress: String(command).slice(0, 80) }) });
     reply({ isolated: globalThis.crossOriginIsolated === true, built: { files: out.files.map((x) => ({ path: x.path, bytes: x.bytes })), manifestBytes: out.manifestBytes, folder: out.folder, base: out.base, steps: out.steps, outside: out.outside, refused: gate.seen.refused.length } });
   } catch (error) { reply({ isolated: globalThis.crossOriginIsolated === true, failed: String(error?.message ?? error).slice(0, 200), reason: error?.reason ?? null, steps: error?.steps ?? null }); }

@@ -105,7 +105,7 @@ A page cannot open a raw socket, listen on a port, or run when closed. It has `f
 | Across networks | only with STUN, and for some networks a relaying server | off by default | a default, and a word that decides it |
 | Verify on arrival | yes | the admission kernel (HK-02): kept only if the bytes are their BLAKE3 label | none; Holospace is stricter than VerdantUI here |
 | Have and want | yes | `share(label)` pushes; `agent-move.mjs` fetches a suspended session's objects on first touch | no general "want this label" over the channel |
-| Who may connect | a decision | "No holospace kernel decides which devices may sync" (`shell/README.md`, the `device-sync.mjs` entry); the Prism ID model decides who is a device | a word |
+| Who may connect | a decision | "No holospace kernel decides which devices may sync" (`hosts/web/README.md`, the `device-sync.mjs` entry); the Prism ID model decides who is a device | a word |
 | Streams to a port | yes, over a data channel | previews relay each request from an origin's service worker to the tab (`preview-host.mjs`); a guest's connections arrive in the page as frames and are answered as HTTP on port 80 from a mirror (`machine-net.mjs`); a container's network is loopback only (`network.mjs`) | nothing carries a stream to another device |
 | Tasks to another device | yes | capsules, inbox, suspended sessions (HK-34 `delegate`, proved) | rides on whole-object sync; fine |
 | An outside agent over a peer | yes | HK-28 `bridge` already has `channel: peer`; only loopback is built | a stream |
@@ -181,7 +181,7 @@ B, with A as its first step and D's far end as an optional, separately decided l
 
 ## 6. The words, specified
 
-Each is a rule table in the repository's own form (`holospace/kernel-spec/1`, rendered by `tools/kernel-words/kgen.py`): the first rule that matches answers. They belong to a new kernel opened on demand, `net/`, so a first visit pays nothing and the agent kernel, which three open pull requests rebuild, is left alone. Whether that is a new kernel or the work kernel is the owner's (Q3 of the prompt).
+Each is a rule table in the repository's own form (`holospace/kernel-spec/1`, rendered by `tools/kernel-words/kgen.py`): the first rule that matches answers. They belong to a new kernel opened on demand, `model/network/networking/`, so a first visit pays nothing and the agent kernel, which three open pull requests rebuild, is left alone. Whether that is a new kernel or the work kernel is the owner's (Q3 of the prompt).
 
 ### HK-83 `peer`: whether a session with another tab is opened
 
@@ -336,4 +336,4 @@ VerdantUI's own figures give two things to avoid: waiting 2,000 ms for gathering
 
 VerdantUI at `3dd8b6dd5fe4bb7a21bae479358ce1ae4d60a6fe`: `src/engine/verdantOpenTransport.ts`, `verdantStitchSync.ts`, `verdantIpnsMailbox.ts`, `verdantGatewayRegistry.ts`, `verdantAnchorSwarm.ts`, `verdantHostingPeer.ts`, `stitchKernelCustody.ts`, `verdantEnvelopeV2.ts`, `verdantEncryptedChat.ts`, `verdantAccessControl.ts`, `verdantHelperOnboarding.ts`, `verdantRootIdentity.ts`, `verdantIdentityV4.ts`, `verdantLiveChannel.ts`, `verdantLiveUpdater.ts`, `verdantPushClient.ts`, `verdantBulkTier.ts`; `src/components/DeviceSyncSection.tsx`; `src/host/verdantHoloHost.ts`; `scripts/verdant-open-peer.ts`, `verdant-host.ts`, `verdant-webrtc-seeder.ts`, `verdant-stitch-bridge.ts`, `mirror-publish.ts`; `app/src/VerdantUI/Relay.lex.tex`, `Protocol.lex.tex`, `Mirror.lex.tex`, `Instance.lex.tex`, `Grants.lex.tex`; `model/ids.toml`, `model/owner-decisions.json`, `docs/owner-decisions.md`, `docs/github-removal-checklist.md`, `docs/bootstrap-manifest.json`, `docs/generated/service-pins.json`, `package.json`, `index.html`, `vite.config.ts`.
 
-Holospace at `4c68e1c`: `AGENTS.md`, `docs/KERNELS.md`, `docs/CURSOR-PARITY.md`, `docs/WEBCONTAINERS-PARITY.md`, `docs/cursor-parity-sources/verdant-foundry-notes.md`, `shell/README.md`, `shell/relay.mjs`, `shell/device-sync.mjs`, `shell/machine-net.mjs`, `shell/space.html`, `shell/test/specs/{egress,delegate,bridge,publish,isolation,capability-gate}.json`, the four `model/ids.toml`. Pull request #34's branch: `holo-build-cursor-replacement-prompt.md`, `docs/CURSOR-CAPABILITY-MAP.md`.
+Holospace at `4c68e1c`: `AGENTS.md`, `docs/KERNELS.md`, `docs/CURSOR-PARITY.md`, `docs/WEBCONTAINERS-PARITY.md`, `docs/cursor-parity-sources/verdant-foundry-notes.md`, `hosts/web/README.md`, `hosts/web/relay.mjs`, `hosts/web/device-sync.mjs`, `hosts/web/machine-net.mjs`, `hosts/web/space.html`, `hosts/web/test/specs/{egress,delegate,bridge,publish,isolation,capability-gate}.json`, the four `model/ids.toml`. Pull request #34's branch: `holo-build-cursor-replacement-prompt.md`, `docs/CURSOR-CAPABILITY-MAP.md`.

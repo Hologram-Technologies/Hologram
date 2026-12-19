@@ -9,15 +9,15 @@ the app's own answer: Error
 
 
 TypeError: Class constructor Stream cannot be invoked without 'new'
-    at new SendStream (/home/project/node_modules/send/index.js:96:10)
-    at send (/home/project/node_modules/send/index.js:83:10)
-    at serveStatic (/home/project/node_modules/serve-static/index.js:97:18)
-    at Layer.handleRequest (/home/project/node_modules/router/lib/layer.js:154:17)
-    at trimPrefix (/home/project/node_modules/router/index.js:344:13)
-    at eval (/home/project/node_modules/router/index.js:299:9)
-    at processParams (/home/project/node_modules/router/index.js:584:12)
-    at next (/home/project/node_modules/router/index.js:293:5)
-    at Function.handle (/home/project/node_modules/router/index.js:188:3)
-    at Function.handle (/home/project/node_modules/express/lib/application.js:179:15)
+    at new SendStream (/model/foundation/home/project/node_modules/send/index.js:96:10)
+    at send (/model/foundation/home/project/node_modules/send/index.js:83:10)
+    at serveStatic (/model/foundation/home/project/node_modules/serve-static/index.js:97:18)
+    at Layer.handleRequest (/model/foundation/home/project/node_modules/router/lib/layer.js:154:17)
+    at trimPrefix (/model/foundation/home/project/node_modules/router/index.js:344:13)
+    at eval (/model/foundation/home/project/node_modules/router/index.js:299:9)
+    at processParams (/model/foundation/home/project/node_modules/router/index.js:584:12)
+    at next (/model/foundation/home/project/node_modules/router/index.js:293:5)
+    at Function.handle (/model/foundation/home/project/node_modules/router/index.js:188:3)
+    at Function.handle (/model/foundation/home/project/node_modules/express/lib/application.js:179:15)
 first start 2613 ms; outside requests 347, about 10960415 bytes
 repeat starts [{"totalMs":396,"bootAndRestoreMs":154,"status":500,"same":true,"outside":0},{"totalMs":439,"bootAndRestoreMs":164,"status":500,"same":true,"outside":0},{"totalMs":463,"bootAndRestoreMs":182,"status":500,"same":true,"outside":0}]

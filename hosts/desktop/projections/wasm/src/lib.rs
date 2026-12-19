@@ -1,5 +1,5 @@
 // The certified app words as one WebAssembly module for the tab: LexLean's rust-core judges and rust-std dispatches,
-// linked unedited. A byte ABI, as mcp/shim's: the host writes the request line (`<word> <fields>`) at `alloc`'s room,
+// linked unedited. A byte ABI, as services/mcp/shim's: the host writes the request line (`<word> <fields>`) at `alloc`'s room,
 // `dispatch` answers 0 with the answer at `out_ptr`/`out_len`, 1 for no such word, 2 when the crate refused by
 // overflow. `judge_<word>` takes the labels and gives the reason's code, or u64::MAX when refused. Decides nothing.
 use std::cell::RefCell;

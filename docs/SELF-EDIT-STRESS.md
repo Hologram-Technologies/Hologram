@@ -3,7 +3,7 @@
 2026-12-05 to 2026-12-06. Branch `claude/self-edit-stress-352c21`.
 
 The aim is to move all development of Hologram inside Hologram: a person or Q writes, checks, builds and ships a
-Hologram feature from a running tab, mostly through the agents window (`shell/agents.html`). This report says how far
+Hologram feature from a running tab, mostly through the agents window (`hosts/web/agents.html`). This report says how far
 that is true today, with numbers, what was fixed here, and what still stands in the way.
 
 ## Summary
@@ -22,12 +22,12 @@ that is true today, with numbers, what was fixed here, and what still stands in 
 
 ## How it was measured
 
-- `shell/test/self-edit.browser.test.mjs`, in Chromium, Firefox and WebKit (Playwright 1.56.1), on the local build
+- `hosts/web/test/self-edit.browser.test.mjs`, in Chromium, Firefox and WebKit (Playwright 1.56.1), on the local build
   (`npm run precache`). The project is Hologram's own model: the root kernel's files and every LexLean project of
   the repository, 629 files (287 distinct), 8.3 MB.
 - The model is scripted behind the provider's address, so every time is Hologram's own (its tools, its branch,
   LexLean, Lean's kernel) and none is a model's. The model in the tab is measured apart
-  (`shell/test/agent-local-chat.browser.test.mjs`).
+  (`hosts/web/test/agent-local-chat.browser.test.mjs`).
 - Each step is the median and worst of 10 rounds. Budgets are the ones the task set: a keystroke painted in 50 ms, a
   check in 300 ms, a kept change shown in 1 s, a project opened in 1 s warm and 5 s the first time.
 - Hand edits in the embedded editor were driven with Playwright in Chromium only. The app's built-in browser was used
@@ -90,7 +90,7 @@ What the numbers say:
 
 ## 2. Hand edits in the embedded editor (Chromium)
 
-The pinned Prism IDE, framed from its own site, opened on Hologram's interface model (`ui/`, 84 files).
+The pinned Prism IDE, framed from its own site, opened on Hologram's interface model (`model/foundation/interface/`, 84 files).
 
 | Step | Measured | Budget | |
 | --- | --- | --- | --- |
@@ -127,7 +127,7 @@ Qwen2.5-Coder-1.5B-Instruct (Apache-2.0), Q4_K_M, 986 MB, pinned by its piece ta
 the settings screen's own LexLean model), with no key; the grant says the size and is the person's yes to fetch it
 once. It is offered only the eight tools a change to a model needs.
 
-Measured in `shell/test/agent-local-chat.browser.test.mjs`, Chromium, this machine's CPU, the page cross-origin
+Measured in `hosts/web/test/agent-local-chat.browser.test.mjs`, Chromium, this machine's CPU, the page cross-origin
 isolated (4 threads), the pieces served from a stand-in of the pinned source:
 
 | Step | Measured |
@@ -135,7 +135,7 @@ isolated (4 threads), the pieces served from a stand-in of the pinned source:
 | Before the grant | nothing fetched; the size said (997 MB with the engine's own files) |
 | Fetch, hold every piece to its label, load | 11.8 s (wllama's load 4.7 s) |
 | A request to read the settings screen: 1,073 prompt tokens, 32 out | 33.7 s to the tool call |
-| The call | `surface.read` of `ui/app/src/AiSettingsSurface.lex.tex`, the right tool and path, with the network off |
+| The call | `surface.read` of `model/foundation/interface/app/src/AiSettingsSurface.lex.tex`, the right tool and path, with the network off |
 
 What this means: a person with no key can now work with Q, and nothing they give it leaves the device. It is slow:
 about 35 prompt tokens a second on four threads, so each turn is tens of seconds, and a 1.5B model is not a planner.
@@ -189,8 +189,8 @@ Not taken: facts stated by the proposer, an unsigned update manifest, a quaranti
 
 ## 7. Tests
 
-- `shell/test/self-edit.browser.test.mjs`: everything in sections 1 and 4, in three engines. One to-do: a person's
+- `hosts/web/test/self-edit.browser.test.mjs`: everything in sections 1 and 4, in three engines. One to-do: a person's
   own repository in the picker.
-- `shell/test/agent-local-chat.browser.test.mjs`: the model in the tab, in Chromium (MODELS=0 skips it; it needs the
-  model in `test/.models`). `shell/test/agent-local-chat.test.mjs`: its prompt, reply and provider, without it.
-- `shell/test/lexlean-placed.test.mjs`, `shell/test/files.test.mjs` (many files in one request).
+- `hosts/web/test/agent-local-chat.browser.test.mjs`: the model in the tab, in Chromium (MODELS=0 skips it; it needs the
+  model in `test/.models`). `hosts/web/test/agent-local-chat.test.mjs`: its prompt, reply and provider, without it.
+- `hosts/web/test/lexlean-placed.test.mjs`, `hosts/web/test/files.test.mjs` (many files in one request).

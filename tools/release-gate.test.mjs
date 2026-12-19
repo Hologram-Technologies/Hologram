@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promote } from "../shell/kappa-channel.mjs";
+import { promote } from "../hosts/web/kappa-channel.mjs";
 import { decide, manifestOf, commitOf } from "./release-gate.mjs";
 
 const subtle = globalThis.crypto.subtle;
@@ -74,7 +74,7 @@ test("a release signed by one key where two are needed is refused", async () => 
 
 test("a build that differs from the released commit outside deploy/releases is not published", async () => {
   const { blocks, pin } = await channel([A]);
-  const r = await decide({ pin, blocks, live: null, building: B, changed: () => ["shell/home.mjs", "deploy/releases/x"] });
+  const r = await decide({ pin, blocks, live: null, building: B, changed: () => ["hosts/web/home.mjs", "deploy/releases/x"] });
   assert.equal(r.deploy, false);
   assert.match(r.why, /outside deploy\/releases: shell\/home\.mjs/);
 });
@@ -104,7 +104,7 @@ test("the command, on a real repository: every path that changed since the relea
   try {
     git("init", "-q");
     cpSync(join(root, "tools/release-gate.mjs"), join(dir, "tools/release-gate.mjs"));
-    // What the gate loads, and no more of shell/.
+    // What the gate loads, and no more of hosts/web/.
     for (const path of ["hash", "hash.mjs", "kappa-rules", "kappa-blocks.mjs", "kappa-channel.mjs", "kappa-cid.mjs", "kappa-decide.mjs", "vendor/prism-code"]) cpSync(join(root, "shell", path), join(dir, "shell", path), { recursive: true });
     mkdirSync(join(dir, "deploy/releases"), { recursive: true });
     writeFileSync(join(dir, "page.html"), "a page of the site\n".repeat(40));

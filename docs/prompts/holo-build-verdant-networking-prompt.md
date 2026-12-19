@@ -20,7 +20,7 @@ Three things, kept apart: what VerdantUI does, what Holospace does, what is prop
 
 **VerdantUI** (https://github.com/afflom/VerdantUI, read at commit `3dd8b6dd5fe4bb7a21bae479358ce1ae4d60a6fe`; afflom maintains LexLean and wrote VerdantUI and verdant-studio). It has no network of its own. A link in a URL fragment introduces two parties. Signed envelopes are left in public stores reached by `fetch` (an IPNS record per sender on `delegated-ipfs.dev`, polled every 10 s; `ntfy.sh` for presence and WebRTC signals, listened to by `EventSource`). One WebRTC data channel with no ICE servers trades erasure-coded shards by `have` and `want`, so it works only on one network. Everything received is checked against a hash before use. A state machine that starts on the store, upgrades to the direct path and keeps the store as the floor is written and has no caller. It has no tunnelling, no guest networking, no NAT traversal and no page policy; its relay signals are unsigned and in clear; its kernels prove decision tables whose facts the host passes in, some defaulting to true. Take its shape and its lessons. Do not take its services, its SHA-256 names, its extractable key or its unsigned signals.
 
-**Holospace on `main`** (4c68e1c). Four proved LexLean kernels (`app/` with `model/`, `work/`, `runtime/`, `agent/`) and a browser shell (`shell/`) that holds no rules of its own. For networking it has:
+**Holospace on `main`** (4c68e1c). Four proved LexLean kernels (`app/` with `model/`, `model/compute/workspace/`, `model/compute/runtime/`, `model/foundation/agent/`) and a browser shell (`hosts/web/`) that holds no rules of its own. For networking it has:
 - `relay.mjs` and `device-sync.mjs`: the person's own devices, linked by the Prism ID's link and six digits. Signals (`holospace/signal/1`) are sealed and signed, the signature covering the DTLS fingerprint. Whole objects up to 4 MiB move over a WebRTC data channel in 48 KiB parts, each kept only when the admission kernel (HK-02) accepts it as its label. No STUN unless the person sets one. After 10 s without a direct path the relay carries the same sealed parts. The relay is a setting (default ntfy.sh, another, or none) and is listened to by WebSocket, so the page policy admits a fixed list of hosts. **No kernel decides which devices may sync.**
 - `preview-host.mjs`: each port a container listens on is shown at its own origin on a preview zone; the origin's service worker sends each request through a relay the tab frames. The default zone is empty until a domain is named (decision D2).
 - `network.mjs`: a container's loopback network. `machine-net.mjs`: a Linux guest's connections arrive in the page as frames (`OPEN_HOST`, `DATA`, `CLOSE`) and are answered as HTTP on port 80 from a pinned mirror. Neither reaches another device or the internet.
@@ -36,16 +36,16 @@ IDs are provisional. `main` runs to HK-71; the unmerged branch `claude/speech-to
 
 1. `AGENTS.md` (rules R1 to R6 and the required workflow), `GOVERNANCE.md`, `SECURITY.md`, `ARCHITECTURE_INDEX.md`, `CLAUDE.md`. Follow the Qortara lifecycle checks. Never bypass a failing check, claim owner approval, or edit `.qortara/` by hand.
 2. `docs/VERDANT-NETWORKING-STUDY.md` whole.
-3. `shell/README.md`: the entries for `relay.mjs` and `device-sync.mjs`, `preview-host.mjs`, `network.mjs`, `kappa-remote.mjs`, and the sections "Content Security Policy and Trusted Types" and "Known limits".
-4. `shell/relay.mjs`, `shell/device-sync.mjs`, `shell/machine-net.mjs`, `shell/preview-host.mjs`, `shell/agent-capsule.mjs`, and their tests (`test/relay.test.mjs`, `test/devices.browser.test.mjs`, `test/devices-kit.mjs`, `test/preview.browser.test.mjs`, `test/csp.test.mjs`, `test/csp.browser.test.mjs`).
+3. `hosts/web/README.md`: the entries for `relay.mjs` and `device-sync.mjs`, `preview-host.mjs`, `network.mjs`, `kappa-remote.mjs`, and the sections "Content Security Policy and Trusted Types" and "Known limits".
+4. `hosts/web/relay.mjs`, `hosts/web/device-sync.mjs`, `hosts/web/machine-net.mjs`, `hosts/web/preview-host.mjs`, `hosts/web/agent-capsule.mjs`, and their tests (`test/relay.test.mjs`, `test/devices.browser.test.mjs`, `test/devices-kit.mjs`, `test/preview.browser.test.mjs`, `test/csp.test.mjs`, `test/csp.browser.test.mjs`).
 5. `docs/CURSOR-PARITY.md` sections 4 (Verdant and Foundry), 7 (words), 9 (decisions D3, D8, D10, D11, D13) and 14 (threat table). `docs/WEBCONTAINERS-PARITY.md` for `egress` and what Phase 3 carries.
-6. `docs/KERNELS.md`, `tools/kernel-words/README.md`, and three rule tables as examples: `shell/test/specs/egress.json`, `delegate.json`, `bridge.json`.
+6. `docs/KERNELS.md`, `tools/kernel-words/README.md`, and three rule tables as examples: `hosts/web/test/specs/egress.json`, `delegate.json`, `bridge.json`.
 7. VerdantUI at the commit above: `src/engine/verdantOpenTransport.ts` (the peer state machine near its end), `verdantHostingPeer.ts`, `stitchKernelCustody.ts` (the data channel protocol), `verdantAccessControl.ts` (the contact card and its refusals), `verdantStitchSync.ts` (the `EventSource` listener). Read through the GitHub API or raw URLs; do not clone its history.
 
 ## Non-negotiables
 
 1. **100% browser native for the person.** Nothing to install, no account to start. Static files, workers, a service worker, WebAssembly, `fetch`, `EventSource`, WebRTC. No server of ours. Two tabs cannot meet with no third party unless a person carries a message between them by hand, so a meeting point is unavoidable for a one-link experience. For every such point:
-   - Say exactly what it sees, in `shell/README.md` and in one plain line in settings. The relay sees a hashed topic name, the caller's address, timing and sizes, never plaintext or keys. A STUN server sees the two devices' public addresses and nothing else.
+   - Say exactly what it sees, in `hosts/web/README.md` and in one plain line in settings. The relay sees a hashed topic name, the caller's address, timing and sizes, never plaintext or keys. A STUN server sees the two devices' public addresses and nothing else.
    - Make it replaceable (a setting, any host that speaks the protocol) and optional (off is a choice that works on one network).
    - Make the kernel decide every use of it (`carry`).
 2. **Simplicity.** The person never configures networking. The interface uses four acts in words a Cursor user knows: **Open on another device**, **Share**, **Open preview on another device**, **Run in the background on another device**. Around them: invite, link, QR code, "direct", "relayed". Never shown: a peer ID, a port, a protocol name, an address, a relay's name outside settings, STUN, ICE, WebRTC. One act is one click and at most one thing to scan, paste or type.
@@ -60,7 +60,7 @@ IDs are provisional. `main` runs to HK-71; the unmerged branch `claude/speech-to
    - A link never steers. An invite may introduce a party; it never names a relay, a room or a host the opener then contacts unasked (VerdantUI refuses such fields in its contact card; do the same).
 6. **The AI writes only LexLean.** An agent never writes code or registers (HK-71). A network capability given to an agent is a word it asks through a tool, decided by HK-27 `tool` in class network and by the words below with `asker: agent`. An agent cannot open a session, share or invite by itself: the answer is `ask`, and the person says yes. A reply, a tool's output or a peer's bytes can propose, never authorise.
 7. **Honest about what exists.** In every document, page and pull request keep the three apart: what VerdantUI does, what Holospace does, what you built. Say "direct" only when the path is direct. Do not write "serverless" for anything that touched a relay; the gate's rule that a relayed connection is labelled (guarantee 20 of `docs/KERNELS.md`) holds here too.
-8. **Made with LexLean and the Prism SDK.** One toolchain, `prism-code`, pinned (0.11.14 on 2026-12-03; name the version in every command). Each word begins as a registered ID and a failing scenario (R3), then its rule table (`shell/test/specs/<word>.json`), rendered by `tools/kernel-words/kgen.py`. Each gate is shown able to fail by a planted defect, recorded (R5, gate quality). No stub, no flag hiding unfinished work (R4).
+8. **Made with LexLean and the Prism SDK.** One toolchain, `prism-code`, pinned (0.11.14 on 2026-12-03; name the version in every command). Each word begins as a registered ID and a failing scenario (R3), then its rule table (`hosts/web/test/specs/<word>.json`), rendered by `tools/kernel-words/kgen.py`. Each gate is shown able to fail by a planted defect, recorded (R5, gate quality). No stub, no flag hiding unfinished work (R4).
 9. **Any browser, stated exactly.** Chromium, Firefox and WebKit, each run, none skipped. WebKit here is Playwright's build on Windows, not Safari on a phone; say so wherever a phone is the point.
 
 ## The mechanism
@@ -79,7 +79,7 @@ Build this once, in Phase 1, and everything after is a use of it.
 
 ## The words
 
-Each is a rule table in the repository's form: the first rule that matches answers. They live in a new kernel opened on demand, `net/`, its own template-contract workspace like `work/` and `runtime/` (Q3 asks the owner to confirm). The study's section 6 gives the same tables with their reasons.
+Each is a rule table in the repository's form: the first rule that matches answers. They live in a new kernel opened on demand, `model/network/networking/`, its own template-contract workspace like `model/compute/workspace/` and `model/compute/runtime/` (Q3 asks the owner to confirm). The study's section 6 gives the same tables with their reasons.
 
 ### HK-83 `peer`: whether a session with another tab is opened
 
@@ -201,7 +201,7 @@ How budgets are measured, in every phase: `performance.mark` at the named points
 
 **Goal.** Everything the person's devices exchange today goes over one kernel-decided session, pulled by label, and "Open on another device" is one click and one scan.
 
-**Before anything.** Q1, Q3 and Q4 answered, or their work left out and named. Check whether the frame's relay client (stitch's, vendored under `shell/frame/source`) can listen by `EventSource`; record what you find before you design on it.
+**Before anything.** Q1, Q3 and Q4 answered, or their work left out and named. Check whether the frame's relay client (stitch's, vendored under `hosts/web/frame/source`) can listen by `EventSource`; record what you find before you design on it.
 
 **Capabilities.**
 - The mechanism above, objects only: `want` by label with fetch on first touch, replacing `share(label)`'s push as the only way bytes move. Capsules, inbox, moved sessions, index and memo sync become callers.
@@ -284,7 +284,7 @@ Listed as questions. None is assumed, and each blocks only the work named. The a
 
 1. **Q1.** Across networks, a direct path needs a STUN server, which learns both devices' public addresses and nothing else. Is it on by default, off by default, or tried only after a same-network attempt fails with a line saying so? And which server: a public one, or none until the person names one? Blocks: Phase 1's default and its across-network budget.
 2. **Q2.** Some networks block the direct path entirely; then only the relay carries frames, slowly. May a relaying TURN server be offered as a setting the person fills in, labelled "relayed"? Never one of ours. Blocks: a `path` value in HK-84.
-3. **Q3.** The words in a new on-demand kernel `net/` (about the size of the smallest kernel today, paid on first use, independent of the agent kernel's open pull requests), or in the work kernel? And who allocates HK ids across #26, #34, #38, the voice branch and this work? Blocks: registering HK-83.
+3. **Q3.** The words in a new on-demand kernel `model/network/networking/` (about the size of the smallest kernel today, paid on first use, independent of the agent kernel's open pull requests), or in the work kernel? And who allocates HK ids across #26, #34, #38, the voice branch and this work? Blocks: registering HK-83.
 4. **Q4.** Keep ntfy.sh as the default meeting point, name another, or ship with none so that only same-network works until the person chooses? Blocks: Phase 1's default.
 5. **Q5.** Sharing a port with another device: one click, or a yes each time a new device asks? Blocks: Phase 2's interface.
 6. **Q6.** Does decision D10 (no IPNS) stand for offline delivery too, so a share needs the sharer's tab open? Blocks: nothing built here; it settles whether offline delivery is ever in scope.

@@ -220,7 +220,7 @@ Not verified, new:
 ## Node lane (2026-12-08, later)
 
 State: **a Node server app ran from its model's plan in the Hologram shell's own container**, the one the Hologram IDE
-page (`shell/project.html`) boots: `@holospace/api` with Node in it, imported read-only and unchanged from the
+page (`hosts/web/project.html`) boots: `@holospace/api` with Node in it, imported read-only and unchanged from the
 checkout (commit 5b6725ba). No machine, no server. New code: `plan.mjs` (54 lines: the
 plan runner and the host gate) and `node-lane.mjs` (the Node command that drives it).
 
@@ -317,7 +317,7 @@ lockfile), commit `d33649d5ed`, 21 files, 219,414 bytes (`example-node/heroku--n
 | **The app's own pages** | **`GET /` and its static files answer 500.** Not working |
 
 Cause of the 500, from the app's own stack: the package `send` (under `express.static`) calls `Stream.call(this)`,
-the older way to inherit, and the shell's Node layer defines `Stream` as a class (`shell/node/stream.mjs` line 22),
+the older way to inherit, and the shell's Node layer defines `Stream` as a class (`hosts/web/node/stream.mjs` line 22),
 which cannot be called without `new`. So the plan was carried out in full and the server runs, but an Express app
 that serves static files does not answer in the shell's Node layer today. The fixture answers 200 because it serves
 no static files. This is the shell's to fix; I did not edit it.
@@ -559,7 +559,7 @@ Also bound by the IDE contract, as told: nothing from LexLean build 8cc842abbc s
 
 ### Builds moved to an origin of their own (2026-12-08)
 
-A fourth origin, the builder (origin/builder.mjs, port 8397 in the prototype), now runs an app's install and build. It serves the shell copy and build code only (engine.mjs there answers 404), holds only the shell's package cache, and answers messages from the engine's origin only. The engine no longer serves or runs the shell (/shell/ there answers 404), and its policy again has no 'unsafe-eval' and no workers. The engine sends the app's files and the model's plan, and hashes every file that comes back: the count, each file's address and the source manifest named in the built manifest must all match, or nothing is shown.
+A fourth origin, the builder (origin/builder.mjs, port 8397 in the prototype), now runs an app's install and build. It serves the shell copy and build code only (engine.mjs there answers 404), holds only the shell's package cache, and answers messages from the engine's origin only. The engine no longer serves or runs the shell (/hosts/web/ there answers 404), and its policy again has no 'unsafe-eval' and no workers. The engine sends the app's files and the model's plan, and hashes every file that comes back: the count, each file's address and the source manifest named in the built manifest must all match, or nothing is shown.
 
 Measured in the browser pane with mdn/todo-react: first start 20.8 s with the new origin's package cache empty (install 17.6 s, build 2.7 s); repeat start 6 ms; pressed row to app on screen 50 ms; 63 elements, 0 script errors, 0 failed loads.
 

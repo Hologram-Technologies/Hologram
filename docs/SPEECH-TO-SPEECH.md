@@ -22,13 +22,13 @@ In the IDE's Agent panel there is one microphone button (or Ctrl/Cmd+Shift+Space
 | Voice | Kokoro 82M (Apache-2.0), voice af_heart | WebGPU (fp32, made right in the tab); else CPU (q8f16) | real-time factor 0.22 on the GPU; 0.42 on four CPU threads; 1.5 on one |
 | Answer | the IDE's agent, or on the test page Qwen2.5 0.5B Instruct (wllama) | WebGPU; else CPU threads | the IDE's agent streams; Qwen first token about 0.3 s, 46 tokens/s |
 
-The page that serves the IDE holds the microphone, the engines and the speaker (`shell/ide-voice.mjs`). The IDE runs walled off in its own origin, and its panel may neither open a microphone nor run the models. The panel's button sends `ai.voice` over holospace-ide/1. What the loop hears comes back as a `voice` event and is sent to the agent as the person's message, marked voice. The text the agent streams for that request is spoken.
+The page that serves the IDE holds the microphone, the engines and the speaker (`hosts/web/ide-voice.mjs`). The IDE runs walled off in its own origin, and its panel may neither open a microphone nor run the models. The panel's button sends `ai.voice` over holospace-ide/1. What the loop hears comes back as a `voice` event and is sent to the agent as the person's message, marked voice. The text the agent streams for that request is spoken.
 
-Every file is pinned by the BLAKE3 label of its piece table (`shell/voice-models.mjs`, `shell/models/`). Each file is fetched by HTTP Range from its pinned revision, and every 1 MiB piece is admitted only as its own label and kept in the store, so the voice loads again offline. The weights word decides the fetch, with the person's yes. onnxruntime-web is the embedder's own pinned build, fetched once for both.
+Every file is pinned by the BLAKE3 label of its piece table (`hosts/web/voice-models.mjs`, `hosts/web/models/`). Each file is fetched by HTTP Range from its pinned revision, and every 1 MiB piece is admitted only as its own label and kept in the store, so the voice loads again offline. The weights word decides the fetch, with the person's yes. onnxruntime-web is the embedder's own pinned build, fetched once for both.
 
 ## 3. Decided by the voice kernel
 
-Nothing in these modules decides on its own: they ask. The voice kernel (`voice/`, made with `npx prism-code init`, built and verified with prism-code 0.11.14: 34 of 34 theorems proved by Lean's kernel, 59 of 59 acceptance vectors) holds four words:
+Nothing in these modules decides on its own: they ask. The voice kernel (`model/foundation/voice/`, made with `npx prism-code init`, built and verified with prism-code 0.11.14: 34 of 34 theorems proved by Lean's kernel, 59 of 59 acceptance vectors) holds four words:
 
 | Word | Decides | Some of what Lean proves |
 |---|---|---|
@@ -41,7 +41,7 @@ Nothing in these modules decides on its own: they ask. The voice kernel (`voice/
 | HK-90 end (provisional number) | when the person's turn has ended | a pause alone never ends a turn; a long silence always does |
 | HK-91 manner (provisional number) | in which manner a sentence is spoken | a manner that is not loaded is never spoken in; a plain sentence is never made lively or gentle |
 
-`shell/test/kernels.test.mjs` holds the built kernel to each word's rule table on every request.
+`hosts/web/test/kernels.test.mjs` holds the built kernel to each word's rule table on every request.
 
 ## 4. The GPU voice, made right in the tab
 
@@ -50,17 +50,17 @@ On onnxruntime-web's WebGPU path, the published Kokoro model speaks noise. Its f
 1. **Upsampling.** The generator's upsampling ConvTranspose (kernel 12, stride 6) returned 95% error from inputs that were right to 1e-6. It is rewritten as zero insertion, edge padding and an ordinary Conv with the kernel transposed and flipped. This is the same arithmetic, and the GPU computes it right.
 2. **The harmonic source's sine.** It takes the sine of a phase that reaches thousands of radians, and the GPU's sine instruction is approximate (6.8e-3 relative error). The phase is rebuilt in cycles. Its exact fractional part is taken, and the sine is computed as an odd polynomial of multiplies and adds, with error below 4e-7.
 
-`shell/voice-kokoro-gpu.mjs` makes this rewrite from the pinned fp32 bytes in 0.5 s, the same bytes every time. The rewritten model speaks every test sentence back to the transcriber word for word. On each machine a canary still checks it: a fixed phrase must be heard back by the transcriber, or the place word puts the voice on the CPU.
+`hosts/web/voice-kokoro-gpu.mjs` makes this rewrite from the pinned fp32 bytes in 0.5 s, the same bytes every time. The rewritten model speaks every test sentence back to the transcriber word for word. On each machine a canary still checks it: a fixed phrase must be heard back by the transcriber, or the place word puts the voice on the CPU.
 
 ## 4a. Hearing the person, not itself
 
 Measured in `docs/SPEECH-TO-SPEECH-TEST.md` (sections 9 and 10): a second voice under the person's is what makes the transcriber hear wrong words, and the commonest second voice is the answer's own, from the speaker.
 
 * One detector hears speech begin and end. While the answer is spoken it is asked strictly (clearer and longer speech), so the answer's echo rarely interrupts it.
-* The transcriber is told when a question began over the answer. What it hears then is compared with the words being spoken (`shell/voice-echo.mjs`): if it is those words it is dropped, and if it begins with them that beginning is taken off.
+* The transcriber is told when a question began over the answer. What it hears then is compared with the words being spoken (`hosts/web/voice-echo.mjs`): if it is those words it is dropped, and if it begins with them that beginning is taken off.
 * Over the answer, 1 s of audio from before speech was detected is kept (500 ms otherwise), because detection takes longer there.
 * The microphone is captured at 16 kHz in an audio context of its own, so the browser's resampler makes the engines' audio.
-* On the test page, "Keep what the microphone hears" keeps each question's audio on the person's yes (the voice word's `keep`), by its BLAKE3 label, to save as one file and replay through the transcriber (`REPLAY=file` in `shell/test/voice-e2e.browser.test.mjs`).
+* On the test page, "Keep what the microphone hears" keeps each question's audio on the person's yes (the voice word's `keep`), by its BLAKE3 label, to save as one file and replay through the transcriber (`REPLAY=file` in `hosts/web/test/voice-e2e.browser.test.mjs`).
 
 ## 5. Latency
 
@@ -73,7 +73,7 @@ These were measured on the test page with the whole loop, a spoken question fed 
 
 The detector waits 500 ms of silence before it ends the question.
 
-The answer is cut at its first clause, not its first sentence (`sentencer` in `shell/voice.mjs`), so the first sound waits for a few words.
+The answer is cut at its first clause, not its first sentence (`sentencer` in `hosts/web/voice.mjs`), so the first sound waits for a few words.
 
 ## 6. Try it on this machine
 
@@ -83,7 +83,7 @@ node voice-fetch.mjs     # the pinned files into test/.models, each checked by S
 node voice-dev.mjs       # http://127.0.0.1:4318/, cross-origin isolated for threads
 ```
 
-The test page (`shell/voice.html`) runs the same loop with its own language model and shows each stage's latency and where each engine runs. Add `?cpu` to the address to compare against the CPU.
+The test page (`hosts/web/voice.html`) runs the same loop with its own language model and shows each stage's latency and where each engine runs. Add `?cpu` to the address to compare against the CPU.
 
 ## 7. Open
 
@@ -94,16 +94,16 @@ The test page (`shell/voice.html`) runs the same loop with its own language mode
 
 ## Credits and licences of the models
 
-Each is fetched only after the person's yes, from a pinned revision (a commit of its repository), every piece admitted by its BLAKE3 label (`shell/voice-models.mjs`, `shell/models/`): a change at the source cannot reach a tab, it can only fail to be admitted. This holds for the two taken from a person's repository and Space as for the publishers' own.
+Each is fetched only after the person's yes, from a pinned revision (a commit of its repository), every piece admitted by its BLAKE3 label (`hosts/web/voice-models.mjs`, `hosts/web/models/`): a change at the source cannot reach a tab, it can only fail to be admitted. This holds for the two taken from a person's repository and Space as for the publishers' own.
 
 | Model | By | Licence | Source, pinned |
 |---|---|---|---|
 | Parakeet TDT 0.6B v3 (speech to text) | NVIDIA; ONNX export by istupakov | CC-BY-4.0 | `istupakov/parakeet-tdt-0.6b-v3-onnx` at `8f23f0c0` |
 | Pocket TTS, english_2026-04 (the voice that streams) | Kyutai; ONNX export and voices file by KevinAHM | CC-BY-4.0 | `KevinAHM/pocket-tts-onnx` at `58a6d00c`; the Space `KevinAHM/pocket-tts-web` at `d0c0c79b` |
-| Kokoro-82M (the voice that makes a piece whole) | hexgrad | Apache-2.0 | as pinned in `shell/voice-models.mjs` |
+| Kokoro-82M (the voice that makes a piece whole) | hexgrad | Apache-2.0 | as pinned in `hosts/web/voice-models.mjs` |
 | Moonshine Base (speech to text, small) | Useful Sensors | MIT | as pinned there |
 | Silero VAD | Silero | MIT | as pinned there |
 | Smart Turn v3.2 (whether a turn has ended) | Pipecat (Daily) | BSD-2-Clause | `pipecat-ai/smart-turn-v3` at `f766f81d` |
 | Q's streaming voice, made in the tab from one recording ("Casual"), and its gentle and lively manners from two more ("A Moment By", "Announcer") | voice-acted by Alba MacKenna, published by Kyutai | CC-BY-4.0 | `kyutai/tts-voices` at `323332d3`, `alba-mackenna/` |
 
-CC-BY-4.0 asks that the maker be credited: this table is that credit in the documents, and `shell/voice.html` carries it on the page. The home and the editor do not show it yet; a line in their settings or about page is owed before voice ships there.
+CC-BY-4.0 asks that the maker be credited: this table is that credit in the documents, and `hosts/web/voice.html` carries it on the page. The home and the editor do not show it yet; a line in their settings or about page is owed before voice ships there.

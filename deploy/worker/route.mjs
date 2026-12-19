@@ -19,7 +19,7 @@ const rpcError = (status, code, message, headers = {}) => Response.json({ jsonrp
  */
 export async function route(request, env, container, site = (r) => fetch(r)) {
   const url = new URL(request.url);
-  if (url.pathname !== "/mcp" && !url.pathname.startsWith("/mcp/")) return site(new Request(url, { method: request.method, redirect: "manual" }));
+  if (url.pathname !== "/mcp" && !url.pathname.startsWith("/services/mcp/")) return site(new Request(url, { method: request.method, redirect: "manual" }));
   const parts = url.pathname.split("/").filter(Boolean);
   if (parts.length > 2) return rpcError(404, -32601, "MCP is at /mcp");
   // Defect: a caller speaking for the Worker. What only the Worker may tell a container is never taken from the request.

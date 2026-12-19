@@ -25,10 +25,10 @@ const list = { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} };
 // copies into _site/mcp* that the pages workflow makes. Gives [path on the site, file here].
 const read = (path) => readFile(new URL(`../../${path}`, import.meta.url));
 async function published() {
-  const listed = String(await read("shell/site-files.txt")).split(/\r?\n/).filter((line) => line.startsWith("mcp"));
+  const listed = String(await read("hosts/web/site-files.txt")).split(/\r?\n/).filter((line) => line.startsWith("mcp"));
   const copies = [...String(await read(".github/workflows/pages.yml")).matchAll(/\bcp (?:-r )?([^&|;\n]+?) _site\/(mcp[^\s/]*)\//g)];
-  const copied = copies.flatMap(([, files, to]) => files.split(/\s+/).map((file) => [`/${to}/${file.split("/").pop()}`, `shell/${file}`]));
-  return [...listed.map((file) => [`/${file}`, `shell/${file}`]), ...copied];
+  const copied = copies.flatMap(([, files, to]) => files.split(/\s+/).map((file) => [`/${to}/${file.split("/").pop()}`, `hosts/web/${file}`]));
+  return [...listed.map((file) => [`/${file}`, `hosts/web/${file}`]), ...copied];
 }
 
 test("no token: discovery goes to the lobby; a new account gets its own container, named by the hash of a token the Worker makes", async () => {
@@ -53,11 +53,11 @@ test("a token: by header or in the address, to its own container, and only when 
   assert.equal(w.calls.length, 0);
   w.keep(hash);
   await route(post("/mcp", list, { authorization: `Bearer ${token}` }), w.env, w.container);
-  await route(post(`/mcp/${token}`, list), w.env, w.container);
+  await route(post(`/services/mcp/${token}`, list), w.env, w.container);
   assert.deepEqual(w.calls.map((c) => c.name), [hash, hash]);
-  // Defects: what is not a token; a path past /mcp/<token>.
+  // Defects: what is not a token; a path past /services/mcp/<token>.
   assert.equal((await route(post("/mcp", list, { authorization: "Bearer nope" }), w.env, w.container)).status, 401);
-  assert.equal((await route(post(`/mcp/${token}/x`, list), w.env, w.container)).status, 404);
+  assert.equal((await route(post(`/services/mcp/${token}/x`, list), w.env, w.container)).status, 404);
 });
 
 test("the site's own files whose path begins with mcp come from the site, wake no container and carry no token", async () => {
@@ -87,7 +87,7 @@ test("the site's own files whose path begins with mcp come from the site, wake n
   }
   const before = asked.length;
   assert.equal(w.calls.length, 0, "no container was woken");
-  for (const path of ["/mcp", "/mcp/", "/mcp?x=1"]) await ask(path, { method: "POST", body: JSON.stringify(list) });
+  for (const path of ["/mcp", "/services/mcp/", "/mcp?x=1"]) await ask(path, { method: "POST", body: JSON.stringify(list) });
   assert.deepEqual(w.calls.map((c) => c.name), ["lobby", "lobby", "lobby"]);
   assert.equal(asked.length, before, "/mcp is the Worker's");
 });

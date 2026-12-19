@@ -27,8 +27,8 @@ in the shell's container and show what was built. No hosted server takes part.
 ## What is not here, so it does not run from this folder as is
 
 - The LexLean compiler build it loads (`lexlean-8cc842abbc.wasm`), expected at `../html-projection/page/`.
-- The copy of `shell/` it serves to the builder (`shell-built/`), taken at commit 5b6725ba and patched. The patches are
-  `shell.patch` (111 changed lines in `install.mjs` and four files under `node/`). They are not applied to `shell/`.
+- The copy of `hosts/web/` it serves to the builder (`shell-built/`), taken at commit 5b6725ba and patched. The patches are
+  `shell.patch` (111 changed lines in `install.mjs` and four files under `node/`). They are not applied to `hosts/web/`.
   Some go against decisions made in the shell on purpose (`v8.serialize`, a conflicting peer left unmet): they are for
   the shell's owner to accept, change or refuse.
 - The kept pieces of the 40 test repositories (`stress/`): other people's code, not republished here.

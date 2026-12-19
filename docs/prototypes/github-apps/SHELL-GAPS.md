@@ -9,7 +9,7 @@ From the GitHub-apps session, for whoever owns the Hologram shell. A report, not
 5. A built-in answers ERR_NOT_PROVIDED during a create-react-app build; which one was cut from my log. Seen in ahfarmer/calculator.
 6. A dependency given as a GitHub address (live-server@tapio/live-server#master) is refused by the runtime kernel. Seen in michalsnik/aos.
 7. pnpm "catalog:" versions are not understood. Seen in antfu/vitesse-lite.
-8. From an earlier round: express.static answers 500 because `Stream` is a class and the package `send` calls it without `new` (shell/node/stream.mjs line 22).
+8. From an earlier round: express.static answers 500 because `Stream` is a class and the package `send` calls it without `new` (hosts/web/node/stream.mjs line 22).
    Fix: PR #223 (claude/callable-streams, format-word session). Stream, Readable, Writable, Duplex, Transform and PassThrough are functions as in Node; a node.test program held to real Node and an express-static starter both fail on main and pass with it. Awaiting the owner's word to merge.
 
 What works: Vite 7 with TypeScript (fixture), and mdn/todo-react (React with Vite), installed and built in Node and in a browser tab.

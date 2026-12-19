@@ -29,7 +29,7 @@
         "shell": "/bin/jsh",
         "npm": "10.9.4",
         "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/project",
+        "workdir": "/model/foundation/home/project",
         "installExit": 0,
         "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
         "preview": {
@@ -64,7 +64,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
@@ -100,7 +100,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 1s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
@@ -136,7 +136,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 1s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
@@ -171,7 +171,7 @@
         "shell": "/bin/jsh",
         "npm": "10.9.4",
         "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/project",
+        "workdir": "/model/foundation/home/project",
         "installExit": 0,
         "installTail": "\r\nadded 12 packages in 2s\r\nskipped 1: fsevents@2.3.3\r\n",
         "preview": {
@@ -205,7 +205,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 2s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
@@ -240,7 +240,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 2s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
@@ -275,7 +275,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 2s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
@@ -309,7 +309,7 @@
         "shell": "/bin/jsh",
         "npm": "10.9.4",
         "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/project",
+        "workdir": "/model/foundation/home/project",
         "installExit": 0,
         "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
         "preview": {
@@ -343,7 +343,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
@@ -378,7 +378,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {
@@ -413,7 +413,7 @@
             "shell": "/bin/jsh",
             "npm": "10.9.4",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "installExit": 0,
             "installTail": "\r\nadded 12 packages in 4s\r\nskipped 1: fsevents@2.3.3\r\n",
             "preview": {

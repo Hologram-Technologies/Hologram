@@ -1,7 +1,7 @@
-"""Assembles the fleet kernel (fleet/, made by npx prism-code@latest init) from its words' rule tables: renders each word with kgen.py, writes the router
+"""Assembles the fleet kernel (model/network/fleet/, made by npx prism-code@latest init) from its words' rule tables: renders each word with kgen.py, writes the router
 HolospaceFleet.lex.tex (route, dispatch, the application record with each word's covering acceptance vectors), the
 modules in app/lexlean.toml, one row per word in model/ids.toml and its scenario in features/suites/holospace.feature.
-Idempotent: run it again after a spec changes, then `npx prism-code@<the pinned version> build` in fleet/. A dev aid
+Idempotent: run it again after a spec changes, then `npx prism-code@<the pinned version> build` in model/network/fleet/. A dev aid
 trusted only for reproducing, byte for byte, what Lean's kernel then proves.
 Usage: fleet_kernel.py <repo>"""
 import json, pathlib, re, sys

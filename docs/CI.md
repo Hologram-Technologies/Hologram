@@ -14,18 +14,18 @@ Written 2026-12-03, after a day on which five sessions pushed to about twenty pu
 5. **Every job has a time limit**, so a hung runner is given back.
 6. **Actions are named by commit**, with the release beside it, as `pages` already did.
 
-`shell/test/ci-plan.test.mjs` holds rule 2 against planted events in a repository made for the test: a merge whose tree differs, a head whose earlier run skipped or failed a browser, and a head with no run are each run whole.
+`hosts/web/test/ci-plan.test.mjs` holds rule 2 against planted events in a repository made for the test: a merge whose tree differs, a head whose earlier run skipped or failed a browser, and a head with no run are each run whole.
 
 ## Kernels built once per κ
 
 A kernel's verified build is kept in the Actions cache under the κ of its inputs (`tools/derive.mjs --kappa`, by `scopedKappa` in `.github/ci-kappa.mjs`): git's content address of its folder as it will be built (its router rendered), its generator and the modules that one imports, and prism-code, Node.js and zlib. `pages` keeps each kernel from `main` only, after every gate passed and only when the build left its sources as they were; `derive` and `pages` on a pull request fetch it (`.github/actions/kernel-kappa`), and a kernel whose κ matches is pinned from that build, not built and proved again. The log names the run that built it. `main` still builds and verifies every kernel, so each holo it publishes and signs was proved in that run. Each kept build is about 2 MB.
 
-`shell/test/kernel-kappa.test.mjs` holds the κ and the reuse in a repository made for the test. Planted on 2026-12-10: a κ without the generator's imports (`generatorOf` returning the generator alone) failed "a kernel's κ changes with its sources, its generator and what that imports" at "a module the generator imports moves it"; a reuse without the label check (`passOf` returning the record whatever the holo's bytes) failed "a kept build is reused only for its own κ" at "a holo that is not the bytes of its label". Both pass again with the code restored (`node --test shell/test/kernel-kappa.test.mjs`).
+`hosts/web/test/kernel-kappa.test.mjs` holds the κ and the reuse in a repository made for the test. Planted on 2026-12-10: a κ without the generator's imports (`generatorOf` returning the generator alone) failed "a kernel's κ changes with its sources, its generator and what that imports" at "a module the generator imports moves it"; a reuse without the label check (`passOf` returning the record whatever the holo's bytes) failed "a kept build is reused only for its own κ" at "a holo that is not the bytes of its label". Both pass again with the code restored (`node --test hosts/web/test/kernel-kappa.test.mjs`).
 
 ## What this does not do
 
 - **It does not make a run faster.** A whole run is still five jobs of up to 45 minutes.
-- **A merge that conflicts is still a new head.** When a merge to `main` conflicts another pull request, that one is merged with `main` again and runs again. Landing pull requests in one pass, and keeping lists that every pull request appends to (the test lists in `shell/package.json`) one entry to a line, would cut that; neither is done here.
+- **A merge that conflicts is still a new head.** When a merge to `main` conflicts another pull request, that one is merged with `main` again and runs again. Landing pull requests in one pass, and keeping lists that every pull request appends to (the test lists in `hosts/web/package.json`) one entry to a line, would cut that; neither is done here.
 - **No merge queue.** GitHub's would test each pull request on top of the ones before it, once. It needs a branch rule the owner sets.
 - **Nothing here is required.** The repository has no required checks, so a pull request can be merged before its run finishes. That is the owner's to set.
 

@@ -15,7 +15,7 @@ import { hostGate } from "./plan.mjs";
 import { readRepositoryGit } from "./git-read.mjs";
 import { kappa } from "./lib/blake3.mjs";
 
-const SHELL = process.env.HOLOGRAM_SHELL ?? new URL("../../../shell/", import.meta.url).href;
+const SHELL = process.env.HOLOGRAM_SHELL ?? new URL("../../../hosts/web/", import.meta.url).href;
 const here = (p) => new URL(p, import.meta.url), argv = process.argv.slice(2), enc = new TextEncoder(), LIMIT = Number(process.env.STEP_MS ?? 240000);
 const load = (code) => import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 const { WebContainer } = await import(`${SHELL}api.mjs`), { kernels } = await import(`${SHELL}test/helpers.mjs`);

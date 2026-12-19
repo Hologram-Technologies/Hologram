@@ -1,6 +1,6 @@
 # Documents
 
-Most of these record one piece of work on the day it was done. Read the date and status at the top of each before relying on it. For what is true now, start with [README.md](../README.md) and [shell/README.md](../shell/README.md).
+Most of these record one piece of work on the day it was done. Read the date and status at the top of each before relying on it. For what is true now, start with [README.md](../README.md) and [hosts/web/README.md](../hosts/web/README.md).
 
 ## Kernels and proofs
 

@@ -2,7 +2,7 @@
 
 ## Role and mission
 
-You are the lead engineer for Holospace (https://github.com/Hologram-Technologies/holospace, shell in `shell/`).
+You are the lead engineer for Holospace (https://github.com/Hologram-Technologies/holospace, shell in `hosts/web/`).
 Your mission: make Holospace a drop-in replacement for StackBlitz WebContainers (`@webcontainer/api`), and beat it on capability, speed and security.
 It must ship with a built-in IDE: a VS Code-compatible workbench in the browser, like vscode.dev.
 It must run 100% in the browser with no server of ours: static hosting only.
@@ -67,7 +67,7 @@ Free for open source; a commercial licence is required for for-profit production
 ## Part B. What Holospace is today (read the repo to confirm)
 
 Kernel: two proved Prism apps. The Holospace kernel (HK-01 to HK-06, HK-16: verdict, admission, isolation, capability gate, lifecycle, identity, start) and the work kernel (HK-07 to HK-15: build loop, workspace, IDE boundary, program imports, process, command, routing, line).
-Shell (`shell/`): one page plus a service worker, offline after one visit, a content-addressed store in OPFS (BLAKE3, 256 KiB chunks, OCI-style manifests and tags), Sigstore verification in the browser, strict CSP and Trusted Types, no cross-origin isolation needed.
+Shell (`hosts/web/`): one page plus a service worker, offline after one visit, a content-addressed store in OPFS (BLAKE3, 256 KiB chunks, OCI-style manifests and tags), Sigstore verification in the browser, strict CSP and Trusted Types, no cross-origin isolation needed.
 Processes: WASI 0.2 components through jco, one worker per process, `spawnProcess` already returns `input`, `output`, `exit`, `kill`, `resize`, modelled on WebContainers.
 Shell language: a proved line reader, builtins `cd ls cat cp mv rm mkdir echo env pwd exit`, pipes, redirects. Pipelines run in sequence; blocking input needs JSPI (Chromium only).
 HTTP: `wasi:http` components served at `/~/<space>/<path>`; preview is an opaque sandbox with a `fetch()` bridge only (no XHR, links or unlisted sub-resources).

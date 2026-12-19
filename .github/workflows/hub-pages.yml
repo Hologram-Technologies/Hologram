@@ -6,8 +6,8 @@
 # and the pages, the edge and the server all read it from there. Until it names this file, that job stops before it
 # signs anything.
 #
-# Adapted from the hub's pages.yml (holohub/.github/workflows/pages.yml). What differs, and why:
-# - The kernel is hub/site, built by prism-code at the shell's pinned version, and the shell's runtime opens it.
+# Adapted from the hub's pages.yml (services/holohub/.github/workflows/pages.yml). What differs, and why:
+# - The kernel is model/network/hub/site, built by prism-code at the shell's pinned version, and the shell's runtime opens it.
 #   holohub's own older copy of the runtime cannot read what this version writes, so the shell's takes its place here.
 # - The hub kept its model list, index, addresses and listings in caches between runs. They are all in the site it
 #   publishes, so a run here starts from the published site instead, and takes a file only if the signed site root
@@ -34,7 +34,7 @@ concurrency:
 defaults:
   run:
     shell: bash
-    working-directory: holohub
+    working-directory: services/holohub
 
 jobs:
   build:
@@ -59,7 +59,7 @@ jobs:
 
       # ---- the kernel, and its proof page
       - name: Check, prove, build and replay the kernel
-        working-directory: hub/site
+        working-directory: model/network/hub/site
         run: |
           set -euo pipefail
           version=$(node -p "require('../../../shell/toolchain/listing.json').prismCode.version")
@@ -112,7 +112,7 @@ jobs:
           ' "sha256:$(sha256sum < site/app.holo | cut -c1-64)" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
           node bootstrap/page.mjs site 2>&1 | tee "$RUNNER_TEMP/page.log"
           if grep -q "no holo at build" "$RUNNER_TEMP/page.log"; then echo "::error::the page was drawn without its kernel"; exit 1; fi
-          # page.mjs links each theorem to app/src. The model's files are in hub/app, its one application record in hub/site.
+          # page.mjs links each theorem to app/src. The model's files are in model/network/hub/app, its one application record in model/network/hub/site.
           sed -i -E "s#(/blob/$GITHUB_SHA/)app/src/App\.lex\.tex#\1hub/site/app/src/App.lex.tex#g; s#(/blob/$GITHUB_SHA/)app/src/#\1hub/app/src/#g" site/spec.html
           grep -aoE "/blob/$GITHUB_SHA/[^\"]+" site/spec.html | sed "s#/blob/$GITHUB_SHA/##" | sort -u > "$RUNNER_TEMP/links"
           [ -s "$RUNNER_TEMP/links" ] || { echo "::error::the proof page links no theorem to its source"; exit 1; }
@@ -131,7 +131,7 @@ jobs:
           npx -y "prism-code@$version" verify --json > "$RUNNER_TEMP/entry-verify.json" || { cat "$RUNNER_TEMP/entry-verify.json"; exit 1; }
           mkdir -p "$RUNNER_TEMP/entry/.well-known"
           for path in llms.txt .well-known/mcp.json; do
-            npx -y "prism-code@$version" run app/.prism/build/entry.holo --input "holohub/$path" --rm > "$RUNNER_TEMP/entry/$path"
+            npx -y "prism-code@$version" run app/.prism/build/entry.holo --input "services/holohub/$path" --rm > "$RUNNER_TEMP/entry/$path"
           done
           [ "$(head -n 1 "$RUNNER_TEMP/entry/llms.txt")" = "# HoloHub" ] || { echo "::error::llms.txt is not the one for holohub.io"; exit 1; }
           node -e '
@@ -151,7 +151,7 @@ jobs:
           curl -fsS --retry 5 https://holohub.io/_hologram/publish/statement -o "$kept/statement.json"
           curl -fsS --retry 5 https://holohub.io/_hologram/publish/bundle -o "$kept/bundle.json"
           held=""
-          for signer in Hologram/.github/workflows/hub-pages.yml hub/.github/workflows/pages.yml; do
+          for signer in Hologram/.github/workflows/hub-pages.yml model/network/hub/.github/workflows/pages.yml; do
             if gh attestation verify "$kept/statement.json" --bundle "$kept/bundle.json" --owner Hologram-Technologies \
               --predicate-type https://hologram.foundation/hub/site/v1 \
               --cert-identity "https://github.com/Hologram-Technologies/$signer@refs/heads/main" >/dev/null 2>&1; then held=$signer; break; fi
@@ -471,7 +471,7 @@ jobs:
           node tools/site-manifest.mjs "$RUNNER_TEMP/pages" "$GITHUB_SHA"
       - name: Add the whole site to an IPFS node of this job's own
         # As root inside the container, readiness read from the daemon's own log, and --hidden so .well-known/ is kept:
-        # each for the reason holohub/.github/workflows/pages.yml gives.
+        # each for the reason services/holohub/.github/workflows/pages.yml gives.
         run: |
           set -euo pipefail
           docker run -d --name ipfs --user 0:0 --entrypoint sh -v "$RUNNER_TEMP/pages:/site:ro" "$KUBO" -c 'ipfs init --profile=server >/dev/null && exec ipfs daemon' >/dev/null

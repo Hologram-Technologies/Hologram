@@ -21,7 +21,7 @@ import { runPlan, hostGate } from "./plan.mjs";
 import { readRepositoryGit } from "./git-read.mjs";
 import { kappa } from "./lib/blake3.mjs";
 
-const SHELL = process.env.HOLOGRAM_SHELL ?? new URL("../../../shell/", import.meta.url).href;
+const SHELL = process.env.HOLOGRAM_SHELL ?? new URL("../../../hosts/web/", import.meta.url).href;
 const here = (p) => new URL(p, import.meta.url), argv = process.argv.slice(2), enc = new TextEncoder();
 const load = (code) => import(`data:text/javascript;base64,${Buffer.from(code).toString("base64")}`);
 const address = argv.find((a) => !a.startsWith("--")), round = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [k, typeof v === "number" ? Math.round(v) : v]));

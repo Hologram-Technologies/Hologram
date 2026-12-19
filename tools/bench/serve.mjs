@@ -1,5 +1,5 @@
 // A static server for the bench pages. Serves tools/bench/pages/ at /, the fetched @webcontainer/api at
-// /webcontainer-api/ and the Holospace shell at /shell/. Everything is cross-origin isolated (COOP same-origin,
+// /webcontainer-api/ and the Holospace shell at /hosts/web/. Everything is cross-origin isolated (COOP same-origin,
 // COEP require-corp), as WebContainers requires, except under /plain/, which serves the same files with no such
 // headers, as Holospace runs.
 import { createServer } from "node:http";
@@ -18,7 +18,7 @@ export function serve({ port = 0, isolated = true } = {}) {
     const plain = path.startsWith("/plain/");
     if (plain) path = path.slice("/plain".length);
     const [root, rest] = path.startsWith("/webcontainer-api/") ? [CACHE, path.slice("/webcontainer-api/".length)]
-      : path.startsWith("/shell/") ? [SHELL, path.slice("/shell/".length)]
+      : path.startsWith("/hosts/web/") ? [SHELL, path.slice("/hosts/web/".length)]
       : [join(here, "pages"), path.slice(1) || "index.html"];
     const file = normalize(join(root, rest));
     if (!file.startsWith(root)) { response.writeHead(403).end(); return; }

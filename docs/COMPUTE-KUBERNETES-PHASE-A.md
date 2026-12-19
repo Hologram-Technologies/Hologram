@@ -15,7 +15,7 @@ here was read from a run; every estimate is marked.
 ## Measured: upstream k3s in the pinned Debian, on the native engine
 
 One Windows desktop, WSL2 (kernel 6.6.87.2, 12 processors, 8 GB cap), `hologram-hv` on KVM. The guest is the pinned
-Debian 13 disk (`shell/machine/base.json`, kernel 6.12.118+deb13-amd64) with one file added, the unmodified k3s
+Debian 13 disk (`hosts/web/machine/base.json`, kernel 6.12.118+deb13-amd64) with one file added, the unmodified k3s
 v1.37.3+k3s1 binary (sha256 checked against the release's `sha256sum-amd64.txt`). 2 processors, 1536 MiB, no network.
 
 | Reading | Value |
@@ -69,13 +69,13 @@ Not measured: instructions. WSL2 has no `perf` here, so processor time is what w
 
 ## Built: the node image
 
-`shell/machine/debian/root.sh` with `VARIANT=node` (files in `shell/machine/debian/node/`) makes the pinned Debian
+`hosts/web/machine/debian/root.sh` with `VARIANT=node` (files in `hosts/web/machine/debian/node/`) makes the pinned Debian
 with what a node needs, each unmodified: upstream k3s v1.37.3+k3s1 and its air-gap images, used only with the
 SHA-256 in `node/SHA256SUMS`; Debian's own Podman 5.4.2 with crun, netavark and catatonit; the network file that
 keeps systemd-networkd off containers' interfaces (the defect above, fixed here and not in the base image); the
 modules a node loads; and k3s's unit, not enabled, with the lean profile below as its default. The kernel and
 initrd are the base image's own bytes. root.sh made the three files twice with the same bytes. They are pinned as
-`debianNode` in `shell/machine/base.json`. The disk is 2040 MiB.
+`debianNode` in `hosts/web/machine/base.json`. The disk is 2040 MiB.
 
 Not done: `build-x64.mjs --debian-node --pin` has not been run, so the image has no snapshot record, no catalogue
 entry, and no holospace offers it.
@@ -178,7 +178,7 @@ The first build lacked `catatonit`, which `podman kube play` needs for a Pod's i
 ## Measured: the tab's machine (2026-12-07)
 
 The node image, built at 1536 MiB so Node can hold it, on Hologram's own x86-64 core as a page runs it
-(`shell/machine/debian/probe.mjs`, the compiler tier on, 1024 MiB, one processor), under Node on Linux:
+(`hosts/web/machine/debian/probe.mjs`, the compiler tier on, 1024 MiB, one processor), under Node on Linux:
 
 | What | Instructions | Host time | Guest time |
 |---|---|---|---|
@@ -230,10 +230,10 @@ step 2d (the `machine` plugin, written up in `docs/LINUX-MACHINE.md`'s joint pla
 
 ## Built: the fleet kernel
 
-`fleet/`, made by `npx prism-code@latest init`, six words (HK-991 to HK-996): `profile`, `outbound`, `quota`,
+`model/network/fleet/`, made by `npx prism-code@latest init`, six words (HK-991 to HK-996): `profile`, `outbound`, `quota`,
 `pull`, `workload`, `share`. prism-code 0.11.14: 42 of 42 theorems proved by Lean's kernel, 70 of 70 acceptance vectors, ten planted
-defects all caught. Pinned in `shell/kernels/kernel.json`. `shell/fleet.mjs` computes the labels (unproved) and asks;
-`shell/test/fleet.test.mjs` holds them to a reference written again by hand. Nothing in the shell calls it yet.
+defects all caught. Pinned in `hosts/web/kernels/kernel.json`. `hosts/web/fleet.mjs` computes the labels (unproved) and asks;
+`hosts/web/test/fleet.test.mjs` holds them to a reference written again by hand. Nothing in the shell calls it yet.
 
 `profile` and `outbound` follow `docs/LINUX-DESKTOP-EXPLORATION.md`. `outbound` is that document's `egress`; the
 name `egress` is the agent kernel's (HK-23). `profile` answers whether a requested machine type is admitted. It does
@@ -259,7 +259,7 @@ with approval, and never the memory of a machine a person used. Both answer ques
 - **The words called by the code that creates a machine.** That code does not exist yet; it is the plugin's.
   Until then the words are proved, pinned and tested, and nothing calls them.
 - **`hv run --sleep`.** The change described above is to be asked of hologram-compute.
-- **The labels in `shell/fleet.mjs`** are hand-written and unproved. They are this track's next piece to write as
+- **The labels in `hosts/web/fleet.mjs`** are hand-written and unproved. They are this track's next piece to write as
   a model.
 
 Not tried at all: a cluster asleep for days; more than one node; a node on a headless host joining a control
@@ -272,5 +272,5 @@ repository owner's `.wslconfig` records that Windows ends the WSL machine when c
 building in WSL at the same time. A trivial `hv run` and both k3s runs completed once memory was free, so the engine
 is not the cause as far as these runs show.
 
-`shell/test/self-edit.browser.test.mjs` failed once locally in WebKit on Windows ("browser has been closed" after
+`hosts/web/test/self-edit.browser.test.mjs` failed once locally in WebKit on Windows ("browser has been closed" after
 139 s) and passed in Chromium and Firefox. CI runs WebKit in Playwright's Linux image and is the judge.

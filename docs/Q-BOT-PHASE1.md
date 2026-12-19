@@ -18,7 +18,7 @@ The whole journey passes as one browser test in Chromium, Firefox and WebKit (se
 
 ## 2. The kernel words
 
-All three are in the agent kernel (`agent/`), built by `prism-code@0.11.14`.
+All three are in the agent kernel (`model/foundation/agent/`), built by `prism-code@0.11.14`.
 
 | Word | Form | Theorems | Refusals registered (R5) |
 | --- | --- | --- | --- |
@@ -35,15 +35,15 @@ All three are in the agent kernel (`agent/`), built by `prism-code@0.11.14`.
   only the person hands back.
 - **What `budget` guarantees** (the invariant): spent never passes the day's limit and running helpers never pass the
   cap, from an empty day through every spend, start and finish.
-- **Each refusal** is a row of its own in `agent/model/ids.toml` (eleven rows, `failure` and `negative`), a scenario
+- **Each refusal** is a row of its own in `model/foundation/agent/model/ids.toml` (eleven rows, `failure` and `negative`), a scenario
   tagged `@rejects`, and a vector answered with exactly its text. The words a person reads beside each are in
-  Hologram's interface model, `ui/app/src/AgentDesk.lex.tex`, where Lean's kernel proves there are words for all
+  Hologram's interface model, `model/foundation/interface/app/src/AgentDesk.lex.tex`, where Lean's kernel proves there are words for all
   eleven (UI-02).
 - **The names and IDs were free.** No `roster`, `hold` or `budget` word existed. HK-94 and HK-95 are taken by PR #94
   (`account`, `arrive`), so this uses HK-96 to HK-98, and HK-961 and so on for the refusals.
-- **Build:** `prism-code build` in `agent/` proves 272 theorems and replays 509 vectors; `verify` passes;
+- **Build:** `prism-code build` in `model/foundation/agent/` proves 272 theorems and replays 509 vectors; `verify` passes;
   `node tools/derive.mjs --check` passes.
-- **Planted defects,** declared in `agent/model/brief.toml` and run by `prism-code defects` (9 of 9 caught, the
+- **Planted defects,** declared in `model/foundation/agent/model/brief.toml` and run by `prism-code defects` (9 of 9 caught, the
   knowledge words' six included):
 
   | Gate | Defect | Caught by |
@@ -64,7 +64,7 @@ All three are in the agent kernel (`agent/`), built by `prism-code@0.11.14`.
 `prism-code generate` on the built agent kernel writes a client and the world's bindings in under a second. The
 client is only `invoke(bytes) -> bytes`: the generator says the model "describes no typed operations", because a
 kernel word's request is one line of words and its model declares no typed operation for it. So it does **not**
-replace the hand-written field order in `shell/agent-kernel.mjs` (`FIELDS`). What would: a typed operation per word
+replace the hand-written field order in `hosts/web/agent-kernel.mjs` (`FIELDS`). What would: a typed operation per word
 in the model, which is a change to how the agent kernel is written (and to `kgen.py`), not to the shell. The field
 order of the three new words stays held to their specs by `test/kernels.test.mjs` and `test/q-desk-kernel.test.mjs`.
 
@@ -112,7 +112,7 @@ Everything is in the existing home, panel and tabs (brief section 5). Nothing ne
 - **Node** (pinned agent kernel, recorded provider, no network): `test/q-desk.test.mjs` (15 tests), `test/lexlean-level.test.mjs` (1),
   `test/q-desk-kernel.test.mjs` (7), `test/kernels.test.mjs` (182, roster included), and the existing tests of every
   file changed.
-- **Browser:** `test/q-desk.browser.test.mjs`, one journey per engine, through `shell/test/run.mjs`:
+- **Browser:** `test/q-desk.browser.test.mjs`, one journey per engine, through `hosts/web/test/run.mjs`:
   make an agent (two refusals first), a task that edits `app/src/App.lex.tex` and builds it, the File and Terminal
   tabs follow, take the terminal over mid-run and see the agent's next line refused, the person's own line runs, hand
   back and the run finishes with Lean's kernel proving 3 theorems, the built app in the App tab, take it over and see

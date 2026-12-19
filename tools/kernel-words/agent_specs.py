@@ -1,4 +1,4 @@
-"""Writes the agent kernel's rule tables (holospace/kernel-spec/1) into shell/test/specs/, one per word, after checking
+"""Writes the agent kernel's rule tables (holospace/kernel-spec/1) into hosts/web/test/specs/, one per word, after checking
 on every request that each stated guarantee holds and each example answers as stated. A dev aid: the kernel decides;
 this only writes the tables kgen.py renders and Lean's kernel then proves. Usage: agent_specs.py <repo>"""
 import itertools, json, sys
@@ -36,7 +36,7 @@ def write(repo, d):
                 assert (a == p["then"]) == (p["kind"] == "always"), (d["word"], p["id"], combo, a)
     for q, a in d["examples"]:
         assert judge(dict(zip(names, q.split()))) == a, (d["word"], q)
-    with open(f"{repo}/shell/test/specs/{d['word']}.json", "w", encoding="utf-8", newline="\n") as f:
+    with open(f"{repo}/hosts/web/test/specs/{d['word']}.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump(s, f, ensure_ascii=False, separators=(",", ":"))
     print(d["word"], len(s["rules"]), "rules", len(s["properties"]), "properties")
 

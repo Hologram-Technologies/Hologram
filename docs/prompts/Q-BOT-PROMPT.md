@@ -75,13 +75,13 @@ Hologram's Debian machine is the same distribution and kernel line (Debian 13, L
 
 The person must not learn anything new. Every piece below already exists; extend it.
 
-- **One place to ask.** Q's home, `shell/agents.html` (`agents.mjs`), opened from the dock as "Q" (`shell/wm.mjs`, `APPS`). Its sidebar already lists projects and chats. Bots appear in that sidebar. Do not add a page or an app.
-- **One panel.** The Agent panel (`shell/ide-extension/media/panel.js`, framed on the home through `agents-panel.html`) is the conversation. Reuse its cards: Run / Skip, Keep / Undo, the helpers card, Restore checkpoint, Keep skill. New cards (a secret form, an approval before a one-way act, a take-over request) follow the same card shape.
-- **One workspace view.** The home's right panel already has tabs File, Terminal, App (`shell/agents-aside.mjs`). Add the machine's screen as one more tab using the existing canvas (`shell/machine-display.mjs`). Add the Library to the File tab. No second window system.
-- **The desktop.** The Q orb (`shell/q.mjs`, Ctrl+Shift+Space) stays the quick way in and hands anything larger to the home, as now. Windows follow `wm.mjs`: on a narrow screen every window fills the screen, so each tab must work alone at 375 px wide.
+- **One place to ask.** Q's home, `hosts/web/agents.html` (`agents.mjs`), opened from the dock as "Q" (`hosts/web/wm.mjs`, `APPS`). Its sidebar already lists projects and chats. Bots appear in that sidebar. Do not add a page or an app.
+- **One panel.** The Agent panel (`hosts/web/ide-extension/media/panel.js`, framed on the home through `agents-panel.html`) is the conversation. Reuse its cards: Run / Skip, Keep / Undo, the helpers card, Restore checkpoint, Keep skill. New cards (a secret form, an approval before a one-way act, a take-over request) follow the same card shape.
+- **One workspace view.** The home's right panel already has tabs File, Terminal, App (`hosts/web/agents-aside.mjs`). Add the machine's screen as one more tab using the existing canvas (`hosts/web/machine-display.mjs`). Add the Library to the File tab. No second window system.
+- **The desktop.** The Q orb (`hosts/web/q.mjs`, Ctrl+Shift+Space) stays the quick way in and hands anything larger to the home, as now. Windows follow `wm.mjs`: on a narrow screen every window fills the screen, so each tab must work alone at 375 px wide.
 - **The IDE.** Q shows files and diffs in Prism IDE through the calls it already uses (`vscode.diff`, `showTextDocument`, the surface preview). Do not build another editor.
-- **Interface as data.** New interface text and records are LexLean records under `ui/app/src/`, projected into `shell/ui-surfaces.mjs` by `ui-sync.mjs`, as helper roles are today (`HelperRoles.lex.tex`).
-- **One name.** The agent is Q (`shell/agent-name.mjs`). The primary bot is Q. Other bots are Q's named helpers that last; the person names them.
+- **Interface as data.** New interface text and records are LexLean records under `model/foundation/interface/app/src/`, projected into `hosts/web/ui-surfaces.mjs` by `ui-sync.mjs`, as helper roles are today (`HelperRoles.lex.tex`).
+- **One name.** The agent is Q (`hosts/web/agent-name.mjs`). The primary bot is Q. Other bots are Q's named helpers that last; the person names them.
 - **Plain progress.** While a bot works, the conversation shows one short line of what it is doing and what comes next, as Grok does. The tool cards stay available behind it, not in front.
 - **Nothing to configure first.** A bot starts with the grants Q already has in `agent-grants.mjs` settings and asks for more at the moment it needs them.
 
@@ -93,30 +93,30 @@ Acceptance for this section: a person who knows today's home can create a bot, w
 
 | # | Grok Bot capability | Hologram today | State |
 |---|---|---|---|
-| 1 | One place to talk to a bot | `shell/agents.html`, Agent panel `shell/ide-extension/media/panel.js` | Have |
-| 2 | Create and name a bot in one step | No named, lasting agent. Helper roles exist as records (`ui/app/src/HelperRoles.lex.tex`) | Missing |
-| 3 | A conversation that is still there tomorrow | Transcript is stored as a κ chain (`shell/agent-model.mjs`), but chat history is memory only and nothing restores it (`shell/agent-session.mjs`) | Partial |
-| 4 | A primary bot that coordinates the others | Q starts helpers under the `delegate` word (`shell/agent-helpers.mjs`); helpers do not last and start no helpers | Partial |
-| 5 | Several bots working at once | In-tab helpers and best-of-n on separate branches (`shell/agent-parallel.mjs`). No cap on their number. One thread | Partial |
-| 6 | Bots on the person's other devices | Signed capsules and an inbox (`shell/agent-capsule.mjs`, `shell/agent-inbox.mjs`, `shell/device-sync.mjs`) | Have |
-| 7 | The bot's computer: files, shell, packages | Live tree in OPFS (`shell/vfs.mjs`, `persist.mjs`); Node 22 behaviour with npm (`shell/api.mjs`, `shell/node/`); Prism shell | Have |
-| 8 | A Linux machine | Debian 13 with systemd, resumed by name (`shell/machine/base.json`, `shell/machine-app.mjs`) | Have, slow |
+| 1 | One place to talk to a bot | `hosts/web/agents.html`, Agent panel `hosts/web/ide-extension/media/panel.js` | Have |
+| 2 | Create and name a bot in one step | No named, lasting agent. Helper roles exist as records (`model/foundation/interface/app/src/HelperRoles.lex.tex`) | Missing |
+| 3 | A conversation that is still there tomorrow | Transcript is stored as a κ chain (`hosts/web/agent-model.mjs`), but chat history is memory only and nothing restores it (`hosts/web/agent-session.mjs`) | Partial |
+| 4 | A primary bot that coordinates the others | Q starts helpers under the `delegate` word (`hosts/web/agent-helpers.mjs`); helpers do not last and start no helpers | Partial |
+| 5 | Several bots working at once | In-tab helpers and best-of-n on separate branches (`hosts/web/agent-parallel.mjs`). No cap on their number. One thread | Partial |
+| 6 | Bots on the person's other devices | Signed capsules and an inbox (`hosts/web/agent-capsule.mjs`, `hosts/web/agent-inbox.mjs`, `hosts/web/device-sync.mjs`) | Have |
+| 7 | The bot's computer: files, shell, packages | Live tree in OPFS (`hosts/web/vfs.mjs`, `persist.mjs`); Node 22 behaviour with npm (`hosts/web/api.mjs`, `hosts/web/node/`); Prism shell | Have |
+| 8 | A Linux machine | Debian 13 with systemd, resumed by name (`hosts/web/machine/base.json`, `hosts/web/machine-app.mjs`) | Have, slow |
 | 9 | A Linux desktop with a browser in it | `debianDesktop`: Xorg, Xfce, Firefox ESR, 1 GiB, resumed by name only. No browser test covers it | Partial |
-| 10 | Watch the screen live | Canvas with keyboard and pointer (`shell/machine-display.mjs`); terminal (`shell/terminal.mjs`); app View | Have for the person |
-| 11 | The bot uses the machine | No agent tool targets a machine's console or display. `run_command` runs the Prism shell only (`shell/agent-tools.mjs`) | Missing |
+| 10 | Watch the screen live | Canvas with keyboard and pointer (`hosts/web/machine-display.mjs`); terminal (`hosts/web/terminal.mjs`); app View | Have for the person |
+| 11 | The bot uses the machine | No agent tool targets a machine's console or display. `run_command` runs the Prism shell only (`hosts/web/agent-tools.mjs`) | Missing |
 | 12 | Take-over and hand-back | The person can type into the canvas, but there is no rule for who holds input | Missing |
-| 13 | Sleep and wake of the computer | Suspend and resume in 256 KiB chunks (`shell/store.mjs`), lazy resume by 4 KiB pieces (`shell/machine-pieces.mjs`) | Have |
-| 14 | Sound | No sound device in any machine. Voice in and out exists for Q (`shell/ide-voice.mjs`, `voice/`) | Missing in the machine |
-| 15 | Browse and act on any site | `view_read`, `view_press`, `view_type` on the app's own View only (`shell/agent-drive.mjs`); fetch of granted HTTPS hosts that allow CORS (`shell/agent-web.mjs`). Driving another site is ruled out in `docs/CURSOR-CAPABILITY-MAP.md` | Missing |
-| 16 | Vault: secrets filled by reference | Keys sealed in a worker and attached only after `egress` and `secret` allow (`shell/secret-worker.mjs`, `agent-vault.mjs`). No site logins, no secure form card | Partial |
-| 17 | Connected accounts | MCP client over Streamable HTTP (`shell/agent-mcp-client.mjs`); GitHub token; no OAuth (`authorize`, HK-82, is specified and not built) | Partial |
+| 13 | Sleep and wake of the computer | Suspend and resume in 256 KiB chunks (`hosts/web/store.mjs`), lazy resume by 4 KiB pieces (`hosts/web/machine-pieces.mjs`) | Have |
+| 14 | Sound | No sound device in any machine. Voice in and out exists for Q (`hosts/web/ide-voice.mjs`, `model/foundation/voice/`) | Missing in the machine |
+| 15 | Browse and act on any site | `view_read`, `view_press`, `view_type` on the app's own View only (`hosts/web/agent-drive.mjs`); fetch of granted HTTPS hosts that allow CORS (`hosts/web/agent-web.mjs`). Driving another site is ruled out in `docs/CURSOR-CAPABILITY-MAP.md` | Missing |
+| 16 | Vault: secrets filled by reference | Keys sealed in a worker and attached only after `egress` and `secret` allow (`hosts/web/secret-worker.mjs`, `agent-vault.mjs`). No site logins, no secure form card | Partial |
+| 17 | Connected accounts | MCP client over Streamable HTTP (`hosts/web/agent-mcp-client.mjs`); GitHub token; no OAuth (`authorize`, HK-82, is specified and not built) | Partial |
 | 18 | Routines and schedules | None. `docs/GROK-BUILD-OBSERVED.md` and capability map row 75 record automations as out of scope | Missing |
-| 19 | Notifications | No Notification API, no push (`shell/sw.js` only caches) | Missing |
-| 20 | Memory per bot | Memories saved on the person's yes (`shell/agent-memories.mjs`, the `remember` word), per workspace, not per bot | Partial |
-| 21 | Skills, and teaching by demonstration | Learned and project skills (`shell/skill.mjs`, `agent-extend.mjs`, the `improve` and `extend` words). No recording of a demonstration | Partial |
+| 19 | Notifications | No Notification API, no push (`hosts/web/sw.js` only caches) | Missing |
+| 20 | Memory per bot | Memories saved on the person's yes (`hosts/web/agent-memories.mjs`, the `remember` word), per workspace, not per bot | Partial |
+| 21 | Skills, and teaching by demonstration | Learned and project skills (`hosts/web/skill.mjs`, `agent-extend.mjs`, the `improve` and `extend` words). No recording of a demonstration | Partial |
 | 22 | Library of results | Files in the live tree. No list of what a bot produced | Partial |
 | 23 | Approvals before consequential acts | The `tool`, `exec`, `apply`, `hunk`, `door` words and the Run / Skip card. The typed one-way-door card and its call sites are listed as missing in `docs/AGENTS-INSIDE.md` §8a | Partial |
-| 24 | Untrusted content cannot instruct | The `taint` and `instruct` words; `shell/test/agent-injection.test.mjs` | Have |
+| 24 | Untrusted content cannot instruct | The `taint` and `instruct` words; `hosts/web/test/agent-injection.test.mjs` | Have |
 | 25 | Voice chat with a bot | In-tab speech to speech (`docs/SPEECH-TO-SPEECH.md`); English only | Have |
 | 26 | Mobile | A narrow layout exists; phones are untested | Partial |
 | 27 | The bot's own email address | None, and a mailbox needs a server | Out; mail goes through the person's own mailbox (decision B10) |
@@ -135,9 +135,9 @@ Split the claim in two, because only one half is fully reachable.
 
 The levers that close the gap, in the order of what they buy:
 
-1. **Never boot.** Resume a suspended machine by name, fetching only the pages touched (`shell/machine-pieces.mjs`). A wake in seconds matters more than raw speed.
+1. **Never boot.** Resume a suspended machine by name, fetching only the pages touched (`hosts/web/machine-pieces.mjs`). A wake in seconds matters more than raw speed.
 2. **Compile, do not interpret.** Hot guest pages compiled to WebAssembly, plus precompiled blocks published with the machine (`installCompiled`). Measure the ratio to native on fixed workloads and make it a tracked number.
-3. **Do the work outside the emulator when it does not need Linux.** Node, npm, the IDE, LexLean and prism-code already run in the tab directly and far faster (`shell/api.mjs`: `npm install` of Vite in 1.5 s). Q should reach for the machine only when a task needs a real Linux. This is the largest speed gain available and costs nothing.
+3. **Do the work outside the emulator when it does not need Linux.** Node, npm, the IDE, LexLean and prism-code already run in the tab directly and far faster (`hosts/web/api.mjs`: `npm install` of Vite in 1.5 s). Q should reach for the machine only when a task needs a real Linux. This is the largest speed gain available and costs nothing.
 4. **More than one core.** Needs cross-origin isolation (decision B4).
 5. **More memory.** WebAssembly's 64-bit memory lifts the 4 GiB ceiling where engines ship it. `VERIFY` support in each engine before planning on it.
 
@@ -145,27 +145,27 @@ Keep Holo Linux's three planes: the **kernel** (decisions, proved in LexLean), t
 
 ### 7.1 What exists
 
-Three engines (`shell/machine/base.json`, `shell/machine-worker.mjs`, `shell/machine-v64-worker.mjs`):
+Three engines (`hosts/web/machine/base.json`, `hosts/web/machine-worker.mjs`, `hosts/web/machine-v64-worker.mjs`):
 
 - **Hologram's emulator** (`holospaces_web`, Rust to WebAssembly, fetched by pin). Cores: riscv64 (interpreter), x86-64 with hot pages compiled to WebAssembly, and legacy x86. It runs the Debian, Alpine and desktop machines.
-- **v64**, a fork of v86 vendored in `shell/vendor/v64/`. It boots an unmodified Alpine 3.24 ISO. No display is drawn, no network, no sound, no shared folder. The tests call it the older engine.
+- **v64**, a fork of v86 vendored in `hosts/web/vendor/v64/`. It boots an unmodified Alpine 3.24 ISO. No display is drawn, no network, no sound, no shared folder. The tests call it the older engine.
 - **Holo Linux's own engine**: not started. See 7.3.
 
 Machines that matter here, all on Hologram's x86-64 core: `debian` (Debian 13, Linux 6.12, systemd, 1 GiB, snapshot 480 MB), `debianDesktop` (the same plus Xorg, Xfce, xfwm4 and Firefox ESR, 1 GiB, resumed by name because its state is too large for one buffer in a 4 GiB WebAssembly memory), and `x64desktop` (Alpine with Xfce).
 
-Display: a bochs framebuffer drawn to a canvas with WebGPU or 2D, 1024×768, changed rows only. Input: a virtio keyboard and tablet. Files: a 9p folder at `/workspace` synced with the holospace on a timer (`shell/machine-workspace.mjs`). State: suspended in chunks to OPFS, then IndexedDB, then the Cache API.
+Display: a bochs framebuffer drawn to a canvas with WebGPU or 2D, 1024×768, changed rows only. Input: a virtio keyboard and tablet. Files: a 9p folder at `/workspace` synced with the holospace on a timer (`hosts/web/machine-workspace.mjs`). State: suspended in chunks to OPFS, then IndexedDB, then the Cache API.
 
-Network (`shell/machine-net.mjs`, `shell/machine/debian/HTTPS.md`): the emulator has a NIC and NAT. The page answers the guest's connections as HTTP/1.1 and ends TLS itself with a per-holospace certificate authority. Each request becomes a browser `fetch`, so only hosts that allow cross-origin requests answer, unless the optional Chrome router extension is installed (`shell/router-extension.mjs`). No HTTP/2, no WebSockets, no QUIC, and site cookies do not work in the guest. The owner decided in `docs/NET-KERNEL.md` (Q7): no way out to the internet for a guest for now.
+Network (`hosts/web/machine-net.mjs`, `hosts/web/machine/debian/HTTPS.md`): the emulator has a NIC and NAT. The page answers the guest's connections as HTTP/1.1 and ends TLS itself with a per-holospace certificate authority. Each request becomes a browser `fetch`, so only hosts that allow cross-origin requests answer, unless the optional Chrome router extension is installed (`hosts/web/router-extension.mjs`). No HTTP/2, no WebSockets, no QUIC, and site cookies do not work in the guest. The owner decided in `docs/NET-KERNEL.md` (Q7): no way out to the internet for a guest for now.
 
 ### 7.2 Measured
 
 | What | Chromium | Firefox | WebKit | Source |
 |---|---|---|---|---|
-| Holo Linux (riscv64) to Debian's bash, cold | 19 to 24 s | 130 s | 30 s | `shell/README.md`, `shell/test/browser.test.mjs` |
-| v64 to Alpine's prompt, cold | 35 to 40 s | 317 to 353 s on a desktop; about ten minutes on a CI runner | 90 to 101 s; does not finish reliably on CI | `shell/spike/v64/README.md`, the test's comments, CI on 2026-12-05 |
+| Holo Linux (riscv64) to Debian's bash, cold | 19 to 24 s | 130 s | 30 s | `hosts/web/README.md`, `hosts/web/test/browser.test.mjs` |
+| v64 to Alpine's prompt, cold | 35 to 40 s | 317 to 353 s on a desktop; about ten minutes on a CI runner | 90 to 101 s; does not finish reliably on CI | `hosts/web/spike/v64/README.md`, the test's comments, CI on 2026-12-05 |
 | v64 speed | 57 to 63 million instructions a second | did not finish the loop in 300 s | 14 million | the same spike |
-| `apk add htop`, Hologram x86-64 with compiled blocks | 8.6 to 9.4 s | not recorded | not recorded | `shell/space.mjs` |
-| Suspend | 2 to 4 s | 9 to 15 s | 2 to 4 s | `shell/README.md` |
+| `apk add htop`, Hologram x86-64 with compiled blocks | 8.6 to 9.4 s | not recorded | not recorded | `hosts/web/space.mjs` |
+| Suspend | 2 to 4 s | 9 to 15 s | 2 to 4 s | `hosts/web/README.md` |
 
 Not recorded anywhere: resume time by name for `debian` or either desktop, time to a usable desktop, Firefox ESR's start time in the guest, tab memory at peak, any figure on a phone. The tests log resume times and assert none. No browser test opens either desktop machine.
 
@@ -191,7 +191,7 @@ Proved there and not used here: `Kernel.Profile` (guest RAM a multiple of 256 Mi
 6. **More than one core.** Needs cross-origin isolation, which the site cannot send today.
 7. **Comforts.** Clipboard, resize of the guest display, file drag and drop.
 8. **WebKit and Firefox.** Boot faults and a 5 to 9 times slowdown.
-9. **Licences.** `shell/README.md` says the kernel's and BusyBox's licences and source offers must be stated before this is more than a preview.
+9. **Licences.** `hosts/web/README.md` says the kernel's and BusyBox's licences and source offers must be stated before this is more than a preview.
 
 ### 7.5 Budgets
 
@@ -224,10 +224,10 @@ So a page cannot act on a site. Something outside the page's sandbox must.
 
 | Option | How | Serverless | Any browser | Nothing to install | Acts on any site | Risk |
 |---|---|---|---|---|---|---|
-| A. Sites' own APIs and MCP | Call a site's API or MCP server with a token the person granted (`authorize`, HK-82, to build; `shell/agent-mcp-client.mjs` exists) | Yes | Yes | Yes | No: only sites that offer one and answer a browser | Lowest: scoped tokens |
+| A. Sites' own APIs and MCP | Call a site's API or MCP server with a token the person granted (`authorize`, HK-82, to build; `hosts/web/agent-mcp-client.mjs` exists) | Yes | Yes | Yes | No: only sites that offer one and answer a browser | Lowest: scoped tokens |
 | B. A browser inside the in-tab Linux machine | Firefox ESR in `debianDesktop`, its screen on the canvas, Q reads frames and sends input | Reaches hosts that answer a browser; others need the extension | Yes for the screen; the network is Chromium only today | No, while it needs the extension | Not yet: no cookies, WebSockets or HTTP/2 in the guest | Low: sessions live in the guest, away from the person's own browser |
 | C. An extension driving the person's own browser | A Hologram extension opens a dedicated window and reads and acts in it for Q | Yes | No: desktop Chromium and Firefox; Safari needs an app; almost no phones | No | Yes | Highest: it holds the person's real sessions |
-| D. The person's browser driven over a local bridge | A local program speaks WebDriver BiDi to a browser profile; the page reaches it on loopback, as the MCP bridge does (`shell/mcp-bridge/`) | Yes, but it is a native program | Desktop only | No | Yes | High, though a separate profile limits it |
+| D. The person's browser driven over a local bridge | A local program speaks WebDriver BiDi to a browser profile; the page reaches it on loopback, as the MCP bridge does (`hosts/web/mcp-bridge/`) | Yes, but it is a native program | Desktop only | No | Yes | High, though a separate profile limits it |
 | E. A labelled relay | A host somebody runs fetches pages, or runs a browser, for the tab | No; must be labelled "not serverless" (`docs/GUARANTEES.md` #20) | Yes | Yes | Reading: yes. Acting: only with a remote browser, which is a hosted service | The relay sees everything |
 
 ### 8.3 Recommendation
@@ -260,13 +260,13 @@ As the person meets it.
 
 Rules that hold throughout:
 
-- Every decision is a proved kernel word in LexLean, built by prism-code 0.11.14. A new word starts as an ID in `agent/model/ids.toml`, a rule table in `shell/test/specs/<word>.json`, theorems, vectors and at least one planted defect that a gate refuses (`AGENTS.md`, "Gate quality"; examples in `docs/Q-HARNESS.md` §7). Follow `tools/kernel-words/README.md`.
+- Every decision is a proved kernel word in LexLean, built by prism-code 0.11.14. A new word starts as an ID in `model/foundation/agent/model/ids.toml`, a rule table in `hosts/web/test/specs/<word>.json`, theorems, vectors and at least one planted defect that a gate refuses (`AGENTS.md`, "Gate quality"; examples in `docs/Q-HARNESS.md` §7). Follow `tools/kernel-words/README.md`.
 - Prefer a new field on an existing word to a new word. Add a word only for a new decision.
 - Q writes only LexLean modules where a Prism project exists (`source`, HK-71) and never the frozen core (`door`, HK-92). Nothing in this work loosens either.
-- Code in other languages is a projection of the model. Where the projection does not exist yet, write the JavaScript by hand, hold it to the word's table by test as `shell/test/kernels.test.mjs` does, and record the gap.
+- Code in other languages is a projection of the model. Where the projection does not exist yet, write the JavaScript by hand, hold it to the word's table by test as `hosts/web/test/kernels.test.mjs` does, and record the gap.
 - Sub-agents and bots act under `delegate` (HK-34): grants no wider than the sender's, an expiry, a signature, a proof before a result is kept.
 - Everything read from the web, from a machine's screen showing a web page, from mail, from an MCP tool or from another bot is tainted (`taint`, HK-31). Only the person clears taint. Tainted content never becomes a rule (`instruct`, HK-33).
-- A bot gets a capability only by grant: files, network hosts, the machine, each account, each site. A bot's grants are a subset of Q's, which are a subset of the person's settings (`shell/agent-grants.mjs`).
+- A bot gets a capability only by grant: files, network hosts, the machine, each account, each site. A bot's grants are a subset of Q's, which are a subset of the person's settings (`hosts/web/agent-grants.mjs`).
 
 Held to Prism's and LexLean's own rules (the `prism` skill, `AGENTS.md` R1 to R6, `tools/kernel-words/README.md`):
 
@@ -286,15 +286,15 @@ Held to Prism's and LexLean's own rules (the `prism` skill, `AGENTS.md` R1 to R6
 
 The rules above are the floor. These are the places where the two tools do work that would otherwise be hand-written JavaScript. Use each, or record why not. The verbs named here (`generate`, `record`, `replay`, `attest`, `defects`, `run`) are all in `npx prism-code@0.11.14 --help`, checked 2026-12-05; none was run on this repository's kernel holos for this brief, so try each on one word before planning around it.
 
-**An agent, a routine and a skill are LexLean modules.** This is the main lever. Learned skills are already modules (`app/src/<Name>Skill.lex.tex`, `shell/skill.mjs`). Make a named agent `app/src/<Name>Agent.lex.tex` (its name, role, grants, memory scope) and a routine `app/src/<Name>Routine.lex.tex` (its schedule, its workflow, what it may touch). Three things follow:
+**An agent, a routine and a skill are LexLean modules.** This is the main lever. Learned skills are already modules (`app/src/<Name>Skill.lex.tex`, `hosts/web/skill.mjs`). Make a named agent `app/src/<Name>Agent.lex.tex` (its name, role, grants, memory scope) and a routine `app/src/<Name>Routine.lex.tex` (its schedule, its workflow, what it may touch). Three things follow:
 
 - Q can create and change agents and routines itself, because the `source` word already lets it write `.lex.tex` in a Prism project. "Every weekday at 8, do X" becomes a module Q writes and the person keeps. This removes most of limit 4 in section 3 for this feature.
 - Nothing is kept until `lexlean_check` passes, as helpers' branches are kept today.
 - They sync, diff, review and undo like any other file, with the hunk review and checkpoints that exist.
 
-**The interface is LexLean data.** The agent list, the details pane, the cards and their words are records under `ui/app/src/`, projected by `ui-sync.mjs`. Then Q can read and patch them through `surface.read` and `surface.patch`, and the preview follows its branch.
+**The interface is LexLean data.** The agent list, the details pane, the cards and their words are records under `model/foundation/interface/app/src/`, projected by `ui-sync.mjs`. Then Q can read and patch them through `surface.read` and `surface.patch`, and the preview follows its branch.
 
-**Stateless words as rule tables.** A decision that depends only on the facts of one request (`roster`, the `drive` and `authorize` rules, the new `delegate` and `secret` fields) is a table in `shell/test/specs/<word>.json` (schema `holospace/kernel-spec/1`), rendered by `kgen.py`, each `always` or `never` property a theorem proved with `linear_arithmetic`. `check.py` holds the rendered module to its table byte for byte, and `cover_word.py` keeps the vectors to a covering set, because LexLean reads at most 1,024 levels of nesting.
+**Stateless words as rule tables.** A decision that depends only on the facts of one request (`roster`, the `drive` and `authorize` rules, the new `delegate` and `secret` fields) is a table in `hosts/web/test/specs/<word>.json` (schema `holospace/kernel-spec/1`), rendered by `kgen.py`, each `always` or `never` property a theorem proved with `linear_arithmetic`. `check.py` holds the rendered module to its table byte for byte, and `cover_word.py` keeps the vectors to a covering set, because LexLean reads at most 1,024 levels of nesting.
 
 **Words that keep state as invariants.** Some guarantees here are about a sequence, not one request, and a table cannot state them. LexLean 1.2 proves an invariant as one theorem for the initial state and one per action. Use that form for:
 
@@ -306,17 +306,17 @@ Write these by hand, as HK-19 `semver` is, and say so in `tools/kernel-words/REA
 
 **Numbers proved, not checked at run time.** Bounds are `Nat` arithmetic with explicit ranges, as Holo Linux's `Kernel.Profile` proves guest RAM. Do the same for a routine's shortest interval, an expiry, a display size (`Kernel.Record`) and a grant that only narrows. Design every proof to fit the four kinds Lean's kernel accepts here: `linear_arithmetic`, `decide`, `reflexivity`, `simplify`. Anything else is reported as not proved.
 
-**Generated clients in place of hand-written tables.** `prism-code generate <holo> --out <dir>` writes bindings and a typed client from a holo's world and model (`--lang js`, `rust` or `python`). The shell keeps each word's field order by hand today (`FIELDS` in `shell/agent-kernel.mjs`). Generate the client for every new word, and try it for the existing ones. This is the nearest thing to "code is a projection of the model" that ships today; measure how much hand-written glue it removes.
+**Generated clients in place of hand-written tables.** `prism-code generate <holo> --out <dir>` writes bindings and a typed client from a holo's world and model (`--lang js`, `rust` or `python`). The shell keeps each word's field order by hand today (`FIELDS` in `hosts/web/agent-kernel.mjs`). Generate the client for every new word, and try it for the existing ones. This is the nearest thing to "code is a projection of the model" that ships today; measure how much hand-written glue it removes.
 
-**A shared agent is a holo.** A template, a skill pack or a plugin that travels between people is a `.holo`: sources, proof and vectors inside, a capability-less guest, `prism.toml` deny by default as its grant manifest. `prism-code verify` judges it before the `extend` word lets it load, as `shell/agent-plugins.mjs` does for plugins. It is fetched by BLAKE3 label from wherever it is pinned, as machines are, so there is no marketplace server. `prism-code check --policy pure-only` is the default policy for one from somebody else; `attest` and `verify-attestation` name its signer when there is one.
+**A shared agent is a holo.** A template, a skill pack or a plugin that travels between people is a `.holo`: sources, proof and vectors inside, a capability-less guest, `prism.toml` deny by default as its grant manifest. `prism-code verify` judges it before the `extend` word lets it load, as `hosts/web/agent-plugins.mjs` does for plugins. It is fetched by BLAKE3 label from wherever it is pinned, as machines are, so there is no marketplace server. `prism-code check --policy pure-only` is the default policy for one from somebody else; `attest` and `verify-attestation` name its signer when there is one.
 
 **Record and replay.** `prism-code record` and `replay` re-run recorded requests against a build and report any divergence. Use them twice: a routine's decisions are recorded on each run, so a changed kernel can be replayed against real history before it ships; and "teach a task" stores the person's demonstration as a recording that becomes the new skill's acceptance vectors.
 
-**Planted defects as data.** Declare each new word's defects in `agent/model/brief.toml` and run them with `prism-code defects`, as HK-65 is today, so the proof that a gate can fail is repeatable and not a one-off.
+**Planted defects as data.** Declare each new word's defects in `model/foundation/agent/model/brief.toml` and run them with `prism-code defects`, as HK-65 is today, so the proof that a gate can fail is repeatable and not a one-off.
 
 **The machine is named by a holo.** Holo Linux already does this: the app answers `holospace.machine` with the BLAKE3 label of a machine record, so the app's label pins the whole machine. An agent's computer is chosen the same way. `Kernel.Profile` decides its RAM and `Kernel.Record` what it may ask of the page.
 
-**The same agent off the page.** `prism-code run` and the headless agent (`shell/mcp-bridge/agent-cli.mjs`) run the same holos on a device with no tab, which is what decision B1's always-on device needs. No second implementation.
+**The same agent off the page.** `prism-code run` and the headless agent (`hosts/web/mcp-bridge/agent-cli.mjs`) run the same holos on a device with no tab, which is what decision B1's always-on device needs. No second implementation.
 
 **Checks at the speed of typing.** In the tab, `lexlean_check` answers in 197 ms in Chromium, about 1 s in Firefox and 1.8 s in WebKit, while a full `prism-code check` in the tab took 288 s. So Q checks with LexLean on every edit and runs the full build once before a result is kept. PR #95 measured Q's tool path reading every project file twice per call (about 8 s in Firefox); fix that before agents write modules routinely.
 
@@ -339,7 +339,7 @@ Also place the other provisional words this work leans on (`steer` HK-76, `compa
 
 ## 11. Phases
 
-Each phase ends with acceptance tests in Chromium, Firefox and WebKit through `shell/test/run.mjs`, measurements written into the phase's report, and a fully green PR. A WebKit skip needs the owner's recorded decision.
+Each phase ends with acceptance tests in Chromium, Firefox and WebKit through `hosts/web/test/run.mjs`, measurements written into the phase's report, and a fully green PR. A WebKit skip needs the owner's recorded decision.
 
 **Phase 0. Measure.** No product code. Record the baselines section 7.2 lacks: wake by name to a prompt and to a desktop for `debian`, `debianDesktop` and `x64desktop`; Firefox ESR start in the guest; peak tab memory; the same on one phone; and the ratio to native speed on three fixed workloads (compile a C file, run a Python loop, unpack an archive) on a named machine. Run the "fully functional" list of 7.0 and record which lines pass today. Ask Holo Linux (section 14). Gate: the numbers recorded, and the provisional answers of section 13 (B7, B9) confirmed or changed by the owner.
 
@@ -367,7 +367,7 @@ Each phase ends with acceptance tests in Chromium, Firefox and WebKit through `s
 
 | Threat | What goes wrong | Required defence | Test |
 |---|---|---|---|
-| Injection from a web page, a screen, mail or a tool result | The content tells the bot to act | Taint on read; tainted sessions reach the network or a site only on the person's fresh yes; never a rule | Extend `shell/test/agent-injection.test.mjs` to screens and sites |
+| Injection from a web page, a screen, mail or a tool result | The content tells the bot to act | Taint on read; tainted sessions reach the network or a site only on the person's fresh yes; never a rule | Extend `hosts/web/test/agent-injection.test.mjs` to screens and sites |
 | Injection from another bot or helper | A compromised helper steers Q | A bot's message is tainted content to its receiver; results kept only after their proof; grants only narrow | A helper that returns instructions; Q does not follow them |
 | A bot with the person's signed-in sessions | It acts as the person anywhere | Path C uses a dedicated window and a grant per site; submits are doors; password and payment fields are refused to the model; secrets fill by reference | A site without a grant is refused; a submit without a fresh yes is refused |
 | Runaway helpers and cost | Unbounded model calls | A cap on helpers and a stored daily budget in `delegate` and `model`; routines stop at the budget and say so | A loop that starts helpers is stopped at the cap |
@@ -383,14 +383,14 @@ On 2026-12-05 the owner told the session that wrote this brief to "proceed with 
 
 | # | Decision | Answer | Why |
 |---|---|---|---|
-| B1 | Routines | Run only while Hologram is open on one of the person's devices. No relay. The answer to "while I am away" is a device the person leaves on, using the headless agent that exists (`shell/mcp-bridge/agent-cli.mjs`, `--background`) and capsules. A missed run happens once on the next open and says it was late | The only form with no server. Grok's own routines run late; an honest "late" is better than a hidden service |
+| B1 | Routines | Run only while Hologram is open on one of the person's devices. No relay. The answer to "while I am away" is a device the person leaves on, using the headless agent that exists (`hosts/web/mcp-bridge/agent-cli.mjs`, `--background`) and capsules. A missed run happens once on the next open and says it was late | The only form with no server. Grok's own routines run late; an honest "late" is better than a hidden service |
 | B2 | Web actions | Order A, then C, then B. An extension is acceptable as an option the person adds, always labelled, never needed for anything in Phases 1 to 3 | A meets every constraint. C is the only fast path to arbitrary sites with no server |
-| B3 | Guest network | A machine may reach the internet through the page's own `fetch`, and through the optional labelled extension. No relay of ours. The `reach` word (HK-87) decides every connection and is wired into `shell/machine-net.mjs` first. This supersedes "no way out for a guest for now" (`docs/NET-KERNEL.md`, Q7); the owner confirmed it on 2026-12-05 | A Linux that cannot `apt install` is not fully functional. The page already ends the guest's TLS; the decision only lacked its word |
+| B3 | Guest network | A machine may reach the internet through the page's own `fetch`, and through the optional labelled extension. No relay of ours. The `reach` word (HK-87) decides every connection and is wired into `hosts/web/machine-net.mjs` first. This supersedes "no way out for a guest for now" (`docs/NET-KERNEL.md`, Q7); the owner confirmed it on 2026-12-05 | A Linux that cannot `apt install` is not fully functional. The page already ends the guest's TLS; the decision only lacked its word |
 | B4 | Cross-origin isolation | Do not move hosting. One thread by default, as `docs/ARCHITECTURE.md` and decision D3 say. In Phase 5, measure a machine page that the service worker serves with isolation headers, as an accelerator only. `VERIFY` that this works in each engine with the IDE frame present | Keeps GitHub Pages and Safari. Isolation stays optional and only accelerates |
 | B5 | Machines | One machine per person, shared by all their agents. Each agent gets its own terminal and working folder under `/workspace`. The machine is not a boundary and the interface says so. The boundary is each agent's grants, decided in the kernel | A second 1 GiB guest does not fit a tab. Grok makes the same choice |
 | B6 | Default machine | `debian` on the console. A desktop wakes only when a task needs a screen | Seconds instead of a desktop's wake; most work needs a shell |
 | B7 | Budgets | The table in 7.5 stands as provisional targets. Each is a row at level `open` in `model/ids.toml`, never a theorem. Phase 0 measures; a budget becomes a gate only after a measured run meets it. Guest RAM is decided by Holo Linux's `Kernel.Profile` | Prism keeps measured figures apart from proved ones |
-| B8 | Engine | Hologram's emulator is Holo Linux's engine. Holo Linux stays the proved kernel plane and names its machines. v64 leaves the product path and its CI shard once the same Alpine check passes on Hologram's x86-64 core; it stays in `shell/spike/` as a comparison | One engine to make fast. v64 takes ten minutes in Firefox on CI and fails in WebKit |
+| B8 | Engine | Hologram's emulator is Holo Linux's engine. Holo Linux stays the proved kernel plane and names its machines. v64 leaves the product path and its CI shard once the same Alpine check passes on Hologram's x86-64 core; it stays in `hosts/web/spike/` as a comparison | One engine to make fast. v64 takes ten minutes in Firefox on CI and fails in WebKit |
 | B9 | Speed bar | "Fully functional, and fast enough not to wait." Publish the ratio to native on three workloads (compile a C file, run a Python loop, unpack an archive) per engine on a named machine. The gate is a ratchet: no release more than 10% slower than the last. An absolute bar is set after Phase 0 | An invented ratio would be a guess. A ratchet is enforceable today |
 | B10 | Email | No address for an agent. Mail goes through the person's own mailbox by option A, and anything an agent writes waits as a draft | A mailbox needs a server |
 | B11 | Model | An agent inherits Q's model. The existing picker stays where it is; the agent's details can override it. Nothing new on screen | Simple by default, the choice kept |
@@ -423,9 +423,9 @@ Read the shared notes folder for this group of sessions if one is named to you.
 
 - Read `AGENTS.md` first, then `GOVERNANCE.md`, `SECURITY.md` and `ARCHITECTURE_INDEX.md`. Owner policy there is NOT_ESTABLISHED; record what you need as an open owner action and continue only work that does not depend on it. Do not edit `.qortara/` by hand or claim approval.
 - Merge only fully green PRs. Re-run a flaky failure; never merge past a red check.
-- Derived files (kernel `.holo` files, `shell/kernels/kernel.json`, `kernel-modules.json`, bundles, `CONFORMANCE.md`, the routers, `precache.json`) are never edited or merged by hand. Run `node tools/derive.mjs`, with `--resolve` on a conflict and `--check` before pushing.
+- Derived files (kernel `.holo` files, `hosts/web/kernels/kernel.json`, `kernel-modules.json`, bundles, `CONFORMANCE.md`, the routers, `precache.json`) are never edited or merged by hand. Run `node tools/derive.mjs`, with `--resolve` on a conflict and `--check` before pushing.
 - Open PRs as drafts and stack them (`docs/CI.md`). A kernel change runs the 45-minute `pages` job.
-- Tests: from `shell/`, `npm test`, then `npm run test:browser`; limit engines with `BROWSERS`.
+- Tests: from `hosts/web/`, `npm test`, then `npm run test:browser`; limit engines with `BROWSERS`.
 - On Windows, edit files with an editor tool, not shell heredocs, when the text has backslashes.
 - Never type credentials, create accounts or accept terms on the owner's behalf while studying other products.
 

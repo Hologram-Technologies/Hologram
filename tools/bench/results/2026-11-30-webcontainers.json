@@ -26,7 +26,7 @@
         "shell": "/bin/jsh",
         "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
         "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+        "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
         "installExit": 0,
         "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 27s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
         "preview": {
@@ -57,7 +57,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
             "installExit": 0,
             "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 27s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
             "preview": {
@@ -89,7 +89,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
             "installExit": 0,
             "installTail": "0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\r\nadded 12 packages in 56s\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K",
             "preview": {
@@ -121,7 +121,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
             "installExit": 0,
             "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 54s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
             "preview": {
@@ -152,9 +152,9 @@
         "shell": "/bin/jsh",
         "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
         "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+        "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
         "installExit": 1,
-        "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m Failed to pre-resolve dependencies\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T13_53_04_566Z-debug-0.log\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
+        "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m Failed to pre-resolve dependencies\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /model/foundation/home/.npm/_logs/2026-11-30T13_53_04_566Z-debug-0.log\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
         "preview": null,
         "warmExit": 0
       },
@@ -183,9 +183,9 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
             "installExit": 1,
-            "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m Failed to pre-resolve dependencies\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T13_53_04_566Z-debug-0.log\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
+            "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m Failed to pre-resolve dependencies\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /model/foundation/home/.npm/_logs/2026-11-30T13_53_04_566Z-debug-0.log\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
             "preview": null,
             "warmExit": 0
           },
@@ -215,7 +215,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
             "installExit": 0,
             "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 34s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
             "preview": {
@@ -250,7 +250,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
             "installExit": 0,
             "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\r\nadded 12 packages in 53s\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
             "preview": {
@@ -279,9 +279,9 @@
         "shell": "/bin/jsh",
         "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
         "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+        "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
         "installExit": 1,
-        "installTail": "G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T14_01_09_162Z-debug-0.log\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
+        "installTail": "G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /model/foundation/home/.npm/_logs/2026-11-30T14_01_09_162Z-debug-0.log\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
         "preview": null
       },
       "runs": [
@@ -305,9 +305,9 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
             "installExit": 1,
-            "installTail": "G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T14_01_09_162Z-debug-0.log\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
+            "installTail": "G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /model/foundation/home/.npm/_logs/2026-11-30T14_01_09_162Z-debug-0.log\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
             "preview": null
           },
           "errors": []
@@ -332,9 +332,9 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo",
             "installExit": 1,
-            "installTail": "G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /home/.npm/_logs/2026-11-30T14_10_53_599Z-debug-0.log\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K",
+            "installTail": "G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m \u001b[94mcode\u001b[39m EIO\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m EIO: failed to link packages\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\u001b[1mnpm\u001b[22m \u001b[31merror\u001b[39m A complete log of this run can be found in: /model/foundation/home/.npm/_logs/2026-11-30T14_10_53_599Z-debug-0.log\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K",
             "preview": null
           },
           "errors": []
@@ -357,7 +357,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo"
+            "workdir": "/model/foundation/home/ofzcew2j1keb8ackzvx228xfvgsjat-asoo"
           },
           "errors": []
         }

@@ -41,14 +41,14 @@ Early, not yet a product.
 - **"Verified"** means an app's bytes are intact and pass its own examples, not that its program is proved to follow its model.
 - **Hologram is not itself a neural network.** It calls AI models, and separate rules decide what they may do.
 
-See all [known limits](shell/README.md#known-limits).
+See all [known limits](hosts/web/README.md#known-limits).
 
 ## Check and build
 
-Requires Node.js 22 or later. Hologram's own model is in `model/holospace`:
+Requires Node.js 22 or later. Hologram's own model is in `model/foundation/sandbox`:
 
 ```sh
-cd model/holospace
+cd model/foundation/sandbox
 npx prism-code@0.11.14 check   # prove every theorem
 npx prism-code@0.11.14 build   # check, write the app, replay its examples
 ```
@@ -72,8 +72,8 @@ Hologram builds on open source work by the [UOR Foundation](https://uor.foundati
 ## Learn more
 
 - [Documents by topic](docs/INDEX.md)
-- [What is proved](model/holospace/CONFORMANCE.md)
-- [The browser code](shell/README.md)
+- [What is proved](model/foundation/sandbox/CONFORMANCE.md)
+- [The browser code](hosts/web/README.md)
 - [Contributing](.github/CONTRIBUTING.md), and the [rules for every change](AGENTS.md)
 - [Governance](GOVERNANCE.md): the review process is NOT_ESTABLISHED
 

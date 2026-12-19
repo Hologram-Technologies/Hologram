@@ -7,7 +7,7 @@ the tab's emulator. One face, two engines.
 
 ## Measured (2026-12-06, AMD Ryzen AI Max 390, 24 threads, Windows 11; QEMU 10.2.1 with KVM inside WSL2)
 
-The machine is the pinned Debian 13 of `shell/machine/base.json`, built again here by `machine/debian/root.sh`: its
+The machine is the pinned Debian 13 of `hosts/web/machine/base.json`, built again here by `machine/debian/root.sh`: its
 `vmlinuz`, `initrd.img` and `disk.img` have the pinned SHA-256s, byte for byte, and nothing in them was changed.
 
 | | In the tab (emulator, Chromium) | Native (QEMU, KVM, q35, 4 CPUs) | Faster by |
@@ -51,7 +51,7 @@ and Hypervisor.framework should do no worse. The script is `desktop/native/bench
    the app's proxy, which refuses the person's own network as the tab's does.
 6. **Proved.** A LexLean word decides which engine runs a machine (native where the app is and the person allowed it,
    the emulator otherwise) and what the page may ask of the bridge; a test holds the app's code to it, as
-   `ui/app/src/BrowserViews.lex.tex` holds `desktop/browser-views.cjs`.
+   `model/foundation/interface/app/src/BrowserViews.lex.tex` holds `desktop/browser-views.cjs`.
 
 ## With Tauri (decision T2, 2026-12-06): the machine moves into the Rust core
 
@@ -139,11 +139,11 @@ the same reason. The prototype's code moves into hologram-hv where hologram-hv l
 The two models become one: hologram-hv's (engine, calls per state, lifecycle, egress) with the prototype's window
 grant and its theorems that no window but Hologram's own is allowed a call.
 
-**The page's side** (next, once #108's `shell/machine-app.mjs` is on main). The desktop app's machine plugin answers
+**The page's side** (next, once #108's `hosts/web/machine-app.mjs` is on main). The desktop app's machine plugin answers
 commands named as the tab machine's face (wake, run, type, console, files, sleep), so a caller cannot tell which engine
 runs. `startMachine` uses the plugin when the app is there and the proved engine word says native, and the tab's
 emulator otherwise. A contract test holds the plugin's face to the emulator's, call by call and refusal by refusal.
-A call to a sleeping machine is answered, never refused, as the tab's face does (`using()` in `shell/agent-machine.mjs`
+A call to a sleeping machine is answered, never refused, as the tab's face does (`using()` in `hosts/web/agent-machine.mjs`
 wakes it first):
 - files while asleep are served without waking, from the snapshot's 9P tree or overlay;
 - run and type while asleep answer "wake first", and the plugin wakes the machine and then makes the call.

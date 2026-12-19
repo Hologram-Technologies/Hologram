@@ -1,5 +1,5 @@
 name: ubuntu machine
-# Ubuntu 26.04 on hologram-hv, stage one: the disk is made from Canonical's archive (shell/machine/ubuntu/root.sh),
+# Ubuntu 26.04 on hologram-hv, stage one: the disk is made from Canonical's archive (hosts/web/machine/ubuntu/root.sh),
 # imported by κ with `hv import`, and booted on this runner's own KVM: no emulator takes part. What is kept is what
 # the boot printed, the screen as PNGs, and the measurements; the disk itself is not kept or published (whether
 # Hologram may redistribute an Ubuntu image is an open owner decision, docs/qortara/governance-actions/
@@ -21,7 +21,7 @@ on:
         default: "no"
   push:
     branches: ["ubuntu/**"]
-    paths: ["shell/machine/ubuntu/**", "shell/machine/debian/net/**", ".github/workflows/ubuntu.yml"]
+    paths: ["hosts/web/machine/ubuntu/**", "hosts/web/machine/debian/net/**", ".github/workflows/ubuntu.yml"]
 # Writing is for the one step that makes a release, which runs only when asked for by hand.
 # A newer push to the same branch takes the place of the run before it. A run asked for by hand is never cut short.
 concurrency:
@@ -63,10 +63,10 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: ${{ runner.temp }}/ubuntu
-          key: ubuntu-root-${{ hashFiles('shell/machine/ubuntu/**', 'shell/machine/debian/net/**', 'shell/plymouth/**') }}
+          key: ubuntu-root-${{ hashFiles('hosts/web/machine/ubuntu/**', 'hosts/web/machine/debian/net/**', 'hosts/web/plymouth/**') }}
       - name: Ubuntu 26.04's root and kernel
         if: steps.root.outputs.cache-hit != 'true'
-        working-directory: shell
+        working-directory: hosts/web
         run: |
           # The splash's frames at a plymouthd screen's size, from the same source as the website's.
           node plymouth/build.mjs --size 176 --out "$RUNNER_TEMP/splash"
@@ -206,7 +206,7 @@ jobs:
             --png "$RUNNER_TEMP/ubuntu/uhd" --measure 4 > uhd.txt 2> uhd.log || echo "hv_screen_exit $?" >> uhd.txt
           cat uhd.txt
           sudo chown "$USER" uhd*.png 2>/dev/null || true
-      # The smallest size the fleet kernel's size word may give a desktop (shell/fleet.mjs, SIZES.small): 2 processors
+      # The smallest size the fleet kernel's size word may give a desktop (hosts/web/fleet.mjs, SIZES.small): 2 processors
       # and 2048 MiB. Whether Ubuntu's desktop comes up in it, and how long it takes.
       - name: The small size, 2 processors and 2048 MiB
         run: |
@@ -217,7 +217,7 @@ jobs:
             --app 'free -m | sed -n 2p; echo small-done' > small.txt 2> small.log || echo "hv_screen_exit $?" >> small.txt
           grep -E "^(agent_ready_s|first_frame_s|desktop_settled_s|idle_guest_resident_bytes|idle_host_cpu_percent|app\||hv_)" small.txt
           sudo chown "$USER" small*.png 2>/dev/null || true
-      # The sizes above the old 3072 MiB ceiling (shell/fleet.mjs, SIZES.medium and SIZES.large): 4096 and 8192 MiB.
+      # The sizes above the old 3072 MiB ceiling (hosts/web/fleet.mjs, SIZES.medium and SIZES.large): 4096 and 8192 MiB.
       # Each boots cold to the desktop, says what memory the guest sees, sleeps, and wakes once; the woken guest must
       # see the same memory, and a file held in memory before the sleep must read back the same. At 8192 the file is
       # 5 GiB, more than the 3 GiB below the device window can hold, so some of it must lie above 4 GiB. At 4096 the
@@ -353,7 +353,7 @@ jobs:
           cat > notes.md <<NOTES
           Ubuntu 26.04 LTS with KDE Plasma 6.6 on Ubuntu's own kernel $rel, x86-64, for Hologram's app to boot on the computer's own hypervisor (hologram-hv). Alpine stays the default image; this is a second one a person can choose.
 
-          This is not an official Ubuntu image and Canonical has not certified or approved it. Ubuntu is a trademark of Canonical Ltd. The disk is built from Canonical's own packages as they were on 2026-12-01 (snapshot.ubuntu.com), none rebuilt or patched; Hologram adds settings, one user, a Plasma arrangement and its boot splash theme for Ubuntu's own plymouth (shell/machine/ubuntu in this repository at $GITHUB_SHA).
+          This is not an official Ubuntu image and Canonical has not certified or approved it. Ubuntu is a trademark of Canonical Ltd. The disk is built from Canonical's own packages as they were on 2026-12-01 (snapshot.ubuntu.com), none rebuilt or patched; Hologram adds settings, one user, a Plasma arrangement and its boot splash theme for Ubuntu's own plymouth (hosts/web/machine/ubuntu in this repository at $GITHUB_SHA).
 
           Base record: blake3:$base
 

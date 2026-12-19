@@ -26,7 +26,7 @@
         "shell": "/bin/jsh",
         "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
         "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
+        "workdir": "/model/foundation/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
         "installExit": 0,
         "installTail": "0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\r\nadded 12 packages in 24s\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K",
         "preview": {
@@ -57,7 +57,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
+            "workdir": "/model/foundation/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
             "installExit": 0,
             "installTail": "0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\r\nadded 12 packages in 24s\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K-\u001b[1G\u001b[0K",
             "preview": {
@@ -89,7 +89,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
+            "workdir": "/model/foundation/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
             "installExit": 0,
             "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 28s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
             "preview": {
@@ -121,7 +121,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
+            "workdir": "/model/foundation/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
             "installExit": 0,
             "installTail": "0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K\r\nadded 12 packages in 38s\r\n\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K",
             "preview": {
@@ -152,7 +152,7 @@
         "shell": "/bin/jsh",
         "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
         "path": "/bin:/usr/bin:/usr/local/bin",
-        "workdir": "/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
+        "workdir": "/model/foundation/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
         "installExit": 0,
         "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 31s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
         "preview": {
@@ -186,7 +186,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
+            "workdir": "/model/foundation/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
             "installExit": 0,
             "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 31s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
             "preview": {
@@ -221,7 +221,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
+            "workdir": "/model/foundation/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
             "installExit": 0,
             "installTail": "0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\nadded 12 packages in 21s\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K/\u001b[1G\u001b[0K",
             "preview": {
@@ -256,7 +256,7 @@
             "shell": "/bin/jsh",
             "npm": "10.8.2\r\n\u001b[1G\u001b[0K",
             "path": "/bin:/usr/bin:/usr/local/bin",
-            "workdir": "/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
+            "workdir": "/model/foundation/home/4y8l5yr992e5jrx81skqc4ykk171bq-l3nx",
             "installExit": 0,
             "installTail": "0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K/\u001b[1G\u001b[0K-\u001b[1G\u001b[0K\\\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\r\nadded 12 packages in 24s\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K5 packages are looking for funding\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K  run `npm fund` for details\r\n\u001b[1G\u001b[0K|\u001b[1G\u001b[0K",
             "preview": {

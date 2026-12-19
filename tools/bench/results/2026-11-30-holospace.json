@@ -32,7 +32,7 @@
         ],
         "isolated": false,
         "firstExit": 0,
-        "workdir": "/home/project",
+        "workdir": "/model/foundation/home/project",
         "jsHeapBytes": 35100000
       },
       "runs": [
@@ -62,7 +62,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "jsHeapBytes": 35100000
           },
           "errors": []
@@ -93,7 +93,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "jsHeapBytes": 33100000
           },
           "errors": []
@@ -124,7 +124,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project",
+            "workdir": "/model/foundation/home/project",
             "jsHeapBytes": 35100000
           },
           "errors": []
@@ -154,7 +154,7 @@
         ],
         "isolated": false,
         "firstExit": 0,
-        "workdir": "/home/project"
+        "workdir": "/model/foundation/home/project"
       },
       "runs": [
         {
@@ -183,7 +183,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project"
+            "workdir": "/model/foundation/home/project"
           },
           "errors": []
         },
@@ -213,7 +213,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project"
+            "workdir": "/model/foundation/home/project"
           },
           "errors": []
         },
@@ -243,7 +243,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project"
+            "workdir": "/model/foundation/home/project"
           },
           "errors": []
         }
@@ -272,7 +272,7 @@
         ],
         "isolated": false,
         "firstExit": 0,
-        "workdir": "/home/project"
+        "workdir": "/model/foundation/home/project"
       },
       "runs": [
         {
@@ -301,7 +301,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project"
+            "workdir": "/model/foundation/home/project"
           },
           "errors": []
         },
@@ -331,7 +331,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project"
+            "workdir": "/model/foundation/home/project"
           },
           "errors": []
         },
@@ -361,7 +361,7 @@
             ],
             "isolated": false,
             "firstExit": 0,
-            "workdir": "/home/project"
+            "workdir": "/model/foundation/home/project"
           },
           "errors": []
         }

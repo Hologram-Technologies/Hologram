@@ -1,5 +1,5 @@
 // Whether this run may publish gethologram.ai. The site is published by a release and never by a push to main (owner
-// decision, 2026-12-10). A release is a promotion on the channel deploy/release-channel.json pins (shell/kappa-channel.mjs),
+// decision, 2026-12-10). A release is a promotion on the channel deploy/release-channel.json pins (hosts/web/kappa-channel.mjs),
 // signed by k of n keys (owner decision, 2026-12-10), whose head names a release manifest of a commit. The site serves
 // the promotion it was published from at release/promotion.cbor: that is the checkpoint. This run publishes only when
 // the newest promotion moves the checkpoint (advance gives moved === true). A promotion that is older, or the one the
@@ -18,10 +18,10 @@ import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { openChannels, shapeOf } from "../shell/kappa-channel.mjs";
-import { cidOfBlock } from "../shell/kappa-blocks.mjs";
-import { cidOf, labelOfCid } from "../shell/kappa-cid.mjs";
-import { blake3Hex } from "../shell/vendor/prism-code/src/blake3.mjs";
+import { openChannels, shapeOf } from "../hosts/web/kappa-channel.mjs";
+import { cidOfBlock } from "../hosts/web/kappa-blocks.mjs";
+import { cidOf, labelOfCid } from "../hosts/web/kappa-cid.mjs";
+import { blake3Hex } from "../hosts/web/vendor/prism-code/src/blake3.mjs";
 
 export const MANIFEST_KIND = "hologram.release/1";
 export const RELEASES = "deploy/releases";

@@ -1,6 +1,6 @@
 # Q bot, Phase 0: the Linux machines, measured
 
-Phase 0 of `docs/prompts/Q-BOT-PROMPT.md`: measurement only, no product code. Run on 2026-12-05 on one named machine, in Chromium, Firefox and WebKit, with the machines served from a Storj bucket because the IPFS gateways in `shell/machine/sources.json` did not serve this network.
+Phase 0 of `docs/prompts/Q-BOT-PROMPT.md`: measurement only, no product code. Run on 2026-12-05 on one named machine, in Chromium, Firefox and WebKit, with the machines served from a Storj bucket because the IPFS gateways in `hosts/web/machine/sources.json` did not serve this network.
 
 ## The answer
 
@@ -35,7 +35,7 @@ These are measurements on one machine, not benchmarks.
 
 ## Where the machines came from
 
-On this network neither gateway in `shell/machine/sources.json` served the release:
+On this network neither gateway in `hosts/web/machine/sources.json` served the release:
 
 - `ipfs.filebase.io` had its TLS connection reset. The local DNS answers 81.99.162.48; 1.1.1.1 answers 57.129.37.40, which works.
 - `gateway.pinata.cloud` answered 429 with a Cloudflare challenge after about 15 MB.
@@ -47,15 +47,15 @@ At the owner's request, the released objects of `debian`, `debian-desktop` and `
 Its public link, which does not expire, is `https://link.storjshare.io/raw/jwzzna5hwljfanr7jjkokbsxelsq/holo-linux/<64 hex>`. It answers with `Access-Control-Allow-Origin: *` and `Cache-Control: public, max-age=31536000, immutable`, and served a 17 MB object in 1.0 s here. Every run below opened the page with `#kappa=` naming that folder, so Storj is the first place asked.
 
 - **One fault seen.** The first share link worked from 15:10 to about 15:19 UTC and then answered 403 "Access denied" to every object, while the bucket stayed intact. The owner made a second, then a third with no expiry. A watcher asked the third once a minute from 15:26 to 20:40 UTC: it answered 200 all 318 times.
-- **Not changed.** `shell/machine/sources.json` is not changed by this work. Adding Storj to it is the owner's decision.
+- **Not changed.** `hosts/web/machine/sources.json` is not changed by this work. Adding Storj to it is the owner's decision.
 
 ## Method
 
-`shell/bench/q-bot-phase0.mjs` drives Playwright's browsers the way the existing tests do. It serves `shell/` on 127.0.0.1, but never `shell/machine/dist/`, so a part can only come from the places the page names. It then opens the page a person opens:
+`hosts/web/bench/q-bot-phase0.mjs` drives Playwright's browsers the way the existing tests do. It serves `hosts/web/` on 127.0.0.1, but never `hosts/web/machine/dist/`, so a part can only come from the places the page names. It then opens the page a person opens:
 
 `space.html#app=<holo-linux's label>&holo=./fixtures/holo-linux.holo&os=<debian | debian-desktop | alpine-desktop>`
 
-It writes one JSON line per run. `shell/bench/q-bot-phase0-summary.mjs` turns those lines into the tables below. `shell/bench/serve.mjs` serves the same page for looking at by hand.
+It writes one JSON line per run. `hosts/web/bench/q-bot-phase0-summary.mjs` turns those lines into the tables below. `hosts/web/bench/serve.mjs` serves the same page for looking at by hand.
 
 Each run records:
 
@@ -113,9 +113,9 @@ Medians, with the least and most in brackets.
 | debian-desktop, Chromium, cold and warm | 388 to 977 | not recorded (the field was added after these runs) | over 129 s |
 | debian, Chromium, cold | 29 | about 3 to 4 s | 8.5 to 9.1 s |
 
-The hot and warm packs are what the machine touched while it was built (`shell/machine/build-x64.mjs:558-580`): 25 idle chunks, the framebuffer's pages, and three console commands. Nothing in that trace moves the pointer, redraws Xfce or runs Firefox, so on resume the desktop reaches for hundreds of cold pieces at once.
+The hot and warm packs are what the machine touched while it was built (`hosts/web/machine/build-x64.mjs:558-580`): 25 idle chunks, the framebuffer's pages, and three console commands. Nothing in that trace moves the pointer, redraws Xfce or runs Firefox, so on resume the desktop reaches for hundreds of cold pieces at once.
 
-**Why a warm desktop is barely faster.** The warm runs fetched 96 to 304 MB again from Storj. The page fetches cold pieces as `Range` requests from a synchronous XHR (`shell/machine-pieces.mjs:150`). The HTTP cache keeps none of them, and the page keeps no piece of its own between visits.
+**Why a warm desktop is barely faster.** The warm runs fetched 96 to 304 MB again from Storj. The page fetches cold pieces as `Range` requests from a synchronous XHR (`hosts/web/machine-pieces.mjs:150`). The HTTP cache keeps none of them, and the page keeps no piece of its own between visits.
 
 ## 2. Bytes fetched before the prompt, first visit
 
@@ -158,9 +158,9 @@ Private bytes count the WebAssembly memory the browser reserved and touched, not
 
 ## 5. Bytes stored after a first and a second suspend
 
-**Not possible today for the machines Q would use.** The page that runs a named machine (`space.html`, `shell/space.mjs`) has no suspend at all: the machine runs until the page is closed. Suspend exists only on the kernel console (`console.html`), and only for machines that come as one whole snapshot: the small RISC-V machine, Holo Linux, v64 and Alpine x64.
+**Not possible today for the machines Q would use.** The page that runs a named machine (`space.html`, `hosts/web/space.mjs`) has no suspend at all: the machine runs until the page is closed. Suspend exists only on the kernel console (`console.html`), and only for machines that come as one whole snapshot: the small RISC-V machine, Holo Linux, v64 and Alpine x64.
 
-Those need `shell/machine/dist/machine.json`, which `npm run machine` builds. That build failed here, fetching the Alpine mirror (`ECONNRESET`, the same blocked gateway).
+Those need `hosts/web/machine/dist/machine.json`, which `npm run machine` builds. That build failed here, fetching the Alpine mirror (`ECONNRESET`, the same blocked gateway).
 
 There is a second limit in the emulator itself (hologram-compute at 858e093). `suspendNamed` fetches every absent page first and emits every piece again on every call: it is not incremental (`x64_pager.rs:208-221`, `x64.rs:9572-9583`). A suspend by name would have to filter by label on the page's side, through `suspendNamedTo`.
 
@@ -190,7 +190,7 @@ The tab's largest process peaked at 4.6 GB with the desktop and Firefox ESR runn
 
 ## 7. Speed against native, three workloads in `debian`
 
-**The workloads as asked cannot run.** The `debian` image has no `gcc`, `cc`, `tcc`, `clang`, `make`, `python3`, `git`, `curl` or `wget`, and `apt-get` cannot install them, because the guest has no way out (section 8). It has `perl`, `tar` and `gzip`, so the three workloads are run with what is there, and natively with the same script (`shell/bench/workloads/image.sh`) and the same files:
+**The workloads as asked cannot run.** The `debian` image has no `gcc`, `cc`, `tcc`, `clang`, `make`, `python3`, `git`, `curl` or `wget`, and `apt-get` cannot install them, because the guest has no way out (section 8). It has `perl`, `tar` and `gzip`, so the three workloads are run with what is there, and natively with the same script (`hosts/web/bench/workloads/image.sh`) and the same files:
 
 | Workload asked | Run instead | What it is |
 |---|---|---|
@@ -226,7 +226,7 @@ The unpack's ratio is the largest, plausibly because creating 400 files exercise
 
 The guest's CPU reports SSE2 and nothing newer: no SSE3, SSSE3, SSE4.1, SSE4.2, POPCNT or AVX. That is the x86-64-v1 baseline, as Holo Linux's `Kernel.Cpu` records. The guest has one CPU and 959 MB of RAM.
 
-The asked workloads, natively, for later comparison (`shell/bench/workloads/run.sh`, five runs, median):
+The asked workloads, natively, for later comparison (`hosts/web/bench/workloads/run.sh`, five runs, median):
 
 | Native | `gcc -O2` of `w.c` | the compiled program | Python loop | `tar xzf` |
 |---|---|---|---|---|
@@ -239,11 +239,11 @@ Run in `debian` from the page, in Chromium, Firefox and WebKit, with the same re
 
 | Line | Result | Why |
 |---|---|---|
-| `apt install` of a package from the network | **fail** | `apt-get update` gets `502 Bad Gateway` for every index from `snapshot.debian.org`. The guest's HTTP goes to the page (`shell/machine-net.mjs`), which can only fetch what answers cross-origin requests, unless the router extension is installed. `debian` has no mirror of its own (Alpine's machines have one). Decision B3's `reach` word is not wired yet. |
+| `apt install` of a package from the network | **fail** | `apt-get update` gets `502 Bad Gateway` for every index from `snapshot.debian.org`. The guest's HTTP goes to the page (`hosts/web/machine-net.mjs`), which can only fetch what answers cross-origin requests, unless the router extension is installed. `debian` has no mirror of its own (Alpine's machines have one). Decision B3's `reach` word is not wired yet. |
 | `systemctl is-system-running` answers `running` | **pass** | `running`, no failed units |
 | A C program and a Python script build and run | **not possible today** | no compiler and no `python3` in the image, and no way to install them |
 | `git clone` over HTTPS | **not possible today** | no `git`, no `curl`, and no way out |
-| A file written in `/workspace` appears in the IDE | **pass, in part** | The guest wrote `/workspace/qbot-phase0.txt`; the page's workspace link (`shell/machine-workspace.mjs`) copied it out on its next pass (`copiedOut: 1`). That is the workspace the IDE opens, but the IDE itself was not opened to look. |
+| A file written in `/workspace` appears in the IDE | **pass, in part** | The guest wrote `/workspace/qbot-phase0.txt`; the page's workspace link (`hosts/web/machine-workspace.mjs`) copied it out on its next pass (`copiedOut: 1`). That is the workspace the IDE opens, but the IDE itself was not opened to look. |
 | A desktop opens | **pass, slowly** | Both desktops draw their screens: Alpine's at 12 s, Debian's at 18 s. Their shells answer at 97 s and after more than 170 s. |
 | A browser in it loads a page | **fail** | The snapshot shows Firefox ESR's welcome page as built. Restarted four times, Firefox ESR drew no window within 25 s to 5.5 minutes, and no network page can load (section 6). |
 | A sound plays | **fail** | no sound card: `/dev/snd` holds only `seq` and `timer`, there is no `/proc/asound/cards`, and no `aplay` |
@@ -281,7 +281,7 @@ The owner asked for the leanest, fastest way to give Q a fully working Linux in 
 4. **Suspend into the same store, by label, incrementally.** A named machine cannot be suspended today. `suspendNamed` emits every piece every time. Filtering by label through `suspendNamedTo`, writing only pieces the store does not hold, makes a second suspend cost only what changed.
 5. **Give Q a channel, not a tty.** Q today would type at the console and read the screen until the prompt string comes back. That costs 0.15 to 0.6 s a command on `debian`, and on the Debian desktop the first command did not come back at all. hologram-compute has a task runner over the shared folder (`crates/hologram-emulator/src/machine.rs:52-111`: `.cmd`, `.out`, `.exit`, `.kill` under `/workspace/.hs-tasks/`). Put it in the Debian image, and Q gets a command's output and exit code without parsing a prompt. Stdout and stderr are merged there today.
 6. **A way out that needs no server: a κ-addressed package mirror.** `apt` fails because the guest's HTTP becomes the page's cross-origin fetch.
-   - The page already serves the guest a mirror of files named by BLAKE3 (`shell/machine-net.mjs`), and Alpine's machines have one; `debian` does not.
+   - The page already serves the guest a mirror of files named by BLAKE3 (`hosts/web/machine-net.mjs`), and Alpine's machines have one; `debian` does not.
    - Publish the Debian packages a person is likely to want (a compiler, Python, git, curl) into the same store, by label. `apt` checks the signatures itself, so where the bytes come from does not matter.
    - Everything else goes through the `reach` word and the page's own fetch, as decision B3 says.
 
@@ -306,7 +306,7 @@ Phase 2 (the machine as Q's computer) was started on 2026-12-05 in its own sessi
 
 ## Reproduce
 
-From `shell/`, after `npm run precache`. `K` is the Storj folder, or any place serving the release by label:
+From `hosts/web/`, after `npm run precache`. `K` is the Storj folder, or any place serving the release by label:
 
 ```powershell
 $K = "kappa=https://link.storjshare.io/raw/jwzzna5hwljfanr7jjkokbsxelsq/holo-linux/"
@@ -318,4 +318,4 @@ node bench/q-bot-phase0.mjs esr   --engine chromium --runs 2 --hash $K --shots b
 node bench/q-bot-phase0-summary.mjs bench/results.jsonl
 ```
 
-Natively, from `shell/bench/workloads/`: `sh run.sh . 5` and `sh image.sh . 5` (and the same in WSL). `python mkarchive.py` makes `archive.tar.gz`. `node bench/serve.mjs` serves the page to look at by hand.
+Natively, from `hosts/web/bench/workloads/`: `sh run.sh . 5` and `sh image.sh . 5` (and the same in WSL). `python mkarchive.py` makes `archive.tar.gz`. `node bench/serve.mjs` serves the page to look at by hand.
