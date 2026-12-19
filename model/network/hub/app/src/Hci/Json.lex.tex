@@ -34,31 +34,13 @@ definition{name: member, parameters: [s : Bytes, key : Bytes], result: Bytes, bo
 definition{name: text, parameters: [v : Bytes], result: Bytes, body: (if (((Foundation.Text::at v 0) =? 34) && ((2 <=? (Foundation.Text::len v)) && ((Foundation.Text::at v (prim subtract (Foundation.Text::len v) 1 : Nat)) =? 34))) then (Foundation.Text::cut v 1 (prim subtract (Foundation.Text::len v) 2 : Nat)) else (Foundation.Text::empty))}
 definition{name: afterItem, parameters: [s : Bytes, i : Nat], result: Nat, body: (if ((Foundation.Text::at s (next s (valueEnd s i))) =? 44) then (next s ((next s (valueEnd s i)) + 1)) else (next s (valueEnd s i)))}
 
-definition{name: itemFrom, parameters: [s : Bytes, i : Nat, n : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (Foundation.Text::len s) | Nat.succ more => (if (((Foundation.Text::len s) <=? i) || ((Foundation.Text::at s i) =? 93)) then (Foundation.Text::len s) else (if (n =? 0) then i else (itemFrom s (afterItem s i) (prim subtract n 1 : Nat) more)))), recursive_argument: fuel}
-
 definition{name: firstItem, parameters: [s : Bytes], result: Nat, body: (if ((Foundation.Text::at s (next s 0)) =? 91) then (next s ((next s 0) + 1)) else (Foundation.Text::len s))}
-
-definition{name: item, parameters: [s : Bytes, n : Nat], result: Bytes, body: (value s (itemFrom s (firstItem s) n ((Foundation.Text::len s) + 1)))}
-
-definition{name: countFrom, parameters: [s : Bytes, i : Nat, seen : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => seen | Nat.succ more => (if (((Foundation.Text::len s) <=? i) || ((Foundation.Text::at s i) =? 93)) then seen else (countFrom s (afterItem s i) (seen + 1) more))), recursive_argument: fuel}
-
-definition{name: count, parameters: [s : Bytes], result: Nat, body: (countFrom s (firstItem s) 0 ((Foundation.Text::len s) + 1))}
 
 definition{name: afterMember, parameters: [s : Bytes, i : Nat], result: Nat, body: (if ((Foundation.Text::at s (afterValue s i)) =? 44) then (next s ((afterValue s i) + 1)) else (afterValue s i))}
 
 definition{name: firstMember, parameters: [s : Bytes], result: Nat, body: (if ((Foundation.Text::at s (next s 0)) =? 123) then (next s ((next s 0) + 1)) else (Foundation.Text::len s))}
 
-definition{name: memberPos, parameters: [s : Bytes, i : Nat, n : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (Foundation.Text::len s) | Nat.succ more => (if (not ((Foundation.Text::at s i) =? 34)) then (Foundation.Text::len s) else (if (n =? 0) then i else (memberPos s (afterMember s i) (prim subtract n 1 : Nat) more)))), recursive_argument: fuel}
-
-definition{name: memberCountFrom, parameters: [s : Bytes, i : Nat, seen : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => seen | Nat.succ more => (if (not ((Foundation.Text::at s i) =? 34)) then seen else (memberCountFrom s (afterMember s i) (seen + 1) more))), recursive_argument: fuel}
-
-definition{name: memberCount, parameters: [s : Bytes], result: Nat, body: (memberCountFrom s (firstMember s) 0 ((Foundation.Text::len s) + 1))}
-
 definition{name: keyAt, parameters: [s : Bytes, p : Nat], result: Bytes, body: (if ((Foundation.Text::len s) <=? p) then (Foundation.Text::empty) else (Foundation.Text::cut s (p + 1) (prim subtract (keyEnd s p) (p + 1) : Nat)))}
-
-definition{name: keyOf, parameters: [s : Bytes, n : Nat], result: Bytes, body: (keyAt s (memberPos s (firstMember s) n ((Foundation.Text::len s) + 1)))}
-
-definition{name: valueOf, parameters: [s : Bytes, n : Nat], result: Bytes, body: (value s (valueAt s (memberPos s (firstMember s) n ((Foundation.Text::len s) + 1))))}
 
 definition{name: unescFrom, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (if ((Foundation.Text::len s) <=? i) then (Foundation.Text::empty) else (if ((Foundation.Text::at s i) =? 92) then (Foundation.Text::cat (Foundation.Text::cut s (i + 1) 1) (unescFrom s (i + 2) more)) else (Foundation.Text::cat (Foundation.Text::cut s i 1) (unescFrom s (i + 1) more))))), recursive_argument: fuel}
 
