@@ -3851,8 +3851,8 @@ theorems = ["Skill.QKeep.QKP_02_a_skill_is_kept_only_when_its_address_checks", "
 id = "QKP-03"
 level = "build"
 suite = "q-keep"
-statement = "Only a kept skill whose address checks runs, and an alias names a skill only by the address of a kept skill"
-theorems = ["Skill.QKeep.QKP_03_only_a_kept_skill_whose_address_checks_runs", "Skill.QKeep.QKP_03_a_proposal_never_runs", "Skill.QKeep.QKP_03_a_kept_address_is_found_in_the_kept_list", "Skill.QKeep.QKP_03_an_address_not_on_the_kept_list_is_not_kept", "Skill.QKeep.QKP_03_an_alias_names_a_kept_skill_by_its_address", "Skill.QKeep.QKP_03_an_alias_to_a_skill_not_kept_names_nothing"]
+statement = "Only a kept skill whose address checks runs, and an alias names a skill only by the address of a kept skill; an address is on the kept list at most once"
+theorems = ["Skill.QKeep.QKP_03_only_a_kept_skill_whose_address_checks_runs", "Skill.QKeep.QKP_03_a_proposal_never_runs", "Skill.QKeep.QKP_03_a_kept_address_is_found_in_the_kept_list", "Skill.QKeep.QKP_03_an_address_not_on_the_kept_list_is_not_kept", "Skill.QKeep.QKP_03_an_alias_names_a_kept_skill_by_its_address", "Skill.QKeep.QKP_03_an_alias_to_a_skill_not_kept_names_nothing", "Skill.QKeep.QKP_03_an_address_already_kept_is_not_added_again", "Skill.QKeep.QKP_03_a_new_whole_address_is_added", "Skill.QKeep.QKP_03_a_kept_list_with_an_address_twice_is_refused", "Skill.QKeep.QKP_03_a_kept_list_with_each_address_once_is_read"]
 
 [[id]]
 id = "QKP-04"
@@ -3865,5 +3865,5 @@ theorems = ["Skill.QKeep.QKP_04_only_a_kept_skill_is_published", "Skill.QKeep.QK
 id = "QKP-05"
 level = "build"
 suite = "q-keep"
-statement = "An old skill record is converted once: rewritten only when the model admits it, otherwise dropped and shown, and after conversion nothing of the old form is read"
-theorems = ["Skill.QKeep.QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it", "Skill.QKeep.QKP_05_after_conversion_nothing_of_the_old_form_is_read", "Skill.QKeep.QKP_05_an_old_record_the_model_refuses_is_dropped_and_shown"]
+statement = "An old skill record is converted once: rewritten only when the model admits it, otherwise dropped and shown, an alias whose skill is dropped is dropped too, and after conversion nothing of the old form is read"
+theorems = ["Skill.QKeep.QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it", "Skill.QKeep.QKP_05_after_conversion_nothing_of_the_old_form_is_read", "Skill.QKeep.QKP_05_an_old_record_the_model_refuses_is_dropped_and_shown", "Skill.QKeep.QKP_05_an_alias_whose_skill_is_dropped_is_dropped"]
