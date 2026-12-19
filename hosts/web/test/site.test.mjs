@@ -10,7 +10,7 @@ import test from "node:test";
 import { siteFiles } from "./site-files.mjs";
 
 const shell = fileURLToPath(new URL("../", import.meta.url));
-const workflow = readFileSync(join(shell, "..", ".github", "workflows", "pages.yml"), "utf8");
+const workflow = readFileSync(join(shell, "..", "..", ".github", "workflows", "pages.yml"), "utf8");
 // What site-files.txt lists, and every `cp -r <names> _site/...` of the assemble step: what they name is published.
 const copied = new Set([...siteFiles(), ...[...workflow.matchAll(/cp -r ([^\n]*?) _site\/\S*/g)].flatMap((m) => m[1].split(/\s+/))]);
 // ide-voice.mjs is an entry of its own: the home (agents.mjs) loads it at the first press, by an address its bundle
