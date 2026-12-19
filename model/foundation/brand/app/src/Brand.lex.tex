@@ -1830,5 +1830,1102 @@ definition{
   body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-" : Bytes) (prim append (numberText (prim quotient (markBox) 2 0 : Nat)) (prim append (prim utf8_encode " -" : Bytes) (prim append (numberText (prim quotient (markBox) 2 0 : Nat)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (markBox)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (markBox)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>Hologram</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (prim utf8_encode fill : Bytes) (prim append (prim utf8_encode "\">" : Bytes) (prim append 0x0a (prim append (markDotsFrom (logomarkDots) (corners (logomarkDots)) 0) (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
 }
 
+definition{
+  name: hexDigit,
+  parameters: [d : Nat],
+  result: Bytes,
+  body: (if (d <? 10) then (digitText d) else (if (d =? 10) then (prim utf8_encode "a" : Bytes) else (if (d =? 11) then (prim utf8_encode "b" : Bytes) else (if (d =? 12) then (prim utf8_encode "c" : Bytes) else (if (d =? 13) then (prim utf8_encode "d" : Bytes) else (if (d =? 14) then (prim utf8_encode "e" : Bytes) else (prim utf8_encode "f" : Bytes)))))))
+}
+
+definition{
+  name: hexDigits,
+  parameters: [fuel : Nat, n : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (hexDigits rest (prim quotient n 16 0 : Nat)) (hexDigit (prim remainder n 16 0 : Nat)) : Bytes)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: hexColour,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "#" : Bytes) (hexDigits 6 n) : Bytes)
+}
+
+definition{
+  name: hexColourAlpha,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "#" : Bytes) (hexDigits 8 n) : Bytes)
+}
+
+definition{
+  name: cssLine,
+  parameters: [name : String, value : Bytes],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "  --" : Bytes) (prim append (prim utf8_encode name : Bytes) (prim append (prim utf8_encode ": " : Bytes) (prim append value (prim append (prim utf8_encode ";" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: remBase,
+  parameters: [],
+  result: Nat,
+  body: 16
+}
+
+definition{
+  name: radiusLg,
+  parameters: [],
+  result: Nat,
+  body: 10
+}
+
+definition{
+  name: radiusRemMilli,
+  parameters: [],
+  result: Nat,
+  body: (prim quotient (prim multiply (radiusLg) 1000 : Nat) (remBase) 0 : Nat)
+}
+
+definition{
+  name: trackingDisplayMilliEm,
+  parameters: [],
+  result: Nat,
+  body: 30
+}
+
+definition{
+  name: trackingCapsMilliEm,
+  parameters: [],
+  result: Nat,
+  body: 220
+}
+
+definition{
+  name: borderWidth,
+  parameters: [],
+  result: Nat,
+  body: 1
+}
+
+definition{
+  name: ringWidth,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: ringOffset,
+  parameters: [],
+  result: Nat,
+  body: 2
+}
+
+definition{
+  name: motionDuration,
+  parameters: [],
+  result: Nat,
+  body: 120
+}
+
+definition{
+  name: easeX1Milli,
+  parameters: [],
+  result: Nat,
+  body: 200
+}
+
+definition{
+  name: easeY1Milli,
+  parameters: [],
+  result: Nat,
+  body: 0
+}
+
+definition{
+  name: easeX2Milli,
+  parameters: [],
+  result: Nat,
+  body: 0
+}
+
+definition{
+  name: easeY2Milli,
+  parameters: [],
+  result: Nat,
+  body: 1000
+}
+
+definition{
+  name: shadowY,
+  parameters: [],
+  result: Nat,
+  body: 16
+}
+
+definition{
+  name: shadowBlur,
+  parameters: [],
+  result: Nat,
+  body: 40
+}
+
+definition{
+  name: shadowSpread,
+  parameters: [],
+  result: Nat,
+  body: 12
+}
+
+definition{
+  name: fontSans,
+  parameters: [],
+  result: String,
+  body: "Geist, Inter, sans-serif"
+}
+
+definition{
+  name: fontDisplay,
+  parameters: [],
+  result: String,
+  body: "Archivo, Geist, sans-serif"
+}
+
+definition{
+  name: fontMono,
+  parameters: [],
+  result: String,
+  body: "Geist Mono, JetBrains Mono, monospace"
+}
+
+definition{
+  name: lightBackground,
+  parameters: [],
+  result: Nat,
+  body: 15987694
+}
+
+definition{
+  name: lightForeground,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightCard,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: lightCardForeground,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightPopover,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: lightPopoverForeground,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightPrimary,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightPrimaryForeground,
+  parameters: [],
+  result: Nat,
+  body: 15987694
+}
+
+definition{
+  name: lightSecondary,
+  parameters: [],
+  result: Nat,
+  body: 15395297
+}
+
+definition{
+  name: lightSecondaryForeground,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightMuted,
+  parameters: [],
+  result: Nat,
+  body: 15395297
+}
+
+definition{
+  name: lightMutedForeground,
+  parameters: [],
+  result: Nat,
+  body: 7038560
+}
+
+definition{
+  name: lightAccent,
+  parameters: [],
+  result: Nat,
+  body: 14737366
+}
+
+definition{
+  name: lightAccentForeground,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightBrand,
+  parameters: [],
+  result: Nat,
+  body: 15284993
+}
+
+definition{
+  name: lightBrandForeground,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: lightDestructive,
+  parameters: [],
+  result: Nat,
+  body: 15138827
+}
+
+definition{
+  name: lightSuccess,
+  parameters: [],
+  result: Nat,
+  body: 2062925
+}
+
+definition{
+  name: lightSuccessForeground,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: lightMutedForegroundSubtle,
+  parameters: [],
+  result: Nat,
+  body: 9078142
+}
+
+definition{
+  name: lightBorder,
+  parameters: [],
+  result: Nat,
+  body: 14605780
+}
+
+definition{
+  name: lightInput,
+  parameters: [],
+  result: Nat,
+  body: 14605780
+}
+
+definition{
+  name: lightRing,
+  parameters: [],
+  result: Nat,
+  body: 11051929
+}
+
+definition{
+  name: lightChart1,
+  parameters: [],
+  result: Nat,
+  body: 15284993
+}
+
+definition{
+  name: lightChart2,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightChart3,
+  parameters: [],
+  result: Nat,
+  body: 7038560
+}
+
+definition{
+  name: lightChart4,
+  parameters: [],
+  result: Nat,
+  body: 11051929
+}
+
+definition{
+  name: lightChart5,
+  parameters: [],
+  result: Nat,
+  body: 14605780
+}
+
+definition{
+  name: lightSidebar,
+  parameters: [],
+  result: Nat,
+  body: 15395297
+}
+
+definition{
+  name: lightSidebarForeground,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightSidebarPrimary,
+  parameters: [],
+  result: Nat,
+  body: 15284993
+}
+
+definition{
+  name: lightSidebarPrimaryForeground,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: lightSidebarAccent,
+  parameters: [],
+  result: Nat,
+  body: 14737366
+}
+
+definition{
+  name: lightSidebarAccentForeground,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightSidebarBorder,
+  parameters: [],
+  result: Nat,
+  body: 14605780
+}
+
+definition{
+  name: lightSidebarRing,
+  parameters: [],
+  result: Nat,
+  body: 11051929
+}
+
+definition{
+  name: lightWarning,
+  parameters: [],
+  result: Nat,
+  body: 12269323
+}
+
+definition{
+  name: lightWarningForeground,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: lightDestructiveForeground,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: lightInfo,
+  parameters: [],
+  result: Nat,
+  body: 7038560
+}
+
+definition{
+  name: lightLink,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightLinkHover,
+  parameters: [],
+  result: Nat,
+  body: 3156776
+}
+
+definition{
+  name: lightDestructiveSubtle,
+  parameters: [],
+  result: Nat,
+  body: 16571357
+}
+
+definition{
+  name: lightDestructiveBorder,
+  parameters: [],
+  result: Nat,
+  body: 16095645
+}
+
+definition{
+  name: lightWarningSubtle,
+  parameters: [],
+  result: Nat,
+  body: 16114653
+}
+
+definition{
+  name: lightWarningBorder,
+  parameters: [],
+  result: Nat,
+  body: 14987165
+}
+
+definition{
+  name: lightSuccessSubtle,
+  parameters: [],
+  result: Nat,
+  body: 14740710
+}
+
+definition{
+  name: lightSuccessBorder,
+  parameters: [],
+  result: Nat,
+  body: 10865336
+}
+
+definition{
+  name: lightInfoSubtle,
+  parameters: [],
+  result: Nat,
+  body: 15395297
+}
+
+definition{
+  name: lightInfoBorder,
+  parameters: [],
+  result: Nat,
+  body: 14605780
+}
+
+definition{
+  name: lightPrimaryHover,
+  parameters: [],
+  result: Nat,
+  body: 4670272
+}
+
+definition{
+  name: lightAccentPressed,
+  parameters: [],
+  result: Nat,
+  body: 13816264
+}
+
+definition{
+  name: lightBorderSolid,
+  parameters: [],
+  result: Nat,
+  body: 14605780
+}
+
+definition{
+  name: lightBorderStrong,
+  parameters: [],
+  result: Nat,
+  body: 14605780
+}
+
+definition{
+  name: lightScrim,
+  parameters: [],
+  result: Nat,
+  body: 168430169
+}
+
+definition{
+  name: lightShadow,
+  parameters: [],
+  result: Nat,
+  body: 168430126
+}
+
+definition{
+  name: lightCssLines,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (cssLine "background" (hexColour (lightBackground))) (prim append (cssLine "foreground" (hexColour (lightForeground))) (prim append (cssLine "card" (hexColour (lightCard))) (prim append (cssLine "card-foreground" (hexColour (lightCardForeground))) (prim append (cssLine "popover" (hexColour (lightPopover))) (prim append (cssLine "popover-foreground" (hexColour (lightPopoverForeground))) (prim append (cssLine "primary" (hexColour (lightPrimary))) (prim append (cssLine "primary-foreground" (hexColour (lightPrimaryForeground))) (prim append (cssLine "secondary" (hexColour (lightSecondary))) (prim append (cssLine "secondary-foreground" (hexColour (lightSecondaryForeground))) (prim append (cssLine "muted" (hexColour (lightMuted))) (prim append (cssLine "muted-foreground" (hexColour (lightMutedForeground))) (prim append (cssLine "accent" (hexColour (lightAccent))) (prim append (cssLine "accent-foreground" (hexColour (lightAccentForeground))) (prim append (cssLine "brand" (hexColour (lightBrand))) (prim append (cssLine "brand-foreground" (hexColour (lightBrandForeground))) (prim append (cssLine "destructive" (hexColour (lightDestructive))) (prim append (cssLine "success" (hexColour (lightSuccess))) (prim append (cssLine "success-foreground" (hexColour (lightSuccessForeground))) (prim append (cssLine "muted-foreground-subtle" (hexColour (lightMutedForegroundSubtle))) (prim append (cssLine "border" (hexColour (lightBorder))) (prim append (cssLine "input" (hexColour (lightInput))) (prim append (cssLine "ring" (hexColour (lightRing))) (prim append (cssLine "chart-1" (hexColour (lightChart1))) (prim append (cssLine "chart-2" (hexColour (lightChart2))) (prim append (cssLine "chart-3" (hexColour (lightChart3))) (prim append (cssLine "chart-4" (hexColour (lightChart4))) (prim append (cssLine "chart-5" (hexColour (lightChart5))) (prim append (cssLine "sidebar" (hexColour (lightSidebar))) (prim append (cssLine "sidebar-foreground" (hexColour (lightSidebarForeground))) (prim append (cssLine "sidebar-primary" (hexColour (lightSidebarPrimary))) (prim append (cssLine "sidebar-primary-foreground" (hexColour (lightSidebarPrimaryForeground))) (prim append (cssLine "sidebar-accent" (hexColour (lightSidebarAccent))) (prim append (cssLine "sidebar-accent-foreground" (hexColour (lightSidebarAccentForeground))) (prim append (cssLine "sidebar-border" (hexColour (lightSidebarBorder))) (prim append (cssLine "sidebar-ring" (hexColour (lightSidebarRing))) (prim append (cssLine "warning" (hexColour (lightWarning))) (prim append (cssLine "warning-foreground" (hexColour (lightWarningForeground))) (prim append (cssLine "destructive-foreground" (hexColour (lightDestructiveForeground))) (prim append (cssLine "info" (hexColour (lightInfo))) (prim append (cssLine "link" (hexColour (lightLink))) (prim append (cssLine "link-hover" (hexColour (lightLinkHover))) (prim append (cssLine "destructive-subtle" (hexColour (lightDestructiveSubtle))) (prim append (cssLine "destructive-border" (hexColour (lightDestructiveBorder))) (prim append (cssLine "warning-subtle" (hexColour (lightWarningSubtle))) (prim append (cssLine "warning-border" (hexColour (lightWarningBorder))) (prim append (cssLine "success-subtle" (hexColour (lightSuccessSubtle))) (prim append (cssLine "success-border" (hexColour (lightSuccessBorder))) (prim append (cssLine "info-subtle" (hexColour (lightInfoSubtle))) (prim append (cssLine "info-border" (hexColour (lightInfoBorder))) (prim append (cssLine "primary-hover" (hexColour (lightPrimaryHover))) (prim append (cssLine "accent-pressed" (hexColour (lightAccentPressed))) (prim append (cssLine "border-solid" (hexColour (lightBorderSolid))) (prim append (cssLine "border-strong" (hexColour (lightBorderStrong))) (prim append (cssLine "scrim" (hexColourAlpha (lightScrim))) (prim append (cssLine "shadow" (hexColourAlpha (lightShadow))) (prim append (cssLine "radius" (prim append (coordText (radiusRemMilli)) (prim utf8_encode "rem" : Bytes) : Bytes)) (prim append (cssLine "font-sans" (prim utf8_encode (fontSans) : Bytes)) (prim append (cssLine "font-display" (prim utf8_encode (fontDisplay) : Bytes)) (prim append (cssLine "font-mono" (prim utf8_encode (fontMono) : Bytes)) (prim append (cssLine "tracking-display" (prim append (prim utf8_encode "-" : Bytes) (prim append (coordText (trackingDisplayMilliEm)) (prim utf8_encode "em" : Bytes) : Bytes) : Bytes)) (prim append (cssLine "tracking-caps" (prim append (coordText (trackingCapsMilliEm)) (prim utf8_encode "em" : Bytes) : Bytes)) (prim append (cssLine "border-width" (prim append (numberText (borderWidth)) (prim utf8_encode "px" : Bytes) : Bytes)) (prim append (cssLine "ring-width" (prim append (numberText (ringWidth)) (prim utf8_encode "px" : Bytes) : Bytes)) (prim append (cssLine "ring-offset" (prim append (numberText (ringOffset)) (prim utf8_encode "px" : Bytes) : Bytes)) (prim append (cssLine "duration" (prim append (numberText (motionDuration)) (prim utf8_encode "ms" : Bytes) : Bytes)) (prim append (cssLine "ease" (prim append (prim utf8_encode "cubic-bezier(" : Bytes) (prim append (coordText (easeX1Milli)) (prim append (prim utf8_encode ", " : Bytes) (prim append (coordText (easeY1Milli)) (prim append (prim utf8_encode ", " : Bytes) (prim append (coordText (easeX2Milli)) (prim append (prim utf8_encode ", " : Bytes) (prim append (coordText (easeY2Milli)) (prim utf8_encode ")" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)) (cssLine "shadow-overlay" (prim append (prim utf8_encode "0 " : Bytes) (prim append (numberText (shadowY)) (prim append (prim utf8_encode "px " : Bytes) (prim append (numberText (shadowBlur)) (prim append (prim utf8_encode "px -" : Bytes) (prim append (numberText (shadowSpread)) (prim append (prim utf8_encode "px " : Bytes) (hexColourAlpha (lightShadow)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: darkBackground,
+  parameters: [],
+  result: Nat,
+  body: 1381138
+}
+
+definition{
+  name: darkForeground,
+  parameters: [],
+  result: Nat,
+  body: 16184820
+}
+
+definition{
+  name: darkCard,
+  parameters: [],
+  result: Nat,
+  body: 1973275
+}
+
+definition{
+  name: darkCardForeground,
+  parameters: [],
+  result: Nat,
+  body: 16184820
+}
+
+definition{
+  name: darkPopover,
+  parameters: [],
+  result: Nat,
+  body: 1973275
+}
+
+definition{
+  name: darkPopoverForeground,
+  parameters: [],
+  result: Nat,
+  body: 16184820
+}
+
+definition{
+  name: darkPrimary,
+  parameters: [],
+  result: Nat,
+  body: 15197667
+}
+
+definition{
+  name: darkPrimaryForeground,
+  parameters: [],
+  result: Nat,
+  body: 1973275
+}
+
+definition{
+  name: darkSecondary,
+  parameters: [],
+  result: Nat,
+  body: 2631204
+}
+
+definition{
+  name: darkSecondaryForeground,
+  parameters: [],
+  result: Nat,
+  body: 16184820
+}
+
+definition{
+  name: darkMuted,
+  parameters: [],
+  result: Nat,
+  body: 2631204
+}
+
+definition{
+  name: darkMutedForeground,
+  parameters: [],
+  result: Nat,
+  body: 10921122
+}
+
+definition{
+  name: darkAccent,
+  parameters: [],
+  result: Nat,
+  body: 2631204
+}
+
+definition{
+  name: darkAccentForeground,
+  parameters: [],
+  result: Nat,
+  body: 16184820
+}
+
+definition{
+  name: darkBrand,
+  parameters: [],
+  result: Nat,
+  body: 15284993
+}
+
+definition{
+  name: darkBrandForeground,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: darkDestructive,
+  parameters: [],
+  result: Nat,
+  body: 16737383
+}
+
+definition{
+  name: darkSuccess,
+  parameters: [],
+  result: Nat,
+  body: 6279563
+}
+
+definition{
+  name: darkSuccessForeground,
+  parameters: [],
+  result: Nat,
+  body: 1513239
+}
+
+definition{
+  name: darkMutedForegroundSubtle,
+  parameters: [],
+  result: Nat,
+  body: 7763058
+}
+
+definition{
+  name: darkBorder,
+  parameters: [],
+  result: Nat,
+  body: 4294967066
+}
+
+definition{
+  name: darkInput,
+  parameters: [],
+  result: Nat,
+  body: 4294967078
+}
+
+definition{
+  name: darkRing,
+  parameters: [],
+  result: Nat,
+  body: 7697265
+}
+
+definition{
+  name: darkChart1,
+  parameters: [],
+  result: Nat,
+  body: 15284993
+}
+
+definition{
+  name: darkChart2,
+  parameters: [],
+  result: Nat,
+  body: 14079186
+}
+
+definition{
+  name: darkChart3,
+  parameters: [],
+  result: Nat,
+  body: 10723486
+}
+
+definition{
+  name: darkChart4,
+  parameters: [],
+  result: Nat,
+  body: 7697265
+}
+
+definition{
+  name: darkChart5,
+  parameters: [],
+  result: Nat,
+  body: 5526096
+}
+
+definition{
+  name: darkSidebar,
+  parameters: [],
+  result: Nat,
+  body: 1973275
+}
+
+definition{
+  name: darkSidebarForeground,
+  parameters: [],
+  result: Nat,
+  body: 16184820
+}
+
+definition{
+  name: darkSidebarPrimary,
+  parameters: [],
+  result: Nat,
+  body: 15284993
+}
+
+definition{
+  name: darkSidebarPrimaryForeground,
+  parameters: [],
+  result: Nat,
+  body: 16777215
+}
+
+definition{
+  name: darkSidebarAccent,
+  parameters: [],
+  result: Nat,
+  body: 2631204
+}
+
+definition{
+  name: darkSidebarAccentForeground,
+  parameters: [],
+  result: Nat,
+  body: 16184820
+}
+
+definition{
+  name: darkSidebarBorder,
+  parameters: [],
+  result: Nat,
+  body: 4294967066
+}
+
+definition{
+  name: darkSidebarRing,
+  parameters: [],
+  result: Nat,
+  body: 7697265
+}
+
+definition{
+  name: darkWarning,
+  parameters: [],
+  result: Nat,
+  body: 15491122
+}
+
+definition{
+  name: darkWarningForeground,
+  parameters: [],
+  result: Nat,
+  body: 657930
+}
+
+definition{
+  name: darkDestructiveForeground,
+  parameters: [],
+  result: Nat,
+  body: 657930
+}
+
+definition{
+  name: darkInfo,
+  parameters: [],
+  result: Nat,
+  body: 10921122
+}
+
+definition{
+  name: darkLink,
+  parameters: [],
+  result: Nat,
+  body: 16184820
+}
+
+definition{
+  name: darkLinkHover,
+  parameters: [],
+  result: Nat,
+  body: 15197667
+}
+
+definition{
+  name: darkDestructiveSubtle,
+  parameters: [],
+  result: Nat,
+  body: 4072998
+}
+
+definition{
+  name: darkDestructiveBorder,
+  parameters: [],
+  result: Nat,
+  body: 7878969
+}
+
+definition{
+  name: darkWarningSubtle,
+  parameters: [],
+  result: Nat,
+  body: 3876382
+}
+
+definition{
+  name: darkWarningBorder,
+  parameters: [],
+  result: Nat,
+  body: 7354148
+}
+
+definition{
+  name: darkSuccessSubtle,
+  parameters: [],
+  result: Nat,
+  body: 2569515
+}
+
+definition{
+  name: darkSuccessBorder,
+  parameters: [],
+  result: Nat,
+  body: 3695688
+}
+
+definition{
+  name: darkInfoSubtle,
+  parameters: [],
+  result: Nat,
+  body: 2631204
+}
+
+definition{
+  name: darkInfoBorder,
+  parameters: [],
+  result: Nat,
+  body: 3486514
+}
+
+definition{
+  name: darkPrimaryHover,
+  parameters: [],
+  result: Nat,
+  body: 13552842
+}
+
+definition{
+  name: darkAccentPressed,
+  parameters: [],
+  result: Nat,
+  body: 3684149
+}
+
+definition{
+  name: darkBorderSolid,
+  parameters: [],
+  result: Nat,
+  body: 2960170
+}
+
+definition{
+  name: darkBorderStrong,
+  parameters: [],
+  result: Nat,
+  body: 3683893
+}
+
+definition{
+  name: darkScrim,
+  parameters: [],
+  result: Nat,
+  body: 168430233
+}
+
+definition{
+  name: darkShadow,
+  parameters: [],
+  result: Nat,
+  body: 168430220
+}
+
+definition{
+  name: darkCssLines,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (cssLine "background" (hexColour (darkBackground))) (prim append (cssLine "foreground" (hexColour (darkForeground))) (prim append (cssLine "card" (hexColour (darkCard))) (prim append (cssLine "card-foreground" (hexColour (darkCardForeground))) (prim append (cssLine "popover" (hexColour (darkPopover))) (prim append (cssLine "popover-foreground" (hexColour (darkPopoverForeground))) (prim append (cssLine "primary" (hexColour (darkPrimary))) (prim append (cssLine "primary-foreground" (hexColour (darkPrimaryForeground))) (prim append (cssLine "secondary" (hexColour (darkSecondary))) (prim append (cssLine "secondary-foreground" (hexColour (darkSecondaryForeground))) (prim append (cssLine "muted" (hexColour (darkMuted))) (prim append (cssLine "muted-foreground" (hexColour (darkMutedForeground))) (prim append (cssLine "accent" (hexColour (darkAccent))) (prim append (cssLine "accent-foreground" (hexColour (darkAccentForeground))) (prim append (cssLine "brand" (hexColour (darkBrand))) (prim append (cssLine "brand-foreground" (hexColour (darkBrandForeground))) (prim append (cssLine "destructive" (hexColour (darkDestructive))) (prim append (cssLine "success" (hexColour (darkSuccess))) (prim append (cssLine "success-foreground" (hexColour (darkSuccessForeground))) (prim append (cssLine "muted-foreground-subtle" (hexColour (darkMutedForegroundSubtle))) (prim append (cssLine "border" (hexColourAlpha (darkBorder))) (prim append (cssLine "input" (hexColourAlpha (darkInput))) (prim append (cssLine "ring" (hexColour (darkRing))) (prim append (cssLine "chart-1" (hexColour (darkChart1))) (prim append (cssLine "chart-2" (hexColour (darkChart2))) (prim append (cssLine "chart-3" (hexColour (darkChart3))) (prim append (cssLine "chart-4" (hexColour (darkChart4))) (prim append (cssLine "chart-5" (hexColour (darkChart5))) (prim append (cssLine "sidebar" (hexColour (darkSidebar))) (prim append (cssLine "sidebar-foreground" (hexColour (darkSidebarForeground))) (prim append (cssLine "sidebar-primary" (hexColour (darkSidebarPrimary))) (prim append (cssLine "sidebar-primary-foreground" (hexColour (darkSidebarPrimaryForeground))) (prim append (cssLine "sidebar-accent" (hexColour (darkSidebarAccent))) (prim append (cssLine "sidebar-accent-foreground" (hexColour (darkSidebarAccentForeground))) (prim append (cssLine "sidebar-border" (hexColourAlpha (darkSidebarBorder))) (prim append (cssLine "sidebar-ring" (hexColour (darkSidebarRing))) (prim append (cssLine "warning" (hexColour (darkWarning))) (prim append (cssLine "warning-foreground" (hexColour (darkWarningForeground))) (prim append (cssLine "destructive-foreground" (hexColour (darkDestructiveForeground))) (prim append (cssLine "info" (hexColour (darkInfo))) (prim append (cssLine "link" (hexColour (darkLink))) (prim append (cssLine "link-hover" (hexColour (darkLinkHover))) (prim append (cssLine "destructive-subtle" (hexColour (darkDestructiveSubtle))) (prim append (cssLine "destructive-border" (hexColour (darkDestructiveBorder))) (prim append (cssLine "warning-subtle" (hexColour (darkWarningSubtle))) (prim append (cssLine "warning-border" (hexColour (darkWarningBorder))) (prim append (cssLine "success-subtle" (hexColour (darkSuccessSubtle))) (prim append (cssLine "success-border" (hexColour (darkSuccessBorder))) (prim append (cssLine "info-subtle" (hexColour (darkInfoSubtle))) (prim append (cssLine "info-border" (hexColour (darkInfoBorder))) (prim append (cssLine "primary-hover" (hexColour (darkPrimaryHover))) (prim append (cssLine "accent-pressed" (hexColour (darkAccentPressed))) (prim append (cssLine "border-solid" (hexColour (darkBorderSolid))) (prim append (cssLine "border-strong" (hexColour (darkBorderStrong))) (prim append (cssLine "scrim" (hexColourAlpha (darkScrim))) (prim append (cssLine "shadow" (hexColourAlpha (darkShadow))) (cssLine "shadow-overlay" (prim append (prim utf8_encode "0 " : Bytes) (prim append (numberText (shadowY)) (prim append (prim utf8_encode "px " : Bytes) (prim append (numberText (shadowBlur)) (prim append (prim utf8_encode "px -" : Bytes) (prim append (numberText (shadowSpread)) (prim append (prim utf8_encode "px " : Bytes) (hexColourAlpha (darkShadow)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: hologramWarmCssFile,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim append (prim utf8_encode "/* GENERATED by brand/scripts/dtcg-to-css.mjs \u2014 do not edit by hand." : Bytes) (prim append 0x0a (prim append (prim utf8_encode " * The Hologram brand layer: warm paper (:root) and warm dark (.dark)," : Bytes) (prim append 0x0a (prim append (prim utf8_encode " * accent #e93b01. Source of truth: brand/tokens/hologram-tokens.json */" : Bytes) (prim append 0x0a 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (prim append (prim utf8_encode ":root {" : Bytes) (prim append 0x0a (prim append (lightCssLines) (prim append (prim utf8_encode "}" : Bytes) (prim append 0x0a (prim append 0x0a (prim append (prim utf8_encode ".dark {" : Bytes) (prim append 0x0a (prim append (darkCssLines) (prim append (prim utf8_encode "}" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: linearFloor,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 0 (cons 303 (cons 607 (cons 910 (cons 1214 (cons 1517 (cons 1821 (cons 2124 (cons 2428 (cons 2731 (cons 3035 (cons 3346 (cons 3676 (cons 4024 (cons 4391 (cons 4776 (cons 5181 (cons 5605 (cons 6048 (cons 6512 (cons 6995 (cons 7499 (cons 8023 (cons 8568 (cons 9134 (cons 9721 (cons 10329 (cons 10960 (cons 11612 (cons 12286 (cons 12983 (cons 13702 (cons 14443 (cons 15208 (cons 15996 (cons 16807 (cons 17641 (cons 18500 (cons 19382 (cons 20288 (cons 21219 (cons 22173 (cons 23153 (cons 24157 (cons 25186 (cons 26241 (cons 27320 (cons 28426 (cons 29556 (cons 30713 (cons 31896 (cons 33104 (cons 34339 (cons 35601 (cons 36889 (cons 38204 (cons 39546 (cons 40915 (cons 42311 (cons 43735 (cons 45186 (cons 46665 (cons 48171 (cons 49706 (cons 51269 (cons 52860 (cons 54480 (cons 56128 (cons 57805 (cons 59511 (cons 61246 (cons 63010 (cons 64803 (cons 66625 (cons 68478 (cons 70360 (cons 72271 (cons 74213 (cons 76185 (cons 78187 (cons 80219 (cons 82282 (cons 84376 (cons 86500 (cons 88655 (cons 90841 (cons 93058 (cons 95307 (cons 97587 (cons 99898 (cons 102241 (cons 104616 (cons 107023 (cons 109461 (cons 111932 (cons 114435 (cons 116970 (cons 119538 (cons 122138 (cons 124771 (cons 127437 (cons 130136 (cons 132868 (cons 135633 (cons 138431 (cons 141263 (cons 144128 (cons 147027 (cons 149959 (cons 152926 (cons 155926 (cons 158960 (cons 162029 (cons 165132 (cons 168269 (cons 171441 (cons 174647 (cons 177888 (cons 181164 (cons 184474 (cons 187820 (cons 191201 (cons 194617 (cons 198069 (cons 201556 (cons 205078 (cons 208636 (cons 212230 (cons 215860 (cons 219526 (cons 223227 (cons 226965 (cons 230740 (cons 234550 (cons 238397 (cons 242281 (cons 246201 (cons 250158 (cons 254152 (cons 258182 (cons 262250 (cons 266355 (cons 270497 (cons 274677 (cons 278894 (cons 283148 (cons 287440 (cons 291770 (cons 296138 (cons 300543 (cons 304987 (cons 309468 (cons 313988 (cons 318546 (cons 323143 (cons 327778 (cons 332451 (cons 337163 (cons 341914 (cons 346704 (cons 351532 (cons 356400 (cons 361306 (cons 366252 (cons 371237 (cons 376262 (cons 381326 (cons 386429 (cons 391572 (cons 396755 (cons 401977 (cons 407240 (cons 412542 (cons 417885 (cons 423267 (cons 428690 (cons 434153 (cons 439657 (cons 445201 (cons 450785 (cons 456411 (cons 462076 (cons 467783 (cons 473531 (cons 479320 (cons 485149 (cons 491020 (cons 496932 (cons 502886 (cons 508881 (cons 514917 (cons 520995 (cons 527115 (cons 533276 (cons 539479 (cons 545724 (cons 552011 (cons 558340 (cons 564711 (cons 571124 (cons 577580 (cons 584078 (cons 590618 (cons 597201 (cons 603827 (cons 610495 (cons 617206 (cons 623960 (cons 630757 (cons 637596 (cons 644479 (cons 651405 (cons 658374 (cons 665387 (cons 672443 (cons 679542 (cons 686685 (cons 693871 (cons 701101 (cons 708375 (cons 715693 (cons 723055 (cons 730460 (cons 737910 (cons 745404 (cons 752942 (cons 760524 (cons 768151 (cons 775822 (cons 783537 (cons 791297 (cons 799102 (cons 806952 (cons 814846 (cons 822785 (cons 830769 (cons 838799 (cons 846873 (cons 854992 (cons 863157 (cons 871367 (cons 879622 (cons 887923 (cons 896269 (cons 904661 (cons 913098 (cons 921581 (cons 930110 (cons 938685 (cons 947306 (cons 955973 (cons 964686 (cons 973445 (cons 982250 (cons 991102 (cons 1000000 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: linearCeil,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 0 (cons 304 (cons 608 (cons 911 (cons 1215 (cons 1518 (cons 1822 (cons 2125 (cons 2429 (cons 2732 (cons 3036 (cons 3347 (cons 3677 (cons 4025 (cons 4392 (cons 4777 (cons 5182 (cons 5606 (cons 6049 (cons 6513 (cons 6996 (cons 7500 (cons 8024 (cons 8569 (cons 9135 (cons 9722 (cons 10330 (cons 10961 (cons 11613 (cons 12287 (cons 12984 (cons 13703 (cons 14444 (cons 15209 (cons 15997 (cons 16808 (cons 17642 (cons 18501 (cons 19383 (cons 20289 (cons 21220 (cons 22174 (cons 23154 (cons 24158 (cons 25187 (cons 26242 (cons 27321 (cons 28427 (cons 29557 (cons 30714 (cons 31897 (cons 33105 (cons 34340 (cons 35602 (cons 36890 (cons 38205 (cons 39547 (cons 40916 (cons 42312 (cons 43736 (cons 45187 (cons 46666 (cons 48172 (cons 49707 (cons 51270 (cons 52861 (cons 54481 (cons 56129 (cons 57806 (cons 59512 (cons 61247 (cons 63011 (cons 64804 (cons 66626 (cons 68479 (cons 70361 (cons 72272 (cons 74214 (cons 76186 (cons 78188 (cons 80220 (cons 82283 (cons 84377 (cons 86501 (cons 88656 (cons 90842 (cons 93059 (cons 95308 (cons 97588 (cons 99899 (cons 102242 (cons 104617 (cons 107024 (cons 109462 (cons 111933 (cons 114436 (cons 116971 (cons 119539 (cons 122139 (cons 124772 (cons 127438 (cons 130137 (cons 132869 (cons 135634 (cons 138432 (cons 141264 (cons 144129 (cons 147028 (cons 149960 (cons 152927 (cons 155927 (cons 158961 (cons 162030 (cons 165133 (cons 168270 (cons 171442 (cons 174648 (cons 177889 (cons 181165 (cons 184475 (cons 187821 (cons 191202 (cons 194618 (cons 198070 (cons 201557 (cons 205079 (cons 208637 (cons 212231 (cons 215861 (cons 219527 (cons 223228 (cons 226966 (cons 230741 (cons 234551 (cons 238398 (cons 242282 (cons 246202 (cons 250159 (cons 254153 (cons 258183 (cons 262251 (cons 266356 (cons 270498 (cons 274678 (cons 278895 (cons 283149 (cons 287441 (cons 291771 (cons 296139 (cons 300544 (cons 304988 (cons 309469 (cons 313989 (cons 318547 (cons 323144 (cons 327779 (cons 332452 (cons 337164 (cons 341915 (cons 346705 (cons 351533 (cons 356401 (cons 361307 (cons 366253 (cons 371238 (cons 376263 (cons 381327 (cons 386430 (cons 391573 (cons 396756 (cons 401978 (cons 407241 (cons 412543 (cons 417886 (cons 423268 (cons 428691 (cons 434154 (cons 439658 (cons 445202 (cons 450786 (cons 456412 (cons 462077 (cons 467784 (cons 473532 (cons 479321 (cons 485150 (cons 491021 (cons 496933 (cons 502887 (cons 508882 (cons 514918 (cons 520996 (cons 527116 (cons 533277 (cons 539480 (cons 545725 (cons 552012 (cons 558341 (cons 564712 (cons 571125 (cons 577581 (cons 584079 (cons 590619 (cons 597202 (cons 603828 (cons 610496 (cons 617207 (cons 623961 (cons 630758 (cons 637597 (cons 644480 (cons 651406 (cons 658375 (cons 665388 (cons 672444 (cons 679543 (cons 686686 (cons 693872 (cons 701102 (cons 708376 (cons 715694 (cons 723056 (cons 730461 (cons 737911 (cons 745405 (cons 752943 (cons 760525 (cons 768152 (cons 775823 (cons 783538 (cons 791298 (cons 799103 (cons 806953 (cons 814847 (cons 822786 (cons 830770 (cons 838800 (cons 846874 (cons 854993 (cons 863158 (cons 871368 (cons 879623 (cons 887924 (cons 896270 (cons 904662 (cons 913099 (cons 921582 (cons 930111 (cons 938686 (cons 947307 (cons 955974 (cons 964687 (cons 973446 (cons 982251 (cons 991103 (cons 1000000 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: powerOf,
+  parameters: [b : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel | Nat.zero => 1 | Nat.succ rest => (prim multiply b (powerOf b rest) : Nat)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: linearFloorHolds,
+  parameters: [c : Nat],
+  result: Bool,
+  body: (if (c <=? 10) then ((prim multiply (nthOf (linearFloor) c) 329460 : Nat) <=? (prim multiply 100000000 c : Nat)) else ((prim multiply (powerOf (nthOf (linearFloor) c) 5) (powerOf 269025 12) : Nat) <=? (prim multiply (powerOf ((prim multiply 1000 c : Nat) + 14025) 12) (powerOf 10 30) : Nat)))
+}
+
+definition{
+  name: linearCeilHolds,
+  parameters: [c : Nat],
+  result: Bool,
+  body: (if (c <=? 10) then ((prim multiply 100000000 c : Nat) <=? (prim multiply (nthOf (linearCeil) c) 329460 : Nat)) else ((prim multiply (powerOf ((prim multiply 1000 c : Nat) + 14025) 12) (powerOf 10 30) : Nat) <=? (prim multiply (powerOf (nthOf (linearCeil) c) 5) (powerOf 269025 12) : Nat)))
+}
+
+definition{
+  name: linearTight,
+  parameters: [c : Nat],
+  result: Bool,
+  body: ((nthOf (linearCeil) c) <=? ((nthOf (linearFloor) c) + 1))
+}
+
+definition{
+  name: linearTableFrom,
+  parameters: [fuel : Nat, c : Nat],
+  result: Bool,
+  body: (match fuel | Nat.zero => true | Nat.succ rest => (((linearFloorHolds c) && ((linearCeilHolds c) && (linearTight c))) && (linearTableFrom rest (c + 1)))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: linearTableHolds,
+  parameters: [],
+  result: Bool,
+  body: (linearTableFrom 256 0)
+}
+
+theorem{
+  name: the_srgb_table_brackets_the_transfer_function,
+  parameters: [],
+  statement: ((linearTableHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: luminanceFloor,
+  parameters: [col : Nat],
+  result: Nat,
+  body: (((prim multiply 2126 (nthOf (linearFloor) (prim remainder (prim quotient col 65536 0 : Nat) 256 0 : Nat)) : Nat) + (prim multiply 7152 (nthOf (linearFloor) (prim remainder (prim quotient col 256 0 : Nat) 256 0 : Nat)) : Nat)) + (prim multiply 722 (nthOf (linearFloor) (prim remainder (prim quotient col 1 0 : Nat) 256 0 : Nat)) : Nat))
+}
+
+definition{
+  name: luminanceCeil,
+  parameters: [col : Nat],
+  result: Nat,
+  body: (((prim multiply 2126 (nthOf (linearCeil) (prim remainder (prim quotient col 65536 0 : Nat) 256 0 : Nat)) : Nat) + (prim multiply 7152 (nthOf (linearCeil) (prim remainder (prim quotient col 256 0 : Nat) 256 0 : Nat)) : Nat)) + (prim multiply 722 (nthOf (linearCeil) (prim remainder (prim quotient col 1 0 : Nat) 256 0 : Nat)) : Nat))
+}
+
+definition{
+  name: flare,
+  parameters: [],
+  result: Nat,
+  body: 500000000
+}
+
+definition{
+  name: contrastAtLeast,
+  parameters: [a : Nat, b : Nat, num : Nat, den : Nat],
+  result: Bool,
+  body: ((prim multiply num ((if ((luminanceCeil a) <=? (luminanceCeil b)) then (luminanceCeil a) else (luminanceCeil b)) + (flare)) : Nat) <=? (prim multiply den ((if ((luminanceFloor a) <=? (luminanceFloor b)) then (luminanceFloor b) else (luminanceFloor a)) + (flare)) : Nat))
+}
+
+definition{
+  name: contrastBelow,
+  parameters: [a : Nat, b : Nat, num : Nat, den : Nat],
+  result: Bool,
+  body: ((prim multiply den ((if ((luminanceCeil a) <=? (luminanceCeil b)) then (luminanceCeil b) else (luminanceCeil a)) + (flare)) : Nat) <? (prim multiply num ((if ((luminanceFloor a) <=? (luminanceFloor b)) then (luminanceFloor a) else (luminanceFloor b)) + (flare)) : Nat))
+}
+
+definition{
+  name: tierHolds,
+  parameters: [a : Nat, b : Nat, tier : Nat],
+  result: Bool,
+  body: (if (tier =? 2) then (contrastAtLeast a b 9 2) else ((contrastAtLeast a b 3 1) && (contrastBelow a b 9 2)))
+}
+
+definition{
+  name: contrastTiersHold,
+  parameters: [],
+  result: Bool,
+  body: ((tierHolds (lightCardForeground) (lightCard) 2) && ((tierHolds (lightPopoverForeground) (lightPopover) 2) && ((tierHolds (lightPrimaryForeground) (lightPrimary) 2) && ((tierHolds (lightSecondaryForeground) (lightSecondary) 2) && ((tierHolds (lightMutedForeground) (lightMuted) 2) && ((tierHolds (lightAccentForeground) (lightAccent) 2) && ((tierHolds (lightBrandForeground) (lightBrand) 1) && ((tierHolds (lightSuccessForeground) (lightSuccess) 2) && ((tierHolds (lightSidebarForeground) (lightSidebar) 2) && ((tierHolds (lightSidebarPrimaryForeground) (lightSidebarPrimary) 1) && ((tierHolds (lightSidebarAccentForeground) (lightSidebarAccent) 2) && ((tierHolds (lightWarningForeground) (lightWarning) 2) && ((tierHolds (lightDestructiveForeground) (lightDestructive) 2) && ((tierHolds (lightMutedForeground) (lightBackground) 2) && ((tierHolds (lightMutedForegroundSubtle) (lightBackground) 1) && ((tierHolds (lightBrand) (lightBackground) 1) && ((tierHolds (lightLink) (lightBackground) 2) && ((tierHolds (lightMutedForeground) (lightCard) 2) && ((tierHolds (lightDestructive) (lightBackground) 1) && ((tierHolds (lightSuccess) (lightBackground) 2) && ((tierHolds (lightWarning) (lightBackground) 2) && ((tierHolds (darkCardForeground) (darkCard) 2) && ((tierHolds (darkPopoverForeground) (darkPopover) 2) && ((tierHolds (darkPrimaryForeground) (darkPrimary) 2) && ((tierHolds (darkSecondaryForeground) (darkSecondary) 2) && ((tierHolds (darkMutedForeground) (darkMuted) 2) && ((tierHolds (darkAccentForeground) (darkAccent) 2) && ((tierHolds (darkBrandForeground) (darkBrand) 1) && ((tierHolds (darkSuccessForeground) (darkSuccess) 2) && ((tierHolds (darkSidebarForeground) (darkSidebar) 2) && ((tierHolds (darkSidebarPrimaryForeground) (darkSidebarPrimary) 1) && ((tierHolds (darkSidebarAccentForeground) (darkSidebarAccent) 2) && ((tierHolds (darkWarningForeground) (darkWarning) 2) && ((tierHolds (darkDestructiveForeground) (darkDestructive) 2) && ((tierHolds (darkMutedForeground) (darkBackground) 2) && ((tierHolds (darkMutedForegroundSubtle) (darkBackground) 1) && ((tierHolds (darkBrand) (darkBackground) 1) && ((tierHolds (darkLink) (darkBackground) 2) && ((tierHolds (darkMutedForeground) (darkCard) 2) && ((tierHolds (darkDestructive) (darkBackground) 2) && ((tierHolds (darkSuccess) (darkBackground) 2) && (tierHolds (darkWarning) (darkBackground) 2))))))))))))))))))))))))))))))))))))))))))
+}
+
+theorem{
+  name: every_colour_pair_meets_its_stated_contrast_tier,
+  parameters: [],
+  statement: ((contrastTiersHold) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
 \end{semanticmodule}
 \end{lexlean}
