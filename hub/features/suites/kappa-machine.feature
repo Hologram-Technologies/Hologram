@@ -40,7 +40,7 @@ Feature: kappa-machine
     Then prism-code build replays the hub vectors
 
   @KMA-02 @build
-  Scenario: A machine comes to run only from starting, for its own app, held here, in the setup it was saved from, with every piece here and right and its engine awake; every other case is still starting or refused under its own name. Left out: how these facts are found, and whether a saved memory was used before
+  Scenario: A machine comes to run only from starting, for its own app, held here, with every piece here and right, from the release the take rule answers take or keep for, and with its engine awake; every other case is still starting or refused under its own name. Left out: how these facts are found, and whether a saved memory was used before
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_another_apps_machine_never_runs
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_held_elsewhere_never_runs
@@ -60,6 +60,12 @@ Feature: kappa-machine
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_wrong_piece_is_refused_as_such
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_is_still_starting
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_that_passes_every_question_runs
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_start_goes_on_only_when_the_take_rule_answers_take_or_keep
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_start_never_answers_the_take_rules_not_whole
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_missing_fact_about_the_image_never_starts_a_machine
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_start_is_refused_for_its_pieces_exactly_when_the_last_whole_record_is_kept
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_starts_from_the_release_it_keeps
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_whose_release_was_withdrawn_is_refused
     Then prism-code build replays the hub vectors
 
   @KMA-03 @build
@@ -78,10 +84,12 @@ Feature: kappa-machine
     Then prism-code build replays the hub vectors
 
   @KMA-04 @build
-  Scenario: A new record takes the place of the last one only when it is whole. Left out: how it is found out that a record is whole
+  Scenario: A new record takes the place of the last one only when it is whole, by the one rule of the release rules that keeps the last whole one. Left out: how it is found out that a record is whole
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Machine.KMA_04_a_record_that_is_not_whole_never_replaces_the_last
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_04_a_whole_record_replaces_the_last
+    And prism-code check has Lean's kernel prove Kappa.Release.wholeOrLast_gives_the_new_when_whole
+    And prism-code check has Lean's kernel prove Kappa.Release.wholeOrLast_keeps_the_last_unless_whole
     Then prism-code build replays the hub vectors
 
   @KMA-05 @build

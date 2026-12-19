@@ -1086,5 +1086,13 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+definition{name: wholeOrLast, parameters: [whole : Nat, new : Nat, last : Nat], result: Nat, body: (if (whole =? 1) then new else last)}
+
+theorem{name: wholeOrLast_gives_the_new_when_whole, parameters: [new : Nat, last : Nat], statement: ((wholeOrLast 1 new last) = new), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_anything_but_whole_keeps_the_last, parameters: [whole : Nat, new : Nat, last : Nat], result: Bool, body: ((not (whole =? 1)) && (not ((wholeOrLast whole new last) =? last)))}
+
+theorem{name: wholeOrLast_keeps_the_last_unless_whole, parameters: [whole : Nat, new : Nat, last : Nat], statement: ((breaks_anything_but_whole_keeps_the_last whole new last) = false), proof: linear_arithmetic{definitions: [breaks_anything_but_whole_keeps_the_last, wholeOrLast]}, axioms: [Quot.sound, propext]}
+
 \end{semanticmodule}
 \end{lexlean}
