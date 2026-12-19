@@ -18,7 +18,7 @@
 #   one test that reads the whole tree, documents among them (owner, 2026-12-07: "Yes, skip docs"). No other test
 #   reads docs/. CHANGED, when set, stands in for the pull request's changed paths, one per line.
 # - A ready pull request into `main` that changes the hub project alone runs the Node tests alone (owner, 2026-12-14:
-#   "Yes, skip them"). The hub project is the hosts gate's own scope, hub/, hosts/dashboard/, hosts/payments/ and tools/hub/, with
+#   "Yes, skip them"). The hub project is the hosts gate's own scope, hub/, services/dashboard/, services/payments/ and tools/hub/, with
 #   holohub/, holohub.io's hosts beside the hub's model (owner, 2026-12-14: "proceed"), and
 #   with it any file under .github/ but this workflow's own four (this script, ci-kappa.mjs, browsers-tree.sh, shell-test.yml): no
 #   browser test opens a file from there, and such a pull request answers to the hub's own checks (hub-model,
@@ -72,7 +72,7 @@ documents_only() {
     [ -n "$path" ] || continue
     case "$path" in
       docs/*) ;;
-      shell/*|CONFORMANCE.md|*/CONFORMANCE.md) return 1 ;;
+      hosts/web/*|CONFORMANCE.md|*/CONFORMANCE.md) return 1 ;;
       *.md) ;;
       *) return 1 ;;
     esac
@@ -91,7 +91,7 @@ hub_only() {
     [ -n "$path" ] || continue
     case "$path" in
       .github/ci-plan.sh|.github/ci-kappa.mjs|.github/browsers-tree.sh|.github/workflows/shell-test.yml) return 1 ;;
-      hub/*|holohub/*|hosts/dashboard/*|hosts/payments/*|tools/hub/*|engine/*|kernels-trial/*|deploy/releases/*|.github/*) ;;
+      model/network/hub/*|services/holohub/*|services/dashboard/*|services/payments/*|tools/hub/*|model/compute/engine/*|tools/engine-harness/*|deploy/releases/*|.github/*) ;;
       *) return 1 ;;
     esac
   done <<< "$changed"

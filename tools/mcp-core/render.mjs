@@ -1,20 +1,20 @@
-// Renders what Hologram's MCP provider lists (mcp/src/HologramCatalogue.lex.tex) from its one source: the tool table
-// (shell/agent-tools.mjs, plus Q's agent.run, hologram-agent's promote, space and account, and the app tools of shell/agent-apps.mjs), the welcome (shell/mcp-serve.mjs WELCOME) and the Prism
+// Renders what Hologram's MCP provider lists (services/mcp/src/HologramCatalogue.lex.tex) from its one source: the tool table
+// (hosts/web/agent-tools.mjs, plus Q's agent.run, hologram-agent's promote, space and account, and the app tools of hosts/web/agent-apps.mjs), the welcome (hosts/web/mcp-serve.mjs WELCOME) and the Prism
 // skill of the pinned release (its prompt names). The UOR MCP core lists tools, resources and prompts from LexLean data
 // (its Provider's listTools returns a list; it cannot ask the host), so the table is written here as LexLean, and
-// shell/test/mcp-core.test.mjs holds the rendered module to the table: one source, as tools/kernel-words renders the
+// hosts/web/test/mcp-core.test.mjs holds the rendered module to the table: one source, as tools/kernel-words renders the
 // kernel words from their specs. This decides nothing; LexLean checks the module and the core serves it.
 //
 //   node tools/mcp-core/render.mjs [--prompts <file.json>] [--check]
 //
 // --prompts names a JSON list of { name, description } (the pinned skill's prompts, written by the runtime); without
-// it the prompts are read from mcp/prompts.json. --check exits 1 when the module on disk differs.
+// it the prompts are read from services/mcp/prompts.json. --check exits 1 when the module on disk differs.
 import { readFile, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
-import { wireName, wireText } from "../../shell/agent-surface.mjs";
+import { wireName, wireText } from "../../hosts/web/agent-surface.mjs";
 
 const ROOT = new URL("../../", import.meta.url);
-const OUT = new URL("mcp/src/HologramCatalogue.lex.tex", ROOT);
+const OUT = new URL("services/mcp/src/HologramCatalogue.lex.tex", ROOT);
 
 /** A LexLean string literal. LexLean's strings hold what a JSON string holds; a quote or backslash is refused here. */
 export function str(text) {
@@ -77,17 +77,17 @@ export function render({ tools, welcome, prompts }) {
 async function main() {
   const argv = process.argv.slice(2);
   const at = (name) => { const i = argv.indexOf(name); return i >= 0 ? argv[i + 1] : null; };
-  const { mcpToolList } = await import(new URL("shell/agent-tools.mjs", ROOT));
-  const { WELCOME } = await import(new URL("shell/mcp-serve.mjs", ROOT));
-  const { PROMOTE, SPACE, ACCOUNT } = await import(new URL("shell/mcp-bridge/hologram-agent.mjs", ROOT));
-  const { RUN } = await import(new URL("shell/agent-headless.mjs", ROOT));
-  const { APP_TOOLS } = await import(new URL("shell/agent-apps.mjs", ROOT));
-  const { Q } = await import(new URL("shell/agent-q.mjs", ROOT));
-  const prompts = JSON.parse(await readFile(at("--prompts") ?? fileURLToPath(new URL("mcp/prompts.json", ROOT)), "utf8"));
+  const { mcpToolList } = await import(new URL("hosts/web/agent-tools.mjs", ROOT));
+  const { WELCOME } = await import(new URL("hosts/web/mcp-serve.mjs", ROOT));
+  const { PROMOTE, SPACE, ACCOUNT } = await import(new URL("hosts/web/mcp-bridge/hologram-agent.mjs", ROOT));
+  const { RUN } = await import(new URL("hosts/web/agent-headless.mjs", ROOT));
+  const { APP_TOOLS } = await import(new URL("hosts/web/agent-apps.mjs", ROOT));
+  const { Q } = await import(new URL("hosts/web/agent-q.mjs", ROOT));
+  const prompts = JSON.parse(await readFile(at("--prompts") ?? fileURLToPath(new URL("services/mcp/prompts.json", ROOT)), "utf8"));
   const text = render({ tools: [Q, ...mcpToolList(), RUN, PROMOTE, SPACE, ACCOUNT, ...APP_TOOLS], welcome: WELCOME, prompts });
   if (argv.includes("--check")) {
     const disk = await readFile(OUT, "utf8").catch(() => null);
-    if (disk !== text) { process.stderr.write("mcp/src/HologramCatalogue.lex.tex differs from the table: run node tools/mcp-core/render.mjs\n"); process.exit(1); }
+    if (disk !== text) { process.stderr.write("services/mcp/src/HologramCatalogue.lex.tex differs from the table: run node tools/mcp-core/render.mjs\n"); process.exit(1); }
     return;
   }
   await writeFile(OUT, text);

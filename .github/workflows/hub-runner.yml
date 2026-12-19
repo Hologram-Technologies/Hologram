@@ -14,23 +14,23 @@ on:
   workflow_dispatch:
   pull_request:
     paths:
-      - "holohub/**"
-      - "hub/**"
-      - "shell/kappa-*.mjs"
-      - "shell/frame/source/**"
-      - "shell/vendor/prism-code/**"
-      - "shell/kappa-rules/kappa-storage.holo"
+      - "services/holohub/**"
+      - "model/network/hub/**"
+      - "hosts/web/kappa-*.mjs"
+      - "hosts/web/frame/source/**"
+      - "hosts/web/vendor/prism-code/**"
+      - "hosts/web/kappa-rules/kappa-storage.holo"
       - ".github/actions/hub-shell-files/**"
       - ".github/workflows/hub-runner.yml"
   push:
     branches: [main]
     paths:
-      - "holohub/**"
-      - "hub/**"
-      - "shell/kappa-*.mjs"
-      - "shell/frame/source/**"
-      - "shell/vendor/prism-code/**"
-      - "shell/kappa-rules/kappa-storage.holo"
+      - "services/holohub/**"
+      - "model/network/hub/**"
+      - "hosts/web/kappa-*.mjs"
+      - "hosts/web/frame/source/**"
+      - "hosts/web/vendor/prism-code/**"
+      - "hosts/web/kappa-rules/kappa-storage.holo"
 
 concurrency:
   group: hub-runner-${{ github.ref }}

@@ -11,7 +11,7 @@ from cover_word import covering
 WORDS = ["voice", "turn", "relay", "place", "hear", "speak", "end", "manner", "tongue", "utter"]
 PREFIX = "PrismHolospaceVoiceKernel"
 # The gap table's rows (docs/SPEECH-TO-SPEECH.md section 5) at the level each has: open, measured and reported, never
-# asserted. Each names the tests that measure it (shell/test/) and, where there is one, the number, with its engine.
+# asserted. Each names the tests that measure it (hosts/web/test/) and, where there is one, the number, with its engine.
 # What a word of this kernel proves is its own build row; a row here says only what was run and seen.
 # The voice loop's measured rows (docs/SPEECH-TO-SPEECH.md), open, measured and reported, never asserted.
 OPEN = []

@@ -11,7 +11,7 @@ name: shell test
 on:
   push:
     branches: [main]
-    paths: ["shell/**", "!shell/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/browsers-tree.sh", ".github/workflows/shell-test.yml"]
+    paths: ["hosts/web/**", "!hosts/web/**/*.md", ".github/ci-plan.sh", ".github/ci-kappa.mjs", ".github/browsers-tree.sh", ".github/workflows/shell-test.yml"]
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review]
   workflow_dispatch:
@@ -124,8 +124,8 @@ jobs:
         id: machine
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/dist
-          key: machine-dist-${{ env.TOOLS }}-${{ hashFiles('shell/machine/**', 'shell/machine-net.mjs', 'shell/vendor/prism-code/src/blake3.mjs') }}
+          path: hosts/web/machine/dist
+          key: machine-dist-${{ env.TOOLS }}-${{ hashFiles('hosts/web/machine/**', 'hosts/web/machine-net.mjs', 'hosts/web/vendor/prism-code/src/blake3.mjs') }}
       # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
       # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
       # held to its SHA-256. Fetched only when the machine is to be built.
@@ -134,8 +134,8 @@ jobs:
         if: steps.machine.outputs.cache-hit != 'true'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/cache
-          key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
+          path: hosts/web/machine/cache
+          key: machine-inputs-${{ hashFiles('hosts/web/machine/base.json') }}
           restore-keys: machine-inputs-
       - name: Build the Linux machine's snapshot, which must be the pinned one
         if: steps.machine.outputs.cache-hit != 'true'
@@ -144,13 +144,13 @@ jobs:
         if: steps.machine.outputs.cache-hit != 'true' && steps.inputs.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/cache
+          path: hosts/web/machine/cache
           key: ${{ steps.inputs.outputs.cache-primary-key }}
       - name: Keep the Linux machine for the next run with these inputs, from main
         if: steps.machine.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/dist
+          path: hosts/web/machine/dist
           key: ${{ steps.machine.outputs.cache-primary-key }}
       # The frame every Prism app opens in lives here (frame/source/, since template/2 left it): its files match frame.lock,
       # its Prism ID matches stitch's lock, and its own tests run the whole Prism ID flow in Chromium, per-app sessions too.
@@ -223,8 +223,8 @@ jobs:
         id: machine
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/dist
-          key: machine-dist-${{ env.TOOLS }}-${{ hashFiles('shell/machine/**', 'shell/machine-net.mjs', 'shell/vendor/prism-code/src/blake3.mjs') }}
+          path: hosts/web/machine/dist
+          key: machine-dist-${{ env.TOOLS }}-${{ hashFiles('hosts/web/machine/**', 'hosts/web/machine-net.mjs', 'hosts/web/vendor/prism-code/src/blake3.mjs') }}
       # The machines' pinned inputs (machine/cache: emulators, kernels, the ISO, the apk mirror), kept between runs
       # under the pins that name them, so a run asks the IPFS gateways only for a newly pinned file. Each is still
       # held to its SHA-256. Fetched only when the machine is to be built.
@@ -233,8 +233,8 @@ jobs:
         if: steps.machine.outputs.cache-hit != 'true'
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/cache
-          key: machine-inputs-${{ hashFiles('shell/machine/base.json') }}
+          path: hosts/web/machine/cache
+          key: machine-inputs-${{ hashFiles('hosts/web/machine/base.json') }}
           restore-keys: machine-inputs-
       - name: Build the Linux machine's snapshot, which must be the pinned one
         if: steps.machine.outputs.cache-hit != 'true'
@@ -243,13 +243,13 @@ jobs:
         if: steps.machine.outputs.cache-hit != 'true' && steps.inputs.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/cache
+          path: hosts/web/machine/cache
           key: ${{ steps.inputs.outputs.cache-primary-key }}
       - name: Keep the Linux machine for the next run with these inputs, from main
         if: steps.machine.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/dist
+          path: hosts/web/machine/dist
           key: ${{ steps.machine.outputs.cache-primary-key }}
       # The released machines a test runs (keep-release.mjs), in this site's machine/dist/kappa/: the last place
       # the page asks, after the gateways machine/sources.json lists. Kept between runs under the release, so a
@@ -258,8 +258,8 @@ jobs:
         id: released
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/release-kept
-          key: release-kept-${{ hashFiles('shell/machine/sources.json') }}
+          path: hosts/web/machine/release-kept
+          key: release-kept-${{ hashFiles('hosts/web/machine/sources.json') }}
           restore-keys: release-kept-
       - name: The released machines the tests run, in machine/dist/kappa
         run: node machine/keep-release.mjs alpine debian
@@ -267,7 +267,7 @@ jobs:
         if: steps.released.outputs.cache-hit != 'true' && github.ref == 'refs/heads/main'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/machine/release-kept
+          path: hosts/web/machine/release-kept
           key: ${{ steps.released.outputs.cache-primary-key }}
       # The IDE the loop test runs is the one ide.json pins, fetched by label from where it is published. Kept between
       # runs under its label, so a run asks the network only for a newly pinned IDE; the page still checks every file.
@@ -275,13 +275,13 @@ jobs:
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: /tmp/holospace-real-ide
-          key: real-ide-${{ hashFiles('shell/ide.json') }}
+          key: real-ide-${{ hashFiles('hosts/web/ide.json') }}
       # The toolchain the shell's check and build run (toolchain-pin.mjs), its files by label, the same way.
       - name: Keep the pinned toolchain
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/test/.toolchain
-          key: toolchain-${{ hashFiles('shell/toolchain-pin.mjs') }}
+          path: hosts/web/test/.toolchain
+          key: toolchain-${{ hashFiles('hosts/web/toolchain-pin.mjs') }}
       - name: Install the browser
         run: |
           npm install -g playwright@1.56.1
@@ -402,8 +402,8 @@ jobs:
       - name: Keep the pinned toolchain
         uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: shell/test/.toolchain
-          key: toolchain-${{ hashFiles('shell/toolchain-pin.mjs') }}
+          path: hosts/web/test/.toolchain
+          key: toolchain-${{ hashFiles('hosts/web/toolchain-pin.mjs') }}
       - name: Install the browsers
         run: |
           npm install -g playwright@1.56.1

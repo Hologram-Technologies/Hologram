@@ -1,9 +1,9 @@
-"""Writes the names kernel's rule tables (holospace/kernel-spec/1) into shell/test/specs/, one per word, after checking
+"""Writes the names kernel's rule tables (holospace/kernel-spec/1) into hosts/web/test/specs/, one per word, after checking
 on every request that each stated guarantee holds and each example answers as stated. A dev aid: the kernel decides;
 this only writes the tables kgen.py renders and Lean's kernel then proves. Usage: names_specs.py <repo>
 
-The labels are the host's: shell/names.mjs reads the pasted name, fetches, hashes and compares in JavaScript, unproved,
-and puts what it found to the word as these facts (shell/names-kernel.mjs). The word has no hash: that a digest
+The labels are the host's: hosts/web/names.mjs reads the pasted name, fetches, hashes and compares in JavaScript, unproved,
+and puts what it found to the word as these facts (hosts/web/names-kernel.mjs). The word has no hash: that a digest
 matched is a fact it is told, never one it proves (docs/prompts/INTERNET-OS-PROMPT.md, section 8.1)."""
 import json, sys
 import agent_specs as A
@@ -180,7 +180,7 @@ A.spec("ready", "HK-1021", "Whether a bound name is ready to be used",
  "What a binding names is ready to be used only when its bytes were hashed again on this device and are what it names, its name is fixed by a digest or was fetched lately, and the person granted it and has not revoked it; otherwise it is refused as unauthentic, unauthorized or stale, in that order.")
 
 # Each refusal the word gives, registered as a public failure (R5): the answer is the exact response. The shell names
-# each `name.<answer>` (shell/names-kernel.mjs).
+# each `name.<answer>` (hosts/web/names-kernel.mjs).
 FAILURES = [
  ("HK-1002", "mismatch", "A name whose bytes are not the digest it carries is refused"),
  ("HK-1003", "host", "A name on a host the page does not admit is refused"),
@@ -189,14 +189,14 @@ FAILURES = [
  ("HK-1006", "integrity", "A name that should carry a digest and has none checked is refused"),
 ]
 
-# HK-1008 name: written by hand (names/app/src/HolospaceName.lex.tex). This lists its theorems, refusal and examples.
+# HK-1008 name: written by hand (model/network/names/app/src/HolospaceName.lex.tex). This lists its theorems, refusal and examples.
 A64, Z64 = "a" * 64, "0" * 64
 CDN = "https://cdn.jsdelivr.net/npm/left-pad@1.3.0/index.js"
 HF = "https://huggingface.co/openai-community/gpt2/resolve/main/config.json"
 NAME = {
  "schema": "holospace/kernel-machine/1", "name": "holospace-name", "word": "name",
  "title": "A pasted name, read into its kind and its parts (HK-1008)", "module": "HolospaceName",
- "written": "by hand: names/app/src/HolospaceName.lex.tex is the source, and this file lists its proofs and its examples",
+ "written": "by hand: model/network/names/app/src/HolospaceName.lex.tex is the source, and this file lists its proofs and its examples",
  "purpose": "read a pasted name's bytes into the facts of the kind word, have that word's proved judge decide its kind, and answer the kind with the name's parts cut out, or form",
  "statement": "A pasted name is answered with a kind only as the kind word's proved judge decides it from the facts read off its bytes: whatever those bytes are, a name not written as its scheme requires, one whose text after # is not a digest and one of no read scheme are each answered form, and a name with a digest after it is never answered as a bare URL. That the facts are read off the bytes correctly is tested on every example and against the shell's reference, not proved",
  "answers": {

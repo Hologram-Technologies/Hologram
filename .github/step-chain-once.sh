@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # One step chain (hologram-spec Phase 1): the step chain's rules (which step is accepted, which kinds and signers a
-# step may have, and why one is refused) are defined once, in Kappa.Session (hub/app/src/Kappa/Session.lex.tex), and
+# step may have, and why one is refused) are defined once, in Kappa.Session (model/network/hub/app/src/Kappa/Session.lex.tex), and
 # every other model imports them (Kappa.Improve does). A model that defines any of them again is a second chain, and
 # this check refuses it. Usage: step-chain-once.sh [folder]   (a folder is searched as it is; with none, git's files)
 set -euo pipefail
-home="hub/app/src/Kappa/Session.lex.tex"
+home="model/network/hub/app/src/Kappa/Session.lex.tex"
 names="stepAccept stepFits stepWhy stepAnswer kindSkill kindRule signerPerson signerQ signerVerifier kindAnswer stepKindAnswer"
 pattern="name: ($(echo $names | tr ' ' '|'))[,}]"
 if [ -n "${1:-}" ]; then cd "$1"; files=$(find . -type f -name '*.lex.tex' | sed 's#^\./##' | sort)

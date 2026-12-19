@@ -3,7 +3,7 @@
 # holohub.io serves a κ bucket to Hugging Face clients (HK-90) only at a version this workflow signed: the hub's own
 # key is this workflow's identity, the same keyless Sigstore signing the index and the containers rounds use. A run
 # reads a CAR of the version's blocks from the URL given, checks that it holds exactly what the version reaches and
-# that every object is the SHA-256 its entry names (holohub/tools/buckets-round.mjs), adds the blocks to an IPFS node of
+# that every object is the SHA-256 its entry names (services/holohub/tools/buckets-round.mjs), adds the blocks to an IPFS node of
 # this job's own, signs one statement and asks holohub.io, whose publish service fetches, checks and pins each block.
 # Only people who can run this repository's workflows can start one.
 #

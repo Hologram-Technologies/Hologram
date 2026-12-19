@@ -6,11 +6,11 @@ The Holospace kernel decides every Holospace question in proved LexLean models, 
 
 It is several Prism apps, each its own holo, so that a visit opens only what it needs. The Holospace kernel, in `app/`, decides what every visit needs before an app runs, and a host opens it with its page. The work kernel, in `work/`, decides the work inside a running holospace, and a host opens it only when one of its words is first asked. The runtime kernel, in `runtime/`, decides how Node workloads run (`NODE-DECISION.md`), and is opened the same way. Each answers the others' words `invalid`. Splitting changed no decision: each module, its theorems and its vectors moved whole.
 
-Note (2026-12-03): the old README said three Prism apps. There are four: the agent kernel, in `agent/`, decides what an agent, a model call, a tool and the knowledge base may do, and is opened on demand like the work and runtime kernels (`shell/kernels/kernel.json`).
+Note (2026-12-03): the old README said three Prism apps. There are four: the agent kernel, in `agent/`, decides what an agent, a model call, a tool and the knowledge base may do, and is opened on demand like the work and runtime kernels (`hosts/web/kernels/kernel.json`).
 
 ## Routes, HK-01 to HK-22
 
-This table stops at HK-22, as the old README did. The complete registers, with every claim and the theorems that prove it, are generated from each kernel's model: [`CONFORMANCE.md`](../CONFORMANCE.md) (HK-01 to HK-06, HK-16), [`work/CONFORMANCE.md`](../work/CONFORMANCE.md) (HK-07 to HK-15), [`runtime/CONFORMANCE.md`](../runtime/CONFORMANCE.md) (HK-17 to HK-22, HK-40) and [`agent/CONFORMANCE.md`](../agent/CONFORMANCE.md) (HK-23 and above).
+This table stops at HK-22, as the old README did. The complete registers, with every claim and the theorems that prove it, are generated from each kernel's model: [`CONFORMANCE.md`](../CONFORMANCE.md) (HK-01 to HK-06, HK-16), [`model/compute/workspace/CONFORMANCE.md`](../model/compute/workspace/CONFORMANCE.md) (HK-07 to HK-15), [`model/compute/runtime/CONFORMANCE.md`](../model/compute/runtime/CONFORMANCE.md) (HK-17 to HK-22, HK-40) and [`model/foundation/agent/CONFORMANCE.md`](../model/foundation/agent/CONFORMANCE.md) (HK-23 and above).
 
 | Route | Kernel | Holo | Decides |
 | --- | --- | --- | --- |

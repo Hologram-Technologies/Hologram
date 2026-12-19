@@ -8,7 +8,7 @@ import test from "node:test";
 import { sinceOf } from "./since.mjs";
 
 const relay = (process.env.RELAY ?? "http://127.0.0.1:8787").replace(/\/+$/, "");
-const Prism = await import(new URL("../../shell/frame/source/identity/prism-id.mjs", import.meta.url).href);
+const Prism = await import(new URL("../../hosts/web/frame/source/identity/prism-id.mjs", import.meta.url).href);
 
 // As the shell listens (account.mjs and panels.mjs RelayEvents): the /ws address read as server-sent events.
 class RelayEvents {

@@ -7,9 +7,9 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["deploy/**", "shell/mcp-bridge/**", "shell/mcp-serve.mjs", "shell/mcp-core.mjs", "shell/agent-surface.mjs", ".github/workflows/mcp-server.yml"]
+    paths: ["deploy/**", "hosts/web/mcp-bridge/**", "hosts/web/mcp-serve.mjs", "hosts/web/mcp-core.mjs", "hosts/web/agent-surface.mjs", ".github/workflows/mcp-server.yml"]
   pull_request:
-    paths: ["deploy/**", "shell/mcp-bridge/**", "shell/mcp-serve.mjs", "shell/mcp-core.mjs", "shell/agent-surface.mjs", ".github/workflows/mcp-server.yml"]
+    paths: ["deploy/**", "hosts/web/mcp-bridge/**", "hosts/web/mcp-serve.mjs", "hosts/web/mcp-core.mjs", "hosts/web/agent-surface.mjs", ".github/workflows/mcp-server.yml"]
 concurrency:
   group: mcp-server-${{ github.ref }}
   cancel-in-progress: true

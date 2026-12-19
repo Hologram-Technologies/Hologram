@@ -24,9 +24,9 @@ Cursor was read on 2026-12-03 by fetch, from its own pages only. Nothing below i
 
 Holospace was read at `main` 313b009 and at the heads of pull requests #26, #28, #30 and #32; #28 merged during this work, and the statuses below are corrected to `main` 4c68e1c on the Holospace session's word, checked against git. Claim levels, kept apart as `AGENTS.md` R2 requires:
 
-- **proved**: a kernel word registered at `build` in `agent/model/ids.toml`, its theorems proved by Lean's kernel when `prism-code build` runs. This session did not rerun the builds; it read the register.
+- **proved**: a kernel word registered at `build` in `model/foundation/agent/model/ids.toml`, its theorems proved by Lean's kernel when `prism-code build` runs. This session did not rerun the builds; it read the register.
 - **tested**: a module and its test exist on `main`. This session did not run the tests.
-- **measured**: a number recorded in `docs/CURSOR-PARITY.md` or `shell/README.md`, with its machine and runs there. One Windows desktop throughout.
+- **measured**: a number recorded in `docs/CURSOR-PARITY.md` or `hosts/web/README.md`, with its machine and runs there. One Windows desktop throughout.
 - **not done**: no file found. "Absent" below means a keyword search of `shell/` found nothing on 2026-12-03, which is weaker than reading every file.
 
 Nobody here has audited what LexLean can project. Section 4 repeats what the LexLean session reported.
@@ -39,16 +39,16 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 
 | # | Cursor capability | Source | Holospace | Evidence and level | Status |
 |---|---|---|---|---|---|
-| 1 | Editor window: a VS Code workbench with splits, explorer, search, command palette (Ctrl+Shift+P), quick open (Ctrl+P) | agent/agents-window | Prism IDE, pinned by `shell/ide.json`, framed from its own origin | `shell/ide-bridge.mjs`, `test/ide-bridge.test.mjs`, HK-09; tested. The file providers are not yet mounted in the IDE's page (`shell/README.md`, Known limits) | partial |
+| 1 | Editor window: a VS Code workbench with splits, explorer, search, command palette (Ctrl+Shift+P), quick open (Ctrl+P) | model/foundation/agent/agents-window | Prism IDE, pinned by `hosts/web/ide.json`, framed from its own origin | `hosts/web/ide-bridge.mjs`, `test/ide-bridge.test.mjs`, HK-09; tested. The file providers are not yet mounted in the IDE's page (`hosts/web/README.md`, Known limits) | partial |
 | 2 | Start view on an empty project | home page, quickstart | Holo Build's start view: the H, HOLO BUILD, four cards | #30, `test/welcome.browser.test.mjs`; tested in three engines there | PR |
-| 3 | Agent side panel, toggled by Ctrl+I | agent/overview, reference/keyboard-shortcuts | The Agent panel in the secondary side bar | `shell/ide-extension/`, `test/ide-panel.browser.test.mjs`, CP-C3; tested | main |
-| 4 | Agents Window: one workspace across projects, a sidebar of chats by project, chat tabs, tiles, "Toggle Agent layout" (Ctrl+E) | agent/agents-window; cursor.com/changelog/3-0, 3-1 (read 11-30) | Past chats in the panel only | no layout or tiles: by the owner's answer to Q4, Holo Build matches the classic editor. Chat tabs in the panel are still to build | different |
-| 5 | Keyboard shortcuts (the reference table, 40 rows) | reference/keyboard-shortcuts | 12 bound in `shell/ide-extension/package.json`; Ctrl+L adds to chat, Ctrl+K edits a selection, Ctrl+Shift+L is New Agent | tested for those bound. Missing: Ctrl+E, Ctrl+., Ctrl+Alt+/, Ctrl+Shift+J, Ctrl+Enter force send, Ctrl+Right next word, Ctrl+N or R, T, [, ], W for chats. Differs: Ctrl+Shift+L (Cursor: add selection to the current chat) | partial |
+| 3 | Agent side panel, toggled by Ctrl+I | model/foundation/agent/overview, reference/keyboard-shortcuts | The Agent panel in the secondary side bar | `hosts/web/ide-extension/`, `test/ide-panel.browser.test.mjs`, CP-C3; tested | main |
+| 4 | Agents Window: one workspace across projects, a sidebar of chats by project, chat tabs, tiles, "Toggle Agent layout" (Ctrl+E) | model/foundation/agent/agents-window; cursor.com/changelog/3-0, 3-1 (read 11-30) | Past chats in the panel only | no layout or tiles: by the owner's answer to Q4, Holo Build matches the classic editor. Chat tabs in the panel are still to build | different |
+| 5 | Keyboard shortcuts (the reference table, 40 rows) | reference/keyboard-shortcuts | 12 bound in `hosts/web/ide-extension/package.json`; Ctrl+L adds to chat, Ctrl+K edits a selection, Ctrl+Shift+L is New Agent | tested for those bound. Missing: Ctrl+E, Ctrl+., Ctrl+Alt+/, Ctrl+Shift+J, Ctrl+Enter force send, Ctrl+Right next word, Ctrl+N or R, T, [, ], W for chats. Differs: Ctrl+Shift+L (Cursor: add selection to the current chat) | partial |
 | 6 | Settings window (Ctrl+Shift+J) with Models, Agents (Approvals & Execution, Auto-Run, Inline Diffs), Tab, Indexing (Ignore Files), General (Privacy Mode), Customize (Rules, Plugins, MCP) | privacy page, run-modes, tab, ignore-file, rules, plugins | AI settings in the shell's own page | `agent-panel.mjs`, `agent-grants.mjs`, `test/agent-grants.test.mjs`; tested. Not Cursor's sections or shortcut | partial |
 | 7 | Import from VS Code in one click: extensions, themes, settings, keybindings | configuration/migrations/vscode | none | not done | absent |
 | 8 | Extensions from Open VSX; themes by "Preferences: Color Theme" | help/customization/extensions, themes | Prism IDE's to load; a secret call from an extension is refused | `test/ide-bridge.test.mjs`, CP-C23; tested for the refusal only | partial |
 | 9 | Deeplinks: prompt, command, rule, MCP install; each asks before it adds; 10,000 characters | reference/deeplinks, plugins | none | not done | absent |
-| 10 | Multi-root workspaces | agent/tools/search | one workspace per holospace | not done | absent |
+| 10 | Multi-root workspaces | model/foundation/agent/tools/search | one workspace per holospace | not done | absent |
 
 ### 3.2 Tab and inline edit
 
@@ -65,19 +65,19 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 
 | # | Cursor capability | Source | Holospace | Evidence and level | Status |
 |---|---|---|---|---|---|
-| 17 | Modes Agent, Ask, Plan, Debug; Shift+Tab cycles | help/ai-features/agent, agent/prompting | the same four, as the tool word's effect classes | HK-27 proved; CP-C4; tested | main |
-| 18 | A skill used as a mode (Alt+Enter, "Use as Mode") | agent/prompting | none | not done | absent |
-| 19 | Queue a message (Enter), send now (Ctrl+Enter), steer at the next tool call, drag to reorder, Stop | agent/overview | Enter sends, Esc stops | no queue found | partial |
+| 17 | Modes Agent, Ask, Plan, Debug; Shift+Tab cycles | help/ai-features/agent, model/foundation/agent/prompting | the same four, as the tool word's effect classes | HK-27 proved; CP-C4; tested | main |
+| 18 | A skill used as a mode (Alt+Enter, "Use as Mode") | model/foundation/agent/prompting | none | not done | absent |
+| 19 | Queue a message (Enter), send now (Ctrl+Enter), steer at the next tool call, drag to reorder, Stop | model/foundation/agent/overview | Enter sends, Esc stops | no queue found | partial |
 | 20 | Side chats (`/side`, `/btw`) and forking a chat from a message | help/ai-features/side-chats | a transcript is a κ chain that can be forked in principle (plan B7) | no command found | absent |
-| 21 | Plan mode: questions, then an editable plan file | agent/plan-mode | Plan mode reads only | plan as a file not found | partial |
-| 22 | Checkpoints; "Restore Checkpoint" reverts files, keeps messages | agent/overview | checkpoints tagged per step, restored by label | HK-29 proved; `agent-branch.mjs`, `test/agent.test.mjs`; CP-C7 measured (restore 2 to 6 ms) | main |
-| 23 | Context ring and breakdown tray; older turns summarised near a full window | agent/prompting | none found | not done | absent |
-| 24 | Images dragged or pasted into the prompt | agent/prompting | figures' bytes by label for a vision model | #26 (sending them through each provider's image parts is open there) | PR |
-| 25 | Voice dictation and voice chat | agent/voice-chat; cursor.com/changelog/voice-chat | none on `main`. #46 (open, branch `claude/speech-to-speech-test-4ce1c3`) builds it in the tab: one microphone button in the panel's composer, which is a whole conversation (hears, answers aloud, can be interrupted) with no settings, decided by a voice kernel of its own (HK-70 `voice`, HK-72 `turn`, HK-73 `relay`, HK-74 `place`). As that session reports; not read or run here. It reaches a person only once Prism IDE is released with that extension and pinned again, or through the home of #52, which frames the panel from this repository but does not yet forward voice | CP-C27 says out of scope; #46 says otherwise (Q15) | absent |
-| 26 | Conversation search and past chats | agent/overview | past chats in the panel | tested for the list | partial |
-| 27 | `/goal` and `/loop`: a long-lived objective | agent/overview, skills | none | not done | absent |
-| 28 | Tools: read, edit, search, shell, web, fetch rules, ask questions; no cap on calls | agent/overview | the same, each decided by the tool word; a cap per turn | HK-27 proved; `agent-tools.mjs`; tested | main |
-| 29 | Image generation tool | agent/overview | none | not done | out |
+| 21 | Plan mode: questions, then an editable plan file | model/foundation/agent/plan-mode | Plan mode reads only | plan as a file not found | partial |
+| 22 | Checkpoints; "Restore Checkpoint" reverts files, keeps messages | model/foundation/agent/overview | checkpoints tagged per step, restored by label | HK-29 proved; `agent-branch.mjs`, `test/agent.test.mjs`; CP-C7 measured (restore 2 to 6 ms) | main |
+| 23 | Context ring and breakdown tray; older turns summarised near a full window | model/foundation/agent/prompting | none found | not done | absent |
+| 24 | Images dragged or pasted into the prompt | model/foundation/agent/prompting | figures' bytes by label for a vision model | #26 (sending them through each provider's image parts is open there) | PR |
+| 25 | Voice dictation and voice chat | model/foundation/agent/voice-chat; cursor.com/changelog/voice-chat | none on `main`. #46 (open, branch `claude/speech-to-speech-test-4ce1c3`) builds it in the tab: one microphone button in the panel's composer, which is a whole conversation (hears, answers aloud, can be interrupted) with no settings, decided by a voice kernel of its own (HK-70 `voice`, HK-72 `turn`, HK-73 `relay`, HK-74 `place`). As that session reports; not read or run here. It reaches a person only once Prism IDE is released with that extension and pinned again, or through the home of #52, which frames the panel from this repository but does not yet forward voice | CP-C27 says out of scope; #46 says otherwise (Q15) | absent |
+| 26 | Conversation search and past chats | model/foundation/agent/overview | past chats in the panel | tested for the list | partial |
+| 27 | `/goal` and `/loop`: a long-lived objective | model/foundation/agent/overview, skills | none | not done | absent |
+| 28 | Tools: read, edit, search, shell, web, fetch rules, ask questions; no cap on calls | model/foundation/agent/overview | the same, each decided by the tool word; a cap per turn | HK-27 proved; `agent-tools.mjs`; tested | main |
+| 29 | Image generation tool | model/foundation/agent/overview | none | not done | out |
 | 30 | Subagents: Explore and Browser built in, one level of children, foreground or background | subagents | parallel agents, each on its own branch | `agent-parallel.mjs`, `test/agent-parallel.test.mjs`, CP-C25; tested | main |
 | 31 | Custom agents in `.cursor/agents/` (`name`, `description`, `model`, `readonly`, `is_background`) | subagents | none | not done | absent |
 | 32 | Skills in `.cursor/skills/` and `.agents/skills/` (`SKILL.md`), invoked by `/` | skills | the Prism skill only, held to its pin | `agent-rules.mjs`, `test/agent-rules.test.mjs`; tested | partial |
@@ -89,12 +89,12 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 
 | # | Cursor capability | Source | Holospace | Evidence and level | Status |
 |---|---|---|---|---|---|
-| 36 | Agent terminal with run modes: Auto-review (default), Allowlist, Run Everything | agent/security/run-modes, help/ai-features/terminal | ask, allowlist, auto, everything | HK-30 `exec` proved; `test/agent-exec.test.mjs`; CP-C5 | main |
-| 37 | Auto-review's LLM classifier, which the page says is not a security boundary; `permissions.json` | agent/security/run-modes | none: the proved word and taint decide | HK-30, HK-31 proved; `test/agent-injection.test.mjs` | different |
+| 36 | Agent terminal with run modes: Auto-review (default), Allowlist, Run Everything | model/foundation/agent/security/run-modes, help/ai-features/terminal | ask, allowlist, auto, everything | HK-30 `exec` proved; `test/agent-exec.test.mjs`; CP-C5 | main |
+| 37 | Auto-review's LLM classifier, which the page says is not a security boundary; `permissions.json` | model/foundation/agent/security/run-modes | none: the proved word and taint decide | HK-30, HK-31 proved; `test/agent-injection.test.mjs` | different |
 | 38 | OS sandbox (`sandbox.json`, network modes) | same | the browser is the sandbox, in every engine | HK-23 `egress` proved | different |
 | 39 | Approval card: Run, Skip, add to allowlist | forum (read 12-01) | Run and Skip card | tested (`test/agent-exec.test.mjs`); screenshot `docs/cursor-parity-screens/*-3-approve.png` | main |
 | 40 | Review of an agent's change: a diff per file, keep or undo per hunk, per file, all | forum (read 12-01); help/ai-features/agent says only that edits can be rejected | Keep, Undo, Keep File, Undo File, Keep all, Undo all | HK-60 `hunk` proved; `agent-review.mjs`, `test/agent-review.test.mjs` | main |
-| 41 | Agent Review: manual, after each commit, `/agent-review`, from Source Control; Quick or Deep | agent/agent-review | a read-only review agent; findings as κ comments; a fix as its own branch | HK-36 `review` proved; `agent-reviewer.mjs`, `test/agent-reviewer.test.mjs`; CP-C9. No depth setting, no run after a commit | partial |
+| 41 | Agent Review: manual, after each commit, `/agent-review`, from Source Control; Quick or Deep | model/foundation/agent/agent-review | a read-only review agent; findings as κ comments; a fix as its own branch | HK-36 `review` proved; `agent-reviewer.mjs`, `test/agent-reviewer.test.mjs`; CP-C9. No depth setting, no run after a commit | partial |
 | 42 | Bugbot: reviews each pull request on the code host; `.cursor/BUGBOT.md`; autofix | bugbot | none on a host; the reviewer above works on a branch in the tab | not done for a pull request | partial |
 | 43 | Security Review of pull requests | security-review; cursor.com/changelog (Sep 23) | none | not done | absent |
 | 44 | Source control: stage, commit, push, "commit & push", resolve a conflict in chat | learn/reviewing-testing; changelog (read 11-30) | a holo written to a GitHub repository through the contents API; checkpoints | `prism-github.mjs`, `github.mjs`; tested. No commit, push or pull request of a workspace found | partial |
@@ -109,7 +109,7 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 | 48 | @Chats; the agent searches past chats | same; help/ai-features/agent | none found | not done | absent |
 | 49 | @Browser | same | none | not done | absent |
 | 50 | Web and docs (removed from Cursor's @ menu, per the release notes' summarised part) | cursor.com/docs/release-notes/ide | @Web, @Docs and web search, untrusted and tainting | `agent-web.mjs`, `agent-search.mjs`, `test/agent-web.test.mjs`, `test/agent-search.test.mjs`; tested | main |
-| 51 | Codebase search: Instant Grep, a local index; no embeddings kept | agent/tools/search | lexical index by κ, plus semantic search in the tab | HK-32 `index` proved; `agent-index.mjs`, `agent-embed.mjs`; CP-C10 measured (cold 180 to 239 ms over 1,000 files) | main |
+| 51 | Codebase search: Instant Grep, a local index; no embeddings kept | model/foundation/agent/tools/search | lexical index by κ, plus semantic search in the tab | HK-32 `index` proved; `agent-index.mjs`, `agent-embed.mjs`; CP-C10 measured (cold 180 to 239 ms over 1,000 files) | main |
 | 52 | `.cursorignore`, defaults, `.gitignore` | reference/ignore-file | the same files, read as gitignore | HK-26 proved; `agent-context.mjs`; CP-C11 | main |
 | 53 | Hierarchical `.cursorignore`, a global ignore list, `.cursorindexingignore` | same | not found | not done | partial |
 | 54 | Project rules (`.cursor/rules/*.mdc`, four activation types), `AGENTS.md` nested | rules | the same, plus `CLAUDE.md` and `.cursorrules` | HK-33 `instruct` proved; `agent-rules.mjs`; CP-C13 | main |
@@ -140,10 +140,10 @@ Status: **main** (on `main`), **PR** (in an open pull request), **partial**, **a
 | 69 | Cloud agents in a VM, launched from web, phone, chat tools, code hosts | cloud-agent | a signed capsule run on the person's other device or a granted peer, kept as a branch | HK-34 `delegate` proved; `agent-capsule.mjs`, `agent-inbox.mjs`, `agent-move.mjs`; CP-C8 | different |
 | 70 | Remote control of local agents from a phone | cursor.com/changelog/remote-control-local-agents | the Agent Inbox on any linked device | `test/agent-inbox.test.mjs`; tested | main |
 | 71 | CLI and headless runs (`grok -p`, three output formats) | build/cli/headless-scripting | `holospace-agent "<goal>"` through the bridge | `mcp-bridge/agent-cli.mjs`, `test/agent-cli.test.mjs`; CP-C19. One output format | partial |
-| 72 | Browser tool: navigate, click, type, screenshot, console, network; three approval modes | agent/tools/browser | View errors forwarded | CP-C24 | partial |
-| 73 | Design Mode: annotate elements in the browser, CSS inspector | agent/design-mode | none in the tab; prism-code's own `edit` verb changes an app's page where it runs, on a local port (section 10) | not done | absent |
-| 74 | Canvases: interactive pages beside the chat, shared by link | agent/tools/canvas | a Prism app and its View, shared and re-proved by link | `test/share-reprove.browser.test.mjs`, CP-P11; measured | main |
-| 75 | Automations, Projects' coordinator, Rollouts, Slack, Linear, Jira and Teams bots | cloud-agent/automations, agent/projects; changelog | none | not done | out |
+| 72 | Browser tool: navigate, click, type, screenshot, console, network; three approval modes | model/foundation/agent/tools/browser | View errors forwarded | CP-C24 | partial |
+| 73 | Design Mode: annotate elements in the browser, CSS inspector | model/foundation/agent/design-mode | none in the tab; prism-code's own `edit` verb changes an app's page where it runs, on a local port (section 10) | not done | absent |
+| 74 | Canvases: interactive pages beside the chat, shared by link | model/foundation/agent/tools/canvas | a Prism app and its View, shared and re-proved by link | `test/share-reprove.browser.test.mjs`, CP-P11; measured | main |
+| 75 | Automations, Projects' coordinator, Rollouts, Slack, Linear, Jira and Teams bots | cloud-agent/automations, model/foundation/agent/projects; changelog | none | not done | out |
 | 76 | Live apps hosted by Cursor; Origin git hosting; the Agent SDK's deploys | cursor.com/changelog (Nov 5, Oct 20, Oct 13) | none | not done | out |
 | 77 | SSO, SCIM, audit logs, analytics, admin API, compliance certificates | index only; read 11-30 | none; proofs and tests are the evidence | CP-C21, CP-C26 | out |
 | 78 | Plans, usage pools and billing | grok.com/pricing | none: the person's own key and a budget the model word holds | HK-25 proved | out |
@@ -168,7 +168,7 @@ These are not Cursor capabilities. They are the edge, and each has its own evide
 
 | # | Capability | Where | Level | Status |
 |---|---|---|---|---|
-| M1 | In a Prism project an agent writes only the model; what is derived is written only by the pinned toolchain | HK-71 `source`, `shell/test/specs/source.json`, `test/agent-source.test.mjs`, #28 | proved and tested; on `main` since #28 merged (4c68e1c) | main |
+| M1 | In a Prism project an agent writes only the model; what is derived is written only by the pinned toolchain | HK-71 `source`, `hosts/web/test/specs/source.json`, `test/agent-source.test.mjs`, #28 | proved and tested; on `main` since #28 merged (4c68e1c) | main |
 | M2 | Typed clients (JavaScript with TypeScript declarations, Rust, Python) generated from a verified app, byte for byte `npx prism-code generate`'s | `generate`, `prism.generate`, `test/generate.test.mjs`, #28 | tested, on `main` since #28 merged. These are bindings to the built app; none restates the model's logic | main |
 | M3 | The whole Prism SDK in the tab, each verb with npx's output | `toolchain.mjs`, `sdk.mjs`, `test/parity.test.mjs`, `test/sdk-verbs.test.mjs`, HK-39 | proved (the pin rule), tested | main |
 | M4 | A change shown as verified only with a verdict naming the tree shown | HK-38 `claim`, `agent-speculate.mjs` | proved, tested | main |
@@ -177,7 +177,7 @@ These are not Cursor capabilities. They are the edge, and each has its own evide
 | M7 | Edit to verdict in the page | `test/save-path.browser.test.mjs` on `main`; `test/latency.browser.test.mjs` in #32 | measured by the Holospace session, template app, medians, one Windows desktop, 2026-12-03: 1,673 / 5,232 / 5,445 ms (Chromium / Firefox / WebKit) before any hand-off by label; on `main` now 581 / 2,733 (Chromium / Firefox); with #32 on top 298 / 1,139. WebKit not measured since #32 was reworked (3,702 and 3,958 ms were runs of an earlier form). "An edit saved" is 1,351 ms in Chromium and 4,275 in Firefox, since the save path now also writes each language's client. Target 1,000 ms: met for an edit then check in Chromium, missed by about 140 ms in Firefox, unknown in WebKit | PR |
 | M8 | Full programs projected from the model to a target language | none here | not done. Reported by the LexLean session, not audited: Rust only, through LexLean's own compiler, with certificates Lean checks; no Java and none planned; "any target from the kernel" is planned, not built. A Rust-first validation was requested and has no result | absent |
 
-| M9 | LexLean embedded in the editor: ready before the first keystroke, a verdict with no command, `.lex.tex` a first-class language (diagnostics as you type, hover with a theorem's state, definitions, format), one pinned LexLean everywhere | `toolchain.mjs` (`warm()`, the build made ahead on save, the kept worker), `diagnostics.mjs`, HK-39; what Prism IDE gives a `.lex.tex` file (highlighting, diagnostics as you type, hover) is unverified by this session and by the Holospace session | tested for warm, build ahead and the pin rule; measured: a remembered check 0.05 to 0.6 s in three engines (`shell/README.md`). Editor language features: not checked | partial |
+| M9 | LexLean embedded in the editor: ready before the first keystroke, a verdict with no command, `.lex.tex` a first-class language (diagnostics as you type, hover with a theorem's state, definitions, format), one pinned LexLean everywhere | `toolchain.mjs` (`warm()`, the build made ahead on save, the kept worker), `diagnostics.mjs`, HK-39; what Prism IDE gives a `.lex.tex` file (highlighting, diagnostics as you type, hover) is unverified by this session and by the Holospace session | tested for warm, build ahead and the pin rule; measured: a remembered check 0.05 to 0.6 s in three engines (`hosts/web/README.md`). Editor language features: not checked | partial |
 
 | M10 | Any agent starts cold: lexlean-mcp's tool names in the tab and over MCP, a module assembled from data with no syntax written, the vocabulary looked up, each refusal carrying its explanation, the skill delivered to any agent | D24 (the names); `agent-tools.mjs` and `agent-prism.mjs` (prism-code's verbs); `agent-rules.mjs` (the skill as an always-rule); `agent-mcp.mjs` (outside agents) | tested for prism-code's verbs, the skill rule and the bridge. The `lexlean_*` tools, the draft and lexicon tools and self-explaining refusals: not found | partial |
 
@@ -187,7 +187,7 @@ What follows from M2 and M8, said plainly: today "all code is a projection of th
 
 ## 5. Specs for what is missing
 
-Each word below is specified, not written. It belongs to the agent kernel (`agent/`, the on-demand fourth holo) unless said otherwise, and follows the repository's own way: a rule table `shell/test/specs/<word>.json` (`holospace/kernel-spec/1`), rendered by `tools/kernel-words/kgen.py`, placed by `agent_kernel.py`, its brief entry first (the Prism skill's order, section 10), its row in `agent/model/ids.toml`, its scenario in `agent/features/suites/holospace.feature`, its planted defect in `agent/model/brief.toml` (the file #26 adds) so `prism-code defects` replays it.
+Each word below is specified, not written. It belongs to the agent kernel (`agent/`, the on-demand fourth holo) unless said otherwise, and follows the repository's own way: a rule table `hosts/web/test/specs/<word>.json` (`holospace/kernel-spec/1`), rendered by `tools/kernel-words/kgen.py`, placed by `agent_kernel.py`, its brief entry first (the Prism skill's order, section 10), its row in `model/foundation/agent/model/ids.toml`, its scenario in `model/foundation/agent/features/suites/holospace.feature`, its planted defect in `model/foundation/agent/model/brief.toml` (the file #26 adds) so `prism-code defects` replays it.
 
 IDs: on `main` (4c68e1c) the agent kernel runs to HK-68 plus HK-71 `source`. #26 (open) registers HK-69 `curate`. The unmerged branch `claude/speech-to-speech` registers HK-70 `voice`, HK-72 `turn`, HK-73 `relay` and HK-74 `place` in a voice kernel of its own. So the proposals start at HK-75, and the word first called `turn` here is `steer`, since the voice kernel has a `turn`. Every number below is provisional until that branch lands or is dropped; take the real next free ID from every `model/ids.toml` on `main` and every open branch at the moment of registering. Since then, as the networking session reports (#48, #51 and a third branch, all open): a fifth kernel `net/` holds HK-83 `peer`, HK-84 `carry`, HK-85 `serve`, HK-86 `flow` and HK-87 `reach`. So HK-75 to HK-82 stay this map's proposals and the next free number after them is HK-88.
 

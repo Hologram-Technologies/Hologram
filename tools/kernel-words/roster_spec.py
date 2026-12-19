@@ -1,6 +1,6 @@
-"""Writes the roster word's rule table (HK-96) into shell/test/specs/roster.json, after checking on every request that
+"""Writes the roster word's rule table (HK-96) into hosts/web/test/specs/roster.json, after checking on every request that
 each stated guarantee holds and each example answers as stated (agent_specs.write). What the person reads beside each
-refusal is interface text, kept in Hologram's interface model (ui/app/src/AgentDesk.lex.tex). A dev aid: the kernel decides.
+refusal is interface text, kept in Hologram's interface model (model/foundation/interface/app/src/AgentDesk.lex.tex). A dev aid: the kernel decides.
 Usage: roster_spec.py <repo>"""
 import json, sys
 import agent_specs as A

@@ -8,7 +8,7 @@
 import { execFileSync } from "node:child_process";
 import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { blake3Hex } from "../shell/vendor/prism-code/src/blake3.mjs";
+import { blake3Hex } from "../hosts/web/vendor/prism-code/src/blake3.mjs";
 
 export const SCHEME = "holospace/ci-pass/1";
 
@@ -37,8 +37,8 @@ export const scopedKappa = ({ scope, entries, image }) => {
 
 /**
  * The paths a workflow's `pull_request` filter names, as the κ reads them: read from the workflow file itself, so the κ
- * and the filter cannot drift apart. A glob is cut to the directory before its first wildcard ("shell/**" is shell,
- * "shell/test/specs/app*.json" is shell/test/specs), which holds the κ to at least what the filter can start on. A
+ * and the filter cannot drift apart. A glob is cut to the directory before its first wildcard ("hosts/web/**" is shell,
+ * "hosts/web/test/specs/app*.json" is hosts/web/test/specs), which holds the κ to at least what the filter can start on. A
  * negated entry is dropped, which only widens it. Reads the inline form (paths: ["a", "b"]) and the block form.
  */
 export const filterPaths = (text) => {

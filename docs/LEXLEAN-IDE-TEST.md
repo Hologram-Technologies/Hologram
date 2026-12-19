@@ -6,7 +6,7 @@ Tested on `main` at 70ce8ea plus this branch, prism-code 0.11.14, one Windows 11
 
 ## 1. What About promises
 
-From `shell/index.html` (`#about`); the published page at https://gethologram.ai carries the same sentences.
+From `hosts/web/index.html` (`#about`); the published page at https://gethologram.ai carries the same sentences.
 
 - "Hologram is an operating system in your browser where AI agents never write code directly. They write a precise specification, a machine checks it with a mathematical proof, and the code follows from it."
 - "In Hologram, an agent does not edit code. It edits a model of your app in LexLean."
@@ -58,8 +58,8 @@ What could be read directly:
 | The LexLean in the tab | `lexlean 0.4.3`, `language 1.0`, `variant check-only`, `lean4 v4.32.2` | `lexlean --version` in the page's shell |
 | The language of the models | the template uses glossaries at `@1.2.0`; the local LexLean gateway lists its profiles as language `1.2` | `app/src/App.lex.tex`; the gateway's profile list |
 | Semantic module format | `/2` in every holo prism-code 0.11.14 builds; LexLean main is at `/3` | `docs/KERNELS.md`, not re-checked against LexLean main |
-| Certified projections | none in the tab: `lexlean_export` answers that the production export "needs its full compiler and Lean, which do not run in a tab" | `shell/agent-tools.mjs` |
-| What the clients are | `shell/agent-project.mjs` calls them "Bindings: a typed client that calls the verified app. Not a projection of the model." | the shell's own words |
+| Certified projections | none in the tab: `lexlean_export` answers that the production export "needs its full compiler and Lean, which do not run in a tab" | `hosts/web/agent-tools.mjs` |
+| What the clients are | `hosts/web/agent-project.mjs` calls them "Bindings: a typed client that calls the verified app. Not a projection of the model." | the shell's own words |
 
 Still open, for the session that owns the kernel: what PR 651 implements and labels today, whether a browser form exists or is planned, and why the tab's compiler says language 1.0 while the models and the gateway say 1.2.
 
@@ -260,9 +260,9 @@ No kernel pin, `.holo` or `kernel.json` was changed. `agent-page.bundle.mjs` is 
 
 | File | Holds |
 | --- | --- |
-| `shell/test/agent-derived.test.mjs` | Q's command line cannot change a derived file; the page hands a verb on as a verb |
-| `shell/test/lexlean-projection.browser.test.mjs` | scenarios 1 to 4 on Q's path in three engines, and equal bytes across them |
-| `shell/test/lexlean-derived.browser.test.mjs` | the person's save derives every client again; to-do: Terminal hand edit, `#new` |
-| `shell/test/lexlean-places.test.mjs` | to-do: a diagnostic on its line, a failed theorem where it is stated |
+| `hosts/web/test/agent-derived.test.mjs` | Q's command line cannot change a derived file; the page hands a verb on as a verb |
+| `hosts/web/test/lexlean-projection.browser.test.mjs` | scenarios 1 to 4 on Q's path in three engines, and equal bytes across them |
+| `hosts/web/test/lexlean-derived.browser.test.mjs` | the person's save derives every client again; to-do: Terminal hand edit, `#new` |
+| `hosts/web/test/lexlean-places.test.mjs` | to-do: a diagnostic on its line, a failed theorem where it is stated |
 
 Run one with `BROWSERS=chromium node --test test/lexlean-projection.browser.test.mjs` from `shell/`, after `npm run precache`.

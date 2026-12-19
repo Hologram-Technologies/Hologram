@@ -1,5 +1,5 @@
 // Hologram's relay on Cloudflare: relay.gethologram.ai. It speaks the part of ntfy's API that stitch's Prism ID bus and
-// the shell use (shell/frame/source/identity/prism-id.mjs createRelayBus, shell/account.mjs and panels.mjs
+// the shell use (hosts/web/frame/source/identity/prism-id.mjs createRelayBus, hosts/web/account.mjs and panels.mjs
 // RelayEvents, share-link.mjs relayTransport), and nothing more:
 //
 //   POST /<topic>                       keep one message (at most 4096 bytes: stitch frames every message under that)

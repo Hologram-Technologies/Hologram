@@ -1,7 +1,7 @@
 """The hub project's host ledger gate (owner: "make sure the entire implementation is 100% written in lexlean").
 
 Hosts may only move bytes and carry out what the model returns; every place host code branches is a decision not yet
-in LexLean. This counts those places in every host file in scope and holds them to hub/model/hosts.toml:
+in LexLean. This counts those places in every host file in scope and holds them to model/network/hub/model/hosts.toml:
   - every host file in scope has a row, and every row names a file that exists (nothing skipped, nothing stale);
   - each row's `branches` and `lines` are exactly what this counts now (the ledger is true);
   - each hand-written row names in `needs` the LexLean capabilities that would let it be generated, from [[capability]];
@@ -39,7 +39,7 @@ import hashlib, json, os, pathlib, re, subprocess, sys, tomllib
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "hub" / "model" / "hosts.toml"
 # A folder that moves keeps its old path here beside its new one, so both sides of a comparison sort it alike.
-SCOPE = ("dashboard/", "hosts/dashboard/", "hosts/payments/", "hub/", "payments/", "tools/hub/")
+SCOPE = ("dashboard/", "services/dashboard/", "services/payments/", "hub/", "payments/", "tools/hub/")
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
 TARGET = 0
@@ -68,7 +68,7 @@ def raw_at(ref, p):
     return r.stdout if r.returncode == 0 else None
 
 def ledger_at(ref):
-    b = raw_at(ref, "hub/model/hosts.toml")
+    b = raw_at(ref, "model/network/hub/model/hosts.toml")
     return tomllib.loads(b.decode("utf-8") if b else "")
 
 def recorded_at(ref):
@@ -115,7 +115,7 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
     outside = [p for p in names if p.endswith(HOST) and mine(p) and not p.startswith(SCOPE) and p not in held]
     cited = [p for p in imported if p.endswith(HOST) and mine(p)]
     # The ledger holds the κ the gate checks; it is not shipped.
-    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "hub/model/hosts.toml" and p not in allowed]
+    shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p != "model/network/hub/model/hosts.toml" and p not in allowed]
     each = {p: count_text(read(p), p) for p in outside}
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
@@ -170,7 +170,7 @@ def code_of(text, path):
     text = templates(text)
     return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
 
-# κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in shell/toolchain/listing.json),
+# κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in hosts/web/toolchain/listing.json),
 # so the gate carries no second implementation of the hash.
 def kappas_at(ref, paths):
     """BLAKE3 κ of each path's bytes at ref (None: the working tree), in one node process; None where it is absent."""
@@ -247,7 +247,7 @@ def main():
         print("\nhand-written branches by area, outside the ledger:")
         print("\n".join(f"{v:7d} {k}" for k, v in sorted(areas.items(), key=lambda kv: -kv[1]) if v)); return 0
     for f in files:
-        if f not in rows: print(f"MISSING  {f}: no row in hub/model/hosts.toml"); bad += 1
+        if f not in rows: print(f"MISSING  {f}: no row in model/network/hub/model/hosts.toml"); bad += 1
         elif rows[f].get("branches") != counted[f]: print(f"DIFFERS  {f}: ledger {rows[f].get('branches')}, counted {counted[f]}"); bad += 1
         elif rows[f].get("lines") != len((ROOT / f).read_text(encoding="utf-8").splitlines()): print(f"LINES    {f}: ledger {rows[f].get('lines')} lines, file {len((ROOT / f).read_text(encoding='utf-8').splitlines())}"); bad += 1
     for f in rows:

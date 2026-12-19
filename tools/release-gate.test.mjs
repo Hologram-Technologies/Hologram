@@ -8,7 +8,7 @@ import { cpSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { promote } from "../shell/kappa-channel.mjs";
+import { promote } from "../hosts/web/kappa-channel.mjs";
 import { decide, manifestOf, commitOf } from "./release-gate.mjs";
 
 const subtle = globalThis.crypto.subtle;
@@ -74,7 +74,7 @@ test("a release signed by one key where two are needed is refused", async () => 
 
 test("a build that differs from the released commit outside deploy/releases is not published", async () => {
   const { blocks, pin } = await channel([A]);
-  const r = await decide({ pin, blocks, live: null, building: B, changed: () => ["shell/home.mjs", "deploy/releases/x"] });
+  const r = await decide({ pin, blocks, live: null, building: B, changed: () => ["hosts/web/home.mjs", "deploy/releases/x"] });
   assert.equal(r.deploy, false);
   assert.match(r.why, /outside deploy\/releases: shell\/home\.mjs/);
 });

@@ -4,7 +4,7 @@
 # downloaded first, reading every byte from Hugging Face once to name it. It keeps none of the weights: a reader gets
 # them as range reads from any host, and the lists check every block. The round goes to an IPFS node of this job's own,
 # is signed by this workflow, and holohub.io's publish service fetches, checks and pins each block
-# (holohub/deploy/publish/containers.mjs).
+# (services/holohub/deploy/publish/containers.mjs).
 #
 # Started by hand only, and only from main: the signing identity holohub.io checks is this file's path at
 # refs/heads/main. Until the server's policy names this file (Hub.Site's trust policy, deploy/publish/policy.json) it

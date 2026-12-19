@@ -1,4 +1,4 @@
-// Step 1a (docs/prompts/TAURI-GPUI-PROMPT.md): what the DOM surface renderer (shell/surface-render.mjs) costs per
+// Step 1a (docs/prompts/TAURI-GPUI-PROMPT.md): what the DOM surface renderer (hosts/web/surface-render.mjs) costs per
 // change, in Chromium, Firefox and WebKit, so that a surface moves to a GPU renderer (step 3c) only where the DOM
 // misses the frame budget (8.3 ms at 120 Hz).
 //
@@ -10,7 +10,7 @@
 // Step 3c adds two sizes: the 10,000-row list with each change made to a row in view (the renderer draws only the
 // rows in view, so a change out of view costs nothing to draw), and a 10,000-line terminal scrolled a screen (600 px)
 // at a time, timing the renderer's redraw of the lines in view and the layout that follows. Each size is drawn into a
-// fresh container. SURFACE_RENDER names another renderer file to serve instead of shell/surface-render.mjs, so the
+// fresh container. SURFACE_RENDER names another renderer file to serve instead of hosts/web/surface-render.mjs, so the
 // same bench measures the renderer before a change; a renderer with no redrawInView draws every line, and its
 // terminal scroll is reported as not applicable.
 //
@@ -22,7 +22,7 @@ import { execSync } from "node:child_process";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
-const shell = fileURLToPath(new URL("../../../shell/", import.meta.url));
+const shell = fileURLToPath(new URL("../../../hosts/web/", import.meta.url));
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;

@@ -76,12 +76,12 @@ Even so, **no code was copied**: everything here was written from ideas, and not
   (`tools/session_search_tool.py`).
 - Skills:
   - **Birth:** a prompt rule, plus a background review fork after enough tool-calling turns
-    (`agent/background_review.py`, `agent/review_signals.py`).
+    (`model/foundation/agent/background_review.py`, `model/foundation/agent/review_signals.py`).
   - **Format:** `SKILL.md` with YAML front matter (`tools/skill_manager_tool.py`).
   - **Evaluation:** static only, size checks and a security scan (`tools/skills_guard.py`). There is no test of whether
     the skill works.
   - **Reuse:** a compact index in the prompt, and the model loads a skill by name.
-  - **Removal:** a weekly Curator archives unused ones (`agent/curator.py`). A ledger allows rollback
+  - **Removal:** a weekly Curator archives unused ones (`model/foundation/agent/curator.py`). A ledger allows rollback
     (`tools/skill_ledger.py`).
 - **Measuring improvement: none found.** There are usage counts (`tools/skill_usage.py`) and engineering evals under
   `evals/`, but no measure of whether a skill makes a task better.
@@ -135,7 +135,7 @@ install is better than claiming network tools and failing on the call (R4).
 
 ## 4. The kernel changes
 
-- **`extend` (HK-79), new in the agent kernel** (`shell/test/specs/extend.json` → `agent/app/src/HolospaceExtend*.lex.tex`).
+- **`extend` (HK-79), new in the agent kernel** (`hosts/web/test/specs/extend.json` → `model/foundation/agent/app/src/HolospaceExtend*.lex.tex`).
   - **Fields:** kind, origin (adds `agent`), pin, trust, reach, and two new ones: proof (`checked` or `unchecked`) and
     consent.
   - **Rules:**
@@ -157,24 +157,24 @@ install is better than claiming network tools and failing on the call (R4).
   - **Planted defect:** dropping its "seen" rule fails its own examples before Lean runs.
 - **`door` (HK-92, from #83):** now in the pinned kernel too, since this branch merges #83, so the kernel answers it.
 - **Build:** `prism-code@0.11.14 build` in `agent/` proves 236 theorems and replays 434 vectors.
-  - The shell pins the new holo (`shell/kernels/kernel.json`); its modules' labels are derived from it (`shell/kernel-modules.mjs`), never stored.
+  - The shell pins the new holo (`hosts/web/kernels/kernel.json`); its modules' labels are derived from it (`hosts/web/kernel-modules.mjs`), never stored.
   - `test/kernels.test.mjs` holds every word to its spec on every request (194 tests).
 - **Two new proved models:**
-  - `plugins/surface-kit` (KIT-01 `no_tool_reaches_the_network`, KIT-02 `an_unknown_tool_is_refused`, 6 vectors);
-  - `ui/app/src/HelperRoles.lex.tex` (UI-01 `no_helper_reaches_the_network`).
+  - `model/foundation/ui-kit` (KIT-01 `no_tool_reaches_the_network`, KIT-02 `an_unknown_tool_is_refused`, 6 vectors);
+  - `model/foundation/interface/app/src/HelperRoles.lex.tex` (UI-01 `no_helper_reaches_the_network`).
   - **Planted defects:** a tool given the network class, and a role given class 2. Lean's kernel refuses each.
 
 ## 5. The three features
 
-### 5.1 Plugins (`shell/agent-plugins.mjs`)
+### 5.1 Plugins (`hosts/web/agent-plugins.mjs`)
 
 - **What a plugin is:** a Prism app made by `npx prism-code init`.
   - Its model answers `manifest` with JSON listing its name, its tools (each `read` or `write`, with a description),
     `hosts` and `surfaces`. It also answers each tool's request line.
   - The manifest is one of the holo's acceptance vectors, so the build seals what it says.
-- **The first plugin, `plugins/surface-kit`:** `kit.card` and `kit.stat` add ready-made pieces to a surface, and
+- **The first plugin, `model/foundation/ui-kit`:** `kit.card` and `kit.stat` add ready-made pieces to a surface, and
   `kit.guide` says where they fit. Its model is written by `tools/plugins/surface_kit.py`. CI builds and verifies it,
-  and the shell ships the holo as `shell/plugins/surface-kit.holo`.
+  and the shell ships the holo as `hosts/web/plugins/surface-kit.holo`.
 - **Install:**
   - **The holo:** `loadArchive` with `allowUnverified: false`, every vector replayed, and the manifest checked for its
     shape.
@@ -195,7 +195,7 @@ install is better than claiming network tools and failing on the call (R4).
 - **Measured:** a warm plugin tool call costs p95 0.1 ms in Node. In Chromium p95 is 0.2 ms; in Firefox and WebKit p95
   is 1 ms, the timer's resolution. The budget is 50 ms.
 
-### 5.2 Learned skills and the scoreboard (`shell/skill.mjs`, `agent-session.mjs`, `agent-scoreboard.mjs`)
+### 5.2 Learned skills and the scoreboard (`hosts/web/skill.mjs`, `agent-session.mjs`, `agent-scoreboard.mjs`)
 
 - **What a skill is:** `app/src/<Name>Skill.lex.tex`, written by one fixed writer and read back only in that form.
   - It holds `when`, `words`, and `steps` (tool calls whose inputs carry `{{variables}}`).
@@ -231,11 +231,11 @@ install is better than claiming network tools and failing on the call (R4).
   With a recorded model, the time is mostly the toolchain's. Against a real model, each saved model call is a saved
   round trip of about 2 s on GLM-5.3-Flash (`docs/AGENTS-INSIDE.md` section 6b).
 
-### 5.3 Helpers (`shell/agent-helpers.mjs`, `helper-roles.mjs`)
+### 5.3 Helpers (`hosts/web/agent-helpers.mjs`, `helper-roles.mjs`)
 
 - **Tools:** `agents.start({ role, model, goal, class })` answers at once with an id, and the helper runs in the
   background. `agents.wait`, `agents.merge` and `agents.discard` follow. Starting several in one turn splits a task.
-- **Roles:** records in `ui/app/src/HelperRoles.lex.tex`, projected by `ui-sync.mjs` into `ui-surfaces.mjs` as `ROLES`.
+- **Roles:** records in `model/foundation/interface/app/src/HelperRoles.lex.tex`, projected by `ui-sync.mjs` into `ui-surfaces.mjs` as `ROLES`.
   - **explorer:** reads, on a fast model;
   - **modeller:** writes LexLean, on a strong model;
   - **reviewer:** runs checks and reads the diff;
@@ -453,7 +453,7 @@ no public JSON API was found):
   others). Each plugin's licence is its repository's.
 
 **Built:**
-- **`shell/catalogue.json`** (`tools/catalogue/build.py`): 3,659 records, each with its kind, what it does, its
+- **`hosts/web/catalogue.json`** (`tools/catalogue/build.py`): 3,659 records, each with its kind, what it does, its
   source, its pin (a commit; for Skillz also the blob), its licence, and where it runs:
 
   | Kind | Runs here (tab) | Needs an account | Through the bridge | Needs your machine | Not located |
@@ -505,13 +505,13 @@ no public JSON API was found):
 8. **Helper model defaults** (`settings.helperModels`) need a form in Agents. **Parallel tool calls** (OpenCode) are
    still worth doing.
 
-## 11. The skill record, `hologram.skill/1` (`shell/q-skills.mjs`; SKILL-06, open)
+## 11. The skill record, `hologram.skill/1` (`hosts/web/q-skills.mjs`; SKILL-06, open)
 
 A second form of skill beside 5.2's project module: a record of words with holes and the tool calls they stand for,
 made from two runs of one shape or asked for with `skill.save`, and run with no model. This section says what is on
 main and what was measured; nothing more is asserted.
 
-- **On main:** the module (`shell/q-skills.mjs`) and its tests. **Not on main:** Q's use of it. No page imports it
+- **On main:** the module (`hosts/web/q-skills.mjs`) and its tests. **Not on main:** Q's use of it. No page imports it
   yet; the session's `keptSkills` setting and the tabs' wiring are in pull request 274.
 - **The form.** `lexleanOf(record)` writes one module text; `recordOfLexlean(text)` reads back only a text the writer
   would write, byte for byte. The label a skill is kept under is the BLAKE3 of the text's UTF-8 bytes. `putSkill`
@@ -525,7 +525,7 @@ main and what was measured; nothing more is asserted.
   line was added on the owner's word before any skill was published, so labels made by pull request 274's builds
   before it are not read. No test of the shell runs LexLean on a skill text.
 - **Admission is not the proved model's.** `shapeOf`, `silentOk`, `callAsks` and `needsConfirm` are a hand-written
-  mirror of `hub/app/src/Skill/QSkill.lex.tex`, as the module's header says. The skill kernel is built and verified in CI
+  mirror of `model/network/hub/app/src/Skill/QSkill.lex.tex`, as the module's header says. The skill kernel is built and verified in CI
   and nothing in the shell opens it. No test compares the mirror with the kernel on generated records.
 - **Planted defects** (each applied to `q-skills.mjs`, run with `node --test test/q-skill-schema.test.mjs
   test/q-skill-records.test.mjs`, then restored to 26 of 26 passing):
@@ -537,7 +537,7 @@ main and what was measured; nothing more is asserted.
 
 ### 11.1 Skills read from a hub's bucket (SKILL-07, open)
 
-`shell/q-skills-hub.mjs` reads the executable skills a hub keeps in one bucket (`hologram/skills`, keys
+`hosts/web/q-skills-hub.mjs` reads the executable skills a hub keeps in one bucket (`hologram/skills`, keys
 `modules/<64 hex>.lex.tex`) through `openStorage` (`kappa-storage.mjs`). What `node --test
 test/q-skills-hub.test.mjs` measures, 5 of 5 passing on 2026-12-11:
 

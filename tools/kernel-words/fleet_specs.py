@@ -1,8 +1,8 @@
-"""Writes the fleet kernel's rule tables (holospace/kernel-spec/1) into shell/test/specs/, one per word, after checking
+"""Writes the fleet kernel's rule tables (holospace/kernel-spec/1) into hosts/web/test/specs/, one per word, after checking
 on every request that each stated guarantee holds and each example answers as stated. A dev aid: the kernel decides;
 this only writes the tables kgen.py renders and Lean's kernel then proves. Usage: fleet_specs.py <repo>
 
-The labels are the host's: shell/fleet.mjs computes each from the engine, the device and the request, in JavaScript,
+The labels are the host's: hosts/web/fleet.mjs computes each from the engine, the device and the request, in JavaScript,
 unproved. `profile` and `outbound` are specified in docs/LINUX-DESKTOP-EXPLORATION.md ("Shared with the Compute and
 Kubernetes brief"); `outbound` is that document's `egress`, named apart because HK-23 already holds the word egress."""
 import sys

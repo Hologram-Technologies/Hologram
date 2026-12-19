@@ -1,4 +1,4 @@
-# The hub project's host ledger (tools/hub/hosts.py, hub/model/hosts.toml): every non-LexLean file in the project is
+# The hub project's host ledger (tools/hub/hosts.py, model/network/hub/model/hosts.toml): every non-LexLean file in the project is
 # listed with the places it still decides something the model should, the ledger matches the code exactly, and the
 # total never rises above the base branch's. The owner's direction is a hub written entirely in LexLean; this is how
 # the remaining share stays visible and only falls.

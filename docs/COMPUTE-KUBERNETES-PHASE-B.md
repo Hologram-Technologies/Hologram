@@ -87,9 +87,9 @@ one node had to come up, not two. Times are from the host's clock and one run ea
 ## Measured: a volume, an upgrade, Alpine's own kernel, the tools (2026-12-08)
 
 One run each, on the development PC (KVM under WSL2), every machine 1024 MiB and 2 processors, woken from a
-snapshot of its node image. The runs are `shell/test/real-machines/run.mjs`; they are not in CI, since they need
+snapshot of its node image. The runs are `hosts/web/test/real-machines/run.mjs`; they are not in CI, since they need
 KVM and the engine built from hologram-compute PR 216 (a volume, and `hv attend`), which is not merged. Two node
-images were built for them from `shell/machine/alpine-node/build.sh`: image A, Alpine 3.24 on the Debian 6.12.118
+images were built for them from `hosts/web/machine/alpine-node/build.sh`: image A, Alpine 3.24 on the Debian 6.12.118
 kernel as before, and image B, the same with Alpine's own kernel, `linux-virt` 6.18.67.
 
 **A volume.** The engine gives a machine a second disk, `/dev/vdb`, kept in a file of the owner's and not in the
@@ -140,15 +140,15 @@ is the nft one, and kube-proxy and flannel work through it.
 | `cluster.add` to node 3 Ready | 11.3 s |
 | `cluster.remove` of node 2 to both Pods running elsewhere | 45.3 s |
 
-The driver under the tools is the test's, `shell/test/real-machines/driver.mjs`: each machine is an engine
+The driver under the tools is the test's, `hosts/web/test/real-machines/driver.mjs`: each machine is an engine
 process on the development PC. It stands where the desktop app's machine plugin will stand, and is not the app.
 
 ## Built in this repository
 
-- `shell/machine/alpine-node/`: the node image's build (`build.sh`), k3s as an OpenRC service, and `holo-node`, the
+- `hosts/web/machine/alpine-node/`: the node image's build (`build.sh`), k3s as an OpenRC service, and `holo-node`, the
   one command that makes a machine a node: it takes the seat's address on a second interface over the one card,
   and starts k3s as the server or as an agent of it. The build is not byte-reproducible (it installs Alpine's
-  packages as they are on the day), so no disk hash is pinned in `shell/machine/base.json`.
+  packages as they are on the day), so no disk hash is pinned in `hosts/web/machine/base.json`.
 - The fleet kernel's seventh word, `join` (HK-997): a machine joins a cluster only when both are the same person's,
   it was started from the pinned node image, and its seat is free; as the server only when the cluster has none,
   and as a node only when it has one.
@@ -156,13 +156,13 @@ process on the development PC. It stands where the desktop app's machine plugin 
   only while the budgets have room. It gives up only a node that is named, is not the server and runs no workload;
   a spot node is also taken back, workloads or not, when the device is short of memory.
 - Its ninth word, `sleep` (HK-999): a machine's running state is kept only when the machine is the person's own,
-  it is not a spot node, and the storage budget has room. `maySleep` in `shell/cluster.mjs` asks it.
+  it is not a spot node, and the storage budget has room. `maySleep` in `hosts/web/cluster.mjs` asks it.
 - Its tenth word, `size` (HK-1000): the size a machine is given is chosen from the device, so no person picks
   processors or memory (see Phase C's record).
 - Its eleventh word, `attach` (HK-1041): a volume is given to a machine only when both are the same person's, the
   volume is held by no machine, and the machine is a node of the cluster. With the five words the kernel has 87
   of 87 theorems proved and 145 vectors.
-- Volumes and upgrades in `shell/cluster.mjs`. `withVolume` names a volume and its size; `attach` asks the word
+- Volumes and upgrades in `hosts/web/cluster.mjs`. `withVolume` names a volume and its size; `attach` asks the word
   first and gives a machine at most one volume; `leave` frees a lost node's volume; `volumeManifest` is the
   PersistentVolume the cluster is given. `reimage` names a new node image; `stale` lists the nodes still on the old
   one, agents first and the server last; `replace` puts a machine from the new image at a node's seat, asking
@@ -171,11 +171,11 @@ process on the development PC. It stands where the desktop app's machine plugin 
   a volume only when the disk is all zeros and has no label, and refuses a disk labelled otherwise.
 - `build.sh <out> <k3s files> alpine` builds the node image on Alpine's own kernel and puts the kernel beside the
   disk.
-- Node pools in `shell/cluster.mjs`: a pool has a name, a smallest and a largest size, and is standard or spot.
+- Node pools in `hosts/web/cluster.mjs`: a pool has a name, a smallest and a largest size, and is standard or spot.
   `grow` asks `scale` and then `join`; `shrink` asks `scale` with the node's count of workloads, read from the
   cluster by the caller; a count that was not read is taken as busy. These two are what an autoscaler's requests
   go through. A person removing a lost node still uses `leave`.
-- The autoscaler's wiring, in `shell/machine/alpine-node/`. The autoscaler is upstream's Cluster Autoscaler
+- The autoscaler's wiring, in `hosts/web/machine/alpine-node/`. The autoscaler is upstream's Cluster Autoscaler
   v1.37.0, its binary unmodified and admitted by SHA-256 (`SHA256SUMS.autoscaler`); the build adds it only when
   the file is given. It speaks to a provider over gRPC (its `externalgrpc` provider). `holo-scale` is that
   provider: a small Rust program on the server node that knows each pool's bounds, finds a pool's nodes by their
@@ -184,9 +184,9 @@ process on the development PC. It stands where the desktop app's machine plugin 
   only on the kernel's yes starts or stops a machine. `holo-autoscaler` starts the two; `holo-node` labels a
   node with its pool. No service of Hologram's and no model is in this loop: it is the person's device, upstream's
   autoscaler and the kernel's word.
-- `shell/cluster.mjs`: the cluster record, `join` (asks the word first), `leave` (a lost node's seat is free for
+- `hosts/web/cluster.mjs`: the cluster record, `join` (asks the word first), `leave` (a lost node's seat is free for
   its replacement), and the node's start command. The cluster's token is a secret and is never in the record.
-- `shell/agent-machines.mjs`: seven tools as rows with effect classes, offered only where the host can run a
+- `hosts/web/agent-machines.mjs`: seven tools as rows with effect classes, offered only where the host can run a
   machine. Reading (`machine.list`, `cluster.status`, `cluster.pods`) is class read. Changing (`cluster.create`,
   `cluster.add`, `cluster.remove`, `cluster.apply`) is class network, so the agent kernel's tool word refuses it
   to a read or a write grant as `effectBeyondGrant`. `cluster.apply` asks the `workload` word of every container

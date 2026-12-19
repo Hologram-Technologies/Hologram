@@ -1,20 +1,20 @@
 # Hologram's desktop app on Tauri v2 (desktop-tauri/, docs/prompts/TAURI-GPUI-PROMPT.md step 2a): its installers, built
 # on each platform and kept as the run's artifacts, with their sizes in the step summary. A tag desktop-v<version> also
 # attaches them to that release, and puts copies under names that do not change in the release desktop-latest, which
-# the site's "Get the app" downloads (shell/get-app.mjs): the same names Electron's app had there, so the site is
+# the site's "Get the app" downloads (hosts/web/get-app.mjs): the same names Electron's app had there, so the site is
 # unchanged. They are not code-signed: no signing identity is configured (decision T6), so Windows and macOS say so
-# when they are first opened. Each carries the shell release (desktop-tauri/release.mjs), served by κ, and each one the
+# when they are first opened. Each carries the shell release (hosts/desktop/release.mjs), served by κ, and each one the
 # runner can run is opened there once: the release's page is the one shown, its script runs, and its Browser opens and
-# reads a web page (desktop-tauri/probe.mjs).
+# reads a web page (hosts/desktop/probe.mjs).
 name: desktop-tauri
 
 on:
   push:
     branches: [main]
-    paths: ["desktop-tauri/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", "ui/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
     tags: ["desktop-v*"]
   pull_request:
-    paths: ["desktop-tauri/**", "shell/**", "ui/app/src/HologramWindow.lex.tex", "ui/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
   workflow_dispatch:
 
 permissions:
@@ -106,7 +106,7 @@ jobs:
     defaults:
       run:
         shell: bash
-        working-directory: desktop-tauri/src-tauri
+        working-directory: hosts/desktop/src-tauri
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -178,10 +178,10 @@ jobs:
         with:
           name: hologram-desktop-tauri-${{ matrix.os }}
           path: |
-            desktop-tauri/src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
-            desktop-tauri/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
-            desktop-tauri/src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
-            desktop-tauri/src-tauri/stable/*
+            hosts/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/nsis/*.exe
+            hosts/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/dmg/*.dmg
+            hosts/desktop/src-tauri/target/${{ matrix.target }}/release/bundle/appimage/*.AppImage
+            hosts/desktop/src-tauri/stable/*
           if-no-files-found: error
 
   # The mark of a build of all five platforms on these inputs, and on their native part: any later run on the same
