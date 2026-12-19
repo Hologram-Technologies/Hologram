@@ -115,13 +115,20 @@ test("hologram.skill/1: a skill kept with a bare percent sign is rewritten in th
   const store = openStore(memoryBacking(new Map()), kernels);
   const { label: old } = await store.putBlob(utf8.encode(textWith("50% off")));
   const label = labelOfCid(toBlocks(utf8.encode(textWith("50\\u0025 off"))).root).label; // kept as one object: the BLAKE3 of its block
-  const manifest = await store.putBlob(utf8.encode(JSON.stringify({ schema: "hologram.skills/1", prev: null, skills: [{ label: old, said: "" }] })));
+  // And one that names a tool not connected now: converted and kept, not dropped; it runs once the tool is there.
+  const waiting = { schema: "hologram.skill/1", words: [{ lit: "plug" }, { hole: 0 }], calls: [{ tool: "plugin.look", args: [{ name: "q", slot: { hole: 0 } }] }], from: "person", tainted: false };
+  const { label: pending } = await store.putBlob(utf8.encode(JSON.stringify(waiting)));
+  const manifest = await store.putBlob(utf8.encode(JSON.stringify({ schema: "hologram.skills/1", prev: null, skills: [{ label: old, said: "" }, { label: pending, said: "" }] })));
   await store.setTag("holospace/skills", "skills", manifest.label, { expect: null });
   const skills = openSkills({ store, tools: () => TOOLS });
   assert.equal((await skills.match("docs lean now")).label, label, "it answers under the label of the one spelling");
   assert.notEqual(label, old);
   assert.equal(await skills.save(withText("50% off")), label);
-  assert.equal((await skills.list()).length, 1);
+  assert.equal((await skills.list()).length, 2);
+  assert.deepEqual(await skills.dropped(), [], "nothing is dropped for a tool not connected");
+  assert.equal(await skills.match("plug news"), null, "not runnable while its tool is not there");
+  const plugged = openSkills({ store, tools: () => new Set([...TOOLS, "plugin.look"]) });
+  assert.deepEqual((await plugged.match("plug news")).calls, [{ name: "plugin.look", input: { q: "news" } }], "it runs once the tool connects");
   assert.notEqual(await store.getTag("holospace/skills", "skills"), manifest.label, "the old list is not read again");
   // A kept list whose later block is not here yet is not read, and never taken for the old list: nothing is converted.
   const { keptText, putText } = await import("../q-skills.mjs");

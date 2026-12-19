@@ -206,9 +206,11 @@ export function openSkills({ store, labelOf, tools = () => new Set(), fixed = ()
     for (const e of Array.isArray(old) ? old : []) {
       try {
         const was = await readOld(e.label);
-        const r = was.startsWith("\\begin{lexlean}") ? recordOfLexlean(was, tools()) : JSON.parse(was);
+        // A change of form, not an admission: the tools a record names are taken as it states them, so a skill whose
+        // tool is not connected now is converted and kept, and runs once the tool is there (QKeep.runAnswer).
+        const r = was.startsWith("\\begin{lexlean}") ? recordOfLexlean(was, STATED) : JSON.parse(was);
         if (r.schema === "hologram.alias/1") { aliases.push([e, r]); continue; }
-        const label = await putText(store, lexleanOf(shapeOf(r, tools())));
+        const label = await putText(store, lexleanOf(shapeOf(r, STATED)));
         now.set(e.label, label);
       } catch (error) { out.push({ label: e.label, said: e.said, why: String(error?.message ?? error) }); }
     }
@@ -555,6 +557,8 @@ export function recordOfLexlean(text, tools) {
   return record;
 }
 
+/** Every tool name, as a record states it: what a conversion reads a record against. */
+const STATED = Object.freeze({ has: () => true });
 const isBlock = (bytes) => { try { const b = cborDecode(bytes); return b?.data instanceof Uint8Array && Object.keys(b).every((k) => k === "data" || k === "next"); } catch { return false; } };
 /**
  * What the one-time conversion of the old list could not carry over, one line each, until the person dismisses it.
