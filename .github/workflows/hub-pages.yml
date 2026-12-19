@@ -34,7 +34,7 @@ concurrency:
 defaults:
   run:
     shell: bash
-    working-directory: holohub
+    working-directory: services/holohub
 
 jobs:
   build:

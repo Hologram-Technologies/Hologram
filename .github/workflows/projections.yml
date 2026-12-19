@@ -174,7 +174,7 @@ jobs:
         working-directory: hosts/desktop/projections/wasm
         run: cargo build --release --offline --target wasm32-unknown-unknown
       - name: The runtime kernel's guest from this model
-        working-directory: runtime
+        working-directory: model/compute/runtime
         run: npx -y prism-code@0.11.14 build
       - name: Three witnesses, one answer
         run: |

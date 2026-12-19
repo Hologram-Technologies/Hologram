@@ -31,7 +31,7 @@ permissions:
   contents: read
 defaults:
   run:
-    working-directory: shell
+    working-directory: hosts/web
 jobs:
   # The root is the same bytes every time it is made (root.sh pins the archive and every timestamp): made twice here,
   # in two folders, and the job fails unless the kernel, the initrd and the disk have one SHA-256 each.

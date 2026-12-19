@@ -27,7 +27,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 defaults:
   run:
-    working-directory: shell
+    working-directory: hosts/web
 # The tests a browser's `v64` and `machines` parts run and its `rest` part skips, by name (test/run.test.mjs holds that
 # each name is one test of test/browser.test.mjs).
 env:

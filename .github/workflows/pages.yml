@@ -147,10 +147,10 @@ jobs:
           node-version: 22
       # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
       - name: Collect the shell's compatibility corpus
-        working-directory: shell
+        working-directory: hosts/web
         run: npm run collect
       - name: The shell's kernels, open path, host and compatibility
-        working-directory: shell
+        working-directory: hosts/web
         env:
           TEST_PART: ${{ matrix.node }}
         run: npm test
@@ -238,11 +238,11 @@ jobs:
           reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the work kernel
         if: steps.kernel-work.outputs.reused != 'true'
-        working-directory: work
+        working-directory: model/compute/workspace
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the work kernel
         if: steps.kernel-work.outputs.reused != 'true'
-        working-directory: work
+        working-directory: model/compute/workspace
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The runtime kernel, in runtime/: how Node workloads run in a holospace (HK-17, HK-18). The same gates, there.
       - name: The runtime kernel's verified build of its κ, or the nearest kept
@@ -254,11 +254,11 @@ jobs:
           reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the runtime kernel
         if: steps.kernel-runtime.outputs.reused != 'true'
-        working-directory: runtime
+        working-directory: model/compute/runtime
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the runtime kernel
         if: steps.kernel-runtime.outputs.reused != 'true'
-        working-directory: runtime
+        working-directory: model/compute/runtime
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The agent kernel, in agent/: what the agent surface may do (HK-23 to HK-29, HK-37, HK-39). The same gates, there.
       - name: The agent kernel's verified build of its κ, or the nearest kept
@@ -270,11 +270,11 @@ jobs:
           reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the agent kernel
         if: steps.kernel-agent.outputs.reused != 'true'
-        working-directory: agent
+        working-directory: model/foundation/agent
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the agent kernel
         if: steps.kernel-agent.outputs.reused != 'true'
-        working-directory: agent
+        working-directory: model/foundation/agent
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The voice kernel, in voice/ (made by npx prism-code init): the voice loop (HK-70 voice, HK-72 turn).
       - name: The voice kernel's verified build of its κ, or the nearest kept
@@ -286,11 +286,11 @@ jobs:
           reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the voice kernel
         if: steps.kernel-voice.outputs.reused != 'true'
-        working-directory: voice
+        working-directory: model/foundation/voice
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the voice kernel
         if: steps.kernel-voice.outputs.reused != 'true'
-        working-directory: voice
+        working-directory: model/foundation/voice
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The net kernel, in net/: what crosses between two tabs (HK-83 to HK-86). The same gates, there.
       - name: The net kernel's verified build of its κ, or the nearest kept
@@ -302,11 +302,11 @@ jobs:
           reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the net kernel
         if: steps.kernel-net.outputs.reused != 'true'
-        working-directory: net
+        working-directory: model/network/networking
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the net kernel
         if: steps.kernel-net.outputs.reused != 'true'
-        working-directory: net
+        working-directory: model/network/networking
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The fleet kernel, in fleet/ (made by npx prism-code init): machines and clusters (HK-991 to HK-994). The same gates, there.
       - name: The fleet kernel's verified build of its κ, or the nearest kept
@@ -318,11 +318,11 @@ jobs:
           reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the fleet kernel
         if: steps.kernel-fleet.outputs.reused != 'true'
-        working-directory: fleet
+        working-directory: model/network/fleet
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the fleet kernel
         if: steps.kernel-fleet.outputs.reused != 'true'
-        working-directory: fleet
+        working-directory: model/network/fleet
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The names kernel, in names/ (made by npx prism-code init): what an external name is bound to (HK-1001 to HK-1022). The same gates, there.
       - name: The names kernel's verified build of its κ, or the nearest kept
@@ -334,11 +334,11 @@ jobs:
           reuse: ${{ github.event_name == 'pull_request' }}
       - name: Build the names kernel
         if: steps.kernel-names.outputs.reused != 'true'
-        working-directory: names
+        working-directory: model/network/names
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the names kernel
         if: steps.kernel-names.outputs.reused != 'true'
-        working-directory: names
+        working-directory: model/network/names
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The skill kernel, in skill/ (made by npx prism-code init): whether a skill record is admitted (SKILL-01 to
       # SKILL-04). Opened when a record is checked, never at frame start. The same gates, there.
@@ -354,10 +354,10 @@ jobs:
       # The skill kernel's QSkill is the one model's Skill folder (model/network/hub/app/src/Skill), placed here for the build.
       - uses: ./.github/actions/skill-model
       - name: Build the skill kernel
-        working-directory: skill
+        working-directory: model/foundation/skill
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the skill kernel
-        working-directory: skill
+        working-directory: model/foundation/skill
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The way kernel, in model/foundation/onboarding/ (made by npx prism-code init): which ticket of a map is takeable, who may settle it, and
       # whether a package may be used (WAY-01 to WAY-05). Opened on demand, never at frame start. The same gates, there.
@@ -388,10 +388,10 @@ jobs:
           key: kernel-browser-${{ env.TOOLS }}-${{ hashFiles('model/network/browser/**') }}
           restore-keys: kernel-browser-${{ env.TOOLS }}-
       - name: Build the Browser
-        working-directory: browser
+        working-directory: model/network/browser
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the Browser
-        working-directory: browser
+        working-directory: model/network/browser
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The homepage's boot, in home/: the splash step and when the greeter appears (HOME-01 to HOME-04). The same gates, there.
       - name: The boot app's kept builds, by their BLAKE3 names
@@ -406,25 +406,25 @@ jobs:
       # The boot app's model is the one model's Home folder (model/network/hub/app/src/Home), placed here for the build.
       - uses: ./.github/actions/home-model
       - name: Build the boot app
-        working-directory: home
+        working-directory: model/foundation/home
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the boot app
-        working-directory: home
+        working-directory: model/foundation/home
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The page proves this app's theorems again with the shell's own copy of the prover, which can be older than the
       # prism-code that built it. Asked here, so a site whose home page would say "Not verified" is never assembled.
       - name: The page's own prover proves the boot app again
-        working-directory: shell
+        working-directory: hosts/web
         env:
-          HOLOGRAM_BOOT_APP: ${{ github.workspace }}/home/app/.prism/site/app.holo
+          HOLOGRAM_BOOT_APP: ${{ github.workspace }}/model/foundation/home/app/.prism/site/app.holo
         run: test -f "$HOLOGRAM_BOOT_APP" && node --test test/reprove.test.mjs
       # Hologram's interface model, in ui/ (made by npx prism-code init): its screens as LexLean surfaces, projected
       # into hosts/web/ui-surfaces.mjs (hosts/web/ui-sync.mjs; test/ui-surfaces.test.mjs holds the projection to the model).
       - name: Build the interface model
-        working-directory: ui
+        working-directory: model/foundation/interface
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: Verify the interface model
-        working-directory: ui
+        working-directory: model/foundation/interface
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # Q's first plugin, in model/foundation/ui-kit/ (made by npx prism-code init): its manifest and tools are its model's
       # answers (docs/Q-HARNESS.md). The shell ships its holo in hosts/web/plugins/; installing it verifies it again.
@@ -579,7 +579,7 @@ jobs:
         run: echo "SITE=${BASE_URL:-https://hologram-technologies.github.io/holospace}" >> "$GITHUB_ENV"
       # The frame, the bundles and the precache list: seconds, and built every run.
       - name: The shell's frame, bundles and precache list
-        working-directory: shell
+        working-directory: hosts/web
         run: PRISM_FRAME_HOST="${SITE}/frame/published/" npm run precache
       # The Linux machine (machine/build.mjs): its emulators, kernels, root layers, ISO and apk mirror are each fetched
       # and held to the SHA-256 machine/base.json pins, and both booted snapshots must be the pinned ones, so its
@@ -594,7 +594,7 @@ jobs:
           key: machine-dist-${{ env.TOOLS }}-${{ hashFiles('hosts/web/machine/**', 'hosts/web/machine-net.mjs', 'hosts/web/vendor/prism-code/src/blake3.mjs') }}
       - name: Build the Linux machine, which must boot to the pinned snapshots
         if: steps.machine.outputs.cache-hit != 'true'
-        working-directory: shell
+        working-directory: hosts/web
         run: npm run machine
       # From main only, as shell-test.yml keeps it: a pull request's 582 MB copy is readable by that pull request alone,
       # and such copies (4.8 GB on 2026-12-10) evicted main's, which every run reads.
@@ -605,7 +605,7 @@ jobs:
           path: hosts/web/machine/dist
           key: ${{ steps.machine.outputs.cache-primary-key }}
       - name: Assemble the shell
-        working-directory: shell
+        working-directory: hosts/web
         run: |
           mkdir _site
           # The shell's own files, as site-files.txt lists them (one per line, so a pull request that adds a file adds a line).
@@ -713,7 +713,7 @@ jobs:
       # addresses do not change. Asset names are flat; library.json gives each file's path.
       - name: Keep this build of the library at an address that does not change
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        working-directory: shell
+        working-directory: hosts/web
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

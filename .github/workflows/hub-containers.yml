@@ -34,7 +34,7 @@ jobs:
     timeout-minutes: 350
     defaults:
       run:
-        working-directory: holohub
+        working-directory: services/holohub
     permissions:
       contents: read
       id-token: write

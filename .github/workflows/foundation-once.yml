@@ -29,8 +29,8 @@ jobs:
       - name: A planted copy that differs is refused, and an equal one is not
         run: |
           planted="$RUNNER_TEMP/planted"
-          mkdir -p "$planted/hub/app/src/Foundation" "$planted/other/app/src/Foundation"
-          cp model/network/hub/app/src/Foundation/Bytes.lex.tex "$planted/hub/app/src/Foundation/"
+          mkdir -p "$planted/model/network/hub/app/src/Foundation" "$planted/other/app/src/Foundation"
+          cp model/network/hub/app/src/Foundation/Bytes.lex.tex "$planted/model/network/hub/app/src/Foundation/"
           cp model/network/hub/app/src/Foundation/Bytes.lex.tex "$planted/other/app/src/Foundation/"
           bash .github/foundation-once.sh "$planted"
           echo "% planted" >> "$planted/other/app/src/Foundation/Bytes.lex.tex"

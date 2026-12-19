@@ -45,7 +45,7 @@ jobs:
       - name: prism-code at the pinned version
         run: echo "PRISM_CODE=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
       - name: Check, prove, build and replay
-        working-directory: hub
+        working-directory: model/network/hub
         run: npx -y "prism-code@${PRISM_CODE}" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
       - name: Every theorem proved and every vector passed
         run: |

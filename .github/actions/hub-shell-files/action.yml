@@ -87,7 +87,7 @@ runs:
             elif [ -n "${bytes_of[$h]+x}" ]; then
               echo "::error::$f has the bytes of ${bytes_of[$h]}: holohub must not carry a copy of it"; refused+=("$f")
             fi
-          done < <(git ls-files -z -- holohub | xargs -0 sha256sum | sort -u)
+          done < <(git ls-files -z -- services/holohub | xargs -0 sha256sum | sort -u)
         }
 
         if [ "$PLANT" = true ]; then

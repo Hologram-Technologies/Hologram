@@ -28,8 +28,8 @@ jobs:
       - name: A planted second definition is refused, and a model that imports them is not
         run: |
           planted="$RUNNER_TEMP/planted"
-          mkdir -p "$planted/hub/app/src/Kappa" "$planted/other/app/src"
-          cp model/network/hub/app/src/Kappa/Session.lex.tex model/network/hub/app/src/Kappa/Improve.lex.tex "$planted/hub/app/src/Kappa/"
+          mkdir -p "$planted/model/network/hub/app/src/Kappa" "$planted/other/app/src"
+          cp model/network/hub/app/src/Kappa/Session.lex.tex model/network/hub/app/src/Kappa/Improve.lex.tex "$planted/model/network/hub/app/src/Kappa/"
           bash .github/step-chain-once.sh "$planted"
           printf '%s\n' '\begin{lexlean}{Other.Chain}' '\begin{semanticmodule}' 'definition{name: stepFits, parameters: [], result: Bool, body: true}' '\end{semanticmodule}' '\end{lexlean}' > "$planted/other/app/src/Chain.lex.tex"
           if bash .github/step-chain-once.sh "$planted"; then echo "a second definition was not refused"; exit 1; fi
