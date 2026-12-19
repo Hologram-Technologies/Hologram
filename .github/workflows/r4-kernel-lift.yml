@@ -743,15 +743,15 @@ jobs:
           # pipeline('text-generation') in the tab: the drop-in, the engine's program behind it, the model from the
           # hub's routes on this server.
           k="$GITHUB_WORKSPACE/tools/engine-harness"; hub="$RUNNER_TEMP/tab/hub/Qwen"
-          mkdir -p "$RUNNER_TEMP/tab/drop-in" "$RUNNER_TEMP/tab/tools/browser" "$RUNNER_TEMP/tab/test" "$model/network/hub/Qwen3-0.6B/resolve/main" "$model/network/hub/Qwen3-0.6B-GGUF/resolve/main"
+          mkdir -p "$RUNNER_TEMP/tab/drop-in" "$RUNNER_TEMP/tab/tools/browser" "$RUNNER_TEMP/tab/test" "$hub/Qwen3-0.6B/resolve/main" "$hub/Qwen3-0.6B-GGUF/resolve/main"
           cp "$k/tools/browser/worker.js" "$RUNNER_TEMP/tab/tools/browser/"; cp "$k/test/pipeline.html" "$RUNNER_TEMP/tab/test/"
-          cp "$RUNNER_TEMP/q8/config.json" "$RUNNER_TEMP/q8/tokenizer.json" "$model/network/hub/Qwen3-0.6B/resolve/main/"
-          ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$model/network/hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          cp "$RUNNER_TEMP/q8/config.json" "$RUNNER_TEMP/q8/tokenizer.json" "$hub/Qwen3-0.6B/resolve/main/"
+          ln -sf "$RUNNER_TEMP/q8/qwen.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
           echo "-- pipeline('text-generation') in the tab, through the drop-in"
           (cd "$RUNNER_TEMP/pw" && timeout 1900 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24&programs=$programs" 30 2>&1 | grep -vE "^(q8 bridge|fast kernels)" | cut -c1-600 | tee "$RUNNER_TEMP/pipeline.out" | head -12)
           # The same file one byte short, through the same pipeline: the reader must refuse it and say why.
           head -c -1 "$RUNNER_TEMP/q8/qwen.gguf" > "$RUNNER_TEMP/cut.gguf"
-          ln -sf "$RUNNER_TEMP/cut.gguf" "$model/network/hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
+          ln -sf "$RUNNER_TEMP/cut.gguf" "$hub/Qwen3-0.6B-GGUF/resolve/main/Qwen3-0.6B-Q8_0.gguf"
           echo "-- pipeline('text-generation') in the tab, the file one byte short"
           (cd "$RUNNER_TEMP/pw" && timeout 600 node chrome_run.mjs "http://127.0.0.1:8765/test/pipeline.html?count=24&programs=$programs" 10 2>&1 | grep -E "^(wasm|pipeline):" | cut -c1-400 | tee "$RUNNER_TEMP/cut.out" | head -6)
           rm -f "$RUNNER_TEMP/cut.gguf"
