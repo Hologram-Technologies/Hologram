@@ -14,7 +14,7 @@ import { fileURLToPath } from "node:url";
 import test from "node:test";
 import { kernelKappas, keepPass, passOf } from "../../../tools/derive.mjs";
 
-const repo = fileURLToPath(new URL("../../", import.meta.url));
+const repo = fileURLToPath(new URL("../../../", import.meta.url));
 const dir = mkdtempSync(join(tmpdir(), "kernel-kappa-"));
 test.after(() => rmSync(dir, { recursive: true, force: true }));
 const env = { ...process.env, GIT_AUTHOR_NAME: "t", GIT_AUTHOR_EMAIL: "t@t", GIT_COMMITTER_NAME: "t", GIT_COMMITTER_EMAIL: "t@t" };
@@ -32,7 +32,7 @@ put(".gitignore", "**/.prism/\n");
 put("tools/kernel-words/fleet_kernel.py", "import json, sys\nfrom kgen import K, hexb\nWORDS = [\"fleet\"]\n");
 put("tools/kernel-words/kgen.py", "import json\n");
 put("tools/kernel-words/names_kernel.py", "from kgen import K\n");
-put("fleet/app/src/Fleet.lex.tex", "fleet\n");
+put("model/network/fleet/app/src/Fleet.lex.tex", "fleet\n");
 put("model/network/fleet/CONFORMANCE.md", "# fleet\n");
 put("model/foundation/sandbox/app/src/Holospace.lex.tex", "launch\n");
 put("model/foundation/sandbox/CONFORMANCE.md", "# launch\n");
@@ -54,17 +54,17 @@ test("a kernel's κ changes with its sources, its generator and what that import
   assert.notEqual(kappa(), generated, "what its build writes back moves it");
   const committed = kappa();
   assert.notEqual(kappa(fleet, "1.0.1"), committed, "another prism-code moves it");
-  put("fleet/app/.prism/build/x", "ignored\n");
+  put("model/network/fleet/app/.prism/build/x", "ignored\n");
   assert.equal(kappa(), committed, "a file git ignores leaves it");
-  put("fleet/app/src/Router.lex.tex", "rendered, not yet committed\n");
+  put("model/network/fleet/app/src/Router.lex.tex", "rendered, not yet committed\n");
   assert.notEqual(kappa(), committed, "a source as it stands, not as committed");
-  rmSync(join(dir, "fleet/app/src/Router.lex.tex"));
+  rmSync(join(dir, "model/network/fleet/app/src/Router.lex.tex"));
   assert.equal(git("status", "--porcelain", "--untracked-files=no"), "", "the index is never touched");
 });
 
 test("the launch kernel's κ holds its own CONFORMANCE.md, which its build writes", () => {
   const before = kappa(launch);
-  commit("fleet/app/src/Fleet.lex.tex", "fleet, changed\n");
+  commit("model/network/fleet/app/src/Fleet.lex.tex", "fleet, changed\n");
   assert.equal(kappa(launch), before);
   commit("model/foundation/sandbox/CONFORMANCE.md", "# launch, written again\n");
   assert.notEqual(kappa(launch), before);
@@ -72,7 +72,7 @@ test("the launch kernel's κ holds its own CONFORMANCE.md, which its build write
 
 test("a kept build is reused only for its own κ and kernel, and only while its holo is the bytes of its label", () => {
   const pin = JSON.parse(readFileSync(join(repo, "hosts/web/kernels/kernel.json"), "utf8")).onDemand.find((k) => k.name === "fleet");
-  const built = join(dir, "fleet/app/.prism/build/holospace-fleet-kernel.holo");
+  const built = join(dir, "model/network/fleet/app/.prism/build/holospace-fleet-kernel.holo");
   mkdirSync(dirname(built), { recursive: true });
   copyFileSync(join(repo, "hosts", "web", pin.holo), built);
   const now = kappa();

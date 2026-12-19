@@ -53,10 +53,10 @@ test("another scope or another image is another κ, and a malformed id is refuse
 import { readFileSync, readdirSync } from "node:fs";
 import { filterPaths } from "../../../.github/ci-kappa.mjs";
 
-const repoRoot = fileURLToPath(new URL("../../", import.meta.url));
+const repoRoot = fileURLToPath(new URL("../../../", import.meta.url));
 
 test("a filter's globs are cut to their directory, negations dropped, both YAML forms read", () => {
-  assert.deepEqual(filterPaths('on:\n  pull_request:\n    paths: ["hosts/web/**", "!hosts/web/**/*.md", "a/b/app*.json", "prism.toml"]\n'), ["shell", "a/b", "prism.toml"]);
+  assert.deepEqual(filterPaths('on:\n  pull_request:\n    paths: ["hosts/web/**", "!hosts/web/**/*.md", "a/b/app*.json", "prism.toml"]\n'), ["hosts/web", "a/b", "prism.toml"]);
   assert.deepEqual(filterPaths('on:\n  workflow_dispatch:\n  pull_request:\n    types: [opened]\n    paths:\n      - "app/**"\n      - ".github/workflows/x.yml"\njobs:\n'), ["app", ".github/workflows/x.yml"]);
   assert.throws(() => filterPaths("on:\n  push:\n    paths: [\"a\"]\n"), /no pull_request/);
 });

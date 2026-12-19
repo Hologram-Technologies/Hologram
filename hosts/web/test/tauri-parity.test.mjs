@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFile, readdir } from "node:fs/promises";
 import test from "node:test";
 
-const repo = new URL("../../", import.meta.url);
+const repo = new URL("../../../", import.meta.url);
 const read = (path) => readFile(new URL(path, repo), "utf8");
 
 /** What the app reaches the page with, read from its sources (every file of the core, every capability file): capabilities, commands, plugins. */
@@ -53,8 +53,8 @@ export function parityGaps(list, surface, shell) {
 }
 
 async function shellModules() {
-  const names = (await readdir(new URL("shell/", repo))).filter((n) => n.endsWith(".mjs") && !n.endsWith(".bundle.mjs"));
-  return { modules: Object.fromEntries(await Promise.all(names.map(async (n) => [n, await read(`shell/${n}`)]))) };
+  const names = (await readdir(new URL("hosts/web/", repo))).filter((n) => n.endsWith(".mjs") && !n.endsWith(".bundle.mjs"));
+  return { modules: Object.fromEntries(await Promise.all(names.map(async (n) => [n, await read(`hosts/web/${n}`)]))) };
 }
 
 const list = JSON.parse(await read("hosts/desktop/parity.json"));

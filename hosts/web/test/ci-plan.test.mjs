@@ -84,18 +84,18 @@ test("a ready pull request into main that changes documents alone runs the self-
 
 test("a ready pull request into main that changes the hub project or the engine alone runs the Node tests alone", () => {
   const pr = (changed) => plan({ EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: changed });
-  for (const changed of ["hub/app/src/Hci/Vm.lex.tex", "model/network/hub/app/lexlean.lock\nhub/model/ids.toml", "hosts/dashboard/a.mjs\nhosts/payments/b.mjs\ntools/hub/hosts.py", "hub/x\n.github/workflows/hub-model.yml", "services/holohub/web/hub.mjs\nhub/app/src/Hub/Site.lex.tex", "services/holohub/model/ids.toml", ".github/foundation-once.sh\n.github/workflows/foundation-once.yml", "model/compute/engine/app/src/Load/Gguf.lex.tex", "model/compute/engine/app/lexlean.lock\nkernels-trial/tools/gguf_layout.py", "kernels-trial/x\n.github/workflows/r4-kernel-lift.yml", "engine/x\nhub/x", "deploy/releases/bafkrei", "deploy/releases/a\ndeploy/releases/b"]) {
+  for (const changed of ["model/network/hub/app/src/Hci/Vm.lex.tex", "model/network/hub/app/lexlean.lock\nmodel/network/hub/model/ids.toml", "services/dashboard/a.mjs\nservices/payments/b.mjs\ntools/hub/hosts.py", "model/network/hub/x\n.github/workflows/hub-model.yml", "services/holohub/web/hub.mjs\nmodel/network/hub/app/src/Hub/Site.lex.tex", "services/holohub/model/ids.toml", ".github/foundation-once.sh\n.github/workflows/foundation-once.yml", "model/compute/engine/app/src/Load/Gguf.lex.tex", "model/compute/engine/app/lexlean.lock\ntools/engine-harness/tools/gguf_layout.py", "tools/engine-harness/x\n.github/workflows/r4-kernel-lift.yml", "model/compute/engine/x\nmodel/network/hub/x", "deploy/releases/bafkrei", "deploy/releases/a\ndeploy/releases/b"]) {
     const p = pr(changed);
     assert.deepEqual([p.tests, p.browsers, p.docs], ["true", "false", "false"], changed);
     assert.match(p.why, /hub project or the engine alone/);
   }
   // One path outside it, or one of this workflow's own three files, and everything runs.
-  for (const changed of ["hub/x\nshell/x.mjs", "hub/x\nui/app/src/A.lex.tex", "hub/x\ntools/derive.mjs", "hub/x\n.github/ci-plan.sh", ".github/ci-kappa.mjs", "hub/x\n.github/workflows/shell-test.yml", "hubby/x", "holohubby/x", "holohub/x\nshell/x.mjs", "inference-router/x\nhub/x", "engine/x\nshell/x.mjs", "kernels-trial/x\nui/app/src/A.lex.tex", "engines/x", "kernels-trial-2/x", "engine/x\n.github/ci-plan.sh", "deploy/releases/a\ndeploy/release-channel.json", "deploy/worker/route.mjs", "deploy/releases/a\nshell/x.mjs"]) {
+  for (const changed of ["model/network/hub/x\nhosts/web/x.mjs", "model/network/hub/x\nmodel/foundation/interface/app/src/A.lex.tex", "model/network/hub/x\ntools/derive.mjs", "model/network/hub/x\n.github/ci-plan.sh", ".github/ci-kappa.mjs", "model/network/hub/x\n.github/workflows/shell-test.yml", "model/network/hubby/x", "services/holohubby/x", "services/holohub/x\nhosts/web/x.mjs", "inference-router/x\nmodel/network/hub/x", "model/compute/engine/x\nhosts/web/x.mjs", "tools/engine-harness/x\nmodel/foundation/interface/app/src/A.lex.tex", "model/compute/engines/x", "tools/engine-harness-2/x", "model/compute/engine/x\n.github/ci-plan.sh", "deploy/releases/a\ndeploy/release-channel.json", "deploy/worker/route.mjs", "deploy/releases/a\nhosts/web/x.mjs"]) {
     const p = pr(changed);
     assert.deepEqual([p.tests, p.browsers, p.docs], ["true", "true", "false"], changed);
   }
   // With documents beside the hub's files it is neither rule's: everything runs.
-  assert.deepEqual(Object.values(pr("hub/x\ndocs/A.md")).slice(0, 2), ["true", "true"]);
+  assert.deepEqual(Object.values(pr("model/network/hub/x\ndocs/A.md")).slice(0, 2), ["true", "true"]);
 });
 
 // The judge of the workflow (qualification), run as it is written, with gh answering what a run's artifacts are named.
@@ -118,7 +118,7 @@ test("only a pass at the first try is kept: not a re-run's, not one with a secon
 });
 
 test("the Node tests are left out where they passed on these inputs, and the browsers on what they read, never on a request", () => {
-  const ready = { EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: "shell/x.mjs" };
+  const ready = { EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: "hosts/web/x.mjs" };
   const said = (env) => { const p = plan(env); return [p.tests, p.browsers, p.whole]; };
   assert.deepEqual(said(ready), ["true", "true", "true"]);
   assert.deepEqual(said({ ...ready, NODE_PASSED: "7" }), ["false", "true", "true"]);
@@ -130,16 +130,16 @@ test("the Node tests are left out where they passed on these inputs, and the bro
   assert.deepEqual(said({ EVENT: "schedule", PASSED: "6", NODE_PASSED: "7", BROWSERS_PASSED: "8" }), ["true", "true", "true"], "the daily run reuses nothing");
   // A run that leaves its browsers out by what it is, a draft or the hub's, never counts as whole.
   assert.deepEqual(said({ ...ready, DRAFT: "true" }), ["true", "false", "false"]);
-  assert.deepEqual(said({ ...ready, CHANGED: "hub/x" }), ["true", "false", "false"]);
+  assert.deepEqual(said({ ...ready, CHANGED: "model/network/hub/x" }), ["true", "false", "false"]);
   assert.deepEqual(said({ ...ready, CHANGED: "docs/A.md", NODE_PASSED: "7" }), ["false", "false", "false"]);
 });
 
 // browsers-tree.sh, run over a repository made here that holds one file of every kind.
-const UNREAD = ["hub", "services/payments", "services/dashboard", "holohub", "tools/hub", "engine", "kernels-trial", "deploy/releases"];
+const UNREAD = ["model/network/hub", "services/payments", "services/dashboard", "services/holohub", "tools/hub", "model/compute/engine", "tools/engine-harness", "deploy/releases"];
 const OWN = ["ci-plan.sh", "ci-kappa.mjs", "browsers-tree.sh", "workflows/shell-test.yml"].map((name) => `.github/${name}`);
 const trimmer = fileURLToPath(new URL("../../../.github/browsers-tree.sh", import.meta.url)).replace(/\\/g, "/");
 const unread = [...UNREAD.map((dir) => `${dir}/a b`), ".github/workflows/other.yml"];
-const readable = [...OWN, "shell/x", "ui/x", "docs/d", "deploy/worker/w", "deploy/release-channel.json", "tools/x", "hubby/x", "shell/hub/x"];
+const readable = [...OWN, "hosts/web/x", "model/foundation/interface/x", "docs/d", "deploy/worker/w", "deploy/release-channel.json", "tools/x", "model/network/hubby/x", "hosts/web/hub/x"];
 const repository = () => {
   const at = mkdtempSync(join(tmpdir(), "ci-tree-"));
   test.after(() => rmSync(at, { recursive: true, force: true }));
@@ -155,7 +155,7 @@ test("the browsers' κ moves with every file they may read, and only with those;
   const { git, put, trim } = repository();
   let tree = trim();
   assert.deepEqual(git("ls-tree", "-r", "--name-only", tree).split("\n").sort(), [...readable].sort());
-  for (const path of [...unread, "hub/new/file"]) { put(path, `changed ${path}`); assert.equal(trim(), tree, path); }
+  for (const path of [...unread, "model/network/hub/new/file"]) { put(path, `changed ${path}`); assert.equal(trim(), tree, path); }
   for (const path of [...readable, "new/folder"]) { put(path, `changed ${path}`); const now = trim(); assert.notEqual(now, tree, path); tree = now; }
   assert.equal(git("status", "--porcelain"), "", "the checkout and its index are left as they were");
   // The script's rule for a pull request and this tree name the same paths.
@@ -168,7 +168,7 @@ test("the browsers' κ moves with every file they may read, and only with those;
 });
 
 test("no file the site publishes of Hologram's own model, which the self-edit test opens, is one the browsers' κ leaves out", () => {
-  const root = fileURLToPath(new URL("../../", import.meta.url));
+  const root = fileURLToPath(new URL("../../../", import.meta.url));
   const names = (tree) => execFileSync("git", ["ls-tree", "-r", "-z", "--name-only", "--full-tree", tree], { cwd: root, encoding: "utf8", maxBuffer: 1 << 28 }).split("\0").filter(Boolean);
   const seen = new Set(names(execFileSync(bash, [trimmer], { cwd: root, encoding: "utf8" }).trim()));
   const kept = names("HEAD").filter((path) => selfKeep(path, 1));

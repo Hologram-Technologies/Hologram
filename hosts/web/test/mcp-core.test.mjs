@@ -13,7 +13,7 @@ import { readResponse, requestFrame, serve, turnOf } from "../mcp-core.mjs";
 import { coreHost } from "../mcp-bridge/core-host.mjs";
 import { coreEffects, hologramRuntime, openHologramCore } from "../mcp-bridge/hologram-agent.mjs";
 
-const ROOT = new URL("../../", import.meta.url);
+const ROOT = new URL("../../../", import.meta.url);
 
 test("the catalogue the core lists is rendered from the tool table, and is the module on disk (one source)", () => {
   // Defect: a tool added to agent-tools.mjs and not to the core's catalogue, or the catalogue edited by hand.
