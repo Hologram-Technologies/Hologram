@@ -152,10 +152,66 @@ definition{
 }
 
 definition{
+  name: sf7,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if (eligible3 facts) then 3 else 4)
+}
+
+definition{
+  name: sf6,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if (eligible2 facts) then 2 else (sf7 facts))
+}
+
+definition{
+  name: sf5,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if (eligible1 facts) then 1 else (sf6 facts))
+}
+
+definition{
+  name: sf4,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if (eligible0 facts) then 0 else (sf5 facts))
+}
+
+definition{
+  name: sf3,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if (usable3 facts) then 3 else (sf4 facts))
+}
+
+definition{
+  name: sf2,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if (usable2 facts) then 2 else (sf3 facts))
+}
+
+definition{
+  name: sf1,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if (usable1 facts) then 1 else (sf2 facts))
+}
+
+definition{
+  name: sf0,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if (usable0 facts) then 0 else (sf1 facts))
+}
+
+definition{
   name: selectFree,
   parameters: [facts : Facts],
   result: Nat,
-  body: (if (usable0 facts) then 0 else (if (usable1 facts) then 1 else (if (usable2 facts) then 2 else (if (usable3 facts) then 3 else (if (eligible0 facts) then 0 else (if (eligible1 facts) then 1 else (if (eligible2 facts) then 2 else (if (eligible3 facts) then 3 else 4))))))))
+  body: (sf0 facts)
 }
 
 definition{
@@ -170,6 +226,41 @@ definition{
   parameters: [facts : Facts],
   result: Nat,
   body: (if ((project facts pin) =? 0) then (selectFree facts) else (selectPinned facts))
+}
+
+definition{
+  name: guarded0,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if ((eligible0 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 1))) then 0 else 4)
+}
+
+definition{
+  name: guarded1,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if ((eligible1 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 2))) then 1 else 4)
+}
+
+definition{
+  name: guarded2,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if ((eligible2 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 3))) then 2 else 4)
+}
+
+definition{
+  name: guarded3,
+  parameters: [facts : Facts],
+  result: Nat,
+  body: (if ((eligible3 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 4))) then 3 else 4)
+}
+
+definition{
+  name: guarded,
+  parameters: [facts : Facts, source : Nat],
+  result: Nat,
+  body: (if (source =? 0) then (guarded0 facts) else (if (source =? 1) then (guarded1 facts) else (if (source =? 2) then (guarded2 facts) else (if (source =? 3) then (guarded3 facts) else 4))))
 }
 
 definition{
