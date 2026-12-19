@@ -3895,3 +3895,10 @@ level = "build"
 suite = "kappa-share"
 statement = "Every write kind is refused EROFS, and a kind neither read nor write is not supported. Limits: at the stated inputs only (no induction)."
 theorems = ["Kappa.Share.KSH_09_every_write_kind_is_refused_read_only", "Kappa.Share.KSH_09_a_kind_neither_read_nor_write_is_not_supported"]
+
+[[id]]
+id = "KSH-10"
+level = "build"
+suite = "kappa-share"
+statement = "Each 9p frame is read and answered in bytes: a malformed frame is invalid, a refused kind gets its Rlerror, the version handshake and clunk are answered in full. Limits: at the stated frames only; the success replies of attach, walk, getattr, lopen, read and readdir are not yet written and answer EOPNOTSUPP"
+theorems = ["Kappa.Share.KSH_10_the_version_handshake_is_answered_with_9p2000_l", "Kappa.Share.KSH_10_another_version_is_answered_unknown", "Kappa.Share.KSH_10_a_clunk_of_a_known_fid_is_answered", "Kappa.Share.KSH_10_a_clunk_of_an_unknown_fid_is_bad_fid", "Kappa.Share.KSH_10_a_write_frame_is_answered_read_only", "Kappa.Share.KSH_10_a_frame_whose_size_is_wrong_is_invalid"]

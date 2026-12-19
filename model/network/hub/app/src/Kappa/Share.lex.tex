@@ -3,6 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Text}
+\importmodule{Kappa.Object}
 \importmodule{Kappa.Container}
 \title{Text application model}
 \begin{semanticmodule}
@@ -22,11 +23,9 @@ definition{name: eopnotsupp, parameters: [], result: Nat, body: 95}
 
 definition{name: inList, parameters: [xs : (List Nat), x : Nat], result: Bool, body: (match xs | List.nil => false | List.cons y more => (if (y =? x) then true else (inList more x))), recursive_argument: xs}
 
-definition{name: byteAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat))}
-
 definition{name: isHex, parameters: [b : Nat], result: Bool, body: (((48 <=? b) && (b <=? 57)) || ((97 <=? b) && (b <=? 102)))}
 
-definition{name: hexFrom, parameters: [s : Bytes, i : Nat, n : Nat], result: Bool, body: (match n | Nat.zero => true | Nat.succ more => ((isHex (byteAt s i)) && (hexFrom s (i + 1) more))), recursive_argument: n}
+definition{name: hexFrom, parameters: [s : Bytes, i : Nat, n : Nat], result: Bool, body: (match n | Nat.zero => true | Nat.succ more => ((isHex (Foundation.Text::at s i)) && (hexFrom s (i + 1) more))), recursive_argument: n}
 
 definition{name: isKappaName, parameters: [name : Bytes], result: Bool, body: (((Foundation.Text::len name) =? 64) && (hexFrom name 0 64))}
 
@@ -44,11 +43,39 @@ definition{name: walkAnswer, parameters: [fids : (List Nat), fid : Nat, newfid :
 
 definition{name: fidAnswer, parameters: [fids : (List Nat), fid : Nat], result: Nat, body: (if (inList fids fid) then (ok) else (ebadf))}
 
-definition{name: bit, parameters: [flags : Nat, place : Nat], result: Nat, body: (prim remainder (prim quotient flags place : Nat) 2 : Nat)}
+definition{name: bit, parameters: [flags : Nat, place : Nat], result: Nat, body: (prim remainder (prim quotient flags place : Nat) 2 0 : Nat)}
 
-definition{name: lopenAnswer, parameters: [fids : (List Nat), fid : Nat, flags : Nat], result: Nat, body: (if (not (inList fids fid)) then (ebadf) else (if ((not ((prim remainder flags 4 : Nat) =? 0)) || (((bit flags 64) =? 1) || ((bit flags 512) =? 1))) then (erofs) else (ok)))}
+definition{name: lopenAnswer, parameters: [fids : (List Nat), fid : Nat, flags : Nat], result: Nat, body: (if (not (inList fids fid)) then (ebadf) else (if ((not ((prim remainder flags 4 0 : Nat) =? 0)) || (((bit flags 64) =? 1) || ((bit flags 512) =? 1))) then (erofs) else (ok)))}
 
 definition{name: readAnswer, parameters: [opened : (List Nat), fid : Nat, l : (List Bytes), hs : (List Kappa.Container::Hand)], result: Nat, body: (if (not (inList opened fid)) then (ebadf) else (if (Kappa.Container::isWhole l hs) then (ok) else (eio)))}
+
+definition{name: littleEndian, parameters: [n : Nat, width : Nat], result: Bytes, body: (match width | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (Kappa.Object::byteOf n) (littleEndian (prim quotient n 256 0 : Nat) more))), recursive_argument: width}
+
+definition{name: little16, parameters: [s : Bytes, i : Nat], result: Nat, body: ((Foundation.Text::at s i) + (prim multiply (Foundation.Text::at s (i + 1)) 256 : Nat))}
+
+definition{name: little32, parameters: [s : Bytes, i : Nat], result: Nat, body: ((little16 s i) + (prim multiply (little16 s (i + 2)) 65536 : Nat))}
+
+definition{name: frameFormed, parameters: [req : Bytes], result: Bool, body: ((7 <=? (Foundation.Text::len req)) && ((little32 req 0) =? (Foundation.Text::len req)))}
+
+definition{name: kindOf, parameters: [req : Bytes], result: Nat, body: (Foundation.Text::at req 4)}
+
+definition{name: tagOf, parameters: [req : Bytes], result: Nat, body: (little16 req 5)}
+
+definition{name: frame, parameters: [kind : Nat, tag : Nat, body : Bytes], result: Bytes, body: (Foundation.Text::cat (Foundation.Text::cat (littleEndian ((Foundation.Text::len body) + 7) 4) (Kappa.Object::byteOf kind)) (Foundation.Text::cat (littleEndian tag 2) body))}
+
+definition{name: rlerror, parameters: [tag : Nat, code : Nat], result: Bytes, body: (frame 7 tag (littleEndian code 4))}
+
+definition{name: noTag, parameters: [], result: Nat, body: 65535}
+
+definition{name: einval, parameters: [], result: Nat, body: 22}
+
+definition{name: versionOf, parameters: [req : Bytes], result: Bytes, body: (Foundation.Text::cut req 13 (little16 req 11))}
+
+definition{name: rversion, parameters: [tag : Nat, msize : Nat, version : Bytes], result: Bytes, body: (frame 101 tag (Foundation.Text::cat (littleEndian msize 4) (Foundation.Text::cat (littleEndian (Foundation.Text::len version) 2) version)))}
+
+definition{name: msizeOf, parameters: [req : Bytes], result: Nat, body: (if ((little32 req 7) <=? 65536) then (little32 req 7) else 65536)}
+
+definition{name: reply, parameters: [req : Bytes, fids : (List Nat)], result: Bytes, body: (if (not (frameFormed req)) then (rlerror (noTag) (einval)) else (if (not ((kindAnswer (kindOf req)) =? 0)) then (rlerror (tagOf req) (kindAnswer (kindOf req))) else (if ((kindOf req) =? 100) then (if ((versionAnswer (versionOf req)) =? 0) then (rversion (tagOf req) (msizeOf req) (versionOf req)) else (rversion (tagOf req) (msizeOf req) (prim utf8_encode "unknown" : Bytes))) else (if ((kindOf req) =? 120) then (if ((fidAnswer fids (little32 req 7)) =? 0) then (frame 121 (tagOf req) (Foundation.Text::empty)) else (rlerror (tagOf req) (fidAnswer fids (little32 req 7)))) else (rlerror (tagOf req) (eopnotsupp))))))}
 
 definition{name: everyWriteKindIsReadOnly, parameters: [], result: Bool, body: (((kindAnswer 14) =? 30) && (((kindAnswer 16) =? 30) && (((kindAnswer 18) =? 30) && (((kindAnswer 20) =? 30) && (((kindAnswer 26) =? 30) && (((kindAnswer 32) =? 30) && (((kindAnswer 50) =? 30) && (((kindAnswer 70) =? 30) && (((kindAnswer 72) =? 30) && (((kindAnswer 74) =? 30) && (((kindAnswer 76) =? 30) && (((kindAnswer 118) =? 30) && ((kindAnswer 122) =? 30)))))))))))))}
 
@@ -107,5 +134,16 @@ theorem{name: KSH_08_readdir_refuses_an_unknown_fid, parameters: [], statement: 
 theorem{name: KSH_09_every_write_kind_is_refused_read_only, parameters: [], statement: ((everyWriteKindIsReadOnly) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KSH_09_a_kind_neither_read_nor_write_is_not_supported, parameters: [], statement: ((kindAnswer 999) = 95), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KSH_10_the_version_handshake_is_answered_with_9p2000_l, parameters: [], statement: ((reply 0x1500000064ffff0020000008003950323030302e4c (cons 1 (cons 2 (nil Nat)))) = 0x1500000065ffff0020000008003950323030302e4c), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_10_another_version_is_answered_unknown, parameters: [], statement: ((reply 0x1300000064ffff002000000600395032303030 (cons 1 (cons 2 (nil Nat)))) = 0x1400000065ffff002000000700756e6b6e6f776e), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_10_a_clunk_of_a_known_fid_is_answered, parameters: [], statement: ((reply 0x0b00000078010002000000 (cons 1 (cons 2 (nil Nat)))) = 0x07000000790100), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_10_a_clunk_of_an_unknown_fid_is_bad_fid, parameters: [], statement: ((reply 0x0b00000078010007000000 (cons 1 (cons 2 (nil Nat)))) = 0x0b00000007010009000000), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_10_a_write_frame_is_answered_read_only, parameters: [], statement: ((reply 0x180000007603000100000000000000000000000100000041 (cons 1 (cons 2 (nil Nat)))) = 0x0b0000000703001e000000), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KSH_10_a_frame_whose_size_is_wrong_is_invalid, parameters: [], statement: ((reply 0x010203 (cons 1 (cons 2 (nil Nat)))) = 0x0b00000007ffff16000000), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 \end{semanticmodule}
 \end{lexlean}

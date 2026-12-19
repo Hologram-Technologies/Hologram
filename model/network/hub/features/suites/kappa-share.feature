@@ -76,3 +76,14 @@ Feature: kappa-share
     When prism-code check has Lean's kernel prove Kappa.Share.KSH_09_every_write_kind_is_refused_read_only
     And prism-code check has Lean's kernel prove Kappa.Share.KSH_09_a_kind_neither_read_nor_write_is_not_supported
     Then prism-code build replays the hub vectors
+
+  @KSH-10 @build
+  Scenario: Each 9p frame is read and answered in bytes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Share.KSH_10_the_version_handshake_is_answered_with_9p2000_l
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_10_another_version_is_answered_unknown
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_10_a_clunk_of_a_known_fid_is_answered
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_10_a_clunk_of_an_unknown_fid_is_bad_fid
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_10_a_write_frame_is_answered_read_only
+    And prism-code check has Lean's kernel prove Kappa.Share.KSH_10_a_frame_whose_size_is_wrong_is_invalid
+    Then prism-code build replays the hub vectors
