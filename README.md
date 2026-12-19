@@ -5,7 +5,7 @@
 
 <h3>The aim: compute, storage and networking as one system. Today: apps, Node.js and Linux in a browser tab.</h3>
 
-<p><em>A self-verifying neural computer. Runs in your browser today; nothing to install.</em></p>
+<p><em>Runs in your browser today; nothing to install.</em></p>
 
 </div>
 
