@@ -156,3 +156,9 @@ Feature: kappa-room
     And prism-code check has Lean's kernel prove Kappa.Room.KRO_12_answer_206_is_named_nothing
     And prism-code check has Lean's kernel prove Kappa.Room.KRO_12_answer_208_is_named_nothing
     Then prism-code build replays the hub vectors
+
+  @KRO-13 @build
+  Scenario: Placement follows the placement policy: a machine never goes to another device the policy refuses, the policy only narrows placement, and nothing is placed when this device's policy is unknown
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Room.KRO_13_a_machine_never_goes_to_another_device_its_placement_policy_refuses, Kappa.Room.KRO_13_the_placement_policy_only_narrows_placement, Kappa.Room.KRO_13_nothing_is_placed_when_this_devices_policy_is_unknown, Kappa.Room.KRO_13_disconnected_keeps_a_machine_waiting_here_though_another_device_fits, Kappa.Room.KRO_13_private_cloud_sends_it_to_the_persons_other_device, Kappa.Room.KRO_13_a_disconnected_machine_of_a_private_cloud_person_waits_here, Kappa.Room.KRO_13_hybrid_cloud_runs_it_here_when_it_fits_with_room
+    Then prism-code build replays the hub vectors

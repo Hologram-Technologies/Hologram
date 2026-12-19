@@ -21,3 +21,27 @@ Feature: kappa-space
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Space.SPC_03_an_agent_never_holds_more_than_its_person, Kappa.Space.SPC_03_an_agent_never_holds_more_than_it_was_lent, Kappa.Space.SPC_03_an_agent_holds_nothing_after_the_end, Kappa.Space.SPC_03_an_agent_holds_nothing_when_no_end_is_known, Kappa.Space.SPC_03_a_person_who_may_write_lends_reading_until_the_end
     Then prism-code build replays the hub vectors
+
+  @SPC-04 @build
+  Scenario: A placement policy is one of four presets: Disconnected, this device only, asking nobody; Private cloud, the person's own devices plus public updates; Public cloud, the provider the person named plus this device plus public updates; Hybrid cloud, own devices plus the named provider plus public updates. A public holder only ever gets public release bytes, a provider is reached only when named, and an unknown preset or place never permits
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_04_disconnected_allows_this_device_only, Kappa.Space.SPC_04_private_cloud_never_reaches_a_provider, Kappa.Space.SPC_04_public_cloud_never_reaches_the_persons_other_devices, Kappa.Space.SPC_04_a_public_holder_only_ever_gets_public_release_bytes, Kappa.Space.SPC_04_a_provider_is_reached_only_when_named, Kappa.Space.SPC_04_every_preset_allows_this_device, Kappa.Space.SPC_04_an_unknown_preset_or_place_never_permits, Kappa.Space.SPC_04_disconnected_never_fetches_a_public_update, Kappa.Space.SPC_04_disconnected_refuses_the_persons_other_device, Kappa.Space.SPC_04_private_cloud_allows_the_persons_own_device, Kappa.Space.SPC_04_private_cloud_fetches_a_public_update_from_a_public_holder, Kappa.Space.SPC_04_public_cloud_allows_the_named_provider, Kappa.Space.SPC_04_public_cloud_refuses_a_provider_not_named, Kappa.Space.SPC_04_hybrid_cloud_allows_own_devices_and_the_named_provider, Kappa.Space.SPC_04_hybrid_cloud_refuses_a_public_holder_any_bytes_but_public_ones
+    Then prism-code build replays the hub vectors
+
+  @SPC-05 @build
+  Scenario: A machine's own placement policy only narrows its person's, a grandchild never reaches a place its grandparent lacks, and a missing setting never permits
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_05_a_narrower_setting_never_widens_the_outer_one, Kappa.Space.SPC_05_the_inner_setting_is_kept_too, Kappa.Space.SPC_05_a_grandchild_never_reaches_a_place_its_grandparent_lacks, Kappa.Space.SPC_05_a_missing_setting_never_permits, Kappa.Space.SPC_05_a_machine_never_goes_where_its_person_refuses, Kappa.Space.SPC_05_a_private_cloud_person_with_a_disconnected_machine_keeps_it_here
+    Then prism-code build replays the hub vectors
+
+  @SPC-06 @build
+  Scenario: A switch of placement policy needs the person's signed yes, never deletes a held copy, and never switches to an unknown preset
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_06_a_switch_needs_the_persons_signed_yes, Kappa.Space.SPC_06_a_switch_never_deletes_a_held_copy, Kappa.Space.SPC_06_an_unknown_preset_is_never_switched_to, Kappa.Space.SPC_06_a_signed_switch_to_private_cloud_is_made, Kappa.Space.SPC_06_a_switch_without_a_yes_is_refused
+    Then prism-code build replays the hub vectors
+
+  @SPC-07 @build
+  Scenario: Bytes go only where the placement policy allows and the leaving rule lets them: private bytes never reach a public holder and leave this device only sealed, to a place the person's chain names
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_07_private_bytes_never_reach_a_public_holder, Kappa.Space.SPC_07_private_bytes_leave_this_device_only_sealed, Kappa.Space.SPC_07_bytes_go_only_where_the_placement_policy_allows, Kappa.Space.SPC_07_sealed_private_bytes_reach_a_named_provider_under_hybrid_cloud, Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_the_persons_other_device, Kappa.Space.SPC_07_a_public_update_reaches_a_private_cloud_device_from_a_public_holder
+    Then prism-code build replays the hub vectors

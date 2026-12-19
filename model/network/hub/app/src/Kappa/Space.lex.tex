@@ -3,6 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Kappa.Session}
+\importmodule{Kappa.Made}
 \title{Text application model}
 \begin{semanticmodule}
 definition{
@@ -215,5 +216,145 @@ theorem{
   proof: reflexivity{},
   axioms: []
 }
+
+definition{name: placeAllowed, parameters: [preset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], result: Nat, body: (if (not (((1 <=? preset) && (preset <=? 4)) && (((1 <=? place) && (place <=? 4)) && ((named <=? 2) && ((public <=? 2) && (sealed <=? 2)))))) then 0 else (if (place =? 1) then 1 else (if ((place =? 2) && ((preset =? 2) || (preset =? 4))) then 1 else (if ((place =? 3) && (((preset =? 3) || (preset =? 4)) && (named =? 1))) then 1 else (if ((place =? 4) && ((2 <=? preset) && (public =? 1))) then 1 else (if ((place =? 4) && ((preset =? 4) && ((public =? 2) && (sealed =? 1)))) then 1 else 2))))))}
+
+definition{name: narrow, parameters: [outer : Nat, inner : Nat], result: Nat, body: (if ((outer =? 1) && (inner =? 1)) then 1 else (if ((outer =? 0) || (inner =? 0)) then 0 else 2))}
+
+definition{name: policyAnswer, parameters: [personPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], result: Nat, body: (narrow (placeAllowed personPreset place named public sealed) (placeAllowed machinePreset place named public sealed))}
+
+definition{name: chainNames, parameters: [preset : Nat, place : Nat, named : Nat, sealed : Nat], result: Nat, body: (if ((place =? 1) || ((place =? 2) || (((place =? 3) && (named =? 1)) || ((place =? 4) && ((preset =? 4) && (sealed =? 1)))))) then 1 else 2)}
+
+definition{name: leavesTo, parameters: [preset : Nat, place : Nat, privateInput : Nat, sealed : Nat, named : Nat], result: Nat, body: (if (place =? 1) then 1 else (if ((Kappa.Made::leaveAnswer privateInput sealed (chainNames preset place named sealed)) =? 1) then 1 else 2))}
+
+definition{name: placeFor, parameters: [preset : Nat, place : Nat, privateInput : Nat, sealed : Nat, named : Nat, public : Nat], result: Nat, body: (narrow (placeAllowed preset place named public sealed) (leavesTo preset place privateInput sealed named))}
+
+definition{name: switchAnswer, parameters: [signedYes : Nat, newPreset : Nat], result: Nat, body: (if (not ((1 <=? newPreset) && (newPreset <=? 4))) then 0 else (if (signedYes =? 1) then 1 else 2))}
+
+definition{name: keptAfterSwitch, parameters: [held : Nat, switched : Nat], result: Nat, body: held}
+
+definition{name: breaks_disconnected_allows_this_device_only, parameters: [place : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: (((placeAllowed 1 place named public sealed) =? 1) && (not (place =? 1)))}
+
+theorem{name: SPC_04_disconnected_allows_this_device_only, parameters: [place : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_disconnected_allows_this_device_only place named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_disconnected_allows_this_device_only, placeAllowed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_private_cloud_never_reaches_a_provider, parameters: [named : Nat, public : Nat, sealed : Nat], result: Bool, body: ((placeAllowed 2 3 named public sealed) =? 1)}
+
+theorem{name: SPC_04_private_cloud_never_reaches_a_provider, parameters: [named : Nat, public : Nat, sealed : Nat], statement: ((breaks_private_cloud_never_reaches_a_provider named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_private_cloud_never_reaches_a_provider, placeAllowed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_public_cloud_never_reaches_the_persons_other_devices, parameters: [named : Nat, public : Nat, sealed : Nat], result: Bool, body: ((placeAllowed 3 2 named public sealed) =? 1)}
+
+theorem{name: SPC_04_public_cloud_never_reaches_the_persons_other_devices, parameters: [named : Nat, public : Nat, sealed : Nat], statement: ((breaks_public_cloud_never_reaches_the_persons_other_devices named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_public_cloud_never_reaches_the_persons_other_devices, placeAllowed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_public_holder_only_ever_gets_public_bytes_or_sealed_ones, parameters: [preset : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: ((((placeAllowed preset 4 named public sealed) =? 1) && (not (public =? 1))) && (not (sealed =? 1)))}
+
+theorem{name: SPC_04_a_public_holder_only_ever_gets_public_bytes_or_sealed_ones, parameters: [preset : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_a_public_holder_only_ever_gets_public_bytes_or_sealed_ones preset named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_a_public_holder_only_ever_gets_public_bytes_or_sealed_ones, placeAllowed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_public_holder_gets_sealed_bytes_only_under_hybrid_cloud, parameters: [preset : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: ((((placeAllowed preset 4 named public sealed) =? 1) && (not (public =? 1))) && (not (preset =? 4)))}
+
+theorem{name: SPC_04_a_public_holder_gets_sealed_bytes_only_under_hybrid_cloud, parameters: [preset : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_a_public_holder_gets_sealed_bytes_only_under_hybrid_cloud preset named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_a_public_holder_gets_sealed_bytes_only_under_hybrid_cloud, placeAllowed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_provider_is_reached_only_when_named, parameters: [preset : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: (((placeAllowed preset 3 named public sealed) =? 1) && (not (named =? 1)))}
+
+theorem{name: SPC_04_a_provider_is_reached_only_when_named, parameters: [preset : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_a_provider_is_reached_only_when_named preset named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_a_provider_is_reached_only_when_named, placeAllowed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_every_preset_allows_this_device, parameters: [preset : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: ((((1 <=? preset) && (preset <=? 4)) && ((named <=? 2) && ((public <=? 2) && (sealed <=? 2)))) && (not ((placeAllowed preset 1 named public sealed) =? 1)))}
+
+theorem{name: SPC_04_every_preset_allows_this_device, parameters: [preset : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_every_preset_allows_this_device preset named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_every_preset_allows_this_device, placeAllowed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unknown_preset_or_place_never_permits, parameters: [preset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: (((placeAllowed preset place named public sealed) =? 1) && ((not ((1 <=? preset) && (preset <=? 4))) || ((not ((1 <=? place) && (place <=? 4))) || ((2 <? named) || ((2 <? public) || (2 <? sealed))))))}
+
+theorem{name: SPC_04_an_unknown_preset_or_place_never_permits, parameters: [preset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_an_unknown_preset_or_place_never_permits preset place named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_an_unknown_preset_or_place_never_permits, placeAllowed]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_04_disconnected_never_fetches_a_public_update, parameters: [], statement: ((placeAllowed 1 4 2 1 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_disconnected_refuses_the_persons_other_device, parameters: [], statement: ((placeAllowed 1 2 2 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_private_cloud_allows_the_persons_own_device, parameters: [], statement: ((placeAllowed 2 2 2 2 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_private_cloud_fetches_a_public_update_from_a_public_holder, parameters: [], statement: ((placeAllowed 2 4 2 1 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_public_cloud_allows_the_named_provider, parameters: [], statement: ((placeAllowed 3 3 1 2 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_public_cloud_refuses_a_provider_not_named, parameters: [], statement: ((placeAllowed 3 3 2 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_hybrid_cloud_allows_own_devices_and_the_named_provider, parameters: [], statement: ((placeAllowed 4 3 1 2 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_hybrid_cloud_refuses_a_public_holder_unsealed_private_bytes, parameters: [], statement: ((placeAllowed 4 4 2 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_public_cloud_keeps_sealed_bytes_from_a_public_holder, parameters: [], statement: ((placeAllowed 3 4 2 2 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_hybrid_cloud_lets_a_public_holder_keep_sealed_bytes, parameters: [], statement: ((placeAllowed 4 4 2 2 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_private_cloud_keeps_sealed_bytes_from_a_public_holder, parameters: [], statement: ((placeAllowed 2 4 2 2 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_disconnected_keeps_sealed_bytes_from_a_public_holder, parameters: [], statement: ((placeAllowed 1 4 2 2 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_04_a_missing_public_fact_never_lets_sealed_bytes_out, parameters: [], statement: ((placeAllowed 4 4 2 0 1) = 2), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_narrower_setting_never_widens_the_outer_one, parameters: [outer : Nat, inner : Nat], result: Bool, body: (((narrow outer inner) =? 1) && (not (outer =? 1)))}
+
+theorem{name: SPC_05_a_narrower_setting_never_widens_the_outer_one, parameters: [outer : Nat, inner : Nat], statement: ((breaks_a_narrower_setting_never_widens_the_outer_one outer inner) = false), proof: linear_arithmetic{definitions: [breaks_a_narrower_setting_never_widens_the_outer_one, narrow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_inner_setting_is_kept_too, parameters: [outer : Nat, inner : Nat], result: Bool, body: (((narrow outer inner) =? 1) && (not (inner =? 1)))}
+
+theorem{name: SPC_05_the_inner_setting_is_kept_too, parameters: [outer : Nat, inner : Nat], statement: ((breaks_the_inner_setting_is_kept_too outer inner) = false), proof: linear_arithmetic{definitions: [breaks_the_inner_setting_is_kept_too, narrow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_grandchild_never_reaches_a_place_its_grandparent_lacks, parameters: [outer : Nat, inner : Nat, innermost : Nat], result: Bool, body: (((narrow (narrow outer inner) innermost) =? 1) && (not (outer =? 1)))}
+
+theorem{name: SPC_05_a_grandchild_never_reaches_a_place_its_grandparent_lacks, parameters: [outer : Nat, inner : Nat, innermost : Nat], statement: ((breaks_a_grandchild_never_reaches_a_place_its_grandparent_lacks outer inner innermost) = false), proof: linear_arithmetic{definitions: [breaks_a_grandchild_never_reaches_a_place_its_grandparent_lacks, narrow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_missing_setting_never_permits, parameters: [outer : Nat, inner : Nat], result: Bool, body: (((outer =? 0) || (inner =? 0)) && (not ((narrow outer inner) =? 0)))}
+
+theorem{name: SPC_05_a_missing_setting_never_permits, parameters: [outer : Nat, inner : Nat], statement: ((breaks_a_missing_setting_never_permits outer inner) = false), proof: linear_arithmetic{definitions: [breaks_a_missing_setting_never_permits, narrow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_never_goes_where_its_person_refuses, parameters: [personPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], result: Bool, body: (((policyAnswer personPreset machinePreset place named public sealed) =? 1) && (not ((placeAllowed personPreset place named public sealed) =? 1)))}
+
+theorem{name: SPC_05_a_machine_never_goes_where_its_person_refuses, parameters: [personPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, public : Nat, sealed : Nat], statement: ((breaks_a_machine_never_goes_where_its_person_refuses personPreset machinePreset place named public sealed) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_never_goes_where_its_person_refuses, narrow, policyAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_05_a_private_cloud_person_with_a_disconnected_machine_keeps_it_here, parameters: [], statement: ((policyAnswer 2 1 2 2 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_switch_needs_the_persons_signed_yes, parameters: [signedYes : Nat, newPreset : Nat], result: Bool, body: (((switchAnswer signedYes newPreset) =? 1) && (not (signedYes =? 1)))}
+
+theorem{name: SPC_06_a_switch_needs_the_persons_signed_yes, parameters: [signedYes : Nat, newPreset : Nat], statement: ((breaks_a_switch_needs_the_persons_signed_yes signedYes newPreset) = false), proof: linear_arithmetic{definitions: [breaks_a_switch_needs_the_persons_signed_yes, switchAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_switch_never_deletes_a_held_copy, parameters: [held : Nat, switched : Nat], result: Bool, body: (not ((keptAfterSwitch held switched) =? held))}
+
+theorem{name: SPC_06_a_switch_never_deletes_a_held_copy, parameters: [held : Nat, switched : Nat], statement: ((breaks_a_switch_never_deletes_a_held_copy held switched) = false), proof: linear_arithmetic{definitions: [breaks_a_switch_never_deletes_a_held_copy, keptAfterSwitch]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unknown_preset_is_never_switched_to, parameters: [signedYes : Nat, newPreset : Nat], result: Bool, body: (((switchAnswer signedYes newPreset) =? 1) && (not ((1 <=? newPreset) && (newPreset <=? 4))))}
+
+theorem{name: SPC_06_an_unknown_preset_is_never_switched_to, parameters: [signedYes : Nat, newPreset : Nat], statement: ((breaks_an_unknown_preset_is_never_switched_to signedYes newPreset) = false), proof: linear_arithmetic{definitions: [breaks_an_unknown_preset_is_never_switched_to, switchAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_06_a_signed_switch_to_private_cloud_is_made, parameters: [], statement: ((switchAnswer 1 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_06_a_switch_without_a_yes_is_refused, parameters: [], statement: ((switchAnswer 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_private_bytes_reach_a_public_holder_only_sealed_and_only_under_hybrid_cloud, parameters: [preset : Nat, sealed : Nat, named : Nat, public : Nat], result: Bool, body: (((placeFor preset 4 1 sealed named public) =? 1) && (not ((sealed =? 1) && (preset =? 4))))}
+
+theorem{name: SPC_07_private_bytes_reach_a_public_holder_only_sealed_and_only_under_hybrid_cloud, parameters: [preset : Nat, sealed : Nat, named : Nat, public : Nat], statement: ((breaks_private_bytes_reach_a_public_holder_only_sealed_and_only_under_hybrid_cloud preset sealed named public) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_private_bytes_reach_a_public_holder_only_sealed_and_only_under_hybrid_cloud, chainNames, leavesTo, narrow, placeAllowed, placeFor]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_07_unsealed_private_bytes_never_reach_a_public_holder_even_under_hybrid_cloud, parameters: [], statement: ((placeFor 4 4 1 2 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_07_sealed_private_bytes_never_reach_a_public_holder_when_disconnected, parameters: [], statement: ((placeFor 1 4 1 1 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_private_cloud, parameters: [], statement: ((placeFor 2 4 1 1 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_public_cloud, parameters: [], statement: ((placeFor 3 4 1 1 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_07_sealed_private_bytes_reach_a_public_holder_under_hybrid_cloud, parameters: [], statement: ((placeFor 4 4 1 1 2 2) = 1), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_private_bytes_leave_this_device_only_sealed, parameters: [preset : Nat, place : Nat, sealed : Nat, named : Nat, public : Nat], result: Bool, body: ((((placeFor preset place 1 sealed named public) =? 1) && (not (place =? 1))) && (not (sealed =? 1)))}
+
+theorem{name: SPC_07_private_bytes_leave_this_device_only_sealed, parameters: [preset : Nat, place : Nat, sealed : Nat, named : Nat, public : Nat], statement: ((breaks_private_bytes_leave_this_device_only_sealed preset place sealed named public) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_private_bytes_leave_this_device_only_sealed, chainNames, leavesTo, narrow, placeFor]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_bytes_go_only_where_the_placement_policy_allows, parameters: [preset : Nat, place : Nat, privateInput : Nat, sealed : Nat, named : Nat, public : Nat], result: Bool, body: (((placeFor preset place privateInput sealed named public) =? 1) && (not ((placeAllowed preset place named public sealed) =? 1)))}
+
+theorem{name: SPC_07_bytes_go_only_where_the_placement_policy_allows, parameters: [preset : Nat, place : Nat, privateInput : Nat, sealed : Nat, named : Nat, public : Nat], statement: ((breaks_bytes_go_only_where_the_placement_policy_allows preset place privateInput sealed named public) = false), proof: linear_arithmetic{definitions: [breaks_bytes_go_only_where_the_placement_policy_allows, narrow, placeFor]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_07_sealed_private_bytes_reach_a_named_provider_under_hybrid_cloud, parameters: [], statement: ((placeFor 4 3 1 1 1 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_07_unsealed_private_bytes_never_reach_the_persons_other_device, parameters: [], statement: ((placeFor 2 2 1 2 2 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_07_a_public_update_reaches_a_private_cloud_device_from_a_public_holder, parameters: [], statement: ((placeFor 2 4 0 2 2 1) = 1), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
