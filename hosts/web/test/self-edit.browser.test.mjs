@@ -264,7 +264,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const ran = await s.ask(`Rename the Agents heading of the settings screen to "${word}".`, (turn) => (
           turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]], "I will read the screen.")
           : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]])
-          : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]])
+          : turn === 3 ? reply([["c", "prism.check", { dir: "model/foundation/interface" }]])
           : reply([], done)), done);
         const [readMs, patchMs, checkMs] = ran.tools;
         // The busiest threads on the runner just after the check, by name: a second sample of top, so the figures are
@@ -423,9 +423,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const provedDone = "Proved: answering twice gives the request back.";
       const proof = await s.ask("Prove that the interface model answers twice with the request.", (turn) => (
         turn === 1 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("answers_twice", "0x00") + BEFORE) }]])
-        : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]])
+        : turn === 2 ? reply([["c", "prism.check", { dir: "model/foundation/interface" }]])
         : turn === 3 ? reply([["w", "write_file", { path: UI_MODEL, content: model.replace(BEFORE, THEOREM("answers_twice", "request") + BEFORE) }]])
-        : turn === 4 ? reply([["c", "prism.check", { dir: "ui" }]])
+        : turn === 4 ? reply([["c", "prism.check", { dir: "model/foundation/interface" }]])
         : reply([], provedDone)), provedDone);
       const failed = resultsOf(proof.bodies[2])[0]?.text ?? "";
       const held = resultsOf(proof.bodies[4])[0]?.text ?? "";
@@ -453,7 +453,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // ---- What is still wrong, each held as a test that says when it starts to pass ---------------------------------
       // Keep the heading once more, so the person's project holds a word the shipped screen does not.
       const word = "Agents kept";
-      await s.ask(`Rename the Agents heading to "${word}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]) : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]]) : reply([], "Renamed.")), "Renamed.");
+      await s.ask(`Rename the Agents heading to "${word}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]) : turn === 2 ? reply([["c", "prism.check", { dir: "model/foundation/interface" }]]) : reply([], "Renamed.")), "Renamed.");
       await chat.locator(".changes .btn.primary").click();
       // (This keep comes after an Undo of a keep: before agent-review.mjs's rebase it kept nothing and said nothing.)
       assert.notEqual(await s.until(SURFACE, `text := "${word}"`, { most: 20_000 }), null, "Keep all after an Undo keeps the change");
@@ -465,7 +465,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await page.evaluate(async ([path, text]) => { const ws = globalThis.holospaceHome.open.space.workspace; const now = new TextDecoder().decode(await ws.readFile(path)); await ws.writeFile(path, new TextEncoder().encode(now.replace("Approvals and execution", text))); }, [SURFACE, hand]);
         assert.ok((await s.read(SURFACE)).includes(hand));
         const next = "Agents after hand";
-        const ran = await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]]) : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : turn === 3 ? reply([["c", "prism.check", { dir: "ui" }]]) : reply([], "Renamed again.")), "Renamed again.");
+        const ran = await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["r", "surface.read", { path: SURFACE }]]) : turn === 2 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : turn === 3 ? reply([["c", "prism.check", { dir: "model/foundation/interface" }]]) : reply([], "Renamed again.")), "Renamed again.");
         const sawHand = (resultsOf(ran.bodies[1])[0]?.text ?? "").includes(hand);
         await chat.locator(".changes .btn.primary").click();
         assert.notEqual(await s.until(SURFACE, `text := "${next}"`, { most: 20_000 }), null);
@@ -498,7 +498,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await page.click("#settings-close");
         // Q changes it again and the person keeps it: the running screen follows, with the settings closed or open.
         const next = "Agents, drawn live";
-        await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : turn === 2 ? reply([["c", "prism.check", { dir: "ui" }]]) : reply([], "Drawn.")), "Drawn.");
+        await s.ask(`Rename the Agents heading to "${next}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: next }] }]]) : turn === 2 ? reply([["c", "prism.check", { dir: "model/foundation/interface" }]]) : reply([], "Drawn.")), "Drawn.");
         assert.equal(await page.textContent('#settings-root [data-surface-id="agents"]'), kept, "nothing is drawn on the running screen before the person keeps it");
         await chat.locator(".changes .btn.primary").click();
         const followed = await screenReads(next);
@@ -527,7 +527,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           await ide.goto(new URL(href, `${url}agents.html`).href);
           await ide.waitForFunction(() => window.holospace?.terminal !== undefined, null, { timeout: 120_000 });
           const seen = await ide.evaluate(async ([path]) => { const ws = window.holospace.terminal.workspace; const root = (await ws.readDirectory("")).map((e) => e.name); let text = null; try { text = new TextDecoder().decode(await ws.readFile(path)); } catch { text = null; } return { root, text, state: document.getElementById("run-state")?.textContent ?? "" }; }, [SURFACE]);
-          assert.ok(seen.root.includes("ui"), `the editor's workspace holds ${JSON.stringify(seen.root)}; the page said: ${seen.state}`);
+          assert.ok(seen.root.includes("model"), `the editor's workspace holds ${JSON.stringify(seen.root)}; the page said: ${seen.state}`);
           assert.equal(seen.text, kept, "and the surface as it was kept");
         } finally { await ide.close(); }
       });
