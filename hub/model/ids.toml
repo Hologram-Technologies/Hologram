@@ -2441,6 +2441,69 @@ statement = "In the example named, exactly the declared members are accepted"
 theorems = ["Kappa.Container.KN_17_the_exact_member_set_is_accepted"]
 
 [[id]]
+id = "KN-18"
+level = "build"
+suite = "kappa-container"
+statement = "A pull asks for the blocks its plan names that are not held, in the plan's order and no more than its window at once, nothing once all are held, and on resuming only what is still missing"
+theorems = ["Kappa.Container.KN_18_the_plan_asks_for_the_first_blocks_not_held_in_its_order", "Kappa.Container.KN_18_and_no_more_than_the_window", "Kappa.Container.KN_18_and_nothing_once_every_block_is_held", "Kappa.Container.KN_18_and_nothing_from_an_empty_plan", "Kappa.Container.KN_18_resuming_asks_only_what_is_still_missing"]
+
+[[id]]
+id = "KN-19"
+level = "build"
+suite = "kappa-container"
+statement = "A pull plan that names a block twice is refused, and so is a window outside 1 to 64"
+theorems = ["Kappa.Container.KN_19_a_plan_naming_a_block_twice_is_refused", "Kappa.Container.KN_19_a_window_outside_one_to_64_is_never_accepted", "Kappa.Container.KN_19_and_a_window_of_64_is"]
+
+[[id]]
+id = "KN-20"
+level = "build"
+suite = "kappa-container"
+statement = "Everyone's objects may be asked of any holder at once; a publisher's image of one holder at a time; a person's own records only as Kappa.Made's leaving rule allows, sealed and to their own device; any other kind of ask is refused"
+theorems = ["Kappa.Container.KN_20_everyone_s_objects_may_be_asked_of_any_holder", "Kappa.Container.KN_20_a_publisher_s_image_from_one_holder_at_a_time", "Kappa.Container.KN_20_and_a_second_holder_only_once_none_is_in_flight", "Kappa.Container.KN_20_a_person_s_own_records_follow_the_leaving_rule", "Kappa.Container.KN_20_and_a_holder_not_known_to_be_their_own_device_is_refused", "Kappa.Container.KN_20_a_class_not_named_is_refused", "Kappa.Container.KN_20_every_ask_case_answers_as_the_table_says"]
+
+[[id]]
+id = "KN-21"
+level = "build"
+suite = "kappa-container"
+statement = "A range answer is read only when it is partial and its range is the one asked, or its range is hidden and its length is the one asked; otherwise it is refused before its body is read"
+theorems = ["Kappa.Container.KN_21_a_range_answer_without_its_facts_is_refused_before_its_body", "Kappa.Container.KN_21_a_partial_answer_with_the_range_asked_is_read", "Kappa.Container.KN_21_or_with_the_range_hidden_and_the_length_asked"]
+
+[[id]]
+id = "KN-22"
+level = "build"
+suite = "kappa-container"
+statement = "No request is sent that would pass the byte cap"
+theorems = ["Kappa.Container.KN_22_no_request_passes_the_byte_cap"]
+
+[[id]]
+id = "KN-23"
+level = "build"
+suite = "kappa-container"
+statement = "A piece shared with other askers is given out only once it is kept"
+theorems = ["Kappa.Container.KN_23_a_shared_piece_is_given_out_only_once_kept"]
+
+[[id]]
+id = "KN-24"
+level = "build"
+suite = "kappa-container"
+statement = "A child is used only when its signed parent names its bytes, and a piece table only when it folds to its tensor's address"
+theorems = ["Kappa.Container.KN_24_a_child_is_used_only_when_its_signed_parent_names_it", "Kappa.Container.KN_24_a_piece_table_is_used_only_when_it_folds_to_its_tensor"]
+
+[[id]]
+id = "KN-25"
+level = "build"
+suite = "kappa-container"
+statement = "A program handed in block by block, in any order, is whole only when every place of its block list holds the block that place names; until then the one reading answers which places are missing, and a list of no blocks is never whole"
+theorems = ["Kappa.Container.KN_25_a_program_handed_in_any_order_is_whole_once_every_place_is_held", "Kappa.Container.KN_25_and_until_then_the_reading_asks_for_what_is_missing", "Kappa.Container.KN_25_and_it_is_not_whole", "Kappa.Container.KN_25_a_program_of_no_blocks_is_never_whole"]
+
+[[id]]
+id = "KN-26"
+level = "build"
+suite = "kappa-container"
+statement = "A block handed for a place is refused when the place is outside the list, when its address is not known to be its own, or when it is not the block that place names; a refused block makes nothing whole"
+theorems = ["Kappa.Container.KN_26_a_block_handed_for_a_place_that_names_another_is_refused", "Kappa.Container.KN_26_a_block_whose_address_is_not_known_to_be_its_own_is_refused", "Kappa.Container.KN_26_a_place_outside_the_list_is_refused", "Kappa.Container.KN_26_and_a_refused_block_makes_nothing_whole", "Kappa.Container.KN_26_and_a_place_past_the_end_too"]
+
+[[id]]
 id = "KU-01"
 level = "build"
 suite = "kappa-run"
@@ -3741,3 +3804,31 @@ level = "build"
 suite = "kappa-room"
 statement = "Each refusal the room rules give has exactly one name. Left out: numbers this rule set does not give, which are tried and not proved"
 theorems = ["Kappa.Room.KRO_12_answer_201_is_named_too_large", "Kappa.Room.KRO_12_answer_202_is_named_withdrawn", "Kappa.Room.KRO_12_answer_203_is_named_has_a_machine", "Kappa.Room.KRO_12_answer_204_is_named_no_room", "Kappa.Room.KRO_12_answer_205_is_named_cost_unknown", "Kappa.Room.KRO_12_answer_207_is_named_too_many_threads", "Kappa.Room.KRO_12_answer_209_is_named_more_than_the_parent_has", "Kappa.Room.KRO_12_answer_210_is_named_not_named", "Kappa.Room.KRO_12_answer_211_is_named_no_link", "Kappa.Room.KRO_12_answer_212_is_named_no_second_device", "Kappa.Room.KRO_12_answer_0_is_named_nothing", "Kappa.Room.KRO_12_answer_206_is_named_nothing", "Kappa.Room.KRO_12_answer_208_is_named_nothing"]
+
+[[id]]
+id = "LAY-01"
+level = "build"
+suite = "words"
+statement = "The repository's folders move in two runs, the folders that sit inside a moved folder first (the third-party code and the storage rules) and the project and host folders second, and there is no third run"
+theorems = ["Words.Layout.LAY_01_the_moves_come_in_two_runs_the_folders_inside_a_moved_folder_first", "Words.Layout.LAY_01_and_the_project_and_host_folders_second", "Words.Layout.LAY_01_and_there_is_no_third_run"]
+
+[[id]]
+id = "LAY-02"
+level = "build"
+suite = "words"
+statement = "The top of the repository names a fixed list of entries and the model four groups, and an unknown layout request answers nothing"
+theorems = ["Words.Layout.LAY_02_the_top_of_the_repository_names_this_many_entries", "Words.Layout.LAY_02_and_the_model_has_four_groups", "Words.Layout.LAY_02_and_an_unknown_request_answers_nothing", "Words.Layout.LAY_02_and_a_request_past_the_last_answers_nothing"]
+
+[[id]]
+id = "LAY-03"
+level = "build"
+suite = "words"
+statement = "The layout and the term list are read as plain text from the built model; the folder moves it answers are the layout rows, and a request it does not name answers nothing"
+theorems = ["Words.Route.LAY_03_and_the_folder_moves_are_the_layout_rows", "Words.Route.LAY_03_a_request_the_route_does_not_name_answers_nothing"]
+
+[[id]]
+id = "TRM-01"
+level = "build"
+suite = "words"
+statement = "The words a person reads are one list, each word with one plain meaning, and an unknown term request answers nothing"
+theorems = ["Words.Terms.TRM_01_the_term_list_has_this_many_words", "Words.Terms.TRM_01_and_an_unknown_request_answers_nothing", "Words.Terms.TRM_01_and_a_request_past_the_last_answers_nothing"]
