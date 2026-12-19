@@ -115,7 +115,7 @@ definition{name: rewrittenOf, parameters: [m : Hci.Machine::Machine], result: By
 
 definition{name: rewritten, parameters: [x : Bytes], result: Bytes, body: (rewrittenOf (readMachine x))}
 
-theorem{name: HCI_105_a_read_past_the_cap_or_of_another_kind_is_refused_as_machine_name, parameters: [], statement: ((Hci.Machine::refusal (emptyMachine)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_105_a_machine_with_no_name_is_refused_as_machine_name, parameters: [cpu : Nat, efi : Bool, secureBoot : Bool, hasDisk : Bool, hasNetwork : Bool], statement: ((Hci.Machine::refusalFor false cpu efi secureBoot hasDisk hasNetwork) = 1), proof: reflexivity{}, axioms: []}
 
 theorem{name: HCI_105_a_refused_read_writes_nothing, parameters: [r : Nat, b : Bytes], statement: ((writtenAfter (r + 1) b) = (Foundation.Text::empty)), proof: reflexivity{}, axioms: []}
 

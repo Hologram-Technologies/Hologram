@@ -557,5 +557,5 @@ Feature: hci
   @HCI-105 @build
   Scenario: A Harvester VirtualMachine (KubeVirt v1.4.0's VirtualMachine shape, as JSON) is read back into the machine description by the same JSON reader the hub already has, and writing it again gives the same bytes; a list of more than 64 items, or a document that is not a kubevirt.io/v1 VirtualMachine, refuses the read and writes nothing, as machine.name, and so does a description the machine rules refuse. The round trip is tested by examples, since reading text is an edge no theorem reaches
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.MachineRead.HCI_105_a_read_past_the_cap_or_of_another_kind_is_refused_as_machine_name, Hci.MachineRead.HCI_105_a_refused_read_writes_nothing, Hci.MachineRead.HCI_105_a_whole_read_writes_its_description
+    When prism-code check has Lean's kernel prove Hci.MachineRead.HCI_105_a_machine_with_no_name_is_refused_as_machine_name, Hci.MachineRead.HCI_105_a_refused_read_writes_nothing, Hci.MachineRead.HCI_105_a_whole_read_writes_its_description
     Then prism-code build replays the hub vectors
