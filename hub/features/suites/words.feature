@@ -4,9 +4,9 @@ Feature: words
   a person reads, each read as plain text from the built model.
 
   @LAY-01 @build
-  Scenario: The repository's folders move in two runs
+  Scenario: Nothing is moved out of a folder that serves it, and the project and host folders move whole in one run
     Given the model in app/src/Words/
-    When prism-code check has Lean's kernel prove Words.Layout.LAY_01_the_moves_come_in_two_runs_the_folders_inside_a_moved_folder_first
+    When prism-code check has Lean's kernel prove Words.Layout.LAY_01_nothing_moves_out_of_a_folder_that_serves_it
     Then prism-code build replays the hub vectors
 
   @LAY-02 @build
