@@ -19,6 +19,7 @@ blake3:1b7d91cae9ea738f746b7033dd4f01cf48cf0fc995f2bdcaf3390e8199422ddc    5405 
 blake3:ff12a3b45f7d1589c79862167c2e85346bd6d0d55675b7e14fcea6f566334add    3705  hologram-warm.css  request "css hologram warm"; the same bytes hosts/web/brand, hosts/web/frame/source/site/brand and services/holohub/site/brand serve
 blake3:33b9cf377809ecf91b55123e5cdc5cd124c9a14abba5342f298e5d65dde18238   59022  Hologram_Brand_Book.html  request "html brand book"
 blake3:642314875cadf458b5e110aec717dd88a1ce22fd2efd899d53751d47257ee06c   27970  hologram-tokens.json  request "json hologram tokens"; the bytes of hologram-brand-kit brand/tokens/hologram-tokens.json at f14a9d8cfe
+blake3:33c44d8c1becb597b4b5bfc0892914a8a4d794ee7062b59c5b407d4f20ce4b46    3481  hologram-theme.css  request "css hologram theme"; the bytes of hologram-brand-kit brand/css/hologram-theme.css at f14a9d8cfe
 blake3:c091b97ff8e367e7e178ae07225d290ba97e525e863dc107a92686d49cfa2302     254  swatches/0a0a0a.svg  request "svg swatch 0a0a0a"; the bytes of hologram-brand-kit brand/colors/swatches/0a0a0a.svg
 blake3:376ee90428c1efa9912446db4683153b4103a607fa574ae665087484a6c29f91     254  swatches/151312.svg  request "svg swatch 151312"; the bytes of hologram-brand-kit brand/colors/swatches/151312.svg
 blake3:a6bc49b388548e9fcab437a6597bac0e962a2027df870c4020a950777ee7fca7     254  swatches/171717.svg  request "svg swatch 171717"; the bytes of hologram-brand-kit brand/colors/swatches/171717.svg
