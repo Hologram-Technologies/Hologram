@@ -59,11 +59,11 @@ def router(ks):
 
 def main(repo):
     repo = pathlib.Path(repo)
-    agent = repo / "voice"
+    agent = repo / "model" / "foundation" / "voice"
     src = agent / "app" / "src"
     ks = []
     for w in WORDS:
-        spec = json.loads((repo / "shell" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
+        spec = json.loads((repo / "hosts" / "web" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
         k = K(spec); k.statement = spec["statement"]; k.hk = spec["title"].split("(")[-1].rstrip(")")
         (src / f"{k.mod}.lex.tex").write_bytes(k.model().encode("utf-8"))
         (src / f"{k.mod}Proofs.lex.tex").write_bytes(k.proofs().encode("utf-8"))

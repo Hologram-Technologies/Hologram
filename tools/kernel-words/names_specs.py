@@ -234,10 +234,10 @@ NAME = {
 if __name__ == "__main__":
     repo = sys.argv[1]
     for d in A.SPECS: A.write(repo, d)
-    path = f"{repo}/shell/test/specs/bind.json"
+    path = f"{repo}/hosts/web/test/specs/bind.json"
     s = json.load(open(path, encoding="utf-8"))
     s["failures"] = [{"id": i, "answer": a, "statement": t} for i, a, t in FAILURES]
     with open(path, "w", encoding="utf-8", newline="\n") as f:
         json.dump(s, f, ensure_ascii=False, separators=(",", ":"))
-    with open(f"{repo}/shell/test/specs/name.json", "w", encoding="utf-8", newline="\n") as f:
+    with open(f"{repo}/hosts/web/test/specs/name.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump(NAME, f, ensure_ascii=False, indent=1)

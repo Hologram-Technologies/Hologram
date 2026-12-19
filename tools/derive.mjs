@@ -244,7 +244,7 @@ function derive() {
       const pinned = entryOf(was, k.name);
       if (pinned && pinned.blake3 !== entry.blake3) {
         Object.assign(entry, { blake3: pinned.blake3, sha256: pinned.sha256, vectors: pinned.vectors, ...(pinned.words ? { words: pinned.words } : {}) });
-        sh("git", ["checkout", base, "--", `shell/${entry.holo}`]);
+        sh("git", ["checkout", base, "--", `hosts/web/${entry.holo}`]);
         console.log(`${k.name}: as ${base}`);
       }
       tally.base.push(k.name);

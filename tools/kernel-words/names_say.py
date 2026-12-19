@@ -88,9 +88,9 @@ def spec():
 if __name__ == "__main__":
     repo = pathlib.Path(sys.argv[1])
     assert len({k for k, _ in LINES}) == len(LINES) and all(line and line != UNKNOWN for _, line in LINES)
-    src = repo / "names" / "app" / "src"
+    src = repo / "model" / "network" / "names" / "app" / "src"
     (src / f"{MOD}.lex.tex").write_bytes(model().encode("utf-8"))
     (src / f"{MOD}Proofs.lex.tex").write_bytes(proofs().encode("utf-8"))
-    with open(repo / "shell" / "test" / "specs" / "say.json", "w", encoding="utf-8", newline="\n") as f:
+    with open(repo / "hosts" / "web" / "test" / "specs" / "say.json", "w", encoding="utf-8", newline="\n") as f:
         json.dump(spec(), f, ensure_ascii=False, indent=1)
     print("say", len(LINES), "lines")

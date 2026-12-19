@@ -83,7 +83,7 @@ FAILURES = [
 if __name__ == "__main__":
     repo = sys.argv[1]
     A.write(repo, ROSTER)
-    path = f"{repo}/shell/test/specs/roster.json"
+    path = f"{repo}/hosts/web/test/specs/roster.json"
     s = json.load(open(path, encoding="utf-8"))
     s["failures"] = [{"id": i, "answer": a, "statement": t} for i, a, t in FAILURES]
     with open(path, "w", encoding="utf-8", newline="\n") as f:
