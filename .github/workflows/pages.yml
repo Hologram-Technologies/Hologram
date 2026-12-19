@@ -353,8 +353,8 @@ jobs:
           path: |
             model/foundation/skill/app/.prism
             model/foundation/skill/app/session.json
-          key: kernel-skill-${{ env.TOOLS }}-${{ hashFiles('model/foundation/skill/**', 'model/network/hub/app/src/Skill/**') }}
-          restore-keys: kernel-skill-${{ env.TOOLS }}-
+          key: kernel-skill-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/skill/**', 'model/network/hub/app/src/Skill/**') }}
+          restore-keys: kernel-skill-cold-1-${{ env.TOOLS }}-
       # The skill kernel's QSkill is the one model's Skill folder (model/network/hub/app/src/Skill), placed here for the build.
       - name: Bring no remembered build records for skill
         run: rm -rf model/foundation/skill/app/.prism/cache
@@ -374,8 +374,8 @@ jobs:
           path: |
             model/foundation/onboarding/app/.prism
             model/foundation/onboarding/app/session.json
-          key: kernel-way-${{ env.TOOLS }}-${{ hashFiles('model/foundation/onboarding/**') }}
-          restore-keys: kernel-way-${{ env.TOOLS }}-
+          key: kernel-way-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/onboarding/**') }}
+          restore-keys: kernel-way-cold-1-${{ env.TOOLS }}-
       - name: Bring no remembered build records for onboarding
         run: rm -rf model/foundation/onboarding/app/.prism/cache
       - name: Build the way kernel
@@ -393,8 +393,8 @@ jobs:
           path: |
             model/network/browser/app/.prism
             model/network/browser/app/session.json
-          key: kernel-browser-${{ env.TOOLS }}-${{ hashFiles('model/network/browser/**') }}
-          restore-keys: kernel-browser-${{ env.TOOLS }}-
+          key: kernel-browser-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/network/browser/**') }}
+          restore-keys: kernel-browser-cold-1-${{ env.TOOLS }}-
       - name: Bring no remembered build records for browser
         run: rm -rf model/network/browser/app/.prism/cache
       - name: Build the Browser
@@ -411,8 +411,8 @@ jobs:
           path: |
             model/foundation/home/app/.prism
             model/foundation/home/app/session.json
-          key: kernel-home-${{ env.TOOLS }}-${{ hashFiles('model/foundation/home/**', 'model/network/hub/app/src/Home/**') }}
-          restore-keys: kernel-home-${{ env.TOOLS }}-
+          key: kernel-home-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/home/**', 'model/network/hub/app/src/Home/**') }}
+          restore-keys: kernel-home-cold-1-${{ env.TOOLS }}-
       # The boot app's model is the one model's Home folder (model/network/hub/app/src/Home), placed here for the build.
       - name: Bring no remembered build records for home
         run: rm -rf model/foundation/home/app/.prism/cache
