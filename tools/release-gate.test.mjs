@@ -76,7 +76,7 @@ test("a build that differs from the released commit outside deploy/releases is n
   const { blocks, pin } = await channel([A]);
   const r = await decide({ pin, blocks, live: null, building: B, changed: () => ["hosts/web/home.mjs", "deploy/releases/x"] });
   assert.equal(r.deploy, false);
-  assert.match(r.why, /outside deploy\/releases: shell\/home\.mjs/);
+  assert.match(r.why, /outside deploy\/releases: hosts\/web\/home\.mjs/);
 });
 
 test("a promotion on another channel is not this site's release", async () => {
@@ -104,8 +104,8 @@ test("the command, on a real repository: every path that changed since the relea
   try {
     git("init", "-q");
     cpSync(join(root, "tools/release-gate.mjs"), join(dir, "tools/release-gate.mjs"));
-    // What the gate loads, and no more of shell/.
-    for (const path of ["hash", "hash.mjs", "kappa-rules", "kappa-blocks.mjs", "kappa-channel.mjs", "kappa-cid.mjs", "kappa-decide.mjs", "vendor/prism-code"]) cpSync(join(root, "shell", path), join(dir, "shell", path), { recursive: true });
+    // What the gate loads, and no more of hosts/web/.
+    for (const path of ["hash", "hash.mjs", "kappa-rules", "kappa-blocks.mjs", "kappa-channel.mjs", "kappa-cid.mjs", "kappa-decide.mjs", "vendor/prism-code"]) cpSync(join(root, "hosts", "web", path), join(dir, "hosts", "web", path), { recursive: true });
     mkdirSync(join(dir, "deploy/releases"), { recursive: true });
     writeFileSync(join(dir, "page.html"), "a page of the site\n".repeat(40));
     const { keys, priv } = await signers(3), by = [0, 1].map((index) => ({ index, privateKey: priv[index] }));

@@ -19,7 +19,7 @@ const files = (await readFile(join(repo, "deploy/mcp/files.txt"), "utf8")).split
 await rm(out, { recursive: true, force: true });
 for (const f of files) {
   await mkdir(dirname(join(out, f)), { recursive: true });
-  await copyFile(join(repo, "shell", f), join(out, f));
+  await copyFile(join(repo, "hosts", "web", f), join(out, f));
 }
 for (const f of ["LICENSE", "LICENSING.md"]) await copyFile(join(repo, f), join(out, f));
 

@@ -17,7 +17,7 @@ const build = path.join(repo, kernel === "voice" ? "model/foundation/voice/app/.
 const holo = (await readdir(build)).find((f) => f.endsWith(".holo"));
 if (!holo) throw new Error(`no built holo in ${build}`);
 const bytes = await readFile(path.join(build, holo));
-const target = path.join(repo, `shell/kernels/holospace-${kernel}-kernel.holo`);
+const target = path.join(repo, `hosts/web/kernels/holospace-${kernel}-kernel.holo`);
 await copyFile(path.join(build, holo), target);
 const pinFile = path.join(repo, "hosts/web/kernels/kernel.json");
 const pins = JSON.parse(await readFile(pinFile, "utf8"));
