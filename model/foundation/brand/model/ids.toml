@@ -4,73 +4,73 @@
 spec = "template/2"
 
 [[id]]
-id = "WM-01"
+id = "BRD-19"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "Reference match: cap, bar, stem, width, corner radius and diagonal weight each equal the SpaceX measurement within one unit of a 74 cap, and stems outweigh bars as there"
-theorems = ["App.matches_the_spacex_measurements", "App.stems_outweigh_bars"]
+theorems = ["Brand.matches_the_spacex_measurements", "Brand.stems_outweigh_bars"]
 
 [[id]]
-id = "WM-02"
+id = "BRD-20"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "Line: bars sit on the centre line, curves keep the bar weight, and every diagonal shares one slope; clear space around the mark is half the cap"
-theorems = ["App.bars_sit_on_the_centre_line", "App.curves_keep_one_weight", "App.diagonals_share_one_slope", "App.clear_space_is_half_the_cap"]
+theorems = ["Brand.bars_sit_on_the_centre_line", "Brand.curves_keep_one_weight", "Brand.diagonals_share_one_slope", "Brand.clear_space_is_half_the_cap"]
 
 [[id]]
-id = "WM-03"
+id = "BRD-21"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "Spacing: every optical gap lies inside the measured SpaceX range, the mean gap is within one unit of the SpaceX mean, each letter follows its gap, and the word is exactly its letters and gaps"
-theorems = ["App.every_gap_is_inside_the_measured_range", "App.the_mean_gap_matches_the_reference", "App.each_letter_follows_its_gap", "App.the_word_is_exactly_its_letters_and_gaps"]
+theorems = ["Brand.every_gap_is_inside_the_measured_range", "Brand.the_mean_gap_matches_the_reference", "Brand.each_letter_follows_its_gap", "Brand.the_word_is_exactly_its_letters_and_gaps"]
 
 [[id]]
-id = "WM-04"
+id = "BRD-22"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "Restraint: one gesture per wordmark at most, the pure option has none, the cut never touches a bar, and the dot is one bar wide and clears the counter of the A"
-theorems = ["App.one_gesture_per_wordmark", "App.the_pure_option_has_no_gesture", "App.the_cut_never_touches_a_bar", "App.the_dot_is_one_bar_and_clears_the_counter"]
+theorems = ["Brand.one_gesture_per_wordmark", "Brand.the_pure_option_has_no_gesture", "Brand.the_cut_never_touches_a_bar", "Brand.the_dot_is_one_bar_and_clears_the_counter"]
 
 [[id]]
-id = "WM-05"
+id = "BRD-23"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "Only options 0 to 3 are answered; any other request is refused with the requests the model answers"
-theorems = ["App.only_options_0_to_3_are_answered"]
+theorems = ["Brand.only_options_0_to_3_are_answered"]
 failure = "unknown request: send spec, or option 0 to option 3"
-negative = "WM-05"
+negative = "BRD-23"
 
 [[id]]
-id = "WM-06"
+id = "BRD-24"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "One spacing table by edge kind sets every gap: HOLOGRAM's gaps come from it, and HOLOHUB is spaced by the same table, inside the measured range, exactly its letters and gaps"
-theorems = ["App.hologram_gaps_come_from_the_edge_table", "App.holohub_follows_the_table_inside_the_range_and_sums_exactly"]
+theorems = ["Brand.hologram_gaps_come_from_the_edge_table", "Brand.holohub_follows_the_table_inside_the_range_and_sums_exactly"]
 
 [[id]]
-id = "WM-07"
+id = "BRD-25"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "The model writes every path itself; each diagonal point it writes is within half a thousandth of its exact value"
-theorems = ["App.diagonal_points_are_exact_to_half_a_thousandth"]
+theorems = ["Brand.diagonal_points_are_exact_to_half_a_thousandth"]
 
 [[id]]
-id = "WM-08"
+id = "BRD-26"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "The X profile objects fit their frames: the avatar's mark is drawn at one and a half times its size, centred, and every dot, edge included, sits inside the circle X crops to; the header's wordmark is three quarters of drawn size, centred across, and ends above the avatar's top edge; on the Earth header the wordmark is drawn at full size and centred both ways on whole pixels, so every stem and bar edge falls on a pixel boundary, the photo is shown at exactly 15/16 scale so the sun's measured centre lands exactly on the centre of the second O, the photo covers the whole header, and the wordmark clears the avatar's circle"
-theorems = ["App.x_profile_marks_fit_their_frames", "App.the_glow_sits_on_the_centre_of_the_second_o", "App.the_earth_wordmark_sits_on_whole_pixels"]
+theorems = ["Brand.x_profile_marks_fit_their_frames", "Brand.the_glow_sits_on_the_centre_of_the_second_o", "Brand.the_earth_wordmark_sits_on_whole_pixels"]
 
 [[id]]
-id = "WM-09"
+id = "BRD-27"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "The README demo keeps its timing and fits its card: every line appears on a whole 20 ms step inside its own scene, after its command has finished typing, and stays until the scene fades; both scenes fade out inside the 20 s cycle; every row sits inside the card"
-theorems = ["App.the_demo_keeps_its_timing_and_fits_the_card"]
+theorems = ["Brand.the_demo_keeps_its_timing_and_fits_the_card"]
 
 [[id]]
-id = "WM-10"
+id = "BRD-28"
 level = "build"
-suite = "wordmark"
+suite = "brand"
 statement = "The LinkedIn cover is the Earth header at LinkedIn's 4200 by 700: the wordmark is drawn at twice its size, centred both ways on whole pixels; the photo is shown at exactly three times its size, so the measured sun centre lands on the centre of the second O with no rounding, and it covers the whole cover; the wordmark starts right of the logo square that overlaps the cover's lower left. The LinkedIn logo is the X avatar object itself, one object with one kappa."
-theorems = ["App.the_linkedin_cover_keeps_the_glow_on_the_o_and_clears_the_logo"]
+theorems = ["Brand.the_linkedin_cover_keeps_the_glow_on_the_o_and_clears_the_logo"]

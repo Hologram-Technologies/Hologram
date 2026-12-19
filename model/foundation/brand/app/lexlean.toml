@@ -1,9 +1,9 @@
 spec = "lexlean/project/1"
-name = "prism-hologram-wordmark"
+name = "prism-hologram-brand"
 language = "1.2"
-module_prefix = "PrismHologramWordmark"
+module_prefix = "PrismHologramBrand"
 source_roots = ["src"]
-entrypoints = ["src/App.lex.tex"]
+entrypoints = ["src/App.lex.tex", "src/Brand.lex.tex"]
 build_root = ".lexlean"
 lockfile = "lexlean.lock"
 lean_workspace = "."

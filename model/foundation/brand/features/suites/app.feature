@@ -1,65 +1,65 @@
 Feature: wordmark
 
-  The Hologram wordmark's type system in app/src/App.lex.tex, set on the
+  The Hologram wordmark's type system in app/src/Brand.lex.tex, set on the
   proportions measured from the SpaceX reference. Every number the renderer
   draws comes from the model, and every rule below is proved.
 
-  @WM-01 @build
+  @BRD-19 @build
   Scenario: The proportions match the reference
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the reference theorems
     Then cap, bar, stem, width, radius and diagonal each equal the measurement within one unit
 
-  @WM-02 @build
+  @BRD-20 @build
   Scenario: One centre line, one curve weight, one slope
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the line theorems
     Then every bar, curve and diagonal is drawn from one rule
 
-  @WM-03 @build
+  @BRD-21 @build
   Scenario: Optical spacing within the reference
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the spacing theorems
     Then every gap is inside the measured range and the word spans exactly its letters and gaps
 
-  @WM-04 @build
+  @BRD-22 @build
   Scenario: One gesture at most
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the restraint theorems
     Then each option carries at most one gesture, and the pure option none
 
-  @WM-05 @build @rejects
+  @BRD-23 @build @rejects
   Scenario: An unknown request is refused
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When the request option 4 is sent
     Then the answer is unknown request: send spec, or option 0 to option 3
 
-  @WM-06 @build
+  @BRD-24 @build
   Scenario: One spacing table for every word
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the spacing-table theorems
     Then HOLOGRAM and HOLOHUB take every gap from one table by edge kind
 
-  @WM-07 @build
+  @BRD-25 @build
   Scenario: The model writes the paths
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the rounding theorem
     Then every diagonal point the model writes is within half a thousandth of exact
 
-  @WM-08 @build
+  @BRD-26 @build
   Scenario: The X profile objects fit their frames
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the X profile theorem
     Then the avatar's mark sits inside X's circle and the header's wordmark clears the avatar
 
-  @WM-09 @build
+  @BRD-27 @build
   Scenario: The README demo keeps its timing
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the demo timing theorem
     Then every line of both scenes appears in order inside the 20 second cycle and fits the card
 
-  @WM-10 @build
+  @BRD-28 @build
   Scenario: The LinkedIn cover keeps the glow on the O
-    Given the model in app/src/App.lex.tex
+    Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the LinkedIn cover theorem
     Then the glow sits on the centre of the second O, the wordmark is on whole pixels and it clears the logo square

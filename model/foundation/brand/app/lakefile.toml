@@ -1,6 +1,6 @@
-name = "PrismHologramWordmark"
+name = "PrismHologramBrand"
 version = "0.1.0"
-defaultTargets = ["PrismHologramWordmark"]
+defaultTargets = ["PrismHologramBrand"]
 
 [[lean_lib]]
-name = "PrismHologramWordmark"
+name = "PrismHologramBrand"

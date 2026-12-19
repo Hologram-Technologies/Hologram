@@ -23,3 +23,5 @@ blake3:5f798ad5d57dde5574e4c8d6a5f216e5ed13b425f9b4633c6f474882ae2e818b    8892 
 blake3:d068e3ce53e8f207d7660a31af5e1eb1a487d6949ba7b9f525b63c145842aeb5  173106  Hologram_X_Header_Earth.png  from Hologram_X_Header_Earth.svg (blake3:d0a5e1f86309b548e1e8229bf9c0b2b9b6af8c73fb0b1c57368494219d9ca0cb)
 blake3:1a7a60d3969a9dce09dd5d4bed2e65109ac7e257a36e3e11e0dcacd1c3c8dbe7  507416  Hologram_LinkedIn_Cover.png  from Hologram_LinkedIn_Cover.svg (blake3:f115d173f3be3a6251d9a3f04fadb7628f798d1a3c1033557071166a498da033), Edge 159.0.4402.55 at 4200x700
 blake3:f115d173f3be3a6251d9a3f04fadb7628f798d1a3c1033557071166a498da033    3711  Hologram_LinkedIn_Cover.svg  request "svg linkedin cover"
+blake3:f62bfcc355f2fe449b953e23cb31f852f784cc205fca8fd402a1f6a090f14f97    3225  Hologram_Logomark_Black.svg  request "svg logomark black"; the same bytes holohub.io serves at logos/Hologram_Logomark_Black.svg
+blake3:03259f41a09a91e9908cefd13836781ab17e9a6110fbf88a884a10c7fae69576    3225  Hologram_Logomark_White.svg  request "svg logomark white"; the same bytes holohub.io serves at logos/Hologram_Logomark_White.svg
