@@ -199,6 +199,10 @@ jobs:
           path: ~/.prism/kappa
           key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('model/foundation/sandbox/**', 'model/compute/workspace/**', 'model/compute/runtime/**', 'model/foundation/agent/**', 'model/foundation/voice/**', 'model/network/networking/**', 'model/network/fleet/**', 'model/network/names/**', 'model/foundation/skill/**', 'model/foundation/onboarding/**', 'model/network/browser/**', 'model/foundation/home/**') }}
           restore-keys: prism-proofs-${{ env.TOOLS }}-
+      # prism-code 0.11.14 counts a theorem proved when its verdict is in kappa/kernel-path, without asking Lean's kernel.
+      # Kept proofs are judged again; kept verdicts are not, so none is brought from an earlier run.
+      - name: Bring no remembered verdicts
+        run: rm -rf ~/.prism/kappa/kernel-path
       # Each kernel's κ (tools/derive.mjs --kappa), taken before anything is built: the key its verified build is kept
       # under and fetched by (.github/actions/kernel-kappa).
       - name: Each kernel's κ
@@ -352,6 +356,8 @@ jobs:
           key: kernel-skill-${{ env.TOOLS }}-${{ hashFiles('model/foundation/skill/**', 'model/network/hub/app/src/Skill/**') }}
           restore-keys: kernel-skill-${{ env.TOOLS }}-
       # The skill kernel's QSkill is the one model's Skill folder (model/network/hub/app/src/Skill), placed here for the build.
+      - name: Bring no remembered build records for skill
+        run: rm -rf model/foundation/skill/app/.prism/cache
       - uses: ./.github/actions/skill-model
       - name: Build the skill kernel
         working-directory: model/foundation/skill
@@ -370,6 +376,8 @@ jobs:
             model/foundation/onboarding/app/session.json
           key: kernel-way-${{ env.TOOLS }}-${{ hashFiles('model/foundation/onboarding/**') }}
           restore-keys: kernel-way-${{ env.TOOLS }}-
+      - name: Bring no remembered build records for onboarding
+        run: rm -rf model/foundation/onboarding/app/.prism/cache
       - name: Build the way kernel
         working-directory: model/foundation/onboarding
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -387,6 +395,8 @@ jobs:
             model/network/browser/app/session.json
           key: kernel-browser-${{ env.TOOLS }}-${{ hashFiles('model/network/browser/**') }}
           restore-keys: kernel-browser-${{ env.TOOLS }}-
+      - name: Bring no remembered build records for browser
+        run: rm -rf model/network/browser/app/.prism/cache
       - name: Build the Browser
         working-directory: model/network/browser
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -404,6 +414,8 @@ jobs:
           key: kernel-home-${{ env.TOOLS }}-${{ hashFiles('model/foundation/home/**', 'model/network/hub/app/src/Home/**') }}
           restore-keys: kernel-home-${{ env.TOOLS }}-
       # The boot app's model is the one model's Home folder (model/network/hub/app/src/Home), placed here for the build.
+      - name: Bring no remembered build records for home
+        run: rm -rf model/foundation/home/app/.prism/cache
       - uses: ./.github/actions/home-model
       - name: Build the boot app
         working-directory: model/foundation/home
