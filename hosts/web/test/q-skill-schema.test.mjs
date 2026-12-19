@@ -8,7 +8,7 @@ import { decode, fromBlocks, toBlocks } from "../kappa-blocks.mjs";
 import { labelOfCid } from "../kappa-cid.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
-import { SKILL_SCHEMA, lexleanOf, openSkills, recordOfLexlean } from "../q-skills.mjs";
+import { SKILL_SCHEMA, getText, lexleanOf, openSkills, recordOfLexlean } from "../q-skills.mjs";
 
 const TOOLS = new Set(["web.open", "web.part"]);
 const RECORD = Object.freeze({
@@ -114,7 +114,7 @@ test("hologram.skill/1: a text kept with those characters bare is still read; on
 test("hologram.skill/1: a skill kept with a bare percent sign is rewritten in the one spelling when the old list is converted, and is not kept a second time", async () => {
   const store = openStore(memoryBacking(new Map()), kernels);
   const { label: old } = await store.putBlob(utf8.encode(textWith("50% off")));
-  const label = `blake3:${toHex(blake3(utf8.encode(textWith("50\\u0025 off"))))}`;
+  const label = labelOfCid(toBlocks(utf8.encode(textWith("50\\u0025 off"))).root).label; // kept as one object: the BLAKE3 of its block
   const manifest = await store.putBlob(utf8.encode(JSON.stringify({ schema: "hologram.skills/1", prev: null, skills: [{ label: old, said: "" }] })));
   await store.setTag("holospace/skills", "skills", manifest.label, { expect: null });
   const skills = openSkills({ store, tools: () => TOOLS });
@@ -125,5 +125,5 @@ test("hologram.skill/1: a skill kept with a bare percent sign is rewritten in th
   assert.notEqual(await store.getTag("holospace/skills", "skills"), manifest.label, "the old list is not read again");
   const other = await skills.save(withText("60% off"));
   assert.notEqual(other, label);
-  assert.equal(new TextDecoder().decode(await store.getBlob(other)), textWith("60\\u0025 off"));
+  assert.equal(await getText(store, other), textWith("60\\u0025 off"));
 });
