@@ -1,4 +1,4 @@
-\begin{lexlean}{Rules}
+\begin{lexlean}{Kappa.Storage}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
@@ -8,7 +8,7 @@ definition{name: asked, parameters: [ignored : Bool, hasOnly : Bool, inOnly : Bo
 
 definition{name: rankOf, parameters: [picked : Bool, at : Nat, picks : Nat, kind : Nat], result: Nat, body: (if picked then at else (picks + kind)), executable: true}
 
-definition{name: holds, parameters: [takesWrites : Bool, failed : Nat, placed : Nat, total : Nat], result: Bool, body: (if takesWrites then ((failed =? 0) && (placed =? total)) else false), executable: true}
+definition{name: storeHoldsObject, parameters: [takesWrites : Bool, failed : Nat, placed : Nat, total : Nat], result: Bool, body: (if takesWrites then ((failed =? 0) && (placed =? total)) else false), executable: true}
 
 definition{name: mayShow, parameters: [smallPrintShown : Bool, dateShown : Bool, confirmed : Bool, markedUnconfirmed : Bool], result: Bool, body: (if smallPrintShown then (if dateShown then (if confirmed then true else markedUnconfirmed) else false) else false), executable: true}
 definition{name: pinKept, parameters: [namedAsOurs : Bool, uploaded : Bool], result: Bool, body: (if namedAsOurs then uploaded else false), executable: true}
@@ -50,9 +50,9 @@ theorem{name: no_table_makes_other_bytes_right, parameters: [f : Bool, l : Bool]
 theorem{name: a_range_of_the_wrong_length_is_a_miss, parameters: [], statement: ((given true true false) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_block_missing_from_the_table_is_a_miss, parameters: [], statement: ((given true false true) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_found_block_of_the_right_bytes_is_given, parameters: [], statement: ((given true true true) = true), proof: reflexivity{}, axioms: []}
-theorem{name: a_store_that_takes_no_writes_holds_nothing, parameters: [f : Nat, p : Nat, t : Nat], statement: ((holds false f p t) = false), proof: reflexivity{}, axioms: []}
-theorem{name: one_failed_block_means_the_store_does_not_hold_the_object, parameters: [], statement: ((holds true 1 9 10) = false), proof: reflexivity{}, axioms: []}
-theorem{name: every_block_placed_and_none_failed_means_it_holds_the_object, parameters: [], statement: ((holds true 0 10 10) = true), proof: reflexivity{}, axioms: []}
+theorem{name: a_store_that_takes_no_writes_holds_nothing, parameters: [f : Nat, p : Nat, t : Nat], statement: ((storeHoldsObject false f p t) = false), proof: reflexivity{}, axioms: []}
+theorem{name: one_failed_block_means_the_store_does_not_hold_the_object, parameters: [], statement: ((storeHoldsObject true 1 9 10) = false), proof: reflexivity{}, axioms: []}
+theorem{name: every_block_placed_and_none_failed_means_it_holds_the_object, parameters: [], statement: ((storeHoldsObject true 0 10 10) = true), proof: reflexivity{}, axioms: []}
 theorem{name: a_price_is_never_shown_without_its_small_print, parameters: [d : Bool, c : Bool, m : Bool], statement: ((mayShow false d c m) = false), proof: reflexivity{}, axioms: []}
 theorem{name: a_price_is_never_shown_without_its_date, parameters: [c : Bool, m : Bool], statement: ((mayShow true false c m) = false), proof: reflexivity{}, axioms: []}
 theorem{name: an_unconfirmed_price_is_shown_only_when_marked, parameters: [], statement: ((mayShow true true false false) = false), proof: reflexivity{}, axioms: []}
