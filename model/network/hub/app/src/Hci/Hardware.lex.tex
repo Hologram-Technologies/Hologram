@@ -1,0 +1,327 @@
+\begin{lexlean}{Hci.Hardware}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Hci.Machine}
+\title{Text application model}
+\begin{semanticmodule}
+
+definition{name: ramBase, parameters: [], result: Nat, body: 1073741824, executable: true}
+
+definition{name: distributorAt, parameters: [], result: Nat, body: 134217728, executable: true}
+
+definition{name: distributorSize, parameters: [], result: Nat, body: 65536, executable: true}
+
+definition{name: redistributorsAt, parameters: [], result: Nat, body: 134873088, executable: true}
+
+definition{name: redistributorSize, parameters: [], result: Nat, body: 131072, executable: true}
+
+definition{name: coresMost, parameters: [], result: Nat, body: 8, executable: true}
+
+definition{name: slotsAt, parameters: [], result: Nat, body: 167772160, executable: true}
+
+definition{name: slotSize, parameters: [], result: Nat, body: 512, executable: true}
+
+definition{name: slotsMost, parameters: [], result: Nat, body: 32, executable: true}
+
+definition{name: addressEnd, parameters: [], result: Nat, body: 1099511627776, executable: true}
+
+definition{name: pageBytes, parameters: [], result: Nat, body: 4096, executable: true}
+
+definition{name: ramPagesMost, parameters: [], result: Nat, body: 268173312, executable: true}
+
+definition{name: treeRoom, parameters: [], result: Nat, body: 2097152, executable: true}
+
+definition{name: ramStep, parameters: [], result: Nat, body: 512, executable: true}
+
+definition{name: ramEnd, parameters: [ramPages : Nat], result: Nat, body: ((ramBase) + (prim multiply 4096 ramPages : Nat)), executable: true}
+
+definition{name: redistributorsEnd, parameters: [cores : Nat], result: Nat, body: ((redistributorsAt) + (prim multiply 131072 cores : Nat)), executable: true}
+
+definition{name: slotAt, parameters: [index : Nat], result: Nat, body: ((slotsAt) + (prim multiply 512 index : Nat)), executable: true}
+
+definition{name: interruptOf, parameters: [index : Nat], result: Nat, body: (16 + index), executable: true}
+
+definition{name: mapRefusal, parameters: [ramPages : Nat, cores : Nat, devices : Nat, allowedPages : Nat], result: Nat, body: (if (ramPages =? 0) then 1 else (if (allowedPages <? ramPages) then 2 else (if ((ramPagesMost) <? ramPages) then 3 else (if (not ((prim remainder ramPages 512 0 : Nat) =? 0)) then 4 else (if ((cores =? 0) || ((coresMost) <? cores)) then 5 else (if ((slotsMost) <? devices) then 6 else 0)))))), executable: true}
+
+definition{name: mapRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "hardware.ram" else (if (code =? 2) then "hardware.room" else (if (code =? 3) then "hardware.ram" else (if (code =? 4) then "hardware.ram" else (if (code =? 5) then "hardware.cores" else (if (code =? 6) then "hardware.devices" else "")))))), executable: true}
+
+definition{name: mapsPage, parameters: [address : Nat, ramPages : Nat], result: Bool, body: (((ramBase) <=? address) && (address <? (ramEnd ramPages))), executable: true}
+
+definition{name: breaks_the_interrupt_controller_ends_before_the_devices, parameters: [cores : Nat], result: Bool, body: ((cores <=? (coresMost)) && ((slotsAt) <? (redistributorsEnd cores))), executable: true}
+
+theorem{name: HCI_93_the_interrupt_controller_ends_before_the_devices, parameters: [cores : Nat], statement: ((breaks_the_interrupt_controller_ends_before_the_devices cores) = false), proof: linear_arithmetic{definitions: [breaks_the_interrupt_controller_ends_before_the_devices, coresMost, redistributorsAt, redistributorsEnd, slotsAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_devices_end_before_ram, parameters: [index : Nat], result: Bool, body: ((index <? (slotsMost)) && ((ramBase) <? ((slotAt index) + 512))), executable: true}
+
+theorem{name: HCI_93_the_devices_end_before_ram, parameters: [index : Nat], statement: ((breaks_the_devices_end_before_ram index) = false), proof: linear_arithmetic{definitions: [breaks_the_devices_end_before_ram, ramBase, slotAt, slotsAt, slotsMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_ram_ends_inside_the_address_space, parameters: [ramPages : Nat], result: Bool, body: ((ramPages <=? (ramPagesMost)) && ((addressEnd) <? (ramEnd ramPages))), executable: true}
+
+theorem{name: HCI_93_ram_ends_inside_the_address_space, parameters: [ramPages : Nat], statement: ((breaks_ram_ends_inside_the_address_space ramPages) = false), proof: linear_arithmetic{definitions: [addressEnd, breaks_ram_ends_inside_the_address_space, ramBase, ramEnd, ramPagesMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_taken_map_has_ram_no_larger_than_allowed, parameters: [ramPages : Nat, cores : Nat, devices : Nat, allowedPages : Nat], result: Bool, body: (((mapRefusal ramPages cores devices allowedPages) =? 0) && ((ramPages =? 0) || (allowedPages <? ramPages))), executable: true}
+
+theorem{name: HCI_93_a_taken_map_has_ram_no_larger_than_allowed, parameters: [ramPages : Nat, cores : Nat, devices : Nat, allowedPages : Nat], statement: ((breaks_a_taken_map_has_ram_no_larger_than_allowed ramPages cores devices allowedPages) = false), proof: linear_arithmetic{definitions: [breaks_a_taken_map_has_ram_no_larger_than_allowed, coresMost, mapRefusal, ramPagesMost, slotsMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_no_guest_page_lies_outside_the_allowed_ram, parameters: [address : Nat, ramPages : Nat], result: Bool, body: ((mapsPage address ramPages) && ((address <? (ramBase)) || (((ramBase) + (prim multiply 4096 ramPages : Nat)) <=? address))), executable: true}
+
+theorem{name: HCI_93_no_guest_page_lies_outside_the_allowed_ram, parameters: [address : Nat, ramPages : Nat], statement: ((breaks_no_guest_page_lies_outside_the_allowed_ram address ramPages) = false), proof: linear_arithmetic{definitions: [breaks_no_guest_page_lies_outside_the_allowed_ram, mapsPage, ramBase, ramEnd]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_no_device_lies_in_ram, parameters: [index : Nat, ramPages : Nat], result: Bool, body: ((index <? (slotsMost)) && (mapsPage (slotAt index) ramPages)), executable: true}
+
+theorem{name: HCI_93_no_device_lies_in_ram, parameters: [index : Nat, ramPages : Nat], statement: ((breaks_no_device_lies_in_ram index ramPages) = false), proof: linear_arithmetic{definitions: [breaks_no_device_lies_in_ram, mapsPage, ramBase, ramEnd, slotAt, slotsAt, slotsMost]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_93_the_distributor_ends_before_the_redistributors, parameters: [], statement: ((((distributorAt) + (distributorSize)) <=? (redistributorsAt)) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_93_a_map_without_ram_is_refused, parameters: [], statement: ((mapRefusalName (mapRefusal 0 1 1 8)) = "hardware.ram"), proof: reflexivity{}, axioms: []}
+
+definition{name: virtioId, parameters: [kind : Nat], result: Nat, body: (if (kind =? 1) then 2 else (if (kind =? 2) then 3 else (if (kind =? 3) then 1 else (if (kind =? 4) then 4 else 0)))), executable: true}
+
+definition{name: deviceRefusal, parameters: [kind : Nat], result: Nat, body: (if ((virtioId kind) =? 0) then 1 else 0), executable: true}
+
+definition{name: deviceRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "hardware.device" else ""), executable: true}
+
+theorem{name: HCI_94_a_disk_console_network_and_entropy_are_the_published_virtio_devices, parameters: [], statement: (((((virtioId 1) =? 2) && ((virtioId 2) =? 3)) && (((virtioId 3) =? 1) && ((virtioId 4) =? 4))) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_94_a_fifth_kind_is_refused, parameters: [], statement: ((deviceRefusalName (deviceRefusal 5)) = "hardware.device"), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_only_the_four_kinds_are_devices, parameters: [kind : Nat], result: Bool, body: (((deviceRefusal kind) =? 0) && ((kind =? 0) || (4 <? kind))), executable: true}
+
+theorem{name: HCI_94_only_the_four_kinds_are_devices, parameters: [kind : Nat], statement: ((breaks_only_the_four_kinds_are_devices kind) = false), proof: linear_arithmetic{definitions: [breaks_only_the_four_kinds_are_devices, deviceRefusal, virtioId]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_94_each_device_has_its_own_slot_and_interrupt, parameters: [], statement: (((((slotAt 0) =? 167772160) && ((slotAt 1) =? 167772672)) && (((interruptOf 0) =? 16) && ((interruptOf 31) =? 47))) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: kernelMagic, parameters: [], result: Nat, body: 1681214049, executable: true}
+
+definition{name: partFact, parameters: [stated : Bytes, computed : Bytes], result: Nat, body: (if ((not ((prim length stated : Nat) =? 32)) || (not ((prim length computed : Nat) =? 32))) then 0 else (if (Foundation.Text::sameBytes stated computed) then 1 else 2))}
+
+definition{name: exampleKappa, parameters: [], result: Bytes, body: 0x430c6ec3903a4f1c202a1c8d46beda892dde4c99e2c63e44692ce65d92d8839c}
+
+definition{name: otherKappa, parameters: [], result: Bytes, body: 0x981bcad40d3d881bc5212ef3926de003831efb5df705442e39aa3e7fb5130d48}
+
+definition{name: loadRefusal, parameters: [fact : Nat], result: Nat, body: (if (fact =? 1) then 0 else (if (fact =? 2) then 1 else 2)), executable: true}
+
+definition{name: kernelRefusal, parameters: [fact : Nat, magic : Nat, textOffset : Nat, imageSize : Nat, ramPages : Nat], result: Nat, body: (if (not ((loadRefusal fact) =? 0)) then (loadRefusal fact) else (if (not (magic =? (kernelMagic))) then 3 else (if (imageSize =? 0) then 4 else (if ((prim multiply 4096 ramPages : Nat) <? ((textOffset + imageSize) + (treeRoom))) then 5 else 0)))), executable: true}
+
+definition{name: kernelRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "hardware.not-its-address" else (if (code =? 2) then "hardware.unchecked" else (if (code =? 3) then "hardware.not-a-kernel" else (if (code =? 4) then "hardware.kernel-size" else (if (code =? 5) then "hardware.kernel-room" else ""))))), executable: true}
+
+definition{name: kernelRefusalOf, parameters: [stated : Bytes, computed : Bytes, magic : Nat, textOffset : Nat, imageSize : Nat, ramPages : Nat], result: Nat, body: (kernelRefusal (partFact stated computed) magic textOffset imageSize ramPages)}
+
+definition{name: kernelAt, parameters: [textOffset : Nat], result: Nat, body: ((ramBase) + textOffset), executable: true}
+
+definition{name: treeAt, parameters: [ramPages : Nat], result: Nat, body: (prim subtract (ramEnd ramPages) (treeRoom) : Nat), executable: true}
+
+definition{name: entryState, parameters: [], result: Nat, body: 965, executable: true}
+
+theorem{name: HCI_95_the_model_compares_the_named_and_computed_address, parameters: [], statement: (((((partFact (exampleKappa) (exampleKappa)) =? 1) && ((partFact (exampleKappa) (otherKappa)) =? 2)) && ((((partFact (exampleKappa) (Foundation.Text::empty)) =? 0) && ((partFact 0x616263 0x616263) =? 0)) && ((kernelRefusalOf (exampleKappa) (otherKappa) 1681214049 0 1 32768) =? 1))) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_part_known_to_be_its_address_loads, parameters: [fact : Nat], result: Bool, body: (((loadRefusal fact) =? 0) && (not (fact =? 1))), executable: true}
+
+theorem{name: HCI_95_only_a_part_known_to_be_its_address_loads, parameters: [fact : Nat], statement: ((breaks_only_a_part_known_to_be_its_address_loads fact) = false), proof: linear_arithmetic{definitions: [breaks_only_a_part_known_to_be_its_address_loads, loadRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_taken_kernel_ends_before_the_tree_and_the_tree_ends_ram, parameters: [fact : Nat, magic : Nat, textOffset : Nat, imageSize : Nat, ramPages : Nat], result: Bool, body: (((kernelRefusal fact magic textOffset imageSize ramPages) =? 0) && ((((ramBase) + (prim multiply 4096 ramPages : Nat)) <? ((((ramBase) + textOffset) + imageSize) + (treeRoom))) || (imageSize =? 0))), executable: true}
+
+theorem{name: HCI_95_a_taken_kernel_ends_before_the_tree_and_the_tree_ends_ram, parameters: [fact : Nat, magic : Nat, textOffset : Nat, imageSize : Nat, ramPages : Nat], statement: ((breaks_a_taken_kernel_ends_before_the_tree_and_the_tree_ends_ram fact magic textOffset imageSize ramPages) = false), proof: linear_arithmetic{definitions: [breaks_a_taken_kernel_ends_before_the_tree_and_the_tree_ends_ram, kernelMagic, kernelRefusal, loadRefusal, ramBase, treeRoom]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_95_a_part_that_is_not_its_address_is_refused, parameters: [], statement: ((kernelRefusalName (kernelRefusal 2 1681214049 0 1 32768)) = "hardware.not-its-address"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_95_an_unchecked_part_never_loads, parameters: [], statement: ((kernelRefusalName (kernelRefusal 0 1681214049 0 1 32768)) = "hardware.unchecked"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_95_a_file_without_the_kernel_mark_is_refused, parameters: [], statement: ((kernelRefusalName (kernelRefusal 1 7 0 1 32768)) = "hardware.not-a-kernel"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_95_a_kernel_too_large_for_ram_is_refused, parameters: [], statement: ((kernelRefusalName (kernelRefusal 1 1681214049 0 134217728 32768)) = "hardware.kernel-room"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_95_the_first_core_starts_at_the_kernel_with_the_tree_in_x0, parameters: [], statement: (((((kernelAt 0) =? 1073741824) && ((treeAt 32768) =? 1205862400)) && ((entryState) =? 965)) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: join, parameters: [a : (List Nat), b : (List Nat)], result: (List Nat), body: (match a | List.nil => b | List.cons x more => (cons x (join more b))), recursive_argument: a, executable: true}
+
+definition{name: count, parameters: [a : (List Nat)], result: Nat, body: (match a | List.nil => 0 | List.cons x more => (1 + (count more))), recursive_argument: a, executable: true}
+
+definition{name: be32, parameters: [n : Nat], result: (List Nat), body: (cons (prim remainder (prim quotient n 16777216 0 : Nat) 256 0 : Nat) (cons (prim remainder (prim quotient n 65536 0 : Nat) 256 0 : Nat) (cons (prim remainder (prim quotient n 256 0 : Nat) 256 0 : Nat) (cons (prim remainder n 256 0 : Nat) (nil Nat))))), executable: true}
+
+definition{name: zeros, parameters: [n : Nat], result: (List Nat), body: (match n | Nat.zero => (nil Nat) | Nat.succ more => (cons 0 (zeros more))), recursive_argument: n, executable: true}
+
+definition{name: padded, parameters: [a : (List Nat)], result: (List Nat), body: (join a (zeros (prim remainder (prim subtract 4 (prim remainder (count a) 4 0 : Nat) : Nat) 4 0 : Nat))), executable: true}
+
+definition{name: hexDigits, parameters: [n : Nat, fuel : Nat], result: (List Nat), body: (match fuel | Nat.zero => (nil Nat) | Nat.succ more => (if (n <? 16) then (cons (if (n <? 10) then (n + 48) else (n + 87)) (nil Nat)) else (join (hexDigits (prim quotient n 16 0 : Nat) more) (cons (if ((prim remainder n 16 0 : Nat) <? 10) then ((prim remainder n 16 0 : Nat) + 48) else ((prim remainder n 16 0 : Nat) + 87)) (nil Nat))))), recursive_argument: fuel, executable: true}
+
+definition{name: beginNode, parameters: [name : (List Nat)], result: (List Nat), body: (join (be32 1) (padded (join name (cons 0 (nil Nat))))), executable: true}
+
+definition{name: endNode, parameters: [], result: (List Nat), body: (be32 2), executable: true}
+
+definition{name: prop, parameters: [nameAt : Nat, value : (List Nat)], result: (List Nat), body: (join (be32 3) (join (be32 (count value)) (join (be32 nameAt) (padded value)))), executable: true}
+
+definition{name: cells, parameters: [a : (List Nat)], result: (List Nat), body: (match a | List.nil => (nil Nat) | List.cons x more => (join (be32 x) (cells more))), recursive_argument: a, executable: true}
+
+definition{name: strings, parameters: [], result: (List Nat), body: (cons 35 (cons 97 (cons 100 (cons 100 (cons 114 (cons 101 (cons 115 (cons 115 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 35 (cons 115 (cons 105 (cons 122 (cons 101 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 112 (cons 97 (cons 114 (cons 101 (cons 110 (cons 116 (cons 0 (cons 98 (cons 111 (cons 111 (cons 116 (cons 97 (cons 114 (cons 103 (cons 115 (cons 0 (cons 100 (cons 101 (cons 118 (cons 105 (cons 99 (cons 101 (cons 95 (cons 116 (cons 121 (cons 112 (cons 101 (cons 0 (cons 114 (cons 101 (cons 103 (cons 0 (cons 101 (cons 110 (cons 97 (cons 98 (cons 108 (cons 101 (cons 45 (cons 109 (cons 101 (cons 116 (cons 104 (cons 111 (cons 100 (cons 0 (cons 109 (cons 101 (cons 116 (cons 104 (cons 111 (cons 100 (cons 0 (cons 35 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 99 (cons 111 (cons 110 (cons 116 (cons 114 (cons 111 (cons 108 (cons 108 (cons 101 (cons 114 (cons 0 (cons 112 (cons 104 (cons 97 (cons 110 (cons 100 (cons 108 (cons 101 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 115 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: at_naddress_cells, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: at_nsize_cells, parameters: [], result: Nat, body: 15, executable: true}
+
+definition{name: at_compatible, parameters: [], result: Nat, body: 27, executable: true}
+
+definition{name: at_interrupt_parent, parameters: [], result: Nat, body: 38, executable: true}
+
+definition{name: at_bootargs, parameters: [], result: Nat, body: 55, executable: true}
+
+definition{name: at_device_type, parameters: [], result: Nat, body: 64, executable: true}
+
+definition{name: at_reg, parameters: [], result: Nat, body: 76, executable: true}
+
+definition{name: at_enable_method, parameters: [], result: Nat, body: 80, executable: true}
+
+definition{name: at_method, parameters: [], result: Nat, body: 94, executable: true}
+
+definition{name: at_ninterrupt_cells, parameters: [], result: Nat, body: 101, executable: true}
+
+definition{name: at_interrupt_controller, parameters: [], result: Nat, body: 118, executable: true}
+
+definition{name: at_phandle, parameters: [], result: Nat, body: 139, executable: true}
+
+definition{name: at_interrupts, parameters: [], result: Nat, body: 147, executable: true}
+
+definition{name: named, parameters: [lead : (List Nat), at : Nat], result: (List Nat), body: (join lead (join (cons 64 (nil Nat)) (hexDigits at 16))), executable: true}
+
+definition{name: cpuNodes, parameters: [index : Nat, fuel : Nat], result: (List Nat), body: (match fuel | Nat.zero => (nil Nat) | Nat.succ more => (join (beginNode (named (cons 99 (cons 112 (cons 117 (nil Nat)))) index)) (join (prop (at_device_type) (cons 99 (cons 112 (cons 117 (cons 0 (nil Nat)))))) (join (prop (at_compatible) (cons 97 (cons 114 (cons 109 (cons 44 (cons 97 (cons 114 (cons 109 (cons 118 (cons 56 (cons 0 (nil Nat)))))))))))) (join (prop (at_reg) (be32 index)) (join (prop (at_enable_method) (cons 112 (cons 115 (cons 99 (cons 105 (cons 0 (nil Nat))))))) (join (endNode) (cpuNodes (index + 1) more)))))))), recursive_argument: fuel, executable: true}
+
+definition{name: slotNodes, parameters: [index : Nat, fuel : Nat], result: (List Nat), body: (match fuel | Nat.zero => (nil Nat) | Nat.succ more => (join (beginNode (named (cons 118 (cons 105 (cons 114 (cons 116 (cons 105 (cons 111 (cons 95 (cons 109 (cons 109 (cons 105 (cons 111 (nil Nat)))))))))))) (slotAt index))) (join (prop (at_compatible) (cons 118 (cons 105 (cons 114 (cons 116 (cons 105 (cons 111 (cons 44 (cons 109 (cons 109 (cons 105 (cons 111 (cons 0 (nil Nat)))))))))))))) (join (prop (at_reg) (cells (cons 0 (cons (slotAt index) (cons 0 (cons 512 (nil Nat))))))) (join (prop (at_interrupts) (cells (cons 0 (cons (interruptOf index) (cons 1 (nil Nat)))))) (join (endNode) (slotNodes (index + 1) more))))))), recursive_argument: fuel, executable: true}
+
+definition{name: treeStructure, parameters: [ramPages : Nat, cores : Nat, devices : Nat], result: (List Nat), body: (join (beginNode (nil Nat)) (join (prop (at_naddress_cells) (be32 2)) (join (prop (at_nsize_cells) (be32 2)) (join (prop (at_compatible) (cons 104 (cons 111 (cons 108 (cons 111 (cons 103 (cons 114 (cons 97 (cons 109 (cons 44 (cons 104 (cons 97 (cons 114 (cons 100 (cons 119 (cons 97 (cons 114 (cons 101 (cons 0 (nil Nat)))))))))))))))))))) (join (prop (at_interrupt_parent) (be32 1)) (join (join (beginNode (cons 99 (cons 104 (cons 111 (cons 115 (cons 101 (cons 110 (nil Nat)))))))) (join (prop (at_bootargs) (cons 99 (cons 111 (cons 110 (cons 115 (cons 111 (cons 108 (cons 101 (cons 61 (cons 104 (cons 118 (cons 99 (cons 48 (cons 0 (nil Nat))))))))))))))) (endNode))) (join (join (beginNode (named (cons 109 (cons 101 (cons 109 (cons 111 (cons 114 (cons 121 (nil Nat))))))) (ramBase))) (join (prop (at_device_type) (cons 109 (cons 101 (cons 109 (cons 111 (cons 114 (cons 121 (cons 0 (nil Nat))))))))) (join (prop (at_reg) (cells (cons 0 (cons (ramBase) (cons (prim quotient (prim multiply 4096 ramPages : Nat) 4294967296 0 : Nat) (cons (prim remainder (prim multiply 4096 ramPages : Nat) 4294967296 0 : Nat) (nil Nat))))))) (endNode)))) (join (join (beginNode (cons 99 (cons 112 (cons 117 (cons 115 (nil Nat)))))) (join (prop (at_naddress_cells) (be32 1)) (join (prop (at_nsize_cells) (be32 0)) (join (cpuNodes 0 cores) (endNode))))) (join (join (beginNode (cons 112 (cons 115 (cons 99 (cons 105 (nil Nat)))))) (join (prop (at_compatible) (cons 97 (cons 114 (cons 109 (cons 44 (cons 112 (cons 115 (cons 99 (cons 105 (cons 45 (cons 48 (cons 46 (cons 50 (cons 0 (cons 97 (cons 114 (cons 109 (cons 44 (cons 112 (cons 115 (cons 99 (cons 105 (cons 0 (nil Nat)))))))))))))))))))))))) (join (prop (at_method) (cons 104 (cons 118 (cons 99 (cons 0 (nil Nat)))))) (endNode)))) (join (join (beginNode (named (cons 105 (cons 110 (cons 116 (cons 99 (nil Nat))))) (distributorAt))) (join (prop (at_compatible) (cons 97 (cons 114 (cons 109 (cons 44 (cons 103 (cons 105 (cons 99 (cons 45 (cons 118 (cons 51 (cons 0 (nil Nat))))))))))))) (join (prop (at_ninterrupt_cells) (be32 3)) (join (prop (at_interrupt_controller) (nil Nat)) (join (prop (at_reg) (cells (cons 0 (cons (distributorAt) (cons 0 (cons (distributorSize) (cons 0 (cons (redistributorsAt) (cons 0 (cons (prim multiply 131072 cores : Nat) (nil Nat))))))))))) (join (prop (at_phandle) (be32 1)) (endNode))))))) (join (join (beginNode (cons 116 (cons 105 (cons 109 (cons 101 (cons 114 (nil Nat))))))) (join (prop (at_compatible) (cons 97 (cons 114 (cons 109 (cons 44 (cons 97 (cons 114 (cons 109 (cons 118 (cons 56 (cons 45 (cons 116 (cons 105 (cons 109 (cons 101 (cons 114 (cons 0 (nil Nat)))))))))))))))))) (join (prop (at_interrupts) (cells (cons 1 (cons 13 (cons 4 (cons 1 (cons 14 (cons 4 (cons 1 (cons 11 (cons 4 (cons 1 (cons 10 (cons 4 (nil Nat))))))))))))))) (endNode)))) (join (slotNodes 0 devices) (join (endNode) (be32 9)))))))))))))), executable: true}
+
+definition{name: deviceTree, parameters: [ramPages : Nat, cores : Nat, devices : Nat], result: (List Nat), body: (let body : (List Nat) := (treeStructure ramPages cores devices); (join (cells (cons 3490578157 (cons ((56 + (count body)) + (count (strings))) (cons 56 (cons (56 + (count body)) (cons 40 (cons 17 (cons 16 (cons 0 (cons (count (strings)) (cons (count body) (nil Nat)))))))))))) (join (zeros 16) (join body (strings))))), executable: true}
+
+definition{name: pinned0, parameters: [], result: (List Nat), body: (cons 208 (cons 13 (cons 254 (cons 237 (cons 0 (cons 0 (cons 3 (cons 210 (cons 0 (cons 0 (cons 0 (cons 56 (cons 0 (cons 0 (cons 3 (cons 52 (cons 0 (cons 0 (cons 0 (cons 40 (cons 0 (cons 0 (cons 0 (cons 17 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 158 (cons 0 (cons 0 (cons 2 (cons 252 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned1, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 15 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 18 (cons 0 (cons 0 (cons 0 (cons 27 (cons 104 (cons 111 (cons 108 (cons 111 (cons 103 (cons 114 (cons 97 (cons 109 (cons 44 (cons 104 (cons 97 (cons 114 (cons 100 (cons 119 (cons 97 (cons 114 (cons 101 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned2, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 38 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 1 (cons 99 (cons 104 (cons 111 (cons 115 (cons 101 (cons 110 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 13 (cons 0 (cons 0 (cons 0 (cons 55 (cons 99 (cons 111 (cons 110 (cons 115 (cons 111 (cons 108 (cons 101 (cons 61 (cons 104 (cons 118 (cons 99 (cons 48 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 1 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned3, parameters: [], result: (List Nat), body: (cons 109 (cons 101 (cons 109 (cons 111 (cons 114 (cons 121 (cons 64 (cons 52 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 7 (cons 0 (cons 0 (cons 0 (cons 64 (cons 109 (cons 101 (cons 109 (cons 111 (cons 114 (cons 121 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 76 (cons 0 (cons 0 (cons 0 (cons 0 (cons 64 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 8 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned4, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 1 (cons 99 (cons 112 (cons 117 (cons 115 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 15 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 99 (cons 112 (cons 117 (cons 64 (cons 48 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned5, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 64 (cons 99 (cons 112 (cons 117 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 27 (cons 97 (cons 114 (cons 109 (cons 44 (cons 97 (cons 114 (cons 109 (cons 118 (cons 56 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 76 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 5 (cons 0 (cons 0 (cons 0 (cons 80 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned6, parameters: [], result: (List Nat), body: (cons 112 (cons 115 (cons 99 (cons 105 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 1 (cons 112 (cons 115 (cons 99 (cons 105 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 22 (cons 0 (cons 0 (cons 0 (cons 27 (cons 97 (cons 114 (cons 109 (cons 44 (cons 112 (cons 115 (cons 99 (cons 105 (cons 45 (cons 48 (cons 46 (cons 50 (cons 0 (cons 97 (cons 114 (cons 109 (cons 44 (cons 112 (cons 115 (cons 99 (cons 105 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned7, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 94 (cons 104 (cons 118 (cons 99 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 1 (cons 105 (cons 110 (cons 116 (cons 99 (cons 64 (cons 56 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 11 (cons 0 (cons 0 (cons 0 (cons 27 (cons 97 (cons 114 (cons 109 (cons 44 (cons 103 (cons 105 (cons 99 (cons 45 (cons 118 (cons 51 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned8, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 101 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 118 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 32 (cons 0 (cons 0 (cons 0 (cons 76 (cons 0 (cons 0 (cons 0 (cons 0 (cons 8 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 8 (cons 10 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned9, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 139 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 1 (cons 116 (cons 105 (cons 109 (cons 101 (cons 114 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 27 (cons 97 (cons 114 (cons 109 (cons 44 (cons 97 (cons 114 (cons 109 (cons 118 (cons 56 (cons 45 (cons 116 (cons 105 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned10, parameters: [], result: (List Nat), body: (cons 109 (cons 101 (cons 114 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 48 (cons 0 (cons 0 (cons 0 (cons 147 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 13 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 14 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 11 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 4 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned11, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 1 (cons 118 (cons 105 (cons 114 (cons 116 (cons 105 (cons 111 (cons 95 (cons 109 (cons 109 (cons 105 (cons 111 (cons 64 (cons 97 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 12 (cons 0 (cons 0 (cons 0 (cons 27 (cons 118 (cons 105 (cons 114 (cons 116 (cons 105 (cons 111 (cons 44 (cons 109 (cons 109 (cons 105 (cons 111 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 76 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned12, parameters: [], result: (List Nat), body: (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 12 (cons 0 (cons 0 (cons 0 (cons 147 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 9 (cons 35 (cons 97 (cons 100 (cons 100 (cons 114 (cons 101 (cons 115 (cons 115 (cons 45 (cons 99 (cons 101 (cons 108 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned13, parameters: [], result: (List Nat), body: (cons 108 (cons 115 (cons 0 (cons 35 (cons 115 (cons 105 (cons 122 (cons 101 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 112 (cons 97 (cons 114 (cons 101 (cons 110 (cons 116 (cons 0 (cons 98 (cons 111 (cons 111 (cons 116 (cons 97 (cons 114 (cons 103 (cons 115 (cons 0 (cons 100 (cons 101 (cons 118 (cons 105 (cons 99 (cons 101 (cons 95 (cons 116 (cons 121 (cons 112 (cons 101 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned14, parameters: [], result: (List Nat), body: (cons 114 (cons 101 (cons 103 (cons 0 (cons 101 (cons 110 (cons 97 (cons 98 (cons 108 (cons 101 (cons 45 (cons 109 (cons 101 (cons 116 (cons 104 (cons 111 (cons 100 (cons 0 (cons 109 (cons 101 (cons 116 (cons 104 (cons 111 (cons 100 (cons 0 (cons 35 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 99 (cons 111 (cons 110 (cons 116 (cons 114 (cons 111 (cons 108 (cons 108 (cons 101 (cons 114 (cons 0 (cons 112 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), executable: true}
+
+definition{name: pinned15, parameters: [], result: (List Nat), body: (cons 104 (cons 97 (cons 110 (cons 100 (cons 108 (cons 101 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 115 (cons 0 (nil Nat))))))))))))))))))), executable: true}
+
+theorem{name: HCI_95_one_whole_device_tree_is_the_model_output_byte_for_byte, parameters: [], statement: ((deviceTree 32768 1 1) = (join (pinned0) (join (pinned1) (join (pinned2) (join (pinned3) (join (pinned4) (join (pinned5) (join (pinned6) (join (pinned7) (join (pinned8) (join (pinned9) (join (pinned10) (join (pinned11) (join (pinned12) (join (pinned13) (join (pinned14) (pinned15))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_95_the_pinned_tree_has_978_bytes, parameters: [], statement: (((count (deviceTree 32768 1 1)) =? 978) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: stopDecision, parameters: [reason : Nat, event : Nat, inSlot : Nat], result: Nat, body: (if (reason =? 6) then (if (inSlot =? 1) then 2 else 4) else (if (reason =? 10) then 1 else (if (reason =? 24) then (if (event =? 4) then 1 else (if (event =? 5) then 3 else (if (event =? 1) then 5 else 4))) else 4))), executable: true}
+
+definition{name: stopName, parameters: [reason : Nat, event : Nat, inSlot : Nat], result: String, body: (if (reason =? 6) then (if (inSlot =? 1) then "hardware.device-access" else "hardware.outside-the-map") else (if (reason =? 10) then "hardware.interrupted" else (if (reason =? 24) then (if (event =? 1) then "hardware.powered-off" else (if (event =? 2) then "hardware.reset" else (if (event =? 3) then "hardware.crash" else (if (event =? 4) then "hardware.woken" else (if (event =? 5) then "hardware.asleep" else "hardware.unknown-event"))))) else (if (reason =? 9) then "hardware.failed-entry" else (if (reason =? 17) then "hardware.internal-error" else (if (reason =? 28) then "hardware.outside-the-map" else (if (reason =? 39) then "hardware.memory-fault" else (if (reason =? 41) then "hardware.memory-error" else "hardware.unknown-stop")))))))), executable: true}
+
+definition{name: breaks_the_run_continues_only_when_woken_or_interrupted, parameters: [reason : Nat, event : Nat, inSlot : Nat], result: Bool, body: (((stopDecision reason event inSlot) =? 1) && (not ((reason =? 10) || ((reason =? 24) && (event =? 4))))), executable: true}
+
+theorem{name: HCI_96_the_run_continues_only_when_woken_or_interrupted, parameters: [reason : Nat, event : Nat, inSlot : Nat], statement: ((breaks_the_run_continues_only_when_woken_or_interrupted reason event inSlot) = false), proof: linear_arithmetic{definitions: [breaks_the_run_continues_only_when_woken_or_interrupted, stopDecision]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unknown_stop_halts_and_keeps_the_record, parameters: [reason : Nat, event : Nat, inSlot : Nat], result: Bool, body: ((not (((reason =? 6) || (reason =? 10)) || (reason =? 24))) && (not ((stopDecision reason event inSlot) =? 4))), executable: true}
+
+theorem{name: HCI_96_an_unknown_stop_halts_and_keeps_the_record, parameters: [reason : Nat, event : Nat, inSlot : Nat], statement: ((breaks_an_unknown_stop_halts_and_keeps_the_record reason event inSlot) = false), proof: linear_arithmetic{definitions: [breaks_an_unknown_stop_halts_and_keeps_the_record, stopDecision]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_6_0_1_is_named, parameters: [], statement: ((stopName 6 0 1) = "hardware.device-access"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_6_0_1_decides_2, parameters: [], statement: (((stopDecision 6 0 1) =? 2) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_6_0_0_is_named, parameters: [], statement: ((stopName 6 0 0) = "hardware.outside-the-map"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_6_0_0_decides_4, parameters: [], statement: (((stopDecision 6 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_10_0_0_is_named, parameters: [], statement: ((stopName 10 0 0) = "hardware.interrupted"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_10_0_0_decides_1, parameters: [], statement: (((stopDecision 10 0 0) =? 1) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_24_1_0_is_named, parameters: [], statement: ((stopName 24 1 0) = "hardware.powered-off"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_24_1_0_decides_5, parameters: [], statement: (((stopDecision 24 1 0) =? 5) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_24_2_0_is_named, parameters: [], statement: ((stopName 24 2 0) = "hardware.reset"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_24_2_0_decides_4, parameters: [], statement: (((stopDecision 24 2 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_24_3_0_is_named, parameters: [], statement: ((stopName 24 3 0) = "hardware.crash"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_24_3_0_decides_4, parameters: [], statement: (((stopDecision 24 3 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_24_4_0_is_named, parameters: [], statement: ((stopName 24 4 0) = "hardware.woken"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_24_4_0_decides_1, parameters: [], statement: (((stopDecision 24 4 0) =? 1) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_24_5_0_is_named, parameters: [], statement: ((stopName 24 5 0) = "hardware.asleep"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_24_5_0_decides_3, parameters: [], statement: (((stopDecision 24 5 0) =? 3) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_24_9_0_is_named, parameters: [], statement: ((stopName 24 9 0) = "hardware.unknown-event"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_24_9_0_decides_4, parameters: [], statement: (((stopDecision 24 9 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_9_0_0_is_named, parameters: [], statement: ((stopName 9 0 0) = "hardware.failed-entry"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_9_0_0_decides_4, parameters: [], statement: (((stopDecision 9 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_17_0_0_is_named, parameters: [], statement: ((stopName 17 0 0) = "hardware.internal-error"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_17_0_0_decides_4, parameters: [], statement: (((stopDecision 17 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_28_0_0_is_named, parameters: [], statement: ((stopName 28 0 0) = "hardware.outside-the-map"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_28_0_0_decides_4, parameters: [], statement: (((stopDecision 28 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_39_0_0_is_named, parameters: [], statement: ((stopName 39 0 0) = "hardware.memory-fault"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_39_0_0_decides_4, parameters: [], statement: (((stopDecision 39 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_41_0_0_is_named, parameters: [], statement: ((stopName 41 0 0) = "hardware.memory-error"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_41_0_0_decides_4, parameters: [], statement: (((stopDecision 41 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_0_0_0_is_named, parameters: [], statement: ((stopName 0 0 0) = "hardware.unknown-stop"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_0_0_0_decides_4, parameters: [], statement: (((stopDecision 0 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_96_stop_44_0_0_is_named, parameters: [], statement: ((stopName 44 0 0) = "hardware.unknown-stop"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_96_stop_44_0_0_decides_4, parameters: [], statement: (((stopDecision 44 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: coresRefusalOf, parameters: [cores : Nat], result: Nat, body: (if ((coresMost) <? cores) then 1 else 0), executable: true}
+
+definition{name: coresRefusal, parameters: [m : Hci.Machine::Machine], result: Nat, body: (coresRefusalOf (project m cpu)), executable: true}
+
+definition{name: coresRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "hardware.cores" else ""), executable: true}
+
+definition{name: breaks_more_cores_than_the_host_runs_are_refused, parameters: [cores : Nat], result: Bool, body: (((coresMost) <? cores) && ((coresRefusalOf cores) =? 0)), executable: true}
+
+theorem{name: HCI_104_more_cores_than_the_host_runs_are_refused, parameters: [cores : Nat], statement: ((breaks_more_cores_than_the_host_runs_are_refused cores) = false), proof: linear_arithmetic{definitions: [breaks_more_cores_than_the_host_runs_are_refused, coresMost, coresRefusalOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_cores_the_host_runs_are_never_refused, parameters: [cores : Nat], result: Bool, body: ((not ((coresMost) <? cores)) && (not ((coresRefusalOf cores) =? 0))), executable: true}
+
+theorem{name: HCI_104_cores_the_host_runs_are_never_refused, parameters: [cores : Nat], statement: ((breaks_cores_the_host_runs_are_never_refused cores) = false), proof: linear_arithmetic{definitions: [breaks_cores_the_host_runs_are_never_refused, coresMost, coresRefusalOf]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_104_too_many_cores_is_named, parameters: [], statement: ((coresRefusalName (coresRefusalOf 9)) = "hardware.cores"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_104_four_cores_as_in_the_first_example_run_here, parameters: [], statement: (((coresRefusalOf 4) =? 0) = true), proof: decide{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

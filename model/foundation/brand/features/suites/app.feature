@@ -63,3 +63,27 @@ Feature: wordmark
     Given the model in app/src/Brand.lex.tex
     When prism-code check has Lean's kernel prove the LinkedIn cover theorem
     Then the glow sits on the centre of the second O, the wordmark is on whole pixels and it clears the logo square
+
+  @BRD-11 @build
+  Scenario: Every colour pair meets its stated contrast tier
+    Given the model in app/src/Brand.lex.tex
+    When prism-code check has Lean's kernel prove the sRGB table and contrast theorems
+    Then 33 of the 42 pairs reach 4.5:1 and the other 9 reach 3:1 and stay below 4.5:1
+
+  @BRD-12 @build
+  Scenario: The scales rise on their grids
+    Given the model in app/src/Brand.lex.tex
+    When prism-code check has Lean's kernel prove the scales theorem
+    Then spacing sits on the 4 px grid, type rises in even steps and radii rise
+
+  @BRD-13 @build
+  Scenario: The minimum sizes keep every stroke and dot visible
+    Given the model in app/src/Brand.lex.tex
+    When prism-code check has Lean's kernel prove the minimum size theorem
+    Then the wordmark at 151 px and the logomark at 42 px keep every stroke and dot visible
+
+  @RDM-01 @build
+  Scenario: The README is the brand model's
+    Given the model in app/src/Readme.lex.tex
+    When prism-code check has Lean's kernel prove the README line count
+    Then the request "readme" answers the README's 135 lines, joined by newlines

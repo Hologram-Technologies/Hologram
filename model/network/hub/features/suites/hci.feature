@@ -559,3 +559,34 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRead.HCI_105_a_machine_with_no_name_is_refused_as_machine_name, Hci.MachineRead.HCI_105_a_refused_read_writes_nothing, Hci.MachineRead.HCI_105_a_whole_read_writes_its_description
     Then prism-code build replays the hub vectors
+
+  @HCI-93 @build
+  Scenario: One ARM64 machine on a hypervisor is laid out in whole 4 KB pages: the interrupt controller, then one 512-byte slot per virtio device, then RAM, nothing overlapping and all inside a 40-bit address space; a taken map has RAM no larger than the room allowed, no guest page lies outside that RAM, and no device lies in it. Proved for every size, core count and device index
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Hardware.HCI_93_the_interrupt_controller_ends_before_the_devices
+    Then prism-code build replays the hub vectors
+
+  @HCI-94 @build
+  Scenario: The guest sees only the four published virtio devices: a disk (2), the console (3), a network link (1) and entropy (4); any other kind is refused by name, and each device has its own slot and interrupt
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Hardware.HCI_94_a_disk_console_network_and_entropy_are_the_published_virtio_devices
+    Then prism-code build replays the hub vectors
+
+  @HCI-95 @build
+  Scenario: A kernel, first-start disk or firmware loads only when the model itself compares the κ the description names with the BLAKE3 the host computed of the bytes (Foundation.Text::sameBytes on two 32-byte addresses: 1 same, 2 differ, 0 either missing or not 32 bytes); differ or missing refuses, by name, and a part never loads unchecked. A taken kernel sits in RAM and ends before the device tree, which ends RAM; the first core starts at the kernel with the tree's place in x0. The device tree's bytes are the model's output alone, and one whole tree is pinned byte for byte. Facts, not text, from docs.kernel.org arch/arm64/booting and virt/kvm/api (kernel 7.4.0-rc7), the Linux devicetree bindings for gic-v3, the arch timer, psci and virtio-mmio (master, read 18 Dec 2026), include/uapi/linux/kvm.h (master, 18 Dec 2026), the devicetree specification v0.4 and virtio 1.2 (OASIS)
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Hardware.HCI_95_only_a_part_known_to_be_its_address_loads
+    Then prism-code build replays the hub vectors
+
+  @HCI-96 @build
+  Scenario: Each reason the hypervisor stops the guest has one decision and one name: a device access in a slot is answered, a wake-up or an interrupted run continues, sleep saves, power-off ends, and any other stop, named or unknown, halts the machine and keeps its record. Proved: the run continues only when woken or interrupted, and an unknown stop never continues
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Hardware.HCI_96_the_run_continues_only_when_woken_or_interrupted
+    Then prism-code build replays the hub vectors
+
+  @HCI-104 @build
+  Scenario: A machine description runs on this hypervisor only with cores at most the host's limit, read from Hci.Machine's description; more are refused by name. The first example description asks 4 cores (read from Hci.Machine::example1, not proved: a theorem over it would reach its text) and 4 cores are proved to run here. Unknown device kinds are refused by HCI-101 against this host's four kinds, not here
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Hardware.HCI_104_more_cores_than_the_host_runs_are_refused
+    Then prism-code build replays the hub vectors
+
