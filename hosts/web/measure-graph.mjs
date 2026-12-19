@@ -8,7 +8,7 @@ import { existsSync } from "node:fs";
 import { buildGraph, dot, entityText, relationText } from "./agent-graph.mjs";
 import { chunksOf, quantize } from "./agent-embed.mjs";
 
-const root = new URL("../", import.meta.url);
+const root = new URL("../../", import.meta.url);
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 const time = async (f, n = 5) => { const t = []; let r; for (let i = 0; i < n; i += 1) { const a = performance.now(); r = await f(); t.push(performance.now() - a); } return [median(t), r]; };
 

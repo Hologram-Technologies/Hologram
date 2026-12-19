@@ -366,7 +366,7 @@ export const SELF_ID = labelOf(enc.encode("holospace/self/1")).slice("blake3:".l
 //     that held, probes each new one, puts the last back when a form or a region is missing, and never draws again
 //     a version that failed (agent-panel.mjs: the health window, and a quarantine that survives a reload).
 // A model not changed since it was last drawn is not read or checked again: it is known by its label.
-const SELF_SCREENS = Object.freeze({ "ui/app/src/AiSettingsSurface.lex.tex": () => settingsOpened });
+const SELF_SCREENS = Object.freeze({ "model/foundation/interface/app/src/AiSettingsSurface.lex.tex": () => settingsOpened });
 const selfDrawn = new Map(); // path -> the label of the model last put to the screen
 async function followSelf(consent = "none") {
   if (!remembered().some((p) => p.id === SELF_ID)) return [];
