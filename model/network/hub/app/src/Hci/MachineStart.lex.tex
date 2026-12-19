@@ -3,6 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Text}
+\importmodule{Hci.Hardware}
 \importmodule{Hci.Machine}
 \importmodule{Kappa.Container}
 \importmodule{Kappa.Machine}
@@ -198,6 +199,8 @@ theorem{name: HCI_103_a_disk_missing_a_block_is_refused, parameters: [], stateme
 theorem{name: HCI_103_one_disk_missing_a_block_refuses_though_the_other_is_whole, parameters: [], statement: ((diskPlanAnswer (planFact true (cons (diskPlan (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) (cons (diskPlan (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand)))) (nil DiskPlan)))) 3) = 223), proof: reflexivity{}, axioms: []}
 
 theorem{name: HCI_103_a_disk_plan_of_no_blocks_is_refused, parameters: [], statement: ((diskPlanAnswer (planFact true (cons (diskPlan (nil Bytes) (nil Kappa.Container::Hand)) (nil DiskPlan))) 3) = 223), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_20_the_same_two_core_start_on_the_hardware_path_meets_only_the_host_limit, parameters: [], statement: ((((Kappa.Machine::coreAnswer (Kappa.Machine::hardwarePath) 2 0) =? 0) && (2 <=? (Hci.Hardware::coresMost))) = true), proof: reflexivity{}, axioms: []}
 
 \end{semanticmodule}
 \end{lexlean}
