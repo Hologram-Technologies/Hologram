@@ -553,3 +553,9 @@ Feature: hci
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Unpack.HCI_92_gzip_never_gives_more_than_the_limit
     Then prism-code build replays the hub vectors
+
+  @HCI-105 @build
+  Scenario: A Harvester VirtualMachine (KubeVirt v1.4.0's VirtualMachine shape, as JSON) is read back into the machine description by the same JSON reader the hub already has, and writing it again gives the same bytes; a description that is not a kubevirt.io/v1 VirtualMachine, or that the machine rules refuse, writes nothing. The round trip is tested by examples, since reading text is an edge no theorem reaches
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRead.HCI_105_a_refused_read_writes_nothing, Hci.MachineRead.HCI_105_a_whole_read_writes_its_description
+    Then prism-code build replays the hub vectors

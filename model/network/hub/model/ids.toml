@@ -3846,3 +3846,10 @@ level = "build"
 suite = "words"
 statement = "The words a person reads are one list, each word with one plain meaning, and an unknown term request answers nothing"
 theorems = ["Words.Terms.TRM_01_the_term_list_has_this_many_words", "Words.Terms.TRM_01_and_an_unknown_request_answers_nothing", "Words.Terms.TRM_01_and_a_request_past_the_last_answers_nothing"]
+
+[[id]]
+id = "HCI-105"
+level = "build"
+suite = "hci"
+statement = "A Harvester VirtualMachine (KubeVirt v1.4.0's VirtualMachine shape, as JSON) is read back into the machine description by the same JSON reader the hub already has, and writing it again gives the same bytes; a description that is not a kubevirt.io/v1 VirtualMachine, or that the machine rules refuse, writes nothing. The round trip is tested by examples, since reading text is an edge no theorem reaches"
+theorems = ["Hci.MachineRead.HCI_105_a_refused_read_writes_nothing", "Hci.MachineRead.HCI_105_a_whole_read_writes_its_description"]

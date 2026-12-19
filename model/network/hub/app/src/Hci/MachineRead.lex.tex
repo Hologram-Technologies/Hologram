@@ -1,0 +1,94 @@
+\begin{lexlean}{Hci.MachineRead}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Hci.Json}
+\importmodule{Hci.Machine}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: str, parameters: [s : Bytes, key : Bytes], result: Bytes, body: (Hci.Json::unescaped (Hci.Json::text (Hci.Json::member s key)))}
+
+definition{name: isTrue, parameters: [v : Bytes], result: Bool, body: (Foundation.Text::same v (prim utf8_encode "true" : Bytes))}
+
+definition{name: isMachine, parameters: [x : Bytes], result: Bool, body: ((Foundation.Text::same (str x (prim utf8_encode "kind" : Bytes)) (prim utf8_encode "VirtualMachine" : Bytes)) && (Foundation.Text::same (str x (prim utf8_encode "apiVersion" : Bytes)) (prim utf8_encode "kubevirt.io/v1" : Bytes)))}
+
+definition{name: metadata, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member x (prim utf8_encode "metadata" : Bytes))}
+
+definition{name: annotationsOf, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (metadata x) (prim utf8_encode "annotations" : Bytes))}
+
+definition{name: labelsOf, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (metadata x) (prim utf8_encode "labels" : Bytes))}
+
+definition{name: template, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (Hci.Json::member x (prim utf8_encode "spec" : Bytes)) (prim utf8_encode "template" : Bytes))}
+
+definition{name: templateSpec, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (template x) (prim utf8_encode "spec" : Bytes))}
+
+definition{name: templateAnnotations, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (Hci.Json::member (template x) (prim utf8_encode "metadata" : Bytes)) (prim utf8_encode "annotations" : Bytes))}
+
+definition{name: domain, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (templateSpec x) (prim utf8_encode "domain" : Bytes))}
+
+definition{name: devicesOf, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (domain x) (prim utf8_encode "devices" : Bytes))}
+
+definition{name: volumes, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (templateSpec x) (prim utf8_encode "volumes" : Bytes))}
+
+definition{name: networks, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (templateSpec x) (prim utf8_encode "networks" : Bytes))}
+
+definition{name: claimTemplates, parameters: [x : Bytes], result: Bytes, body: (str (annotationsOf x) (prim utf8_encode "harvesterhci.io/volumeClaimTemplates" : Bytes))}
+
+definition{name: sshNames, parameters: [x : Bytes], result: Bytes, body: (str (templateAnnotations x) (prim utf8_encode "harvesterhci.io/sshNames" : Bytes))}
+
+definition{name: leaseNames, parameters: [x : Bytes], result: Bytes, body: (str (templateAnnotations x) (prim utf8_encode "harvesterhci.io/waitForLeaseInterfaceNames" : Bytes))}
+
+definition{name: namedFrom, parameters: [items : Bytes, name : Bytes, k : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (if ((Hci.Json::count items) <=? k) then (Foundation.Text::empty) else (if (Foundation.Text::same (str (Hci.Json::item items k) (prim utf8_encode "name" : Bytes)) name) then (Hci.Json::item items k) else (namedFrom items name (k + 1) more)))), recursive_argument: fuel}
+
+definition{name: named, parameters: [items : Bytes, name : Bytes], result: Bytes, body: (if (Foundation.Text::isEmpty name) then (Foundation.Text::empty) else (namedFrom items name 0 ((Foundation.Text::len items) + 1)))}
+
+definition{name: claimFrom, parameters: [items : Bytes, name : Bytes, k : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (if ((Hci.Json::count items) <=? k) then (Foundation.Text::empty) else (if (Foundation.Text::same (str (Hci.Json::member (Hci.Json::item items k) (prim utf8_encode "metadata" : Bytes)) (prim utf8_encode "name" : Bytes)) name) then (Hci.Json::item items k) else (claimFrom items name (k + 1) more)))), recursive_argument: fuel}
+
+definition{name: claimNamed, parameters: [items : Bytes, name : Bytes], result: Bytes, body: (if (Foundation.Text::isEmpty name) then (Foundation.Text::empty) else (claimFrom items name 0 ((Foundation.Text::len items) + 1)))}
+
+definition{name: listHasFrom, parameters: [items : Bytes, name : Bytes, k : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => false | Nat.succ more => (if ((Hci.Json::count items) <=? k) then false else (if (Foundation.Text::same (Hci.Json::unescaped (Hci.Json::text (Hci.Json::item items k))) name) then true else (listHasFrom items name (k + 1) more)))), recursive_argument: fuel}
+
+definition{name: listHas, parameters: [items : Bytes, name : Bytes], result: Bool, body: (listHasFrom items name 0 ((Foundation.Text::len items) + 1))}
+
+definition{name: textsFrom, parameters: [items : Bytes, k : Nat, fuel : Nat], result: (List Bytes), body: (match fuel | Nat.zero => (nil Bytes) | Nat.succ more => (if ((Hci.Json::count items) <=? k) then (nil Bytes) else (cons (Hci.Json::unescaped (Hci.Json::text (Hci.Json::item items k))) (textsFrom items (k + 1) more)))), recursive_argument: fuel}
+
+definition{name: isTag, parameters: [key : Bytes], result: Bool, body: ((20 <=? (Foundation.Text::len key)) && (Foundation.Text::sameFrom key (prim utf8_encode "tag.harvesterhci.io/" : Bytes) 20))}
+
+definition{name: tagsFrom, parameters: [labels : Bytes, k : Nat, fuel : Nat], result: (List Hci.Machine::Pair), body: (match fuel | Nat.zero => (nil Hci.Machine::Pair) | Nat.succ more => (if ((Hci.Json::memberCount labels) <=? k) then (nil Hci.Machine::Pair) else (if (isTag (Hci.Json::keyOf labels k)) then (cons (record Hci.Machine::Pair {key := (Foundation.Text::from (Hci.Json::keyOf labels k) 20), value := (Hci.Json::unescaped (Hci.Json::text (Hci.Json::valueOf labels k)))}) (tagsFrom labels (k + 1) more)) else (tagsFrom labels (k + 1) more)))), recursive_argument: fuel}
+
+definition{name: nicOf, parameters: [x : Bytes, i : Bytes], result: Hci.Machine::Nic, body: (record Hci.Machine::Nic {name := (str i (prim utf8_encode "name" : Bytes)), model := (str i (prim utf8_encode "model" : Bytes)), network := (str (Hci.Json::member (named (networks x) (str i (prim utf8_encode "name" : Bytes))) (prim utf8_encode "multus" : Bytes)) (prim utf8_encode "networkName" : Bytes)), waitForLease := (listHas (leaseNames x) (str i (prim utf8_encode "name" : Bytes)))})}
+
+definition{name: nicsFrom, parameters: [x : Bytes, items : Bytes, k : Nat, fuel : Nat], result: (List Hci.Machine::Nic), body: (match fuel | Nat.zero => (nil Hci.Machine::Nic) | Nat.succ more => (if ((Hci.Json::count items) <=? k) then (nil Hci.Machine::Nic) else (cons (nicOf x (Hci.Json::item items k)) (nicsFrom x items (k + 1) more)))), recursive_argument: fuel}
+
+definition{name: isCdrom, parameters: [d : Bytes], result: Bool, body: (not (Foundation.Text::isEmpty (Hci.Json::member d (prim utf8_encode "cdrom" : Bytes))))}
+
+definition{name: busOf, parameters: [d : Bytes], result: Bytes, body: (if (isCdrom d) then (str (Hci.Json::member d (prim utf8_encode "cdrom" : Bytes)) (prim utf8_encode "bus" : Bytes)) else (str (Hci.Json::member d (prim utf8_encode "disk" : Bytes)) (prim utf8_encode "bus" : Bytes)))}
+
+definition{name: claimOf, parameters: [x : Bytes, d : Bytes], result: Bytes, body: (str (Hci.Json::member (named (volumes x) (str d (prim utf8_encode "name" : Bytes))) (prim utf8_encode "persistentVolumeClaim" : Bytes)) (prim utf8_encode "claimName" : Bytes))}
+
+definition{name: sourceOf, parameters: [x : Bytes, d : Bytes], result: Nat, body: (if (Foundation.Text::isEmpty (named (volumes x) (str d (prim utf8_encode "name" : Bytes)))) then 0 else (if (Foundation.Text::isEmpty (claimNamed (claimTemplates x) (claimOf x d))) then 2 else 1))}
+
+definition{name: templateOf, parameters: [x : Bytes, d : Bytes], result: Bytes, body: (claimNamed (claimTemplates x) (claimOf x d))}
+
+definition{name: diskOf, parameters: [x : Bytes, d : Bytes], result: Hci.Machine::Disk, body: (record Hci.Machine::Disk {name := (str d (prim utf8_encode "name" : Bytes)), bus := (busOf d), cdrom := (isCdrom d), bootOrder := (Foundation.Text::natOf (Hci.Json::member d (prim utf8_encode "bootOrder" : Bytes))), source := (sourceOf x d), claim := (claimOf x d), size := (str (Hci.Json::member (Hci.Json::member (Hci.Json::member (templateOf x d) (prim utf8_encode "spec" : Bytes)) (prim utf8_encode "resources" : Bytes)) (prim utf8_encode "requests" : Bytes)) (prim utf8_encode "storage" : Bytes)), image := (str (Hci.Json::member (Hci.Json::member (templateOf x d) (prim utf8_encode "metadata" : Bytes)) (prim utf8_encode "annotations" : Bytes)) (prim utf8_encode "harvesterhci.io/imageId" : Bytes)), storageClass := (str (Hci.Json::member (templateOf x d) (prim utf8_encode "spec" : Bytes)) (prim utf8_encode "storageClassName" : Bytes)), autoDelete := (isTrue (str (Hci.Json::member (Hci.Json::member (templateOf x d) (prim utf8_encode "metadata" : Bytes)) (prim utf8_encode "annotations" : Bytes)) (prim utf8_encode "terraform-provider-harvester-auto-delete" : Bytes))), hotPlug := (isTrue (Hci.Json::member (Hci.Json::member (named (volumes x) (str d (prim utf8_encode "name" : Bytes))) (prim utf8_encode "persistentVolumeClaim" : Bytes)) (prim utf8_encode "hotpluggable" : Bytes)))})}
+
+definition{name: disksFrom, parameters: [x : Bytes, items : Bytes, k : Nat, fuel : Nat], result: (List Hci.Machine::Disk), body: (match fuel | Nat.zero => (nil Hci.Machine::Disk) | Nat.succ more => (if ((Hci.Json::count items) <=? k) then (nil Hci.Machine::Disk) else (if (Foundation.Text::same (str (Hci.Json::item items k) (prim utf8_encode "name" : Bytes)) (prim utf8_encode "cloudinitdisk" : Bytes)) then (disksFrom x items (k + 1) more) else (cons (diskOf x (Hci.Json::item items k)) (disksFrom x items (k + 1) more))))), recursive_argument: fuel}
+
+definition{name: inputOf, parameters: [i : Bytes], result: Hci.Machine::Input, body: (record Hci.Machine::Input {name := (str i (prim utf8_encode "name" : Bytes)), type := (str i (prim utf8_encode "type" : Bytes)), bus := (str i (prim utf8_encode "bus" : Bytes))})}
+
+definition{name: inputsFrom, parameters: [items : Bytes, k : Nat, fuel : Nat], result: (List Hci.Machine::Input), body: (match fuel | Nat.zero => (nil Hci.Machine::Input) | Nat.succ more => (if ((Hci.Json::count items) <=? k) then (nil Hci.Machine::Input) else (cons (inputOf (Hci.Json::item items k)) (inputsFrom items (k + 1) more)))), recursive_argument: fuel}
+
+definition{name: noCloud, parameters: [x : Bytes], result: Bytes, body: (Hci.Json::member (named (volumes x) (prim utf8_encode "cloudinitdisk" : Bytes)) (prim utf8_encode "cloudInitNoCloud" : Bytes))}
+
+definition{name: readMachine, parameters: [x : Bytes], result: Hci.Machine::Machine, body: (record Hci.Machine::Machine {name := (if (isMachine x) then (str (metadata x) (prim utf8_encode "name" : Bytes)) else (Foundation.Text::empty)), namespace := (str (metadata x) (prim utf8_encode "namespace" : Bytes)), creator := (str (labelsOf x) (prim utf8_encode "harvesterhci.io/creator" : Bytes)), description := (str (annotationsOf x) (prim utf8_encode "field.cattle.io/description" : Bytes)), tags := (tagsFrom (labelsOf x) 0 ((Foundation.Text::len x) + 1)), cpu := (Foundation.Text::natOf (Hci.Json::member (Hci.Json::member (domain x) (prim utf8_encode "cpu" : Bytes)) (prim utf8_encode "cores" : Bytes))), memory := (str (Hci.Json::member (Hci.Json::member (domain x) (prim utf8_encode "resources" : Bytes)) (prim utf8_encode "limits" : Bytes)) (prim utf8_encode "memory" : Bytes)), efi := (not (Foundation.Text::isEmpty (Hci.Json::member (domain x) (prim utf8_encode "firmware" : Bytes)))), secureBoot := (isTrue (Hci.Json::member (Hci.Json::member (Hci.Json::member (Hci.Json::member (domain x) (prim utf8_encode "firmware" : Bytes)) (prim utf8_encode "bootloader" : Bytes)) (prim utf8_encode "efi" : Bytes)) (prim utf8_encode "secureBoot" : Bytes))), runStrategy := (str (Hci.Json::member x (prim utf8_encode "spec" : Bytes)) (prim utf8_encode "runStrategy" : Bytes)), hostname := (str (templateSpec x) (prim utf8_encode "hostname" : Bytes)), reservedMemory := (str (annotationsOf x) (prim utf8_encode "harvesterhci.io/reservedMemory" : Bytes)), machineType := (str (Hci.Json::member (domain x) (prim utf8_encode "machine" : Bytes)) (prim utf8_encode "type" : Bytes)), sshKeys := (textsFrom (sshNames x) 0 ((Foundation.Text::len x) + 1)), nics := (nicsFrom x (Hci.Json::member (devicesOf x) (prim utf8_encode "interfaces" : Bytes)) 0 ((Foundation.Text::len x) + 1)), disks := (disksFrom x (Hci.Json::member (devicesOf x) (prim utf8_encode "disks" : Bytes)) 0 ((Foundation.Text::len x) + 1)), inputs := (inputsFrom (Hci.Json::member (devicesOf x) (prim utf8_encode "inputs" : Bytes)) 0 ((Foundation.Text::len x) + 1)), userDataSecret := (str (Hci.Json::member (noCloud x) (prim utf8_encode "secretRef" : Bytes)) (prim utf8_encode "name" : Bytes)), networkDataSecret := (str (Hci.Json::member (noCloud x) (prim utf8_encode "networkDataSecretRef" : Bytes)) (prim utf8_encode "name" : Bytes))})}
+
+definition{name: writtenAfter, parameters: [refusal : Nat, body : Bytes], result: Bytes, body: (if (refusal =? 0) then body else (Foundation.Text::empty))}
+
+definition{name: rewritten, parameters: [x : Bytes], result: Bytes, body: (writtenAfter (Hci.Machine::refusal (readMachine x)) (Hci.Machine::manifest (readMachine x)))}
+
+theorem{name: HCI_105_a_refused_read_writes_nothing, parameters: [r : Nat, b : Bytes], statement: ((writtenAfter (r + 1) b) = (Foundation.Text::empty)), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_105_a_whole_read_writes_its_description, parameters: [b : Bytes], statement: ((writtenAfter 0 b) = b), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
