@@ -43,7 +43,7 @@ definition{name: walkAnswer, parameters: [fids : (List Nat), fid : Nat, newfid :
 
 definition{name: fidAnswer, parameters: [fids : (List Nat), fid : Nat], result: Nat, body: (if (inList fids fid) then (ok) else (ebadf))}
 
-definition{name: bit, parameters: [flags : Nat, place : Nat], result: Nat, body: (prim remainder (prim quotient flags place : Nat) 2 0 : Nat)}
+definition{name: bit, parameters: [flags : Nat, place : Nat], result: Nat, body: (prim remainder (prim quotient flags place 0 : Nat) 2 0 : Nat)}
 
 definition{name: lopenAnswer, parameters: [fids : (List Nat), fid : Nat, flags : Nat], result: Nat, body: (if (not (inList fids fid)) then (ebadf) else (if ((not ((prim remainder flags 4 0 : Nat) =? 0)) || (((bit flags 64) =? 1) || ((bit flags 512) =? 1))) then (erofs) else (ok)))}
 
