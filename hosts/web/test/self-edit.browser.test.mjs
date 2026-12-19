@@ -184,11 +184,13 @@ async function opened(name, t) {
     // A goal is sent as a new run, never queued behind the last: the last run's words can be in the thread before the
     // panel has ended its run, and Enter then queues (Firefox's CI met it: "Drawn." never came).
     await chat.locator(".send:not(.stop)").waitFor({ timeout: 120_000 });
+    // The reply waited for is the one after those already in the thread: an earlier goal's same words are not this answer.
+    const before = await chat.locator(".thread").getByText(done).count();
     const from = performance.now();
     await chat.locator("textarea").fill(goal);
     await chat.locator("textarea").press("Enter");
     // Should it not come, what the chat and the model saw is said with the timeout, not only that it timed out.
-    await chat.locator(".thread").getByText(done).last().waitFor({ timeout: 300_000 }).catch(async (error) => {
+    await chat.locator(".thread").getByText(done).nth(before).waitFor({ timeout: 300_000 }).catch(async (error) => {
       const said = await chat.locator(".thread").innerText().catch(() => "");
       // Which step the agent's run was in, and for how long (agent-session.mjs marks each).
       const at = JSON.stringify(await page.evaluate(() => performance.getEntriesByName("agent:step").map((m) => ({ ...m.detail, ms: Math.round(performance.now() - m.startTime) }))));
