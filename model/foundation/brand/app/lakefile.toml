@@ -1,0 +1,6 @@
+name = "PrismHologramWordmark"
+version = "0.1.0"
+defaultTargets = ["PrismHologramWordmark"]
+
+[[lean_lib]]
+name = "PrismHologramWordmark"
