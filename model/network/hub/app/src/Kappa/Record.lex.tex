@@ -66,7 +66,7 @@ definition{name: kindRefusal, parameters: [k : Nat, s : Bytes], result: Nat, bod
 
 definition{name: recordRefusal, parameters: [s : Bytes], result: Nat, body: (if ((Foundation.Text::len s) <? 6) then 210 else (if (not (Foundation.Text::sameBytes (Foundation.Text::cut s 0 4) (magic))) then 207 else (if (not ((Foundation.Text::at s 4) =? (version))) then 208 else (kindRefusal (Foundation.Text::at s 5) s))))}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 207) then "record.magic" else (if (code =? 208) then "record.version" else (if (code =? 209) then "record.kind" else (if (code =? 210) then "record.length" else (if (code =? 211) then "record.scheme" else (if (code =? 212) then "record.verdict" else (if (code =? 224) then "record.equivocation" else (if (code =? 225) then "record.path-repeats" else ""))))))))}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 207) then "record.magic" else (if (code =? 208) then "record.version" else (if (code =? 209) then "record.kind" else (if (code =? 210) then "record.length" else (if (code =? 211) then "record.scheme" else (if (code =? 212) then "record.verdict" else (if (code =? 213) then "record.equivocation" else (if (code =? 214) then "record.path-repeats" else ""))))))))}
 
 definition{name: nodeSizeHolds, parameters: [size : Nat, childSizes : (List Nat)], result: Bool, body: (size =? (sumOf childSizes))}
 
@@ -74,7 +74,7 @@ definition{name: occursIn, parameters: [x : Bytes, xs : (List Bytes)], result: B
 
 definition{name: repeats, parameters: [path : (List Bytes)], result: Bool, body: (match path | List.nil => false | List.cons x more => ((occursIn x more) || (repeats more))), recursive_argument: path}
 
-definition{name: pathRefusal, parameters: [path : (List Bytes)], result: Nat, body: (if (repeats path) then 225 else 0)}
+definition{name: pathRefusal, parameters: [path : (List Bytes)], result: Nat, body: (if (repeats path) then 214 else 0)}
 
 definition{name: releaseRoot, parameters: [type : Bytes, size : Nat, parts : (List Bytes)], result: Bytes, body: (encodeNode type size 0 parts)}
 
@@ -92,7 +92,7 @@ definition{name: replayLabel, parameters: [rerunAgrees : Bool, label : Nat], res
 
 structure{name: Said, type_parameters: [], parameters: [], fields: [{name: signer, type: Bytes}, {name: key, type: Bytes}, {name: result, type: Bytes}]}
 
-definition{name: pairOutcome, parameters: [a : Said, b : Said], result: Nat, body: (if (not (Foundation.Text::sameBytes (project a key) (project b key))) then 0 else (if (Foundation.Text::sameBytes (project a result) (project b result)) then 1 else (if (Foundation.Text::sameBytes (project a signer) (project b signer)) then 224 else 2)))}
+definition{name: pairOutcome, parameters: [a : Said, b : Said], result: Nat, body: (if (not (Foundation.Text::sameBytes (project a key) (project b key))) then 0 else (if (Foundation.Text::sameBytes (project a result) (project b result)) then 1 else (if (Foundation.Text::sameBytes (project a signer) (project b signer)) then 213 else 2)))}
 
 definition{name: kA, parameters: [], result: Bytes, body: 0x1111111111111111111111111111111111111111111111111111111111111111}
 
@@ -144,7 +144,7 @@ theorem{name: KRC_03_a_stored_step_whose_rerun_disagrees_stays_translated, param
 
 theorem{name: KRC_03_and_one_whose_rerun_agrees_keeps_its_label, parameters: [], statement: ((replayLabel true 3) = 3), proof: reflexivity{}, axioms: []}
 
-theorem{name: KRC_03_two_results_under_one_key_by_one_signer_are_equivocation, parameters: [], statement: ((pairOutcome (said (kA) (kB) (kC)) (said (kA) (kB) (kA))) = 224), proof: reflexivity{}, axioms: []}
+theorem{name: KRC_03_two_results_under_one_key_by_one_signer_are_equivocation, parameters: [], statement: ((pairOutcome (said (kA) (kB) (kC)) (said (kA) (kB) (kA))) = 213), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_03_by_two_signers_they_are_a_conflict, parameters: [], statement: ((pairOutcome (said (kA) (kB) (kC)) (said (kB) (kB) (kA))) = 2), proof: reflexivity{}, axioms: []}
 
@@ -194,10 +194,10 @@ theorem{name: KRC_07_a_tape_is_a_node, parameters: [], statement: ((recordRefusa
 
 theorem{name: KRC_08_a_release_root_is_a_node, parameters: [], statement: ((recordRefusal (releaseRoot (kC) 9 (cons (kA) (cons (kB) (nil Bytes))))) = 0), proof: reflexivity{}, axioms: []}
 
-theorem{name: KRC_08_a_path_that_repeats_an_object_is_refused, parameters: [], statement: ((pathRefusal (cons (kA) (cons (kB) (cons (kA) (nil Bytes))))) = 225), proof: reflexivity{}, axioms: []}
+theorem{name: KRC_08_a_path_that_repeats_an_object_is_refused, parameters: [], statement: ((pathRefusal (cons (kA) (cons (kB) (cons (kA) (nil Bytes))))) = 214), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_08_and_a_path_of_distinct_objects_is_walked, parameters: [], statement: ((pathRefusal (cons (kA) (cons (kB) (cons (kC) (nil Bytes))))) = 0), proof: reflexivity{}, axioms: []}
 
-theorem{name: KRC_08_each_refusal_has_its_name, parameters: [], statement: ((refusalName 224) = "record.equivocation"), proof: reflexivity{}, axioms: []}
+theorem{name: KRC_08_each_refusal_has_its_name, parameters: [], statement: ((refusalName 213) = "record.equivocation"), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
