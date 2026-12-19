@@ -3,6 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{Foundation.Text}
+\importmodule{Hci.Machine}
 \title{Text application model}
 \begin{semanticmodule}
 
@@ -304,32 +305,23 @@ theorem{name: HCI_96_stop_44_0_0_is_named, parameters: [], statement: ((stopName
 
 theorem{name: HCI_96_stop_44_0_0_decides_4, parameters: [], statement: (((stopDecision 44 0 0) =? 4) = true), proof: decide{}, axioms: [Quot.sound, propext]}
 
-definition{name: layoutPageBytes, parameters: [layout : Nat], result: Nat, body: (if (layout =? 1) then 256 else (if (layout =? 2) then 4096 else 0)), executable: true}
+definition{name: coresRefusalOf, parameters: [cores : Nat], result: Nat, body: (if ((coresMost) <? cores) then 1 else 0), executable: true}
 
-definition{name: layoutRefusal, parameters: [recordLayout : Nat, hostLayout : Nat, recordCores : Nat, cores : Nat], result: Nat, body: (if (not (recordLayout =? hostLayout)) then 1 else (if (not (recordCores =? cores)) then 2 else 0)), executable: true}
+definition{name: coresRefusal, parameters: [m : Hci.Machine::Machine], result: Nat, body: (coresRefusalOf (project m cpu)), executable: true}
 
-definition{name: layoutRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "hardware.layout" else (if (code =? 2) then "hardware.cores" else "")), executable: true}
+definition{name: coresRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "hardware.cores" else ""), executable: true}
 
-definition{name: generalRegisterId, parameters: [index : Nat], result: Nat, body: (6931039826525290496 + (prim multiply 2 index : Nat)), executable: true}
+definition{name: breaks_more_cores_than_the_host_runs_are_refused, parameters: [cores : Nat], result: Bool, body: (((coresMost) <? cores) && ((coresRefusalOf cores) =? 0)), executable: true}
 
-definition{name: vectorRegisterId, parameters: [index : Nat], result: Nat, body: (6935543426152661076 + (prim multiply 4 index : Nat)), executable: true}
+theorem{name: HCI_104_more_cores_than_the_host_runs_are_refused, parameters: [cores : Nat], statement: ((breaks_more_cores_than_the_host_runs_are_refused cores) = false), proof: linear_arithmetic{definitions: [breaks_more_cores_than_the_host_runs_are_refused, coresMost, coresRefusalOf]}, axioms: [Quot.sound, propext]}
 
-definition{name: pageRefusal, parameters: [page : Nat, least : Nat, bare : Nat], result: Nat, body: (if (page <? least) then 1 else (if (bare =? 1) then 2 else 0)), executable: true}
+definition{name: breaks_cores_the_host_runs_are_never_refused, parameters: [cores : Nat], result: Bool, body: ((not ((coresMost) <? cores)) && (not ((coresRefusalOf cores) =? 0))), executable: true}
 
-definition{name: breaks_a_record_resumes_only_in_its_own_layout_and_core_count, parameters: [recordLayout : Nat, hostLayout : Nat, recordCores : Nat, cores : Nat], result: Bool, body: (((layoutRefusal recordLayout hostLayout recordCores cores) =? 0) && ((not (recordLayout =? hostLayout)) || (not (recordCores =? cores)))), executable: true}
+theorem{name: HCI_104_cores_the_host_runs_are_never_refused, parameters: [cores : Nat], statement: ((breaks_cores_the_host_runs_are_never_refused cores) = false), proof: linear_arithmetic{definitions: [breaks_cores_the_host_runs_are_never_refused, coresMost, coresRefusalOf]}, axioms: [Quot.sound, propext]}
 
-theorem{name: HCI_97_a_record_resumes_only_in_its_own_layout_and_core_count, parameters: [recordLayout : Nat, hostLayout : Nat, recordCores : Nat, cores : Nat], statement: ((breaks_a_record_resumes_only_in_its_own_layout_and_core_count recordLayout hostLayout recordCores cores) = false), proof: linear_arithmetic{definitions: [breaks_a_record_resumes_only_in_its_own_layout_and_core_count, layoutRefusal]}, axioms: [Quot.sound, propext]}
+theorem{name: HCI_104_too_many_cores_is_named, parameters: [], statement: ((coresRefusalName (coresRefusalOf 9)) = "hardware.cores"), proof: reflexivity{}, axioms: []}
 
-definition{name: breaks_pages_ascend_without_repeats_and_none_is_blank, parameters: [page : Nat, least : Nat, bare : Nat], result: Bool, body: (((pageRefusal page least bare) =? 0) && ((page <? least) || (bare =? 1))), executable: true}
-
-theorem{name: HCI_97_pages_ascend_without_repeats_and_none_is_blank, parameters: [page : Nat, least : Nat, bare : Nat], statement: ((breaks_pages_ascend_without_repeats_and_none_is_blank page least bare) = false), proof: linear_arithmetic{definitions: [breaks_pages_ascend_without_repeats_and_none_is_blank, pageRefusal]}, axioms: [Quot.sound, propext]}
-
-theorem{name: HCI_97_layout_two_keeps_4096_byte_pages_and_layout_one_256, parameters: [], statement: ((((layoutPageBytes 2) =? 4096) && ((layoutPageBytes 1) =? 256)) = true), proof: decide{}, axioms: [Quot.sound, propext]}
-
-theorem{name: HCI_97_a_record_of_layout_one_is_refused_by_a_layout_two_host, parameters: [], statement: ((layoutRefusalName (layoutRefusal 1 2 1 1)) = "hardware.layout"), proof: reflexivity{}, axioms: []}
-
-theorem{name: HCI_97_registers_are_named_by_the_published_ids, parameters: [], statement: ((((((generalRegisterId 0) =? 6931039826525290496) && ((generalRegisterId 31) =? 6931039826525290558)) && (((generalRegisterId 32) =? 6931039826525290560) && ((generalRegisterId 33) =? 6931039826525290562))) && (((vectorRegisterId 0) =? 6935543426152661076) && ((vectorRegisterId 31) =? 6935543426152661200))) = true), proof: decide{}, axioms: [Quot.sound, propext]}
-
+theorem{name: HCI_104_the_first_example_description_runs_here, parameters: [], statement: (((coresRefusal (Hci.Machine::example1)) =? 0) = true), proof: decide{}, axioms: []}
 
 \end{semanticmodule}
 \end{lexlean}

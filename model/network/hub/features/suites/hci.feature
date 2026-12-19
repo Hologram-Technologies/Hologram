@@ -578,8 +578,9 @@ Feature: hci
     When prism-code check has Lean's kernel prove Hci.Hardware.HCI_96_the_run_continues_only_when_woken_or_interrupted
     Then prism-code build replays the hub vectors
 
-  @HCI-97 @build
-  Scenario: A saved machine on this hypervisor is layout 2: 4096-byte pages ascending without repeats and none blank, registers named by the published KVM register ids; a record resumes only on the same layout and core count, so layout 1 (the engine's 256-byte pages) and layout 2 never cross without a proved conversion
+  @HCI-104 @build
+  Scenario: A machine description runs on this hypervisor only with cores at most the host's limit, read from Hci.Machine's description; more are refused by name. Unknown device kinds are refused by HCI-101 against this host's four kinds, not here
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.Hardware.HCI_97_a_record_resumes_only_in_its_own_layout_and_core_count
+    When prism-code check has Lean's kernel prove Hci.Hardware.HCI_104_more_cores_than_the_host_runs_are_refused
     Then prism-code build replays the hub vectors
+
