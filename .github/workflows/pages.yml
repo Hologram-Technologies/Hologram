@@ -395,10 +395,11 @@ jobs:
       - name: The brand model's outputs are the ones it writes
         working-directory: model/foundation/brand
         run: |
-          mapfile -t requests < <(node -e 'const s=require("fs").readFileSync("generated/write.mjs","utf8");for(const m of s.matchAll(/\x27([a-z0-9 ]+)\x27: \x27[^\x27]+\x27/g))console.log(m[1])')
-          [ "${#requests[@]}" -gt 0 ] || { echo "::error::generated/write.mjs names no request"; exit 1; }
-          npx -y "prism-code@${PRISM_CODE}" eval "${requests[@]}" --json > "$RUNNER_TEMP/brand-eval.json"
-          node generated/write.mjs < "$RUNNER_TEMP/brand-eval.json"
+          npx -y "prism-code@${PRISM_CODE}" eval files --json > "$RUNNER_TEMP/brand-files.json"
+          mapfile -t requests < <(node -e 'const r=JSON.parse(require("fs").readFileSync(0,"utf8"));for(const l of r.summary.answers[0].response.split("\n"))if(l)console.log(l.split("\t")[0])' < "$RUNNER_TEMP/brand-files.json")
+          [ "${#requests[@]}" -gt 0 ] || { echo "::error::the brand model names no output files"; exit 1; }
+          npx -y "prism-code@${PRISM_CODE}" eval files "${requests[@]}" --json > "$RUNNER_TEMP/brand-eval.json"
+          node -e 'const fs=require("fs"),path=require("path"),r=JSON.parse(fs.readFileSync(0,"utf8")),a=r.summary.answers,m=new Map(a[0].response.split("\n").filter(Boolean).map(l=>l.split("\t")));for(const x of a.slice(1)){const rel=m.get(x.request);if(!rel||rel.split("/").includes("..")||path.isAbsolute(rel))throw new Error("no safe output path for "+x.request);const p="generated/"+rel;fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,x.response);console.log(p,Buffer.byteLength(x.response))}' < "$RUNNER_TEMP/brand-eval.json"
           git diff --exit-code -- generated/
           [ -z "$(git status --porcelain -- generated/)" ] || { git status --porcelain -- generated/; echo "::error::the brand model writes files generated/ does not hold"; exit 1; }
       - name: Each served stylesheet is the brand model's
