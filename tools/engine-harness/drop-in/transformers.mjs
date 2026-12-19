@@ -4,32 +4,48 @@
 // `TextStreamer`. A model id resolves against `env.remoteHost` (holohub by default), which answers the
 // Hugging Face routes unchanged. The weights are a GGUF file from the repository <name>-GGUF (Q8_0 unless
 // `model_file_name` says otherwise); config.json and tokenizer.json come from <name>. The engine is LexLean's
-// generated code, two roots in one program: Load.File.plan opens the file and reads its layout from the header, and
-// Quant.Cached.generate generates on it, with no float anywhere in the computation. Greedy decoding: the same prompt gives the same bytes on
-// every device. For now the program runs whole per call, in a worker, and tokenizing is still R4's
-// (r4-engine.wasm); both are a stopgap until the engine has a call surface and the tokenizer is LexLean's.
+// generated code: Text.Template.prompt writes the chat prompt and Surface.Stream.turn opens the file, reads the text,
+// checks the options and gives the answer piece by piece, in whole numbers. The program (tools/call_program.rs) is
+// loaded once, in a worker, and keeps the model. No sampling yet: the likeliest token is taken, and what the engine
+// does not do is refused with a code, never ignored. This file is written by hand, a stopgap until LexLean generates
+// JavaScript. R4's tokenizer is loaded only for code that uses `generate.tokenizer` itself, and to show a streamer the
+// prompt; no answer depends on it.
 
 export const env = {
   remoteHost: "https://holohub.io/",
   remotePathTemplate: "{model}/resolve/{revision}/",
   allowRemoteModels: true,
   fetch: (...args) => globalThis.fetch(...args),
-  // Every program by κ: `programs` is the CID of the manifest that names them (engine, r4-engine, r4-tokenizer), and only
+  // Every program by κ: `programs` is the CID of the manifest that names them (call, r4-engine, r4-tokenizer), and only
   // the caller can give it; `blocksUrl` is where blocks are fetched by CID. A program with a byte that is not its κ, or
   // with no κ to check it by, is never compiled.
   programs: undefined,
   blocksUrl: new URL("./blocks/", import.meta.url).href,
   // The worker that hosts the engine's WASI program (tools/browser/worker.js).
   workerUrl: new URL("../tools/browser/worker.js", import.meta.url).href,
-  // Runs the program on the weights with these arguments and resolves with the lines it printed. Any host that
-  // runs a WASI program with the file at /data/model.gguf will do (Node: tools/wasi_run.mjs).
-  run: (program, weights, args) => new Promise((resolve, reject) => {
-    const worker = new Worker(env.workerUrl), lines = [];
-    const end = (settle, value) => { worker.terminate(); settle(value); };
-    worker.onerror = (e) => end(reject, new Error(e.message));
-    worker.onmessage = ({ data }) => { lines.push(data); if (/^wasm: (done in the tab|stopped)/.test(data)) end(resolve, lines); };
-    worker.postMessage({ program, files: { "model.gguf": weights }, args: ["/data/model.gguf", ...args] });
-  }),
+  // Starts the program on the weights and keeps it. Resolves, once the model is in memory, with { call, close }:
+  // call(name, files) runs one function of the program, with these small files under /data, and resolves with the lines
+  // it printed and the number it returned. One call at a time. A program that stops rejects, and is gone.
+  open: async (program, weights) => {
+    const worker = new Worker(env.workerUrl);
+    let lines, settle;
+    const next = () => new Promise((resolve, reject) => { lines = []; settle = { resolve, reject }; });
+    const stop = (why) => { worker.terminate(); settle.reject(new Error(why)); };
+    worker.onerror = (e) => stop(`the engine's worker failed: ${e.message}`);
+    worker.onmessage = ({ data }) => {
+      lines.push(data);
+      if (data.startsWith("wasm: stopped")) return stop(`the engine stopped: ${lines.slice(-4).join(" ")}`);
+      const end = /^wasm: (?:ready|\w+ answered (\d+))$/.exec(data);
+      if (end) settle.resolve({ lines, returned: Number(end[1] ?? 0) });
+    };
+    const ready = next();
+    worker.postMessage({ program, files: { "model.gguf": weights }, args: ["/data/model.gguf"], keep: true });
+    await ready;
+    return {
+      call: (name, files = {}) => { const answer = next(); worker.postMessage({ call: name, files }); return answer; },
+      close: () => stop("the engine was closed"),
+    };
+  },
 };
 
 const TASKS = new Set(["text-generation"]);
@@ -165,34 +181,89 @@ export class TextStreamer {
     if (text.endsWith("\uFFFD")) return; // wait for the rest of a multi-byte character
     const piece = text.slice(this.printed);
     this.printed = text.length;
-    if (piece) (this.callback_function ?? ((t) => globalThis.process?.stdout?.write(t)))(piece);
+    this.on_finalized_text(piece, false);
   }
-  end() {}
+  // As the original: given every finished piece of text. The engine gives text, not token ids, so it calls this itself.
+  on_finalized_text(text, stream_end) {
+    if (text) (this.callback_function ?? ((t) => globalThis.process?.stdout?.write(t)))(text);
+  }
+  end() { this.on_finalized_text("", true); }
+}
+
+// The options by Surface.Call's numbers, each with its value as a whole number. LexLean decides which are served. Without
+// sampling, temperature, top_k and top_p change nothing, so their value is not passed on. 99 is no option of its.
+const OPTIONS = {
+  return_full_text: (v) => [1, v ? 1 : 0],
+  do_sample: (v) => [2, v ? 1 : 0],
+  num_beams: (v) => [3, Number.isSafeInteger(v) && v >= 0 ? v : 2],
+  temperature: () => [4, 0],
+  top_k: () => [5, 0],
+  top_p: () => [6, 0],
+  repetition_penalty: (v) => [7, v === 1 ? 65536 : 0],
+};
+// The roles by Text.Template's numbers: 3 is an assistant message that brings its reasoning, 5 one about tools, 4 any other.
+const roleOf = (m) => (m.role === "tool" || m.tool_calls?.length ? 5 : m.role === "assistant" ? (typeof m.reasoning_content === "string" ? 3 : 2) : { system: 0, user: 1 }[m.role] ?? 4);
+
+// What tools/call_program.rs reads from /data/ask.
+function request(input, { max_new_tokens = 64, ...options }, nfc) {
+  const encoder = new TextEncoder(), numbers = (s) => (typeof s === "string" ? encoder.encode(nfc ? s.normalize("NFC") : s).join(" ") : "");
+  const given = Object.entries(options).filter(([, v]) => v !== undefined && v !== null).map(([name, v]) => (Object.hasOwn(OPTIONS, name) ? OPTIONS[name](v) : [99, 0]));
+  const chat = typeof input !== "string";
+  return encoder.encode([
+    Number.isSafeInteger(max_new_tokens) && max_new_tokens > 0 ? max_new_tokens : 0,
+    given.map(([option]) => option).join(" "), given.map(([, value]) => value).join(" "),
+    chat ? "1" : "", chat ? input.map(roleOf).join(" ") : "",
+    ...(chat ? input.flatMap((m) => [numbers(m.content), numbers(m.reasoning_content)]) : [numbers(input)]),
+  ].join("\n"));
 }
 
 class TextGenerationPipeline {
-  constructor(program, weights, tokenizer, model, eos) { Object.assign(this, { program, weights, tokenizer, model, eos }); }
-  async _call(input, { max_new_tokens = 64, streamer, return_full_text = true } = {}) {
-    const chat = Array.isArray(input) && input.length && typeof input[0] === "object";
-    const prompt = chat ? this.tokenizer.apply_chat_template(input) : input;
-    const ids = this.tokenizer.encode(prompt);
-    streamer?.put(ids);
-    // The program generates exactly the count it is given; the reply is cut at the end-of-text token here.
-    const lines = await env.run(this.program, this.weights, [String(max_new_tokens), ...ids.map(String)]);
-    const made = lines.find((l) => l.startsWith("wasm: tokens "));
-    // The reader's own reason when it refused the file, else the last line.
-    if (!made) throw new Error(`the engine gave no tokens: ${lines.join("\n").match(/wasm: refused.*|[^\n]*$/)[0]}`);
-    const all = made.slice("wasm: tokens ".length).split(" ").map(Number);
-    const end = all.indexOf(this.eos);
-    const out = end < 0 ? all : all.slice(0, end);
-    this.last = out;
-    for (const id of out) streamer?.put([id]);
-    streamer?.end();
-    const reply = out.length ? this.tokenizer.decode(out, { skip_special_tokens: true }) : "";
-    const generated_text = chat
-      ? [...input, { role: "assistant", content: reply }]
-      : (return_full_text ? prompt + reply : reply);
+  constructor(program, weights, tokenizer) { Object.assign(this, { program, weights, tokenizer, host: undefined, closed: false, last: Promise.resolve() }); }
+  // The program, loaded once; again only after it stopped.
+  async open() {
+    if (this.closed) throw new Error("this pipeline was disposed");
+    const host = (this.host ??= env.open(this.program, this.weights));
+    try { return await host; } catch (e) { if (this.host === host) this.host = undefined; throw e; }
+  }
+  // The program answers one question at a time: a second call waits for the first.
+  _call(input, options = {}) {
+    const answer = this.last.then(() => this.answer(input, options));
+    this.last = answer.catch(() => {});
+    return answer;
+  }
+  async answer(input, { streamer, ...options }) {
+    const chat = Array.isArray(input) && input.length > 0 && input.every((m) => m && typeof m === "object");
+    if (!chat && typeof input !== "string") throw new Error("the input must be one text or one list of messages");
+    if (streamer && typeof streamer.on_finalized_text !== "function") throw new Error("the engine gives text, not token ids: the streamer needs on_finalized_text, as TextStreamer has");
+    const asked = request(input, options, this.tokenizer.nfc), host = await this.open();
+    const step = async (name, files) => {
+      let said;
+      try { said = await host.call(name, files); } catch (e) { this.host = undefined; throw e; }
+      const line = said.lines.find((l) => l.startsWith("call: "));
+      if (!line) throw new Error(`the engine gave no answer: ${said.lines.at(-2) ?? ""}`);
+      const [code, ...bytes] = line.slice("call: ".length).split(" ").map(Number);
+      const reason = code && new TextDecoder().decode(new Uint8Array(bytes));
+      if (code) throw new Error(`the engine refused (code ${code})${reason ? `: ${reason}` : ""}; asked with ${JSON.stringify(options)}`);
+      // Each piece is whole characters. A byte-order mark is kept.
+      return { text: new TextDecoder("utf-8", { ignoreBOM: true }).decode(new Uint8Array(bytes)), goesOn: said.returned === 1 };
+    };
+    let piece = await step("ask", { ask: asked }), reply = piece.text;
+    if (streamer && !streamer.skip_prompt) streamer.put(this.tokenizer.encode(chat ? this.tokenizer.apply_chat_template(input) : input));
+    if (piece.text) streamer?.on_finalized_text(piece.text, false);
+    while (piece.goesOn) {
+      piece = await step("more");
+      reply += piece.text;
+      if (piece.text) streamer?.on_finalized_text(piece.text, false);
+    }
+    streamer?.end?.();
+    const generated_text = chat ? [...input, { role: "assistant", content: reply }] : (options.return_full_text ?? true ? input + reply : reply);
     return [{ generated_text }];
+  }
+  async dispose() {
+    this.closed = true;
+    const host = this.host;
+    this.host = undefined;
+    try { (await host)?.close(); } catch { /* it had stopped already */ }
   }
 }
 
@@ -209,21 +280,22 @@ function compileTokenizer(x, json) {
 }
 
 // A model's tokenizer from <name>, its weights from <name>-GGUF: `model` may name either.
-async function loadModel(model, { revision = "main", model_file_name = `${model.replace(/-GGUF$/, "").split("/").at(-1)}-Q8_0.gguf`, progress_callback } = {}) {
+async function loadModel(model, { revision = "main", model_file_name = `${model.replace(/-GGUF$/, "").split("/").at(-1)}-Q8_0.gguf` } = {}) {
   const source = model.replace(/-GGUF$/, "");
   const tokenizer = await AutoTokenizer.from_pretrained(source, { revision });
-  progress_callback?.({ status: "ready", model });
   return { tokenizer, weights: fileUrl(source + "-GGUF", revision, model_file_name) };
 }
 
 export async function pipeline(task, model, options = {}) {
   if (!TASKS.has(task)) throw new Error(`task ${task} is not supported yet; supported: ${[...TASKS].join(", ")}`);
   // The engine first: nothing of the model is fetched, and nothing runs, until its every block is checked.
-  const { bytes } = await checkedProgram("engine", env.programs, env.blocksUrl);
+  const { bytes } = await checkedProgram("call", env.programs, env.blocksUrl);
   const { tokenizer, weights } = await loadModel(model, options);
-  const p = new TextGenerationPipeline(bytes.buffer, weights, tokenizer, model, tokenizer.config.eos_token_id);
+  const p = new TextGenerationPipeline(bytes, weights, tokenizer);
+  await p.open();
+  options.progress_callback?.({ status: "ready", model });
   const call = (input, opts) => p._call(input, opts);
-  return Object.assign(call, { task, model, tokenizer, pipeline: p, dispose: async () => {} });
+  return Object.assign(call, { task, model, tokenizer, pipeline: p, dispose: () => p.dispose() });
 }
 
 export const AutoTokenizer = {

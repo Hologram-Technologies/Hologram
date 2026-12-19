@@ -29,27 +29,24 @@ mod q8 {
     use rayon::prelude::*;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
-    use std::time::Instant;
 
-    struct Spent { scan: Cell<f64>, product: Cell<f64>, convert: Cell<f64>, calls: Cell<u64>, terms: Cell<u64>, declined: Cell<u64>, batched: Cell<u64>, began: Instant }
-    impl Drop for Spent {
-        fn drop(&mut self) {
-            println!("q8 bridge time: {:.2} s finding the largest scales once, {:.2} s in {} products ({:.2} billion multiply-adds, {:.2} a second), {:.2} s turning lists into slices and back, {} products left to the generated code, {} batched passes, of {:.2} s on this thread",
-                self.scan.get(), self.product.get(), self.calls.get(), self.terms.get() as f64 / 1e9, self.terms.get() as f64 / 1e9 / self.product.get().max(1e-9), self.convert.get(), self.declined.get(), self.batched.get(), self.began.elapsed().as_secs_f64());
+    // Counts only: no time is taken in the program, so it holds no floating point. Whoever runs it measures from outside.
+    struct Spent { calls: Cell<u64>, terms: Cell<u64>, declined: Cell<u64>, batched: Cell<u64> }
+    impl Spent {
+        fn line(&self) -> String {
+            format!("{} products, {} million multiply-adds, {} products left to the generated code, {} batched passes", self.calls.get(), self.terms.get() / 1_000_000, self.declined.get(), self.batched.get())
         }
     }
+    impl Drop for Spent { fn drop(&mut self) { println!("q8 bridge counts: {} on this thread", self.line()); } }
     thread_local! {
-        static SPENT: Spent = Spent { scan: Cell::new(0.0), product: Cell::new(0.0), convert: Cell::new(0.0), calls: Cell::new(0), terms: Cell::new(0), declined: Cell::new(0), batched: Cell::new(0), began: Instant::now() };
+        static SPENT: Spent = Spent { calls: Cell::new(0), terms: Cell::new(0), declined: Cell::new(0), batched: Cell::new(0) };
         // The largest scale in a run of rows, kept with the bytes it was read from so the address stays theirs.
         static LARGEST: RefCell<HashMap<(usize, u64, u64, u64), (Rc<[u8]>, i64)>> = RefCell::new(HashMap::new());
     }
     fn spent(f: impl FnOnce(&Spent)) { let _ = SPENT.try_with(|s| f(s)); }
 
     /// The same line the thread prints when it ends, on demand (a WebAssembly program may end without it).
-    pub fn summary() {
-        spent(|s| println!("q8 bridge time: {:.2} s finding the largest scales once, {:.2} s in {} products ({:.2} billion multiply-adds, {:.2} a second), {:.2} s turning lists into slices and back, {} products left to the generated code, {} batched passes, of {:.2} s",
-            s.scan.get(), s.product.get(), s.calls.get(), s.terms.get() as f64 / 1e9, s.terms.get() as f64 / 1e9 / s.product.get().max(1e-9), s.convert.get(), s.declined.get(), s.batched.get(), s.began.elapsed().as_secs_f64()));
-    }
+    pub fn summary() { spent(|s| println!("q8 bridge counts: {}", s.line())); }
 
     /// A half-precision scale as the model reads it (Number.F16::fixedOf at 24): the value times 2^24, exactly.
     #[inline]
@@ -306,7 +303,6 @@ mod q8 {
         let largest_scale = largest_scale_of(w, bytes, start, left, cols, row_bytes);
         if (largest_scale as i128) * 128 * (largest_input as i128) * (cols as i128) > i64::MAX as i128 { return None; }
         let wide_ok = largest_scale < 1 << 31 && (largest_scale as i128) * 128 * (largest_input as i128 + 2048) * (cols as i128) <= i64::MAX as i128;
-        let t0 = Instant::now();
         #[cfg(target_arch = "x86_64")]
         let avx2 = std::is_x86_feature_detected!("avx2");
         #[cfg(not(target_arch = "x86_64"))]
@@ -320,7 +316,7 @@ mod q8 {
         #[cfg(any(not(target_arch = "wasm32"), threads))]
         by_row.par_chunks_exact_mut(m).zip(bytes.par_chunks_exact(row_bytes)).with_min_len(8).for_each(one);
         let out = (0..m).map(|j| (0..left as usize).map(|r| by_row[r * m + j]).collect()).collect();
-        spent(|s| { s.product.set(s.product.get() + t0.elapsed().as_secs_f64()); s.calls.set(s.calls.get() + m as u64); s.terms.set(s.terms.get() + left * cols * m as u64); s.batched.set(s.batched.get() + 1); });
+        spent(|s| { s.calls.set(s.calls.get() + m as u64); s.terms.set(s.terms.get() + left * cols * m as u64); s.batched.set(s.batched.get() + 1); });
         Some(out)
     }
 
@@ -338,7 +334,6 @@ mod q8 {
     }
 
     fn rows_checked(w: &Bytes, cols: u64, x: &List<i64>, start: u64, left: u64) -> Option<List<i64>> {
-        let t0 = Instant::now();
         let wide = x.items();
         if cols == 0 || cols % 32 != 0 || left == 0 || wide.len() as u64 != cols { return None; }
         // Inputs below 2^26 in size split exactly into an 11-bit limb and a signed 16-bit limb.
@@ -350,7 +345,6 @@ mod q8 {
         let from = usize::try_from(start).ok()?;
         let to = from.checked_add(row_bytes.checked_mul(usize::try_from(left).ok()?)?)?;
         let bytes = w.octets().get(from..to)?;
-        let t1 = Instant::now();
         let largest_scale = largest_scale_of(w, bytes, start, left, cols, row_bytes);
         // No sum the model forms on the way can pass this bound, so its checked arithmetic cannot fail either.
         let bound = (largest_scale as i128) * 128 * (largest_input as i128) * (cols as i128);
@@ -358,7 +352,6 @@ mod q8 {
         // The wide kernel adds the high limbs' sums apart from the low ones, so it allows for the limb split's
         // rounding (2048) as well, and its scales must fit in 32 bits.
         let wide = largest_scale < 1 << 31 && (largest_scale as i128) * 128 * (largest_input as i128 + 2048) * (cols as i128) <= i64::MAX as i128;
-        let t2 = Instant::now();
         #[cfg(target_arch = "x86_64")]
         let avx2 = std::is_x86_feature_detected!("avx2");
         #[cfg(not(target_arch = "x86_64"))]
@@ -370,9 +363,8 @@ mod q8 {
         #[cfg(any(not(target_arch = "wasm32"), threads))]
         if bytes.len() < 1 << 18 { out.iter_mut().zip(bytes.chunks_exact(row_bytes)).for_each(one); }
         else { out.par_iter_mut().zip(bytes.par_chunks_exact(row_bytes)).with_min_len(16).for_each(one); }
-        let t3 = Instant::now();
         let list = List::onto(out, List::nil());
-        spent(|s| { s.scan.set(s.scan.get() + (t2 - t1).as_secs_f64()); s.product.set(s.product.get() + (t3 - t2).as_secs_f64()); s.convert.set(s.convert.get() + (t1 - t0).as_secs_f64() + t3.elapsed().as_secs_f64()); s.calls.set(s.calls.get() + 1); s.terms.set(s.terms.get() + left * cols); });
+        spent(|s| { s.calls.set(s.calls.get() + 1); s.terms.set(s.terms.get() + left * cols); });
         Some(list)
     }
 }

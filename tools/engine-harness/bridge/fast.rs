@@ -12,80 +12,71 @@ pub fn TOINT(v0: u64, v1: u64) -> R<i64> {
 
 /// Kernel.Attention::addVectors.
 pub fn ADDV(v0: List<i64>, v1: List<i64>) -> R<List<i64>> {
-    let t = fast::now();
     let made = fast::add_vectors(&fast::items_of(&v0), fast::items_of(&v1)).map(fast::list_of);
-    fast::count(0, t, made.is_some());
+    fast::count(0, made.is_some());
     match made { Some(l) => Ok(l), None => ADDV_generated(v0, v1) }
 }
 
 /// Kernel.Layer::multiplyEach.
 pub fn MULV(v0: List<i64>, v1: List<i64>) -> R<List<i64>> {
-    let t = fast::now();
     let made = fast::multiply_each(&fast::items_of(&v0), &fast::items_of(&v1)).map(fast::list_of);
-    fast::count(1, t, made.is_some());
+    fast::count(1, made.is_some());
     match made { Some(l) => Ok(l), None => MULV_generated(v0, v1) }
 }
 
 /// Kernel.Activation::siluEach.
 pub fn SILUV(v0: List<i64>) -> R<List<i64>> {
-    let t = fast::now();
     let made = fast::items_of(&v0).iter().map(|&x| fast::silu(x)).collect::<Option<Vec<i64>>>().map(fast::list_of);
-    fast::count(2, t, made.is_some());
+    fast::count(2, made.is_some());
     match made { Some(l) => Ok(l), None => SILUV_generated(v0) }
 }
 
 /// Kernel.Rope::joined: one list after the other. Nothing in it can fail.
 pub fn JOINED(v0: List<i64>, v1: List<i64>) -> List<i64> {
-    let t = fast::now();
     let mut a = fast::items_of(&v0);
     if a.is_empty() { return v1; }
     let made = match &v1.0 { Repr::Nil => fast::list_of(a), _ => { let tail = fast::items_of(&v1); a.extend(tail); fast::list_of(a) } };
-    fast::count(3, t, true);
+    fast::count(3, true);
     made
 }
 
 /// Kernel.Attention::attend: scores, softmax and the weighted sum of values for one head.
 pub fn ATTEND(v0: List<i64>, v1: List<List<i64>>, v2: List<List<i64>>, v3: i64) -> R<List<i64>> {
-    let t = fast::now();
     let made = fast::attend(&fast::stored(&v0), &fast::stored_rows(&v1), &fast::stored_rows(&v2), v3).map(fast::list_of);
-    fast::count(4, t, made.is_some());
+    fast::count(4, made.is_some());
     match made { Some(l) => Ok(l), None => ATTEND_generated(v0, v1, v2, v3) }
 }
 
 /// Quant.Forward::normed: root mean square, then each value scaled by it and by its gain.
 pub fn NORMED(v0: List<i64>, v1: List<i64>, v2: i64) -> R<List<i64>> {
-    let t = fast::now();
     let made = fast::normed(&fast::items_of(&v0), &fast::items_of(&v1), v2).map(fast::list_of);
-    fast::count(5, t, made.is_some());
+    fast::count(5, made.is_some());
     match made { Some(l) => Ok(l), None => NORMED_generated(v0, v1, v2) }
 }
 
 /// Kernel.BlockDot::floatsAt (the norm gains): the same bytes give the same list, so each answer of the generated
 /// code is kept with the bytes it was read from and given again.
 pub fn FLOATS(v0: Bytes, v1: u64, v2: u64) -> R<List<i64>> {
-    let t = fast::now();
     let key = (Rc::as_ptr(&v0.0) as *const u8 as usize, v0.0.len(), v1, v2);
-    if let Some(l) = fast::FLOATS_SEEN.with(|m| m.borrow().get(&key).map(|e| e.1.clone())) { fast::count(6, t, true); return Ok(l); }
+    if let Some(l) = fast::FLOATS_SEEN.with(|m| m.borrow().get(&key).map(|e| e.1.clone())) { fast::count(6, true); return Ok(l); }
     let made = FLOATS_generated(v0.clone(), v1, v2)?;
     fast::FLOATS_SEEN.with(|m| m.borrow_mut().insert(key, (v0.0.clone(), made.clone())));
-    fast::count(6, t, false);
+    fast::count(6, false);
     Ok(made)
 }
 
 /// Kernel.Rope::rope: one head's two halves turned by the position's angles.
 pub fn ROPE(v0: List<i64>, v1: List<i64>, v2: i64, v3: i64, v4: i64) -> R<List<i64>> {
-    let t = fast::now();
     let made = fast::rope(&fast::items_of(&v0), &fast::items_of(&v1), v2, v3, v4).map(fast::list_of);
-    fast::count(7, t, made.is_some());
+    fast::count(7, made.is_some());
     match made { Some(l) => Ok(l), None => ROPE_generated(v0, v1, v2, v3, v4) }
 }
 
 // ---- prepHeads begins (left out where the function is not found)
 /// Quant.Forward::prepHeads: each head's slice normed and turned by the position's angles, heads one after another.
 pub fn PREP(v0: List<i64>, v1: u64, v2: u64, v3: List<i64>, v4: i64, v5: i64, v6: i64, v7: i64) -> R<List<i64>> {
-    let t = fast::now();
     let made = fast::prep_heads(&fast::items_of(&v0), v1, v2, &fast::items_of(&v3), v4, v5, v6, v7).map(fast::list_of);
-    fast::count(8, t, made.is_some());
+    fast::count(8, made.is_some());
     match made { Some(l) => Ok(l), None => PREP_generated(v0, v1, v2, v3, v4, v5, v6, v7) }
 }
 #[cfg(test)]
@@ -121,12 +112,11 @@ mod prep_test {
 /// Quant.Batch::headsOutC: every head's attention for a run of positions, each position seeing the run's earlier
 /// positions and the cache. The cache is read where it lies: no number of it is copied.
 pub fn HEADSC(v0: List<List<i64>>, v1: List<List<i64>>, v2: List<List<i64>>, v3: u64, v4: u64, v5: u64, v6: i64, v7: List<List<List<i64>>>, v8: List<List<List<i64>>>) -> R<List<List<i64>>> {
-    let t = fast::now();
     let keys: Vec<_> = fast::refs_of(&v7).into_iter().map(fast::stored_rows).collect();
     let values: Vec<_> = fast::refs_of(&v8).into_iter().map(fast::stored_rows).collect();
     let made = fast::heads_out(&fast::stored_rows(&v0), &fast::stored_rows(&v1), &fast::stored_rows(&v2), v3, v4, v5, v6, &keys, &values)
         .map(|rows| List::onto(rows.into_iter().map(fast::list_of).collect(), List::nil()));
-    fast::count(9, t, made.is_some());
+    fast::count(9, made.is_some());
     match made { Some(l) => Ok(l), None => HEADSC_generated(v0, v1, v2, v3, v4, v5, v6, v7, v8) }
 }
 #[cfg(test)]
@@ -184,24 +174,22 @@ mod fast {
     use std::borrow::Cow;
     use std::cell::{Cell, RefCell};
     use std::collections::HashMap;
-    use std::time::Instant;
 
     const NAMES: [&str; 10] = ["addVectors", "multiplyEach", "siluEach", "joined", "attend", "normed", "floatsAt (kept)", "rope", "prepHeads", "headsOutC"];
-    struct Tally { calls: [Cell<u64>; 10], declined: [Cell<u64>; 10], secs: [Cell<f64>; 10] }
+    struct Tally { calls: [Cell<u64>; 10], declined: [Cell<u64>; 10] }
     impl Tally {
         fn line(&self) -> String {
-            (0..10).map(|i| format!("{} {} calls {:.2} s{}", NAMES[i], self.calls[i].get(), self.secs[i].get(), if self.declined[i].get() > 0 { format!(" ({} to the generated code)", self.declined[i].get()) } else { String::new() })).collect::<Vec<_>>().join(", ")
+            (0..10).map(|i| format!("{} {} calls{}", NAMES[i], self.calls[i].get(), if self.declined[i].get() > 0 { format!(" ({} to the generated code)", self.declined[i].get()) } else { String::new() })).collect::<Vec<_>>().join(", ")
         }
     }
     impl Drop for Tally { fn drop(&mut self) { if self.calls.iter().any(|c| c.get() > 0) { println!("fast kernels: {}", self.line()); } } }
     thread_local! {
-        static TALLY: Tally = Tally { calls: Default::default(), declined: Default::default(), secs: Default::default() };
+        static TALLY: Tally = Tally { calls: Default::default(), declined: Default::default() };
         pub static FLOATS_SEEN: RefCell<HashMap<(usize, usize, u64, u64), (Rc<[u8]>, List<i64>)>> = RefCell::new(HashMap::new());
     }
-    pub fn now() -> Instant { Instant::now() }
     /// For floatsAt, `answered` means the kept list was given again.
-    pub fn count(i: usize, began: Instant, answered: bool) {
-        let _ = TALLY.try_with(|t| { t.calls[i].set(t.calls[i].get() + 1); t.secs[i].set(t.secs[i].get() + began.elapsed().as_secs_f64()); if !answered { t.declined[i].set(t.declined[i].get() + 1); } });
+    pub fn count(i: usize, answered: bool) {
+        let _ = TALLY.try_with(|t| { t.calls[i].set(t.calls[i].get() + 1); if !answered { t.declined[i].set(t.declined[i].get() + 1); } });
     }
     /// The same line the thread prints when it ends, on demand.
     pub fn summary() { let _ = TALLY.try_with(|t| println!("fast kernels: {}", t.line())); }

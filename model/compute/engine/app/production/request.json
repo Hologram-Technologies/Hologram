@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:4265dc2b61be8f76f9f54d3a5600c6a272cb945d994abc109e62cf610a81ddb8",
-    "semantic_id": "blake3:014f62f637e7f8e0e46bb9491019059f5fe7ed033158ed06a43fc2839e55d8e8",
-    "source_id": "blake3:839782c3d80bb04197bca99f1c8965bb7bb8c63ccf36114d2d300eb9600d57be"
+    "lock_kappa": "blake3:8ed2bd6b7c31679414f59117ea390c86b43a666c24d188372ec4c159c40a8098",
+    "semantic_id": "blake3:1da358cda750f3775c0725f557a1f23c2d3f920f151ec314274c1db129c55274",
+    "source_id": "blake3:9c64835ea73a7ec35a9d1ad18ac8d7fb0cb713b4ac3a4b8a538705f5cb5ace36"
   },
   "roots": [
     {
@@ -308,6 +308,18 @@
     },
     {
       "package": {
+        "name": "uor_evidence_q8",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Quant.Evidence.evidence",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
         "name": "uor_resume_q8",
         "version": "0.1.0"
       },
@@ -360,6 +372,18 @@
         "version": "0.1.0"
       },
       "root": "HologramEngine.Surface.Reply.reply",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "uor_turn",
+        "version": "0.1.0"
+      },
+      "root": "HologramEngine.Surface.Stream.turn",
       "targets": [
         {
           "id": "rust-std"

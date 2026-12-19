@@ -1,9 +1,10 @@
 // The drop-in's own plumbing with nothing downloaded and no engine run: a tiny byte-level tokenizer served on the
-// Hugging Face routes from 127.0.0.1, and in place of the engine's program a stand-in that records what it is given
-// and prints fixed token ids. Checks: the routes, the tokenizer compile, the program's arguments (the count, then the
-// prompt's ids) and its weights URL (the <name>-GGUF repository), the cut at the end-of-text token, the streamer, chat
-// input, and that a program that stops is an error. Every program is named by κ: with no κ, a wrong one, or one
-// changed byte in any of the three, nothing is fetched of the model and nothing is compiled or started. The engine itself is checked in q8-e2e, in a real tab.
+// Hugging Face routes from 127.0.0.1, and in place of the engine's program a stand-in that records what it is asked
+// and gives fixed pieces of text. Checks: the routes, the tokenizer compile, that the program is loaded once, what it is
+// asked (count, options, roles, texts) and its weights URL (the <name>-GGUF repository), the words as they come, chat
+// input, a refusal, and that a program that stops is an error and is loaded again. Every program is named by κ: with no
+// κ, a wrong one, or one changed byte in any of the three, nothing is fetched of the model and nothing is compiled or
+// started. The program itself (tools/call_program.rs) and the engine are checked in q8-e2e, in a real tab.
 // Usage: node tiny-e2e.mjs <dir with r4-engine.wasm and r4-tokenizer.wasm>
 import { createServer } from "node:http";
 import { readFileSync } from "node:fs";
@@ -27,10 +28,10 @@ const config = { architectures: ["Qwen3ForCausalLM"], model_type: "qwen3", hidde
 
 // What the server holds, by path: the model's two files, and the blocks below.
 const held = new Map([["/tiny/qwen3/resolve/main/config.json", JSON.stringify(config)], ["/tiny/qwen3/resolve/main/tokenizer.json", JSON.stringify(tokenizer)]]);
-// The three programs (the engine's is a stand-in, 600,000 bytes in three blocks) and the manifest that names them,
+// The three programs (the engine's, call, is a stand-in, 600,000 bytes in three blocks) and the manifest that names them,
 // held by CID. `firstBlock` is where each program's own bytes begin.
 const program = new Uint8Array(600000).map((_, i) => i * 31 + (i >> 8)), links = {}, firstBlock = {};
-for (const [name, bytes] of [["engine", program], ...["r4-engine", "r4-tokenizer"].map((n) => [n, new Uint8Array(readFileSync(join(wasmDir, `${n}.wasm`)))])]) {
+for (const [name, bytes] of [["call", program], ...["r4-engine", "r4-tokenizer"].map((n) => [n, new Uint8Array(readFileSync(join(wasmDir, `${n}.wasm`)))])]) {
   const { root, chain, blocks } = toTree(bytes);
   links[name] = new Link(root); firstBlock[name] = "/blocks/" + chain;
   for (const [cid, block] of blocks) held.set("/blocks/" + cid, block);
@@ -50,9 +51,18 @@ const base = `http://127.0.0.1:${server.address().port}/`;
 
 const t = await import("./transformers.mjs");
 t.env.remoteHost = base;
-// "hi", then the end-of-text token, then "!" that must not reach the reply.
-const calls = [];
-t.env.run = async (program, weights, args) => { calls.push({ program, weights, args }); return ["wasm: started", "wasm: tokens 104 105 258 33", "wasm: done in the tab"]; };
+// "h", then "i" that ends the answer, whatever is asked; `script` holds other answers to give first.
+const calls = [], asked = [], script = [];
+const piece = (numbers, goesOn) => ({ lines: [`call: ${numbers.join(" ")}`], returned: goesOn ? 1 : 0 });
+t.env.open = async (program, weights) => {
+  calls.push({ program, weights });
+  return { close() {}, call: async (name, files) => {
+    asked.push(name === "ask" ? new TextDecoder().decode(files.ask) : name);
+    const other = script.shift();
+    if (other instanceof Error) throw other;
+    return other ?? (name === "ask" ? piece([0, 104], true) : piece([0, 105], false));
+  } };
+};
 t.env.blocksUrl = base + "blocks/";
 // Every program the drop-in compiles itself goes through here.
 let compiled = 0;
@@ -80,18 +90,24 @@ try {
     held.set(at, whole);
   }
   const generate = await t.pipeline("text-generation", "tiny/qwen3");
+  assert.equal(calls.length, 1, "the model is loaded by pipeline(), before any question");
   const streamed = [];
-  const first = await generate("hello", { max_new_tokens: 12, streamer: new t.TextStreamer(generate.tokenizer, { callback_function: (s) => streamed.push(s) }) });
+  const first = await generate("hello", { max_new_tokens: 12, streamer: new t.TextStreamer(generate.tokenizer, { callback_function: (s) => streamed.push([s, asked.length]) }) });
   const chat = await generate([{ role: "user", content: "hello" }], { max_new_tokens: 4 });
-  console.log(JSON.stringify({ first, chat, streamed, calls: calls.map((c) => ({ ...c, program: c.program.byteLength, args: c.args.join(" ") })), requests: seen }));
-  assert.equal(first[0].generated_text, "hellohi", "the reply is cut at the end-of-text token and follows the prompt");
-  assert.deepEqual(generate.pipeline.last, [104, 105]);
+  console.log(JSON.stringify({ first, chat, streamed, asked, requests: seen }));
+  const bytes = (s) => [...new TextEncoder().encode(s)].join(" ");
+  assert.equal(first[0].generated_text, "hellohi", "the reply follows the prompt");
   assert.deepEqual(new Uint8Array(calls[0].program), program, "the program started is the one its κ names, byte for byte");
-  assert.deepEqual(calls[0].args, ["12", ...generate.tokenizer.encode("hello").map(String)], "the program gets the count, then the prompt's ids");
   assert.ok(calls[0].weights.endsWith("/tiny/qwen3-GGUF/resolve/main/qwen3-Q8_0.gguf"), "the weights come from the -GGUF repository");
-  assert.equal(streamed.join(""), "hellohi", "the streamer saw the prompt and the reply");
+  assert.deepEqual(asked, [`12\n\n\n\n\n${bytes("hello")}`, "more", `4\n\n\n1\n1\n${bytes("hello")}\n`, "more"], "the count, then the text; for chat the template's opening, the roles and the texts");
+  assert.deepEqual(streamed, [["hello", 1], ["h", 1], ["i", 2]], "the streamer sees the prompt, then each piece before the next is asked for");
   assert.equal(chat[0].generated_text.at(-1).content, "hi", "chat input gets an assistant message");
-  t.env.run = async () => ["wasm: started", "wasm: stopped: a block does not hash to its name"];
+  script.push(piece([24], false));
+  await assert.rejects(generate("hello", { do_sample: true }), /the engine refused \(code 24\)/, "a refusal carries the engine's code");
+  assert.equal(calls.length, 1, "one load for every question");
+  script.push(new Error("the engine stopped: a block does not hash to its name"));
   await assert.rejects(generate("hello"), /a block does not hash to its name/, "a program that stops is an error");
+  assert.equal((await generate("hello"))[0].generated_text, "hellohi");
+  assert.equal(calls.length, 2, "a program that stopped is loaded again for the next question");
   console.log("tiny end to end: ok");
 } finally { server.close(); }

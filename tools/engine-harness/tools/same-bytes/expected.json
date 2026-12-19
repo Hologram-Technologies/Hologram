@@ -1,0 +1,9 @@
+[
+  {"user": "ai-engine", "job": "tokens", "places": ["linux/x64/node", "windows/x64/node", "macos/arm64/node", "linux/x64/chromium", "windows/x64/chromium", "macos/arm64/chromium", "linux/x64/firefox", "macos/arm64/firefox", "linux/x64/webkit", "macos/arm64/webkit"]},
+  {"user": "ai-engine", "job": "memory", "places": ["linux/x64/node", "windows/x64/node", "macos/arm64/node", "linux/x64/chromium", "windows/x64/chromium", "macos/arm64/chromium", "linux/x64/firefox", "macos/arm64/firefox", "linux/x64/webkit", "macos/arm64/webkit"]},
+  {"user": "ai-engine", "job": "scores", "places": ["linux/x64/node", "windows/x64/node", "macos/arm64/node", "linux/x64/chromium", "windows/x64/chromium", "macos/arm64/chromium", "linux/x64/firefox", "macos/arm64/firefox", "linux/x64/webkit", "macos/arm64/webkit"]},
+  {"user": "ai-engine", "job": "tokens-4-threads", "sameAs": "tokens", "places": ["linux/x64/chromium", "windows/x64/chromium", "macos/arm64/chromium"]},
+  {"user": "ai-engine", "job": "memory-4-threads", "sameAs": "memory", "places": ["linux/x64/chromium", "windows/x64/chromium", "macos/arm64/chromium"]},
+  {"user": "ai-engine", "job": "scores-4-threads", "sameAs": "scores", "places": ["linux/x64/chromium", "windows/x64/chromium", "macos/arm64/chromium"]},
+  {"user": "ai-engine", "job": "planted", "places": ["linux/x64/node", "macos/arm64/node"]}
+]
