@@ -49,8 +49,6 @@ definition{name: lopenAnswer, parameters: [fids : (List Nat), fid : Nat, flags :
 
 definition{name: readAnswer, parameters: [opened : (List Nat), fid : Nat, l : (List Bytes), hs : (List Kappa.Container::Hand)], result: Nat, body: (if (not (inList opened fid)) then (ebadf) else (if (Kappa.Container::isWhole l hs) then (ok) else (eio)))}
 
-definition{name: littleEndian, parameters: [n : Nat, width : Nat], result: Bytes, body: (match width | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (Kappa.Object::byteOf n) (littleEndian (prim quotient n 256 0 : Nat) more))), recursive_argument: width}
-
 definition{name: little16, parameters: [s : Bytes, i : Nat], result: Nat, body: ((Foundation.Text::at s i) + (prim multiply (Foundation.Text::at s (i + 1)) 256 : Nat))}
 
 definition{name: little32, parameters: [s : Bytes, i : Nat], result: Nat, body: ((little16 s i) + (prim multiply (little16 s (i + 2)) 65536 : Nat))}
@@ -61,9 +59,9 @@ definition{name: kindOf, parameters: [req : Bytes], result: Nat, body: (Foundati
 
 definition{name: tagOf, parameters: [req : Bytes], result: Nat, body: (little16 req 5)}
 
-definition{name: frame, parameters: [kind : Nat, tag : Nat, body : Bytes], result: Bytes, body: (Foundation.Text::cat (Foundation.Text::cat (littleEndian ((Foundation.Text::len body) + 7) 4) (Kappa.Object::byteOf kind)) (Foundation.Text::cat (littleEndian tag 2) body))}
+definition{name: frame, parameters: [kind : Nat, tag : Nat, body : Bytes], result: Bytes, body: (Foundation.Text::cat (Foundation.Text::cat (Kappa.Object::littleEndian ((Foundation.Text::len body) + 7) 4) (Kappa.Object::byteOf kind)) (Foundation.Text::cat (Kappa.Object::littleEndian tag 2) body))}
 
-definition{name: rlerror, parameters: [tag : Nat, code : Nat], result: Bytes, body: (frame 7 tag (littleEndian code 4))}
+definition{name: rlerror, parameters: [tag : Nat, code : Nat], result: Bytes, body: (frame 7 tag (Kappa.Object::littleEndian code 4))}
 
 definition{name: noTag, parameters: [], result: Nat, body: 65535}
 
@@ -71,7 +69,7 @@ definition{name: einval, parameters: [], result: Nat, body: 22}
 
 definition{name: versionOf, parameters: [req : Bytes], result: Bytes, body: (Foundation.Text::cut req 13 (little16 req 11))}
 
-definition{name: rversion, parameters: [tag : Nat, msize : Nat, version : Bytes], result: Bytes, body: (frame 101 tag (Foundation.Text::cat (littleEndian msize 4) (Foundation.Text::cat (littleEndian (Foundation.Text::len version) 2) version)))}
+definition{name: rversion, parameters: [tag : Nat, msize : Nat, version : Bytes], result: Bytes, body: (frame 101 tag (Foundation.Text::cat (Kappa.Object::littleEndian msize 4) (Foundation.Text::cat (Kappa.Object::littleEndian (Foundation.Text::len version) 2) version)))}
 
 definition{name: msizeOf, parameters: [req : Bytes], result: Nat, body: (if ((little32 req 7) <=? 65536) then (little32 req 7) else 65536)}
 
