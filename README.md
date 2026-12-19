@@ -112,4 +112,4 @@ See [Contributing](.github/CONTRIBUTING.md) and the [rules for every change](AGE
 
 ## Licence
 
-Open source under [AGPL-3.0](LICENSE). To keep your changes closed, ask [Hologram Technologies Inc.](https://gethologram.ai) for a commercial licence. [LICENSING.md](LICENSING.md) says what each covers; vendored parts keep their own licences.
+Open source under [AGPL-3.0](LICENSE). To keep your changes closed, ask [Hologram Technologies Inc.](https://icis.corp.delaware.gov/ecorp/entitysearch/NameSearch.aspx) (Delaware file number 10300281) for a commercial licence. [LICENSING.md](LICENSING.md) says what each covers; vendored parts keep their own licences.
