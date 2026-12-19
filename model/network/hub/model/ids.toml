@@ -1748,6 +1748,34 @@ statement = "An agent holds at most what its person holds and at most what it wa
 theorems = ["Kappa.Space.SPC_03_an_agent_never_holds_more_than_its_person", "Kappa.Space.SPC_03_an_agent_never_holds_more_than_it_was_lent", "Kappa.Space.SPC_03_an_agent_holds_nothing_after_the_end", "Kappa.Space.SPC_03_an_agent_holds_nothing_when_no_end_is_known", "Kappa.Space.SPC_03_a_person_who_may_write_lends_reading_until_the_end"]
 
 [[id]]
+id = "SPC-04"
+level = "build"
+suite = "kappa-space"
+statement = "A placement policy is one of four presets: This device, keeping to this device and asking nobody; Private cloud, the person's own devices plus public updates; Public cloud, the provider the person named plus this device plus public updates; Hybrid cloud, own devices plus the named provider plus public updates. A public holder only ever gets public release bytes, or a person's sealed blocks under Hybrid cloud only, never under This device, Private or Public cloud and never unsealed private bytes; a provider is reached only when named, and an unknown preset or place never permits"
+theorems = ["Kappa.Space.SPC_04_this_device_keeps_to_this_device", "Kappa.Space.SPC_04_private_cloud_never_reaches_a_provider", "Kappa.Space.SPC_04_public_cloud_never_reaches_the_persons_other_devices", "Kappa.Space.SPC_04_a_public_holder_only_ever_gets_public_bytes_or_sealed_ones", "Kappa.Space.SPC_04_a_public_holder_gets_sealed_bytes_only_under_hybrid_cloud", "Kappa.Space.SPC_04_a_provider_is_reached_only_when_named", "Kappa.Space.SPC_04_every_preset_allows_this_device", "Kappa.Space.SPC_04_an_unknown_preset_or_place_never_permits", "Kappa.Space.SPC_04_this_device_never_fetches_a_public_update", "Kappa.Space.SPC_04_this_device_refuses_the_persons_other_device", "Kappa.Space.SPC_04_private_cloud_allows_the_persons_own_device", "Kappa.Space.SPC_04_private_cloud_fetches_a_public_update_from_a_public_holder", "Kappa.Space.SPC_04_public_cloud_allows_the_named_provider", "Kappa.Space.SPC_04_public_cloud_refuses_a_provider_not_named", "Kappa.Space.SPC_04_hybrid_cloud_allows_own_devices_and_the_named_provider", "Kappa.Space.SPC_04_hybrid_cloud_refuses_a_public_holder_unsealed_private_bytes", "Kappa.Space.SPC_04_public_cloud_keeps_sealed_bytes_from_a_public_holder", "Kappa.Space.SPC_04_hybrid_cloud_lets_a_public_holder_keep_sealed_bytes", "Kappa.Space.SPC_04_private_cloud_keeps_sealed_bytes_from_a_public_holder", "Kappa.Space.SPC_04_this_device_keeps_sealed_bytes_from_a_public_holder", "Kappa.Space.SPC_04_a_missing_public_fact_never_lets_sealed_bytes_out"]
+
+[[id]]
+id = "SPC-05"
+level = "build"
+suite = "kappa-space"
+statement = "A machine's own placement policy only narrows its person's, a grandchild never reaches a place its grandparent lacks, and a missing setting never permits"
+theorems = ["Kappa.Space.SPC_05_a_narrower_setting_never_widens_the_outer_one", "Kappa.Space.SPC_05_the_inner_setting_is_kept_too", "Kappa.Space.SPC_05_a_grandchild_never_reaches_a_place_its_grandparent_lacks", "Kappa.Space.SPC_05_a_missing_setting_never_permits", "Kappa.Space.SPC_05_a_machine_never_goes_where_its_person_refuses", "Kappa.Space.SPC_05_a_private_cloud_persons_machine_set_to_this_device_stays_here"]
+
+[[id]]
+id = "SPC-06"
+level = "build"
+suite = "kappa-space"
+statement = "A switch of placement policy needs the person's signed yes, never deletes a held copy, and never switches to an unknown preset"
+theorems = ["Kappa.Space.SPC_06_a_switch_needs_the_persons_signed_yes", "Kappa.Space.SPC_06_a_switch_never_deletes_a_held_copy", "Kappa.Space.SPC_06_an_unknown_preset_is_never_switched_to", "Kappa.Space.SPC_06_a_signed_switch_to_private_cloud_is_made", "Kappa.Space.SPC_06_a_switch_without_a_yes_is_refused"]
+
+[[id]]
+id = "SPC-07"
+level = "build"
+suite = "kappa-space"
+statement = "Bytes go only where the placement policy allows and the leaving rule lets them: private bytes reach a public holder only sealed and only under Hybrid cloud, the person's choice of Hybrid cloud naming public holders for their sealed bytes, and leave this device only sealed, to a place the person's chain names"
+theorems = ["Kappa.Space.SPC_07_private_bytes_reach_a_public_holder_only_sealed_and_only_under_hybrid_cloud", "Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_a_public_holder_even_under_hybrid_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_this_device", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_private_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_public_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_reach_a_public_holder_under_hybrid_cloud", "Kappa.Space.SPC_07_private_bytes_leave_this_device_only_sealed", "Kappa.Space.SPC_07_bytes_go_only_where_the_placement_policy_allows", "Kappa.Space.SPC_07_sealed_private_bytes_reach_a_named_provider_under_hybrid_cloud", "Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_the_persons_other_device", "Kappa.Space.SPC_07_a_public_update_reaches_a_private_cloud_device_from_a_public_holder"]
+
+[[id]]
 id = "HCI-60"
 level = "build"
 suite = "hci"
@@ -3081,8 +3109,8 @@ theorems = ["Kappa.Made.MDE_08_another_maker_is_a_miss_not_a_refusal", "Kappa.Ma
 id = "MDE-09"
 level = "build"
 suite = "kappa-made"
-statement = "A record made from private input leaves only sealed and only to the person's own device"
-theorems = ["Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_sealed", "Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_to_the_persons_device", "Kappa.Made.MDE_09_a_record_from_public_input_may_leave", "Kappa.Made.MDE_09_an_unsealed_private_record_is_refused"]
+statement = "A record made from private input leaves only sealed and only to a place the person's chain names: their own device or a provider they named with a signed step"
+theorems = ["Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_sealed", "Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_to_a_place_the_persons_chain_names", "Kappa.Made.MDE_09_a_record_from_public_input_may_leave", "Kappa.Made.MDE_09_an_unsealed_private_record_is_refused"]
 
 [[id]]
 id = "MDE-10"
@@ -3116,8 +3144,8 @@ theorems = ["Kappa.Made.MDE_13_a_stored_output_is_used_only_in_the_app_and_for_t
 id = "MDE-14"
 level = "build"
 suite = "kappa-made"
-statement = "What a person's devices made leaves only sealed and only to the person's own device, whatever it was made from; it is judged as private by the one leaving rule"
-theorems = ["Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed", "Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device", "Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule", "Kappa.Made.MDE_14_a_sealed_result_to_the_persons_own_device_leaves", "Kappa.Made.MDE_14_an_unsealed_result_is_refused", "Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused", "Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused"]
+statement = "What a person's devices made leaves only sealed and only to a place the person's chain names (their own device or a provider they named with a signed step), whatever it was made from; it is judged as private by the one leaving rule"
+theorems = ["Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed", "Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_a_place_the_persons_chain_names", "Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule", "Kappa.Made.MDE_14_a_sealed_result_to_a_place_the_persons_chain_names_leaves", "Kappa.Made.MDE_14_an_unsealed_result_is_refused", "Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused", "Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused"]
 
 [[id]]
 id = "RLS-01"
@@ -3853,3 +3881,10 @@ level = "build"
 suite = "hci"
 statement = "A Harvester VirtualMachine (KubeVirt v1.4.0's VirtualMachine shape, as JSON) is read back into the machine description by the same JSON reader the hub already has, and writing it again gives the same bytes; a description that is not a kubevirt.io/v1 VirtualMachine, or that the machine rules refuse, writes nothing. The round trip is tested by examples, since reading text is an edge no theorem reaches"
 theorems = ["Hci.MachineRead.HCI_105_a_refused_read_writes_nothing", "Hci.MachineRead.HCI_105_a_whole_read_writes_its_description"]
+
+[[id]]
+id = "KRO-13"
+level = "build"
+suite = "kappa-room"
+statement = "Placement follows the placement policy: a machine never goes to another device the policy refuses, the policy only narrows placement, and nothing is placed when this device's policy is unknown"
+theorems = ["Kappa.Room.KRO_13_a_machine_never_goes_to_another_device_its_placement_policy_refuses", "Kappa.Room.KRO_13_the_placement_policy_only_narrows_placement", "Kappa.Room.KRO_13_nothing_is_placed_when_this_devices_policy_is_unknown", "Kappa.Room.KRO_13_this_device_keeps_a_machine_waiting_here_though_another_device_fits", "Kappa.Room.KRO_13_private_cloud_sends_it_to_the_persons_other_device", "Kappa.Room.KRO_13_a_private_cloud_persons_machine_set_to_this_device_waits_here", "Kappa.Room.KRO_13_hybrid_cloud_runs_it_here_when_it_fits_with_room"]
