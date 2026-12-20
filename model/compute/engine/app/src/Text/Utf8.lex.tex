@@ -4,18 +4,40 @@
 \title{addition}
 \begin{semanticmodule}
 definition{
-  name: decodeFrom,
-  parameters: [bs : (List Nat), acc : Nat, need : Nat],
+  name: turned,
+  parameters: [v : (List Nat), after : (List Nat)],
+  result: (List Nat),
+  body: (match v
+    | List.nil => after
+    | List.cons x rest => (turned rest (cons x after))),
+  recursive_argument: v,
+  executable: true
+}
+
+definition{
+  name: listsTurned,
+  parameters: [v : (List (List Nat)), after : (List (List Nat))],
+  result: (List (List Nat)),
+  body: (match v
+    | List.nil => after
+    | List.cons x rest => (listsTurned rest (cons x after))),
+  recursive_argument: v,
+  executable: true
+}
+
+definition{
+  name: decodeOnto,
+  parameters: [bs : (List Nat), acc : Nat, need : Nat, done : (List Nat)],
   result: (List Nat),
   body: (match bs
-    | List.nil => (nil Nat)
+    | List.nil => (turned done (nil Nat))
     | List.cons b rest => (if (need =? 0)
-      then (if (b <? 128) then (cons b (decodeFrom rest 0 0))
-        else (if (b <? 224) then (decodeFrom rest (prim subtract b 192 : Nat) 1)
-        else (if (b <? 240) then (decodeFrom rest (prim subtract b 224 : Nat) 2)
-        else (decodeFrom rest (prim subtract b 240 : Nat) 3))))
-      else (if (need =? 1) then (cons ((prim multiply acc 64 : Nat) + (prim subtract b 128 : Nat)) (decodeFrom rest 0 0))
-        else (decodeFrom rest ((prim multiply acc 64 : Nat) + (prim subtract b 128 : Nat)) (prim subtract need 1 : Nat))))),
+      then (if (b <? 128) then (decodeOnto rest 0 0 (cons b done))
+        else (if (b <? 224) then (decodeOnto rest (prim subtract b 192 : Nat) 1 done)
+        else (if (b <? 240) then (decodeOnto rest (prim subtract b 224 : Nat) 2 done)
+        else (decodeOnto rest (prim subtract b 240 : Nat) 3 done))))
+      else (if (need =? 1) then (decodeOnto rest 0 0 (cons ((prim multiply acc 64 : Nat) + (prim subtract b 128 : Nat)) done))
+        else (decodeOnto rest ((prim multiply acc 64 : Nat) + (prim subtract b 128 : Nat)) (prim subtract need 1 : Nat) done)))),
   recursive_argument: bs,
   executable: true
 }
@@ -24,7 +46,7 @@ definition{
   name: decode,
   parameters: [bs : (List Nat)],
   result: (List Nat),
-  body: (decodeFrom bs 0 0),
+  body: (decodeOnto bs 0 0 (nil Nat)),
   executable: true
 }
 
@@ -48,13 +70,21 @@ definition{
 }
 
 definition{
+  name: encodeDown,
+  parameters: [cps : (List Nat), after : (List Nat)],
+  result: (List Nat),
+  body: (match cps
+    | List.nil => after
+    | List.cons c rest => (encodeDown rest (onto c after))),
+  recursive_argument: cps,
+  executable: true
+}
+
+definition{
   name: encode,
   parameters: [cps : (List Nat)],
   result: (List Nat),
-  body: (match cps
-    | List.nil => (nil Nat)
-    | List.cons c rest => (onto c (encode rest))),
-  recursive_argument: cps,
+  body: (encodeDown (turned cps (nil Nat)) (nil Nat)),
   executable: true
 }
 \end{semanticmodule}

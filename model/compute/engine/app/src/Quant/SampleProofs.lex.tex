@@ -1,0 +1,89 @@
+\begin{lexlean}{Quant.SampleProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Softmax}
+\importmodule{Quant.Forward}
+\importmodule{Quant.Sample}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: the_first_seed_after_zero,
+  parameters: [],
+  statement: ((Quant.Sample::nextSeed (0 : Int)) = (1442695040888963407 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_second_seed_after_zero,
+  parameters: [],
+  statement: ((Quant.Sample::nextSeed (1442695040888963407 : Int)) = (1876011003808476466 : Int)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: two_equal_words_the_first_seed_picks_the_first,
+  parameters: [],
+  statement: ((Quant.Sample::sampleWith (cons (5 : Int) (cons (5 : Int) (nil Int))) (1000 : Int) 0 (1442695040888963407 : Int)) = 0),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: two_equal_words_the_second_seed_picks_the_second,
+  parameters: [],
+  statement: ((Quant.Sample::sampleWith (cons (5 : Int) (cons (5 : Int) (nil Int))) (1000 : Int) 0 (1876011003808476466 : Int)) = 1),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: top_one_the_first_seed_picks_a_best_word,
+  parameters: [],
+  statement: ((Quant.Sample::sampleWith (cons (1 : Int) (cons (9 : Int) (cons (9 : Int) (cons (3 : Int) (nil Int))))) (1000 : Int) 1 (1442695040888963407 : Int)) = 1),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: top_one_the_second_seed_picks_the_other_best_word,
+  parameters: [],
+  statement: ((Quant.Sample::sampleWith (cons (1 : Int) (cons (9 : Int) (cons (9 : Int) (cons (3 : Int) (nil Int))))) (1000 : Int) 1 (1876011003808476466 : Int)) = 2),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+
+theorem{
+  name: temperature_below_one_is_the_greedy_pick,
+  parameters: [scores : (List Int), temp : Int, k : Nat, seed : Int],
+  statement: (((prim less_than temp (1 : Int) : Bool) = true) -> ((Quant.Sample::sampleWith scores temp k seed) = (Quant.Forward::pickOf scores))),
+  proof: linear_arithmetic{definitions: [Quant.Sample::sampleWith]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_word_below_the_cut_weighs_nothing,
+  parameters: [v : Int, threshold : Int, top : Int, temp : Int],
+  statement: (((prim less_than v threshold : Bool) = true) -> ((Quant.Sample::weightOf v threshold top temp) = (0 : Int))),
+  proof: linear_arithmetic{definitions: [Quant.Sample::weightOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_draw_inside_the_first_weight_picks_it,
+  parameters: [w : Int, rest : (List Int), r : Int, at : Nat],
+  statement: (((prim less_than r w : Bool) = true) -> ((Quant.Sample::walk (cons w rest) r at) = at)),
+  proof: linear_arithmetic{definitions: [Quant.Sample::walk]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_weightless_word_is_passed_over,
+  parameters: [rest : (List Int), r : Int, at : Nat],
+  statement: (((prim less_than r (0 : Int) : Bool) = false) -> ((Quant.Sample::walk (cons (0 : Int) rest) r at) = (Quant.Sample::walk rest (Kernel.Softmax::minus r (0 : Int)) (at + 1)))),
+  proof: linear_arithmetic{definitions: [Quant.Sample::walk]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

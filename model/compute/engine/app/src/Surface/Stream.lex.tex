@@ -1,0 +1,215 @@
+\begin{lexlean}{Surface.Stream}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.File}
+\importmodule{Load.Gguf}
+\importmodule{Number.Scaled}
+\importmodule{Quant.Batch}
+\importmodule{Quant.Cached}
+\importmodule{Surface.Call}
+\importmodule{Surface.Reply}
+\importmodule{Text.Bpe}
+\importmodule{Text.File}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: needOf,
+  parameters: [b : Nat],
+  result: Nat,
+  body: (if (b <? 192) then 0 else (if (b <? 224) then 2 else (if (b <? 240) then 3 else (if (b <? 248) then 4 else 0)))),
+  executable: true
+}
+
+definition{
+  name: holds,
+  parameters: [n : Nat, bs : (List Nat)],
+  result: Bool,
+  body: (match n
+    | Nat.zero => true
+    | Nat.succ m => (match bs
+      | List.nil => false
+      | List.cons b more => (holds m more))),
+  recursive_argument: n,
+  executable: true
+}
+
+definition{
+  name: cutAt,
+  parameters: [whole : Bool, b : Nat, more : (List Nat), rest : ((List Nat) * (List Nat))],
+  result: ((List Nat) * (List Nat)),
+  body: (if whole then ((cons b (first rest)), (second rest)) else ((nil Nat), (cons b more))),
+  executable: true
+}
+
+definition{
+  name: cut,
+  parameters: [bs : (List Nat)],
+  result: ((List Nat) * (List Nat)),
+  body: (match bs
+    | List.nil => ((nil Nat), (nil Nat))
+    | List.cons b more => (cutAt (holds (needOf b) (cons b more)) b more (cut more))),
+  recursive_argument: bs,
+  executable: true
+}
+
+definition{
+  name: stepOf,
+  parameters: [w : Bytes, p : (((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)), token : Nat, position : Int, cache : (List (List (List Int)))],
+  result: (Nat * (List (List (List Int)))),
+  body: (Quant.Batch::tokenStep w (first (first (first p))) (second (first (first p))) (first (second (first p))) (second (second (first p))) (first (first (second p))) (second (first (second p))) (second (second p)) token position cache),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: wordIn,
+  parameters: [w : Bytes, t : ((Nat * (Nat * Nat)) * (List Nat)), token : Nat],
+  result: (List Nat),
+  body: (Text.File::wordsOnto w (first (first t)) (first (second (first t))) (second (second (first t))) (cons token (nil Nat)) 1),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: onwards,
+  parameters: [plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), left : Nat, position : Int, state : (Nat * (List (List (List Int)))), parts : ((List Nat) * (List Nat))],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: ((cons 0 (first parts)), (cons (plan, ((left, (position, (second parts))), state)) (nil (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int))))))))),
+  executable: true
+}
+
+definition{
+  name: emitted,
+  parameters: [ended : Bool, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), left : Nat, position : Int, held : (List Nat), word : (List Nat), state : (Nat * (List (List (List Int))))],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (if ended then ((cons 0 held), (nil (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))) else (match left
+    | Nat.zero => ((cons 0 (Text.Bpe::joined held word)), (nil (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int))))))))
+    | Nat.succ c => (onwards plan c position state (cut (Text.Bpe::joined held word))))),
+  executable: true
+}
+
+definition{
+  name: emit,
+  parameters: [w : Bytes, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), left : Nat, position : Int, held : (List Nat), state : (Nat * (List (List (List Int))))],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (emitted ((Surface.Call::isEnd (first state) (second (second plan))) =? 1) plan left position held (wordIn w (second plan) (first state)) state),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: next,
+  parameters: [w : Bytes, kept : (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int))))))],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (emit w (first kept) (first (first (second kept))) (Number.Scaled::plus (first (second (first (second kept)))) (1 : Int)) (second (second (first (second kept)))) (stepOf w (first (first kept)) (first (second (second kept))) (first (second (first (second kept)))) (second (second (second kept))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: before,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (match n
+    | Nat.zero => 0
+    | Nat.succ c => c),
+  executable: true
+}
+
+definition{
+  name: planOf,
+  parameters: [w : Bytes, base : Nat],
+  result: (((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)),
+  body: ((((Load.File::entryOf w (Load.File::embedding w) 1 base), (Load.File::entryOf w (Load.File::lastNorm w) 0 base)), ((Load.File::layers w base), (Load.File::dims w))), (((Number.Scaled::toInt (Load.File::attentionScale w) 64), (Number.Scaled::toInt (Load.File::spread w) 64)), (Number.Scaled::toInt (Load.File::epsilon w) 64))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: placesOf,
+  parameters: [w : Bytes],
+  result: ((Nat * (Nat * Nat)) * (List Nat)),
+  body: (((Text.File::vocabulary w), ((Text.File::kindsAt w), (Text.File::entries w (Text.File::vocabulary w)))), (Surface.Reply::endTokens w)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: firstState,
+  parameters: [w : Bytes, p : (((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)), tokens : (List Nat)],
+  result: (Nat * (List (List (List Int)))),
+  body: (Quant.Cached::picked w (first (first (first p))) (second (first (first p))) (second (second (first p))) (second (second p)) (Quant.Batch::hiddenOf w (first (first (first p))) (first (second (first p))) (second (second (first p))) (first (first (second p))) (second (first (second p))) (second (second p)) tokens (0 : Int) (nil (List (List Int))))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: started,
+  parameters: [w : Bytes, plan : ((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))), tokens : (List Nat), count : Nat],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (emit w plan (before count) (Quant.Cached::lengthOf tokens) (nil Nat) (firstState w (first plan) tokens)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: refused,
+  parameters: [code : Nat, why : (List Nat)],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: ((cons code why), (nil (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  executable: true
+}
+
+definition{
+  name: served,
+  parameters: [w : Bytes, tokens : (List Nat), count : Nat],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (match tokens
+    | List.nil => (refused 28 (nil Nat))
+    | List.cons t rest => (started w ((planOf w (Load.File::dataStart w)), (placesOf w)) tokens count)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: read,
+  parameters: [w : Bytes, asked : (List Nat), count : Nat],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (match asked
+    | List.nil => (refused 28 (nil Nat))
+    | List.cons code tokens => (if (Load.Gguf::same code 0) then (served w tokens count) else (refused code (nil Nat)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: opened,
+  parameters: [w : Bytes, verdict : Nat, text : (List Nat), count : Nat],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (if (Load.Gguf::same verdict 0) then (read w (Text.File::asked w text) count) else (refused verdict (Load.File::reason verdict))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: begun,
+  parameters: [w : Bytes, total : Nat, text : (List Nat), count : Nat, options : (List Nat), values : (List Nat)],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (let call : Nat := (Surface.Call::callVerdict 0 0 (cons 0 options) (cons count values)); (if (Load.Gguf::same call 0) then (opened w (Load.File::verdict w total) text count) else (refused (call + 20) (nil Nat)))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: turn,
+  parameters: [w : Bytes, total : Nat, text : (List Nat), count : Nat, options : (List Nat), values : (List Nat), kept : (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))],
+  result: ((List Nat) * (List (((((Nat * Nat) * ((List (List Nat)) * (List Nat))) * ((Int * Int) * Int)) * ((Nat * (Nat * Nat)) * (List Nat))) * ((Nat * (Int * (List Nat))) * (Nat * (List (List (List Int)))))))),
+  body: (match kept
+    | List.nil => (begun w total text count options values)
+    | List.cons k others => (next w k)),
+  axioms: [Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,104 @@
+\begin{lexlean}{Load.LayoutProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.Layout}
+\importmodule{Load.Plan}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: a_type_without_a_name_is_refused,
+  parameters: [total : Nat, offset : Nat, kind : Nat, count : Nat],
+  statement: (((Load.Layout::width kind) = 0) -> ((Load.Layout::verdict total offset kind count) = 1)),
+  proof: linear_arithmetic{definitions: [Load.Layout::verdict]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_accepted_tensor_ends_inside,
+  parameters: [total : Nat, offset : Nat, kind : Nat, count : Nat],
+  statement: (((Load.Layout::verdict total offset kind count) = 0) -> ((Load.Layout::endOf offset kind count) <= total)),
+  proof: linear_arithmetic{definitions: [Load.Layout::verdict]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_accepted_tensor_has_a_named_type,
+  parameters: [total : Nat, offset : Nat, kind : Nat, count : Nat],
+  statement: (((Load.Layout::verdict total offset kind count) = 0) -> (0 < (Load.Layout::width kind))),
+  proof: linear_arithmetic{definitions: [Load.Layout::verdict]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_number_ends_before_its_tensor_does,
+  parameters: [offset : Nat, kind : Nat, count : Nat, i : Nat],
+  statement: ((i < count) -> (((Load.Layout::placeOf offset kind i) + (Load.Layout::width kind)) <= (Load.Layout::endOf offset kind count))),
+  proof: linear_arithmetic{definitions: [Load.Layout::endOf, Load.Layout::placeOf, Load.Layout::span, Load.Layout::width]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: two_numbers_do_not_overlap,
+  parameters: [offset : Nat, kind : Nat, i : Nat, j : Nat],
+  statement: ((i < j) -> (((Load.Layout::placeOf offset kind i) + (Load.Layout::width kind)) <= (Load.Layout::placeOf offset kind j))),
+  proof: linear_arithmetic{definitions: [Load.Layout::placeOf, Load.Layout::span, Load.Layout::width]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_byte_inside_has_a_block,
+  parameters: [total : Nat, p : Nat],
+  statement: ((p < total) -> ((Load.Layout::blockOf total p) < (Load.Plan::blockCount total))),
+  proof: linear_arithmetic{definitions: [Load.Layout::blockOf, Load.Plan::blockCount, Load.Plan::firstLength, Load.Plan::payload]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: its_block_starts_at_or_before_it,
+  parameters: [total : Nat, p : Nat],
+  statement: ((p < total) -> ((Load.Plan::offsetOf total (Load.Layout::blockOf total p)) <= p)),
+  proof: linear_arithmetic{definitions: [Load.Layout::blockOf, Load.Plan::offsetOf, Load.Plan::payload]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: its_block_ends_after_it,
+  parameters: [total : Nat, p : Nat],
+  statement: ((p < total) -> (p < ((Load.Plan::offsetOf total (Load.Layout::blockOf total p)) + (Load.Plan::lengthOf total (Load.Layout::blockOf total p))))),
+  proof: linear_arithmetic{definitions: [Load.Layout::blockOf, Load.Plan::lengthOf, Load.Plan::offsetOf, Load.Plan::payload]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_tensor_of_250_words_fits_1000_bytes,
+  parameters: [],
+  statement: ((Load.Layout::verdict 1000 0 3 250) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_same_tensor_four_bytes_on_does_not,
+  parameters: [],
+  statement: ((Load.Layout::verdict 1000 4 3 250) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: type_9_has_no_name,
+  parameters: [],
+  statement: ((Load.Layout::verdict 1000 0 9 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: byte_300000_of_600000_is_in_block_1,
+  parameters: [],
+  statement: ((Load.Layout::blockOf 600000 300000) = 1),
+  proof: reflexivity{},
+  axioms: [propext]
+}
+\end{semanticmodule}
+\end{lexlean}
