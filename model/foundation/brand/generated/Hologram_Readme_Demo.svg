@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="212" viewBox="0 0 760 212" role="img" aria-label="prism-code: create a model, then prove it">
+<title>prism-code: create a model, then prove it</title>
+<rect x="0.5" y="0.5" width="759" height="211" rx="12" fill="#151312" stroke="#2a2725"/>
+<line x1="0" y1="44" x2="760" y2="44" stroke="#2a2725"/>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="13">
+<text x="28" y="28" fill="#8a847c">Create</text>
+<text x="28" y="28" fill="#f6f5f4" opacity="0">Create<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0;0.01;0.485;0.5;1" dur="20s" repeatCount="indefinite"/></text>
+<rect x="28" y="42" width="48" height="2" fill="#e93b01" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0;0.01;0.485;0.5;1" dur="20s" repeatCount="indefinite"/></rect>
+<text x="100" y="28" fill="#8a847c">Prove</text>
+<text x="100" y="28" fill="#f6f5f4" opacity="0">Prove<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5;0.51;0.985;1;1" dur="20s" repeatCount="indefinite"/></text>
+<rect x="100" y="42" width="40" height="2" fill="#e93b01" opacity="0"><animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.5;0.51;0.985;1;1" dur="20s" repeatCount="indefinite"/></rect>
+<text x="732" y="28" fill="#8a847c" text-anchor="end">prism-code 0.11.14</text>
+</g>
+<g font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12">
+<clipPath id="type0"><rect x="42.4" y="59" height="20" width="0"><animate attributeName="width" values="0;0;172.8;172.8;0;0" keyTimes="0;0.02;0.08;0.48;0.495;1" dur="20s" repeatCount="indefinite"/></rect></clipPath>
+<text x="28" y="74" fill="#e93b01" opacity="0">$<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.02;0.03;0.48;0.495;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="42.4" y="74" fill="#f6f5f4" clip-path="url(#type0)" textLength="172.8" style="white-space:pre" lengthAdjust="spacing">npx prism-code init demo</text>
+<text x="28" y="96" fill="#c9c4be" textLength="165.6" style="white-space:pre" lengthAdjust="spacing" opacity="0">Creating demo in ./demo<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.1;0.11;0.48;0.495;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="28" y="118" fill="#c9c4be" textLength="518.4" style="white-space:pre" lengthAdjust="spacing" opacity="0">  prism.toml             application demo 0.1.0, no capabilities granted<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.12;0.13;0.48;0.495;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="28" y="140" fill="#c9c4be" textLength="676.8" style="white-space:pre" lengthAdjust="spacing" opacity="0">  app/src/               the model to edit, module PrismDemo: grow its one claim into your app<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.14;0.15;0.48;0.495;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="28" y="162" fill="#c9c4be" textLength="489.6" style="white-space:pre" lengthAdjust="spacing" opacity="0">                         build names the holo for the app: demo.holo<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.16;0.17;0.48;0.495;1" dur="20s" repeatCount="indefinite"/></text>
+<clipPath id="type5"><rect x="42.4" y="59" height="20" width="0"><animate attributeName="width" values="0;0;144;144;0;0" keyTimes="0;0.52;0.58;0.98;0.995;1" dur="20s" repeatCount="indefinite"/></rect></clipPath>
+<text x="28" y="74" fill="#e93b01" opacity="0">$<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.52;0.53;0.98;0.995;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="42.4" y="74" fill="#f6f5f4" clip-path="url(#type5)" textLength="144" style="white-space:pre" lengthAdjust="spacing">npx prism-code check</text>
+<text x="28" y="96" fill="#c9c4be" textLength="532.8" style="white-space:pre" lengthAdjust="spacing" opacity="0">Took the model's semantic snapshot with LexLean as WebAssembly, in 227 ms.<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.59;0.6;0.98;0.995;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="28" y="118" fill="#c9c4be" textLength="540" style="white-space:pre" lengthAdjust="spacing" opacity="0">Asking Lean's kernel, in this process, to check every theorem of the model.<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.62;0.63;0.98;0.995;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="28" y="140" fill="#f6f5f4" textLength="187.2" style="white-space:pre" lengthAdjust="spacing" opacity="0">ok       check, in 5125 ms<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.72;0.73;0.98;0.995;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="28" y="162" fill="#c9c4be" textLength="568.8" style="white-space:pre" lengthAdjust="spacing" opacity="0">  model      3 modules; 1 of 1 theorems proved by Lean's kernel in this process<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.74;0.75;0.98;0.995;1" dur="20s" repeatCount="indefinite"/></text>
+<text x="28" y="184" fill="#c9c4be" textLength="504" style="white-space:pre" lengthAdjust="spacing" opacity="0">  contract   1 IDs, 1 scenarios, 0 authorities, 0 claims; 0 violations<animate attributeName="opacity" values="0;0;1;1;0;0" keyTimes="0;0.76;0.77;0.98;0.995;1" dur="20s" repeatCount="indefinite"/></text>
+</g>
+</svg>

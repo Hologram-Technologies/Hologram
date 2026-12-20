@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // The brand wiring. Every token and font the page uses comes from
-// Hologram-Technologies/hologram-brand-kit at the commit brand.lock pins, and
+// Hologram-Technologies/Hologram (the brand model, model/foundation/brand) at
+// the commit brand.lock pins, and
 // nothing in site/brand or site/fonts is edited by hand.
 //
 //   node bootstrap/brand-sync.mjs --check          verify the served files against brand.lock (the gate)

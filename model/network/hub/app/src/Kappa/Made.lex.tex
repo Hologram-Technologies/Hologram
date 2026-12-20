@@ -76,9 +76,9 @@ definition{
 
 definition{
   name: leaveAnswer,
-  parameters: [privateInput : Nat, sealed : Nat, ownDevice : Nat],
+  parameters: [privateInput : Nat, sealed : Nat, named : Nat],
   result: Nat,
-  body: (if (privateInput =? 0) then 1 else (if ((sealed =? 1) && (ownDevice =? 1)) then 1 else 158))
+  body: (if (privateInput =? 0) then 1 else (if ((sealed =? 1) && (named =? 1)) then 1 else 158))
 }
 
 definition{
@@ -297,17 +297,17 @@ theorem{
 }
 
 definition{
-  name: breaks_a_record_from_private_input_leaves_only_to_the_persons_device,
+  name: breaks_a_record_from_private_input_leaves_only_to_a_place_the_persons_chain_names,
   parameters: [p : Nat, s : Nat, d : Nat],
   result: Bool,
   body: (((leaveAnswer p s d) =? 1) && ((not (p =? 0)) && (not (d =? 1))))
 }
 
 theorem{
-  name: MDE_09_a_record_from_private_input_leaves_only_to_the_persons_device,
+  name: MDE_09_a_record_from_private_input_leaves_only_to_a_place_the_persons_chain_names,
   parameters: [p : Nat, s : Nat, d : Nat],
-  statement: ((breaks_a_record_from_private_input_leaves_only_to_the_persons_device p s d) = false),
-  proof: linear_arithmetic{definitions: [breaks_a_record_from_private_input_leaves_only_to_the_persons_device, leaveAnswer]},
+  statement: ((breaks_a_record_from_private_input_leaves_only_to_a_place_the_persons_chain_names p s d) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_record_from_private_input_leaves_only_to_a_place_the_persons_chain_names, leaveAnswer]},
   axioms: [Quot.sound, propext]
 }
 
@@ -485,9 +485,9 @@ theorem{
 }
 definition{
   name: madeLeaveAnswer,
-  parameters: [sealed : Nat, ownDevice : Nat],
+  parameters: [sealed : Nat, named : Nat],
   result: Nat,
-  body: (leaveAnswer 1 sealed ownDevice)
+  body: (leaveAnswer 1 sealed named)
 }
 
 definition{
@@ -506,17 +506,17 @@ theorem{
 }
 
 definition{
-  name: breaks_what_a_device_made_leaves_only_to_the_persons_own_device,
+  name: breaks_what_a_device_made_leaves_only_to_a_place_the_persons_chain_names,
   parameters: [s : Nat, d : Nat],
   result: Bool,
   body: (((madeLeaveAnswer s d) =? 1) && (not (d =? 1)))
 }
 
 theorem{
-  name: MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device,
+  name: MDE_14_what_a_device_made_leaves_only_to_a_place_the_persons_chain_names,
   parameters: [s : Nat, d : Nat],
-  statement: ((breaks_what_a_device_made_leaves_only_to_the_persons_own_device s d) = false),
-  proof: linear_arithmetic{definitions: [breaks_what_a_device_made_leaves_only_to_the_persons_own_device, leaveAnswer, madeLeaveAnswer]},
+  statement: ((breaks_what_a_device_made_leaves_only_to_a_place_the_persons_chain_names s d) = false),
+  proof: linear_arithmetic{definitions: [breaks_what_a_device_made_leaves_only_to_a_place_the_persons_chain_names, leaveAnswer, madeLeaveAnswer]},
   axioms: [Quot.sound, propext]
 }
 
@@ -536,7 +536,7 @@ theorem{
 }
 
 theorem{
-  name: MDE_14_a_sealed_result_to_the_persons_own_device_leaves,
+  name: MDE_14_a_sealed_result_to_a_place_the_persons_chain_names_leaves,
   parameters: [],
   statement: ((madeLeaveAnswer 1 1) = 1),
   proof: reflexivity{},

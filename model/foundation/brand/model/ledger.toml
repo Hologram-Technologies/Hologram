@@ -1,0 +1,34 @@
+# model/ledger.toml --- claims that are not conformance IDs (R2).
+
+spec = "template/2"
+
+[[claim]]
+id = "REF-01"
+level = "open"
+statement = "The SpaceX reference proportions (cap 74, bar about 13, stem about 22, width about 105, corner radius about 20, diagonal about 25, gaps 15 to 31 summing 122 over 5) were measured from the 960 by 120 reference image by pixel scan; they are measured, not proved, and the theorems of WM-01 and WM-03 hold the model to these numbers as written"
+
+[[claim]]
+id = "X-01"
+level = "open"
+statement = "X's layout figures (avatar shown as a circle cropped from the 400 by 400 image; on the 1500 by 500 header the avatar covers about x 40 to 375 from y 250 down) were measured from X's desktop profile page on 2026-12-19, not proved; X can change its layout, and WM-08 holds the model to these numbers as written"
+
+[[claim]]
+id = "X-02"
+level = "open"
+statement = "X accepts PNG or JPEG, not SVG, so the uploaded PNGs are rendered from the model's SVGs by a browser; the rendering is not proved, and only the SVGs are pinned as acceptance vectors"
+
+[[claim]]
+id = "X-03"
+level = "open"
+statement = "The Earth photo is Hologram's own site asset, shell/media/earth-poster.jpg (1920 by 1080, whole-file blake3 in generated/MANIFEST.kappa.txt), from gethologram.ai's sign-in page; the model places it and does not make it, and its licence is not recorded in the repository. The sun's centre (1032.32, 404.16) was measured as the centroid of the pixels whose brightness is at least 250 of 255, then rounded to the nearest 0.02 px so 15/16 scale lands on whole thousandths; the measurement is not proved, the alignment to it is. X's avatar circle (centre 217.5, 500 and radius 177.5 on the 1500 by 500 header) was read from X's desktop layout, not proved"
+
+[[claim]]
+id = "DEMO-01"
+level = "open"
+statement = "The README demo's lines are lines of a cold run of prism-code 0.11.14 recorded on 2026-12-19, an empty PRISM_HOME and no .prism, under pc-lease: init demo, then check in ./demo. The demo shows selected lines verbatim and omits the rest. generated/demo-transcript.txt is that run's whole output, with only the scratch folder's absolute path replaced by ./demo and pc-lease's own lines removed, pinned by kappa in generated/MANIFEST.kappa.txt, which also records the kappa of the unedited log (2,599 bytes), not committed because it holds a local path. The model copies the lines and does not run prism-code; timings are that run's, and vary by machine. Text is drawn in the reader's monospace font and stretched to 7.2 px a character by textLength, so letter shapes vary by platform; GitHub plays the SMIL animation in an img, which is tested by eye, not proved"
+
+[[claim]]
+id = "LI-01"
+level = "open"
+statement = "LinkedIn's sizes (logo 400 by 400 shown square, cover 4200 by 700) come from LinkedIn's help page on Page image specifications, read 2026-12-19; the logo square's right edge, about x 797 of the 4200 cover, was measured from the owner's screenshot of the desktop page and rounded up to 800. LinkedIn's phone layout and its own recompression were not checked."
+
