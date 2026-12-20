@@ -1,7 +1,7 @@
 Feature: kappa-module
 
   A module's interface and a release, each a Node of Kappa.Record with its type named by the BLAKE3 of the type's name.
-  The host hashes and hands in each holo's stated needs; the model decides on them and does not read a holo.
+  The host hashes and hands in each holo's children and layers; the model decides on them and does not read a holo.
 
   @KN-38 @build
   Scenario: an interface in its form is read
@@ -121,4 +121,10 @@ Feature: kappa-module
   Scenario: a module two others need is walked once
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_module_two_others_need_is_walked_once
+    Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: a layer is walked as a leaf outside the releases children
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_children
     Then prism-code build replays the hub vectors
