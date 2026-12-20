@@ -7,7 +7,9 @@
 \importmodule{Kappa.Made}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: payloadAt, parameters: [size : Nat, k : Nat], result: Nat, body: (if (k =? 0) then (Kappa.Object::firstPayload size) else 262144)}
+definition{name: lastPayload, parameters: [size : Nat], result: Nat, body: (prim subtract size (prim multiply (prim subtract (Kappa.Object::blocksFor size) 1 : Nat) 262144 : Nat) : Nat)}
+
+definition{name: payloadAt, parameters: [size : Nat, k : Nat], result: Nat, body: (if ((k + 1) =? (Kappa.Object::blocksFor size)) then (lastPayload size) else 262144)}
 
 definition{name: readRefusal, parameters: [size : Nat, offset : Nat], result: Nat, body: (if (offset <? size) then 0 else 5)}
 
@@ -63,7 +65,9 @@ definition{name: membersRefusal, parameters: [declared : (List Member), found : 
 
 definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else (if (code =? 12) then "container.plan-repeat" else (if (code =? 13) then "container.window" else (if (code =? 14) then "container.own-records" else (if (code =? 15) then "container.second-holder-early" else (if (code =? 16) then "container.class-unknown" else (if (code =? 17) then "container.range-not-served" else (if (code =? 18) then "container.over-cap" else (if (code =? 19) then "container.not-kept-yet" else (if (code =? 20) then "container.child-unsigned" else (if (code =? 21) then "container.table-not-folding" else (if (code =? 22) then "container.place" else (if (code =? 23) then "container.memory-size" else (if (code =? 24) then "container.memory-block" else (if (code =? 25) then "container.memory-count" else (if (code =? 26) then "container.chained" else ""))))))))))))))))))))))))))}
 
-definition{name: threeBlocks, parameters: [], result: (List Block), body: (cons (record Block {kappa := 0x01, isItsKappa := true, size := 5}) (cons (record Block {kappa := 0x02, isItsKappa := true, size := 262144}) (cons (record Block {kappa := 0x03, isItsKappa := true, size := 262144}) (nil Block))))}
+definition{name: threeBlocks, parameters: [], result: (List Block), body: (cons (record Block {kappa := 0x01, isItsKappa := true, size := 262144}) (cons (record Block {kappa := 0x02, isItsKappa := true, size := 262144}) (cons (record Block {kappa := 0x03, isItsKappa := true, size := 5}) (nil Block))))}
+
+definition{name: shortFirstBlocks, parameters: [], result: (List Block), body: (cons (record Block {kappa := 0x01, isItsKappa := true, size := 5}) (cons (record Block {kappa := 0x02, isItsKappa := true, size := 262144}) (cons (record Block {kappa := 0x03, isItsKappa := true, size := 262144}) (nil Block))))}
 
 definition{name: nodeOf, parameters: [size : Nat, children : (List Bytes)], result: Node, body: (record Node {kappa := 0x09, isItsKappa := true, size := size, children := children})}
 
@@ -318,6 +322,12 @@ theorem{name: KN_36_a_chained_container_is_refused_where_a_node_is_required, par
 theorem{name: KN_36_and_a_node_is_accepted, parameters: [], statement: ((formRefusal 1) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KN_36_no_form_but_a_node_is_accepted, parameters: [form : Nat], statement: ((breaksForm form) = false), proof: linear_arithmetic{definitions: [breaksForm, formRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_37_only_the_last_block_of_a_node_is_short, parameters: [], statement: (((((payloadAt 262149 0) =? 262144) && ((payloadAt 262149 1) =? 5)) && (((payloadAt 524288 0) =? 262144) && ((payloadAt 524288 1) =? 262144))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_37_nothing_is_one_empty_block, parameters: [], statement: (((payloadAt 0 0) =? 0) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_37_a_node_cut_with_its_short_block_first_is_refused, parameters: [], statement: ((refusalName (nodeRefusal 0x09 (nodeOf 524293 (threeEntries)) (shortFirstBlocks))) = "container.size"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 \end{semanticmodule}
 \end{lexlean}

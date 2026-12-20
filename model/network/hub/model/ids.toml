@@ -2533,6 +2533,13 @@ statement = "A chained container is refused wherever a Node is required, so noth
 theorems = ["Kappa.Container.KN_36_a_chained_container_is_refused_where_a_node_is_required", "Kappa.Container.KN_36_and_a_node_is_accepted", "Kappa.Container.KN_36_no_form_but_a_node_is_accepted"]
 
 [[id]]
+id = "KN-37"
+level = "build"
+suite = "kappa-container"
+statement = "A Node's short block is last: every block before it holds 262,144 bytes, so block k starts at byte k times 262,144; nothing is one empty block, and a Node cut with its short block first is refused"
+theorems = ["Kappa.Container.KN_37_only_the_last_block_of_a_node_is_short", "Kappa.Container.KN_37_nothing_is_one_empty_block", "Kappa.Container.KN_37_a_node_cut_with_its_short_block_first_is_refused"]
+
+[[id]]
 id = "KU-01"
 level = "build"
 suite = "kappa-run"

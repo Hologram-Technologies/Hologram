@@ -452,3 +452,21 @@ Feature: kappa-container
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Container.KN_36_no_form_but_a_node_is_accepted
     Then prism-code build replays the hub vectors
+
+  @KN-37 @build
+  Scenario: only the last block of a node is short
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_37_only_the_last_block_of_a_node_is_short
+    Then prism-code build replays the hub vectors
+
+  @KN-37 @build
+  Scenario: nothing is one empty block
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_37_nothing_is_one_empty_block
+    Then prism-code build replays the hub vectors
+
+  @KN-37 @build
+  Scenario: a node cut with its short block first is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Container.KN_37_a_node_cut_with_its_short_block_first_is_refused
+    Then prism-code build replays the hub vectors
