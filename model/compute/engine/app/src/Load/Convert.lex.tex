@@ -1,0 +1,151 @@
+\begin{lexlean}{Load.Convert}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.Layout}
+\importmodule{Number.Bf16}
+\importmodule{Number.F16}
+\importmodule{Number.F32}
+\importmodule{Number.F8e4m3}
+\importmodule{Number.Scaled}
+\importmodule{State.Bytes}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: sourceWidth,
+  parameters: [source : Nat],
+  result: Nat,
+  body: (if (source =? 1) then 4 else (if (source =? 2) then 2 else (if (source =? 3) then 2 else (if (source =? 4) then 1 else 0)))),
+  executable: true
+}
+
+definition{
+  name: bitsAt,
+  parameters: [source : Nat, b : Bytes, at : Nat],
+  result: Nat,
+  body: (if (source =? 1) then (Number.F32::bitsOf (Number.Scaled::byteAt b at) (Number.Scaled::byteAt b (at + 1)) (Number.Scaled::byteAt b (at + 2)) (Number.Scaled::byteAt b (at + 3))) else (if (source =? 2) then (Number.F16::bitsOf (Number.Scaled::byteAt b at) (Number.Scaled::byteAt b (at + 1))) else (if (source =? 3) then (Number.Bf16::bitsOf (Number.Scaled::byteAt b at) (Number.Scaled::byteAt b (at + 1))) else (if (source =? 4) then (Number.Scaled::byteAt b at) else 0)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: finite,
+  parameters: [source : Nat, bits : Nat],
+  result: Bool,
+  body: (if (source =? 1) then (Number.F32::isFinite bits) else (if (source =? 2) then (Number.F16::isFinite bits) else (if (source =? 3) then (Number.Bf16::isFinite bits) else (if (source =? 4) then (Number.F8e4m3::isFinite bits) else false)))),
+  executable: true
+}
+
+definition{
+  name: negative,
+  parameters: [source : Nat, bits : Nat],
+  result: Bool,
+  body: (if (source =? 1) then (Number.F32::isNegative bits) else (if (source =? 2) then (Number.F16::isNegative bits) else (if (source =? 3) then (Number.Bf16::isNegative bits) else (if (source =? 4) then (Number.F8e4m3::isNegative bits) else false)))),
+  executable: true
+}
+
+definition{
+  name: magnitude,
+  parameters: [source : Nat, bits : Nat, q : Nat],
+  result: Nat,
+  body: (if (source =? 1) then (Number.Scaled::scaled (Number.F32::mantissa bits) ((Number.F32::scale bits) + q) 150) else (if (source =? 2) then (Number.Scaled::scaled (Number.F16::mantissa bits) ((Number.F16::scale bits) + q) 25) else (if (source =? 3) then (Number.Scaled::scaled (Number.Bf16::mantissa bits) ((Number.Bf16::scale bits) + q) 134) else (if (source =? 4) then (Number.Scaled::scaled (Number.F8e4m3::mantissa bits) ((Number.F8e4m3::scale bits) + q) 10) else 0)))),
+  executable: true
+}
+
+definition{
+  name: half,
+  parameters: [kind : Nat],
+  result: Nat,
+  body: (if (kind =? 1) then 128 else (if (kind =? 2) then 32768 else (if (kind =? 3) then 2147483648 else (if (kind =? 4) then 9223372036854775808 else 0)))),
+  executable: true
+}
+
+definition{
+  name: wrappedNegative,
+  parameters: [kind : Nat, m : Nat],
+  result: Nat,
+  body: (if (m =? 0) then 0 else (prim subtract (prim multiply 2 (half kind) : Nat) m : Nat)),
+  executable: true
+}
+
+definition{
+  name: wrapped,
+  parameters: [kind : Nat, minus : Bool, m : Nat],
+  result: Nat,
+  body: (if minus then (wrappedNegative kind m) else m),
+  executable: true
+}
+
+definition{
+  name: numberVerdict,
+  parameters: [source : Nat, kind : Nat, bits : Nat, q : Nat],
+  result: Nat,
+  body: (if ((sourceWidth source) =? 0) then 5 else (if ((Load.Layout::width kind) =? 0) then 1 else (if (finite source bits) then (if ((magnitude source bits q) <? (half kind)) then 0 else 4) else 3))),
+  executable: true
+}
+
+definition{
+  name: numberBytes,
+  parameters: [source : Nat, kind : Nat, bits : Nat, q : Nat],
+  result: (List Nat),
+  body: (State.Bytes::littleEndian (wrapped kind (negative source bits) (magnitude source bits q)) (Load.Layout::width kind)),
+  executable: true
+}
+
+definition{
+  name: onto,
+  parameters: [held : (List Nat), done : (List Nat)],
+  result: (List Nat),
+  body: (match held
+    | List.nil => done
+    | List.cons x more => (onto more (cons x done))),
+  recursive_argument: held,
+  executable: true
+}
+
+definition{
+  name: refused,
+  parameters: [code : Nat],
+  result: (Nat * (List Nat)),
+  body: (code, (nil Nat)),
+  executable: true
+}
+
+definition{
+  name: convertedOnto,
+  parameters: [source : Nat, kind : Nat, b : Bytes, at : Nat, left : Nat, q : Nat, done : (List Nat)],
+  result: (Nat * (List Nat)),
+  body: (match left
+    | Nat.zero => (0, (onto done (nil Nat)))
+    | Nat.succ r => (let bits : Nat := (bitsAt source b at); (if ((numberVerdict source kind bits q) =? 0) then (convertedOnto source kind b (at + (sourceWidth source)) r q (onto (numberBytes source kind bits q) done)) else ((numberVerdict source kind bits q), (nil Nat))))),
+  recursive_argument: left,
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: converted,
+  parameters: [source : Nat, kind : Nat, b : Bytes, count : Nat, q : Nat],
+  result: (Nat * (List Nat)),
+  body: (convertedOnto source kind b 0 count q (nil Nat)),
+  executable: true,
+  axioms: [Quot.sound, propext],
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
+}
+
+definition{
+  name: madeKey,
+  parameters: [source : (List Nat), program : (List Nat), layout : (List Nat)],
+  result: (List Nat),
+  body: (onto (onto source (nil Nat)) (onto (onto program (nil Nat)) layout)),
+  executable: true
+}
+
+definition{
+  name: record,
+  parameters: [source : (List Nat), program : (List Nat), layout : (List Nat), result : (List Nat)],
+  result: (List Nat),
+  body: (onto (onto (madeKey source program layout) (nil Nat)) result),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

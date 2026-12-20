@@ -1,0 +1,112 @@
+\begin{lexlean}{Quant.Sample}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kernel.Norm}
+\importmodule{Kernel.Softmax}
+\importmodule{Quant.Forward}
+\importmodule{Number.Scaled}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: nextSeed,
+  parameters: [s : Int],
+  result: Int,
+  body: (prim remainder (Number.Scaled::plus (prim multiply s (6364136223846793005 : Int) : Int) (1442695040888963407 : Int)) (18446744073709551616 : Int) (0 : Int) : Int),
+  executable: true
+}
+
+definition{
+  name: drawBelow,
+  parameters: [s : Int, total : Int],
+  result: Int,
+  body: (prim remainder (Kernel.Norm::divide s (65536 : Int)) total (0 : Int) : Int),
+  executable: true
+}
+
+definition{
+  name: below,
+  parameters: [scores : (List Int), ceiling : Int, best : Int],
+  result: Int,
+  body: (match scores
+    | List.nil => best
+    | List.cons v rest => (below rest ceiling (if (prim less_than v ceiling : Bool) then (if (prim less_than best v : Bool) then v else best) else best))),
+  recursive_argument: scores,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: kthFrom,
+  parameters: [scores : (List Int), t : Int, j : Nat],
+  result: Int,
+  body: (match j
+    | Nat.zero => t
+    | Nat.succ i => (kthFrom scores (below scores t (prim negate (9223372036854775807 : Int) : Int)) i)),
+  recursive_argument: j,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: cut,
+  parameters: [scores : (List Int), k : Nat],
+  result: Int,
+  body: (match k
+    | Nat.zero => (prim negate (9223372036854775807 : Int) : Int)
+    | Nat.succ j => (kthFrom scores (Quant.Forward::largestOf scores) j)),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: weightOf,
+  parameters: [v : Int, threshold : Int, top : Int, temp : Int],
+  result: Int,
+  body: (if (prim less_than v threshold : Bool) then (0 : Int) else (Kernel.Softmax::expNeg (Kernel.Norm::divide (prim multiply (Kernel.Softmax::minus top v) (1000 : Int) : Int) temp))),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: weightsOf,
+  parameters: [scores : (List Int), threshold : Int, top : Int, temp : Int],
+  result: (List Int),
+  body: (match scores
+    | List.nil => (nil Int)
+    | List.cons v rest => (cons (weightOf v threshold top temp) (weightsOf rest threshold top temp))),
+  recursive_argument: scores,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: walk,
+  parameters: [ws : (List Int), r : Int, at : Nat],
+  result: Nat,
+  body: (match ws
+    | List.nil => at
+    | List.cons w rest => (if (prim less_than r w : Bool) then at else (walk rest (Kernel.Softmax::minus r w) (at + 1)))),
+  recursive_argument: ws,
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: drawn,
+  parameters: [ws : (List Int), seed : Int],
+  result: Nat,
+  body: (walk ws (drawBelow seed (Kernel.Softmax::total ws)) 0),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: sampleWith,
+  parameters: [scores : (List Int), temp : Int, k : Nat, seed : Int],
+  result: Nat,
+  body: (if (prim less_than temp (1 : Int) : Bool) then (Quant.Forward::pickOf scores) else (drawn (weightsOf scores (cut scores k) (Quant.Forward::largestOf scores) temp) seed)),
+  axioms: [propext],
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}
