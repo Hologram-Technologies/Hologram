@@ -352,12 +352,12 @@ jobs:
         working-directory: tools/engine-harness
         run: |
           raw=r4-engine/target/wasm32-unknown-unknown/release/r4_engine.wasm
-          node tools/float-free.mjs "$raw" || echo "(before cutting: floats above come from code the engine does not export)"
+          node tools/float-free.mjs --hub ../../model/foundation/integer-only/integer-only.holo "$raw" || echo "(before cutting: floats above come from code the engine does not export)"
           tok=r4-tokenizer/target/wasm32-unknown-unknown/release/r4_tokenizer.wasm
           node tools/keep-exports.mjs "$tok" "$RUNNER_TEMP/tok-kept.wasm" alloc,release,convert,out_ptr
           wasm-opt -all -Oz --remove-unused-module-elements "$RUNNER_TEMP/tok-kept.wasm" -o "$RUNNER_TEMP/r4-tokenizer.wasm"
           ls -l "$RUNNER_TEMP/r4-tokenizer.wasm"
-          node tools/float-free.mjs "$RUNNER_TEMP/r4-tokenizer.wasm" || echo "(converter: report only; it runs once per model, not in the engine)"
+          node tools/float-free.mjs --hub ../../model/foundation/integer-only/integer-only.holo "$RUNNER_TEMP/r4-tokenizer.wasm" || echo "(converter: report only; it runs once per model, not in the engine)"
           node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos,save_state,load_state,kappa
           wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/opt.wasm"
           # JSON and float printing the engine cannot reach (it parses no JSON and makes no float), kept only by
@@ -384,8 +384,8 @@ jobs:
       - name: Float audit of the whole module (exit 1 on any float)
         working-directory: tools/engine-harness
         run: |
-          node tools/where.mjs "$RUNNER_TEMP/r4-engine.wasm" | head -60 || true
-          node tools/float-free.mjs "$RUNNER_TEMP/r4-engine.wasm"
+          node tools/float-free.mjs --hub ../../model/foundation/integer-only/integer-only.holo --self-test
+          node tools/float-free.mjs --hub ../../model/foundation/integer-only/integer-only.holo "$RUNNER_TEMP/r4-engine.wasm"
 
       - name: Keep the engine
         if: always()
