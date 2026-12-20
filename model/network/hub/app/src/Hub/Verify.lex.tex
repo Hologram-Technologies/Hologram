@@ -48,7 +48,7 @@ definition{name: isRead, parameters: [method : Nat], result: Bool, body: ((metho
 
 definition{name: admittedYes, parameters: [], result: Nat, body: 1}
 
-definition{name: admissionSource, parameters: [], result: Bytes, body: (prim utf8_encode "KappaStorage.Rules::mayAdmit in hosts/web/kappa-rules, which decides the signer, the Prism ID and the head; this module takes its answer and decides nothing of its own" : Bytes)}
+definition{name: admissionSource, parameters: [], result: Bytes, body: (prim utf8_encode "Kappa.Storage::mayAdmit in the hub, which decides the signer, the Prism ID and the head; this module takes its answer and decides nothing of its own" : Bytes)}
 
 definition{name: objectAnswered, parameters: [method : Nat, admitted : Nat], result: Bool, body: ((isRead method) || (admitted =? (admittedYes)))}
 

@@ -1,0 +1,995 @@
+\begin{lexlean}{Hub.Proofs.Source}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hub.Kernel}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: guardedIsRow0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((Hub.Kernel::guarded facts 0) = (Hub.Kernel::guarded0 facts)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: guardedIsRow1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((Hub.Kernel::guarded facts 1) = (Hub.Kernel::guarded1 facts)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: guardedIsRow2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((Hub.Kernel::guarded facts 2) = (Hub.Kernel::guarded2 facts)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: guardedIsRow3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((Hub.Kernel::guarded facts 3) = (Hub.Kernel::guarded3 facts)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: guardedRefusesHigh,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat],
+  statement: ((Hub.Kernel::guarded facts (source + 4)) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaksVetted,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat, g : Nat],
+  result: Bool,
+  body: ((not ((project facts runner) =? 1)) && (((g =? 0) && (not ((project facts vetted0) =? 1))) || (((g =? 1) && (not ((project facts vetted1) =? 1))) || (((g =? 2) && (not ((project facts vetted2) =? 1))) || ((g =? 3) && (not ((project facts vetted3) =? 1)))))))
+}
+
+theorem{
+  name: vettedHolds0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksVetted facts 0 (Hub.Kernel::guarded0 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible0,
+      Hub.Kernel::guarded0,
+      breaksVetted
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: vettedHolds1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksVetted facts 1 (Hub.Kernel::guarded1 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible1,
+      Hub.Kernel::guarded1,
+      breaksVetted
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: vettedHolds2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksVetted facts 2 (Hub.Kernel::guarded2 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible2,
+      Hub.Kernel::guarded2,
+      breaksVetted
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: vettedHolds3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksVetted facts 3 (Hub.Kernel::guarded3 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible3,
+      Hub.Kernel::guarded3,
+      breaksVetted
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: vettedHoldsHigh,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat],
+  statement: ((breaksVetted facts (source + 4) 4) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksVetted
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksSound,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat, g : Nat],
+  result: Bool,
+  body: (((g =? 0) && (not (((project facts holds0) =? 1) && ((project facts failed0) =? 0)))) || (((g =? 1) && (not (((project facts holds1) =? 1) && ((project facts failed1) =? 0)))) || (((g =? 2) && (not (((project facts holds2) =? 1) && ((project facts failed2) =? 0)))) || ((g =? 3) && (not (((project facts holds3) =? 1) && ((project facts failed3) =? 0)))))))
+}
+
+theorem{
+  name: soundHolds0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksSound facts 0 (Hub.Kernel::guarded0 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible0,
+      Hub.Kernel::guarded0,
+      breaksSound
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: soundHolds1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksSound facts 1 (Hub.Kernel::guarded1 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible1,
+      Hub.Kernel::guarded1,
+      breaksSound
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: soundHolds2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksSound facts 2 (Hub.Kernel::guarded2 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible2,
+      Hub.Kernel::guarded2,
+      breaksSound
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: soundHolds3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksSound facts 3 (Hub.Kernel::guarded3 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible3,
+      Hub.Kernel::guarded3,
+      breaksSound
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: soundHoldsHigh,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat],
+  statement: ((breaksSound facts (source + 4) 4) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksSound
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksAddressed,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat, g : Nat],
+  result: Bool,
+  body: (((g =? 0) && ((not ((project facts vetted0) =? 1)) && (not ((project facts addressed) =? 1)))) || (((g =? 1) && ((not ((project facts vetted1) =? 1)) && (not ((project facts addressed) =? 1)))) || (((g =? 2) && ((not ((project facts vetted2) =? 1)) && (not ((project facts addressed) =? 1)))) || ((g =? 3) && ((not ((project facts vetted3) =? 1)) && (not ((project facts addressed) =? 1)))))))
+}
+
+theorem{
+  name: addressedHolds0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksAddressed facts 0 (Hub.Kernel::guarded0 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible0,
+      Hub.Kernel::guarded0,
+      breaksAddressed
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: addressedHolds1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksAddressed facts 1 (Hub.Kernel::guarded1 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible1,
+      Hub.Kernel::guarded1,
+      breaksAddressed
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: addressedHolds2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksAddressed facts 2 (Hub.Kernel::guarded2 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible2,
+      Hub.Kernel::guarded2,
+      breaksAddressed
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: addressedHolds3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksAddressed facts 3 (Hub.Kernel::guarded3 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::eligible,
+      Hub.Kernel::eligible3,
+      Hub.Kernel::guarded3,
+      breaksAddressed
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: addressedHoldsHigh,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat],
+  statement: ((breaksAddressed facts (source + 4) 4) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksAddressed
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksGuard,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat, g : Nat],
+  result: Bool,
+  body: ((not (g =? 4)) && (not (g =? source)))
+}
+
+theorem{
+  name: guardHolds0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksGuard facts 0 (Hub.Kernel::guarded0 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded0,
+      breaksGuard
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: guardHolds1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksGuard facts 1 (Hub.Kernel::guarded1 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded1,
+      breaksGuard
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: guardHolds2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksGuard facts 2 (Hub.Kernel::guarded2 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded2,
+      breaksGuard
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: guardHolds3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksGuard facts 3 (Hub.Kernel::guarded3 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded3,
+      breaksGuard
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: guardHoldsHigh,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat],
+  statement: ((breaksGuard facts (source + 4) 4) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksGuard
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksKeeps,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat, g : Nat],
+  result: Bool,
+  body: (((project facts pin) =? 0) && ((((source =? 0) && (Hub.Kernel::eligible0 facts)) && (not (g =? 0))) || ((((source =? 1) && (Hub.Kernel::eligible1 facts)) && (not (g =? 1))) || ((((source =? 2) && (Hub.Kernel::eligible2 facts)) && (not (g =? 2))) || (((source =? 3) && (Hub.Kernel::eligible3 facts)) && (not (g =? 3)))))))
+}
+
+theorem{
+  name: keepsHolds0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksKeeps facts 0 (Hub.Kernel::guarded0 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded0,
+      breaksKeeps
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: keepsHolds1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksKeeps facts 1 (Hub.Kernel::guarded1 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded1,
+      breaksKeeps
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: keepsHolds2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksKeeps facts 2 (Hub.Kernel::guarded2 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded2,
+      breaksKeeps
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: keepsHolds3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksKeeps facts 3 (Hub.Kernel::guarded3 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded3,
+      breaksKeeps
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: keepsHoldsHigh,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat],
+  statement: ((breaksKeeps facts (source + 4) 4) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksKeeps
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPinSent,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat, g : Nat],
+  result: Bool,
+  body: (((0 <? (project facts pin)) && (g <? 4)) && (not ((g + 1) =? (project facts pin))))
+}
+
+theorem{
+  name: pinSentHolds0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksPinSent facts 0 (Hub.Kernel::guarded0 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded0,
+      breaksPinSent
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: pinSentHolds1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksPinSent facts 1 (Hub.Kernel::guarded1 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded1,
+      breaksPinSent
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: pinSentHolds2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksPinSent facts 2 (Hub.Kernel::guarded2 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded2,
+      breaksPinSent
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: pinSentHolds3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksPinSent facts 3 (Hub.Kernel::guarded3 facts)) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded3,
+      breaksPinSent
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: pinSentHoldsHigh,
+  parameters: [facts : Hub.Kernel::Facts, source : Nat],
+  statement: ((breaksPinSent facts (source + 4) 4) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaksPinSent
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksGives0Pinned,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not ((project facts pin) =? 0)) && (((Hub.Kernel::select facts) =? 0) && (not ((Hub.Kernel::eligible0 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 1))))))
+}
+
+theorem{
+  name: selectGives0Pinned,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksGives0Pinned facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::select,
+      Hub.Kernel::selectPinned,
+      breaksGives0Pinned
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPasses0,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: (((Hub.Kernel::eligible0 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 1))) && (not ((Hub.Kernel::guarded0 facts) =? 0)))
+}
+
+theorem{
+  name: guardPasses0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksPasses0 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded0,
+      breaksPasses0
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksGives1Pinned,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not ((project facts pin) =? 0)) && (((Hub.Kernel::select facts) =? 1) && (not ((Hub.Kernel::eligible1 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 2))))))
+}
+
+theorem{
+  name: selectGives1Pinned,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksGives1Pinned facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::select,
+      Hub.Kernel::selectPinned,
+      breaksGives1Pinned
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPasses1,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: (((Hub.Kernel::eligible1 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 2))) && (not ((Hub.Kernel::guarded1 facts) =? 1)))
+}
+
+theorem{
+  name: guardPasses1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksPasses1 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded1,
+      breaksPasses1
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksGives2Pinned,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not ((project facts pin) =? 0)) && (((Hub.Kernel::select facts) =? 2) && (not ((Hub.Kernel::eligible2 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 3))))))
+}
+
+theorem{
+  name: selectGives2Pinned,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksGives2Pinned facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::select,
+      Hub.Kernel::selectPinned,
+      breaksGives2Pinned
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPasses2,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: (((Hub.Kernel::eligible2 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 3))) && (not ((Hub.Kernel::guarded2 facts) =? 2)))
+}
+
+theorem{
+  name: guardPasses2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksPasses2 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded2,
+      breaksPasses2
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksGives3Pinned,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not ((project facts pin) =? 0)) && (((Hub.Kernel::select facts) =? 3) && (not ((Hub.Kernel::eligible3 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 4))))))
+}
+
+theorem{
+  name: selectGives3Pinned,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksGives3Pinned facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::select,
+      Hub.Kernel::selectPinned,
+      breaksGives3Pinned
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksPasses3,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: (((Hub.Kernel::eligible3 facts) && (((project facts pin) =? 0) || ((project facts pin) =? 4))) && (not ((Hub.Kernel::guarded3 facts) =? 3)))
+}
+
+theorem{
+  name: guardPasses3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksPasses3 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::guarded3,
+      breaksPasses3
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: selectFreeIsChain,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((Hub.Kernel::selectFree facts) = (Hub.Kernel::sf0 facts)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaksFreeStep0,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not (Hub.Kernel::usable0 facts)) && (not ((Hub.Kernel::sf0 facts) =? (Hub.Kernel::sf1 facts))))
+}
+
+theorem{
+  name: freeStep0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeStep0 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf0,
+      breaksFreeStep0
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeArm0,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::usable0 facts) && (not (((Hub.Kernel::sf0 facts) =? 0) && (Hub.Kernel::eligible0 facts))))
+}
+
+theorem{
+  name: freeArm0,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeArm0 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf0,
+      Hub.Kernel::usable0,
+      breaksFreeArm0
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeStep1,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not (Hub.Kernel::usable1 facts)) && (not ((Hub.Kernel::sf1 facts) =? (Hub.Kernel::sf2 facts))))
+}
+
+theorem{
+  name: freeStep1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeStep1 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf1,
+      breaksFreeStep1
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeArm1,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::usable1 facts) && (not (((Hub.Kernel::sf1 facts) =? 1) && (Hub.Kernel::eligible1 facts))))
+}
+
+theorem{
+  name: freeArm1,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeArm1 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf1,
+      Hub.Kernel::usable1,
+      breaksFreeArm1
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeStep2,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not (Hub.Kernel::usable2 facts)) && (not ((Hub.Kernel::sf2 facts) =? (Hub.Kernel::sf3 facts))))
+}
+
+theorem{
+  name: freeStep2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeStep2 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf2,
+      breaksFreeStep2
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeArm2,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::usable2 facts) && (not (((Hub.Kernel::sf2 facts) =? 2) && (Hub.Kernel::eligible2 facts))))
+}
+
+theorem{
+  name: freeArm2,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeArm2 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf2,
+      Hub.Kernel::usable2,
+      breaksFreeArm2
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeStep3,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not (Hub.Kernel::usable3 facts)) && (not ((Hub.Kernel::sf3 facts) =? (Hub.Kernel::sf4 facts))))
+}
+
+theorem{
+  name: freeStep3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeStep3 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf3,
+      breaksFreeStep3
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeArm3,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::usable3 facts) && (not (((Hub.Kernel::sf3 facts) =? 3) && (Hub.Kernel::eligible3 facts))))
+}
+
+theorem{
+  name: freeArm3,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeArm3 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf3,
+      Hub.Kernel::usable3,
+      breaksFreeArm3
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeStep4,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not (Hub.Kernel::eligible0 facts)) && (not ((Hub.Kernel::sf4 facts) =? (Hub.Kernel::sf5 facts))))
+}
+
+theorem{
+  name: freeStep4,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeStep4 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf4,
+      breaksFreeStep4
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeArm4,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::eligible0 facts) && (not (((Hub.Kernel::sf4 facts) =? 0) && (Hub.Kernel::eligible0 facts))))
+}
+
+theorem{
+  name: freeArm4,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeArm4 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf4,
+      breaksFreeArm4
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeStep5,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not (Hub.Kernel::eligible1 facts)) && (not ((Hub.Kernel::sf5 facts) =? (Hub.Kernel::sf6 facts))))
+}
+
+theorem{
+  name: freeStep5,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeStep5 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf5,
+      breaksFreeStep5
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeArm5,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::eligible1 facts) && (not (((Hub.Kernel::sf5 facts) =? 1) && (Hub.Kernel::eligible1 facts))))
+}
+
+theorem{
+  name: freeArm5,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeArm5 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf5,
+      breaksFreeArm5
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeStep6,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not (Hub.Kernel::eligible2 facts)) && (not ((Hub.Kernel::sf6 facts) =? (Hub.Kernel::sf7 facts))))
+}
+
+theorem{
+  name: freeStep6,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeStep6 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf6,
+      breaksFreeStep6
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeArm6,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::eligible2 facts) && (not (((Hub.Kernel::sf6 facts) =? 2) && (Hub.Kernel::eligible2 facts))))
+}
+
+theorem{
+  name: freeArm6,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeArm6 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf6,
+      breaksFreeArm6
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeStep7,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((not (Hub.Kernel::eligible3 facts)) && (not ((Hub.Kernel::sf7 facts) =? 4)))
+}
+
+theorem{
+  name: freeStep7,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeStep7 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf7,
+      breaksFreeStep7
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksFreeArm7,
+  parameters: [facts : Hub.Kernel::Facts],
+  result: Bool,
+  body: ((Hub.Kernel::eligible3 facts) && (not (((Hub.Kernel::sf7 facts) =? 3) && (Hub.Kernel::eligible3 facts))))
+}
+
+theorem{
+  name: freeArm7,
+  parameters: [facts : Hub.Kernel::Facts],
+  statement: ((breaksFreeArm7 facts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Hub.Kernel::sf7,
+      breaksFreeArm7
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

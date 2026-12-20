@@ -40,7 +40,7 @@ Feature: kappa-machine
     Then prism-code build replays the hub vectors
 
   @KMA-02 @build
-  Scenario: A machine comes to run only from starting, for its own app, held here, in the setup it was saved from, with every piece here and right and its engine awake; every other case is still starting or refused under its own name. Left out: how these facts are found, and whether a saved memory was used before
+  Scenario: A machine comes to run only from starting, for its own app, held here, with every piece here and right, from the release the take rule answers take or keep for, and with its engine awake; every other case is still starting or refused under its own name. Left out: how these facts are found, and whether a saved memory was used before
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_another_apps_machine_never_runs
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_held_elsewhere_never_runs
@@ -48,7 +48,10 @@ Feature: kappa-machine
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_never_runs
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_with_a_missing_piece_never_runs
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_with_a_wrong_piece_never_runs
-    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_starting_answers_running_still_starting_or_a_named_refusal
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_starting_answers_a_named_refusal_or_what_its_tail_answers
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_the_tail_answers_not_ready_still_starting_or_what_the_record_answers
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_the_record_answers_run_resume_or_a_named_refusal
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_the_parent_answers_yes_or_a_named_refusal
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_only_a_starting_machine_comes_to_run
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_whole_machine_runs
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_whole_machine_waits_for_its_engine
@@ -60,6 +63,18 @@ Feature: kappa-machine
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_wrong_piece_is_refused_as_such
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_is_still_starting
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_that_passes_every_question_runs
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_fresh_boot_of_the_release_head_is_ready_to_run
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_when_every_check_passes_the_start_answers_as_its_tail
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_start_goes_on_only_when_the_take_rule_answers_take_or_keep
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_start_never_answers_the_take_rules_not_whole
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_missing_fact_about_the_image_never_starts_a_machine
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_fresh_boot_with_no_image_fact_never_runs
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_start_is_refused_for_its_pieces_exactly_when_they_are_not_whole
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_pieces_are_whole_exactly_when_all_are_here_and_match
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_the_last_whole_record_is_kept_exactly_when_the_new_is_not_whole
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_starts_from_the_release_it_keeps
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_machine_whose_release_was_withdrawn_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_02_a_start_through_the_route_asks_the_take_rule
     Then prism-code build replays the hub vectors
 
   @KMA-03 @build
@@ -78,10 +93,12 @@ Feature: kappa-machine
     Then prism-code build replays the hub vectors
 
   @KMA-04 @build
-  Scenario: A new record takes the place of the last one only when it is whole. Left out: how it is found out that a record is whole
+  Scenario: A new record takes the place of the last one only when it is whole, by the one rule of the release rules that keeps the last whole one. Left out: how it is found out that a record is whole
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Machine.KMA_04_a_record_that_is_not_whole_never_replaces_the_last
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_04_a_whole_record_replaces_the_last
+    And prism-code check has Lean's kernel prove Kappa.Release.wholeOrLast_gives_the_new_when_whole
+    And prism-code check has Lean's kernel prove Kappa.Release.wholeOrLast_keeps_the_last_unless_whole
     Then prism-code build replays the hub vectors
 
   @KMA-05 @build
@@ -162,7 +179,15 @@ Feature: kappa-machine
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_170_has_no_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_176_has_no_name
-    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_195_has_no_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_195_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_196_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_197_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_198_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_199_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_200_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_201_has_no_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_219_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_220_has_no_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_171_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_172_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_173_has_its_name
@@ -222,4 +247,51 @@ Feature: kappa-machine
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_15_a_need_leaves_a_machine_that_runs_or_is_on_its_way_as_it_is
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_15_every_machine_at_rest_is_started_by_a_need
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_15_a_first_need_waits_for_room
+    Then prism-code build replays the hub vectors
+
+  @KMA-16 @build
+  Scenario: A machine started by a machine is its child: it starts only while its parent runs, takes no reach its parent lacks, and never runs, waits for room or fetches while its parent does not; how deep it sits changes none of this. Left out: what a child may share with its parent, how a child is told its parent changed, and a parent keeping a child awake on purpose
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_machine_known_to_have_no_parent_is_not_held_back
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_child_starts_only_while_its_parent_runs
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_missing_fact_about_the_parent_never_lets_a_machine_start
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_machine_runs_only_while_its_parent_runs_or_it_has_none
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_parent_says_yes_only_when_it_runs_or_there_is_none
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_child_whose_parent_sleeps_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_child_whose_parent_runs_starts
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_parents_step_never_puts_a_child_to_sleep
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_child_never_runs_while_its_parent_does_not
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_child_never_waits_for_room_or_fetches_while_its_parent_does_not_run
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_parents_withdrawal_withdraws_every_child
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_running_parent_changes_no_child
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_child_holds_a_reach_only_when_its_parent_holds_it
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_grandchild_never_holds_a_reach_its_grandparent_lacks
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_parent_that_does_not_run_is_named
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_16_a_reach_the_parent_lacks_is_named
+    Then prism-code build replays the hub vectors
+
+  @KMA-17 @build
+  Scenario: A machine with a saved record resumes from it, never boots fresh by default, and resumes only from the last whole record, made from the image it starts with, onto as many cores; a resume passes every rule a start passes, and a missing fact about the record never resumes. Left out: what a page is and how pages are fetched, converting a record between images, and the person choosing to boot fresh
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_machine_resumes_only_from_a_record_of_the_image_it_starts_with
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_machine_resumes_only_onto_as_many_cores_as_its_record_was_made_on
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_an_unfinished_record_resumes_only_as_the_last_whole_one
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_an_unfinished_record_is_judged_by_the_last_whole_one
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_machine_with_a_record_never_boots_fresh_by_default
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_the_tail_runs_only_what_the_record_says_runs
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_machine_with_no_record_never_resumes
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_resume_passes_every_check_a_start_passes
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_resume_needs_the_parent_and_the_engine
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_record_with_no_saved_fact_never_resumes
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_record_with_no_wholeness_fact_never_resumes
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_record_with_no_cores_here_never_resumes
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_record_with_no_image_fact_never_resumes
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_machine_resumes_from_its_whole_record
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_machine_resumes_from_its_last_whole_record_when_the_new_one_is_unfinished
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_record_of_another_image_is_named
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_record_for_other_cores_is_named
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_an_unfinished_record_with_no_whole_one_before_it_is_named
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_record_nobody_told_about_is_named
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_fresh_boot_starts_only_the_image_the_release_takes
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_description_naming_another_image_is_named
     Then prism-code build replays the hub vectors
