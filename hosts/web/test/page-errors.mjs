@@ -24,9 +24,21 @@ const GATEWAY_REFUSED = /^(?:\w+: )?Fetch API cannot load https?: ?\/+[^ ]*\/ipf
 /** Whether `error` is a public gateway refusing one part, which the page then asks of the next place. */
 export const gatewayRefused = (error) => texts(error).some((text) => GATEWAY_REFUSED.test(text));
 
+// The pinned PrismPM IDE (hosts/web/ide.json) locks the keyboard when its workbench thinks the window went fullscreen, and
+// framed, as the space opens it, Chromium refuses ("lock() must be called from a primary top-level browsing context")
+// with the refusal left unhandled. Nothing of the page failed: the lock is refused and the editor works on. Temporary:
+// it is taken only from that one IDE build, by its κ in the stack, and page-errors.test.mjs fails once ide.json pins
+// another build, so this goes when the IDE that handles its own refusal (UOR-Foundation/PrismPM) is pinned.
+export const IDE_LOCK_KAPPA = "a07140cb1d1e90aa55050d715d84f2bb092099b59009cd09d7cedec9e48266aa";
+const IDE_LOCK = /^InvalidStateError: Failed to execute 'lock' on 'Keyboard': lock\(\) must be called from a primary top-level browsing context\.$/;
+
+/** Whether `error` is the pinned IDE's refused keyboard lock, and that build's alone. */
+export const ideLockRefused = (error) => IDE_LOCK.test(String(error))
+  && String(error?.stack ?? "").split("\n").slice(1).some((line) => line.includes(`/b/${IDE_LOCK_KAPPA}/edit/ide/`));
+
 // A kept error's stack goes to the test's log, so a failure names the code that raised it, not only its text
 // (test 129's keyboard lock came with no caller). What is kept, and so what a test compares, is the text as before.
 const logged = (error) => console.log(`page error: ${String(error?.stack ?? error)}`);
 
-/** A `pageerror` listener that keeps every error in `errors` but those two. */
-export const noting = (errors) => (error) => { if (!leftEarly(error) && !gatewayRefused(error)) { logged(error); errors.push(String(error)); } };
+/** A `pageerror` listener that keeps every error in `errors` but those three. */
+export const noting = (errors) => (error) => { if (!leftEarly(error) && !gatewayRefused(error) && !ideLockRefused(error)) { logged(error); errors.push(String(error)); } };

@@ -1,7 +1,8 @@
 // The page errors a browser test does not count (page-errors.mjs), in the shapes Playwright gives them.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { leftEarly, noting } from "./page-errors.mjs";
+import { readFileSync } from "node:fs";
+import { IDE_LOCK_KAPPA, leftEarly, noting } from "./page-errors.mjs";
 
 test("the worker's script cut short is not counted, in the shape Playwright gives it from WebKit", () => {
   // Playwright parses "Cannot load http://…" as an error named "Cannot load http" with the message "//…".
@@ -29,4 +30,24 @@ test("a public gateway refusing one part of a machine is not counted; another re
   note("Fetch API cannot load https://gateway.pinata.cloud/ipfs/bafy/32 due to access control checks.");
   note(Object.assign(new Error("/example.org/data.json due to access control checks."), { name: "Fetch API cannot load https" }));
   assert.deepEqual(errors, ["Fetch API cannot load https: /example.org/data.json due to access control checks."]);
+});
+
+const LOCK = "InvalidStateError: Failed to execute 'lock' on 'Keyboard': lock() must be called from a primary top-level browsing context.";
+const lockFrom = (kappa) => Object.assign(new DOMException("Failed to execute 'lock' on 'Keyboard': lock() must be called from a primary top-level browsing context.", "InvalidStateError"),
+  { stack: `${LOCK}\n    at RMe.lockKeyCodes (https://uor-foundation.github.io/prismpm/b/${kappa}/edit/ide/assets/model-CxR1Ooh_.js:1621:3778)` });
+
+test("the pinned IDE's refused keyboard lock is not counted; the same text from anywhere else is", () => {
+  const errors = [];
+  const note = noting(errors);
+  note(lockFrom(IDE_LOCK_KAPPA));
+  note(lockFrom("0".repeat(64)));
+  note(Object.assign(new DOMException("Failed to execute 'lock' on 'Keyboard': lock() must be called from a primary top-level browsing context.", "InvalidStateError"), { stack: `${LOCK}\n    at space.mjs:1:1` }));
+  note(Object.assign(new Error("other"), { stack: `Error: other\n    at https://uor-foundation.github.io/prismpm/b/${IDE_LOCK_KAPPA}/edit/ide/assets/model.js:1:1` }));
+  assert.deepEqual(errors, [LOCK, LOCK, "Error: other"]);
+});
+
+test("the IDE lock exception lasts only while ide.json pins the build it was made for", () => {
+  const pin = JSON.parse(readFileSync(new URL("../ide.json", import.meta.url), "utf8")).label;
+  assert.equal(pin, `blake3:${IDE_LOCK_KAPPA}`,
+    "hosts/web/ide.json pins another IDE build: remove ideLockRefused and IDE_LOCK_KAPPA from page-errors.mjs, and this test");
 });
