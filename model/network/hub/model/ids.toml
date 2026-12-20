@@ -1776,6 +1776,27 @@ statement = "Bytes go only where the placement policy allows and the leaving rul
 theorems = ["Kappa.Space.SPC_07_private_bytes_reach_a_public_holder_only_sealed_and_only_under_hybrid_cloud", "Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_a_public_holder_even_under_hybrid_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_this_device", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_private_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_public_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_reach_a_public_holder_under_hybrid_cloud", "Kappa.Space.SPC_07_private_bytes_leave_this_device_only_sealed", "Kappa.Space.SPC_07_bytes_go_only_where_the_placement_policy_allows", "Kappa.Space.SPC_07_sealed_private_bytes_reach_a_named_provider_under_hybrid_cloud", "Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_the_persons_other_device", "Kappa.Space.SPC_07_a_public_update_reaches_a_private_cloud_device_from_a_public_holder"]
 
 [[id]]
+id = "SPC-08"
+level = "build"
+suite = "kappa-space"
+statement = "A Linux machine reaches the open internet only with the person's counted yes in its machine record (HCI-113, counted by Kappa.Session as SPC-01 counts a yes), and never when the person's or the machine's preset is This device; a missing or refused yes is off. Limits: whether the record holds the yes and the signature check are host facts; the agent and answerer checks are Kappa.Session's"
+theorems = ["Kappa.Space.SPC_08_this_device_never_reaches_the_open_internet", "Kappa.Space.SPC_08_without_a_counted_yes_no_machine_reaches_the_open_internet", "Kappa.Space.SPC_08_a_missing_yes_is_off", "Kappa.Space.SPC_08_a_counted_yes_turns_it_on_under_private_cloud", "Kappa.Space.SPC_08_a_counted_yes_turns_it_on_under_hybrid_cloud", "Kappa.Space.SPC_08_a_machine_on_this_device_stays_off_whatever_the_person_said", "Kappa.Space.SPC_08_the_machine_record_without_the_yes_is_off", "Kappa.Space.SPC_08_the_yes_counts_only_as_kappa_session_counts_it"]
+
+[[id]]
+id = "SPC-09"
+level = "build"
+suite = "kappa-space"
+statement = "A result is public only when every input it was made from is public; any private, unknown or missing input makes it private, and a private result leaves only sealed (SPC-07). Limits: one theorem holds for every later input list; the others at the stated inputs only"
+theorems = ["Kappa.Space.SPC_09_a_result_of_public_inputs_is_public", "Kappa.Space.SPC_09_a_result_with_a_private_first_input_is_private", "Kappa.Space.SPC_09_a_private_input_anywhere_makes_it_private", "Kappa.Space.SPC_09_an_input_of_unknown_kind_makes_it_private", "Kappa.Space.SPC_09_a_result_of_no_known_input_is_private"]
+
+[[id]]
+id = "SPC-10"
+level = "build"
+suite = "kappa-space"
+statement = "Asking a cache for a result is a placement ask: it passes policyAnswer with the result's computed public flag, so This device asks no cache beyond the device, the person's own cache is asked under Private and Hybrid cloud, and a public cache only for public results or sealed ones under Hybrid cloud. Limits: one theorem holds for every input; the others at the stated inputs only; whether a public cache exists is the owner's call"
+theorems = ["Kappa.Space.SPC_10_a_cache_ask_is_a_placement_ask", "Kappa.Space.SPC_10_this_device_asks_no_cache_beyond_the_device", "Kappa.Space.SPC_10_this_device_asks_none_of_the_persons_other_devices", "Kappa.Space.SPC_10_private_cloud_asks_the_persons_own_cache", "Kappa.Space.SPC_10_private_cloud_asks_a_public_cache_for_a_public_result", "Kappa.Space.SPC_10_a_private_result_never_goes_to_a_public_cache_unsealed", "Kappa.Space.SPC_10_a_sealed_private_result_reaches_a_public_holder_only_under_hybrid_cloud"]
+
+[[id]]
 id = "HCI-60"
 level = "build"
 suite = "hci"
@@ -2360,29 +2381,29 @@ theorems = ["Kappa.Admission.KA_17_several_uncertain_claims_name_no_single_reaso
 id = "KN-01"
 level = "build"
 suite = "kappa-container"
-statement = "A block that is not its own label is refused first"
+statement = "A block that is not its own kappa is refused first; a container is one Node (hub KRC-01) whose children are its block kappas or child nodes"
 theorems = ["Kappa.Container.KN_01_a_block_that_is_not_its_kappa_is_refused_first"]
 
 [[id]]
 id = "KN-02"
 level = "build"
 suite = "kappa-container"
-statement = "A block that is not the one its list names is refused"
+statement = "A block that is not the child its node names at that place is refused"
 theorems = ["Kappa.Container.KN_02_a_block_that_is_not_the_listed_one_is_refused"]
 
 [[id]]
 id = "KN-03"
 level = "build"
 suite = "kappa-container"
-statement = "A block of another size than its place in the file needs is refused"
+statement = "A block of another size than its place under the node needs is refused"
 theorems = ["Kappa.Container.KN_03_a_block_of_the_wrong_size_is_refused"]
 
 [[id]]
 id = "KN-04"
-level = "build"
+level = "open"
 suite = "kappa-container"
-statement = "A block that links to another block than the list does is refused"
-theorems = ["Kappa.Container.KN_04_a_link_to_another_block_is_refused"]
+statement = "Retired: a block carried a link to the next block; a container is now one Node naming its children in order (hub KRC-01), and a chained container is refused by KN-36"
+theorems = []
 
 [[id]]
 id = "KN-06"
@@ -2395,35 +2416,35 @@ theorems = ["Kappa.Container.KN_06_a_byte_past_the_end_is_refused"]
 id = "KN-07"
 level = "build"
 suite = "kappa-container"
-statement = "In the example named, a whole chain that matches its list is accepted"
-theorems = ["Kappa.Container.KN_07_a_whole_chain_is_accepted"]
+statement = "In the example named, a whole node whose blocks match its children is accepted"
+theorems = ["Kappa.Container.KN_07_a_whole_node_is_accepted"]
 
 [[id]]
 id = "KN-08"
 level = "build"
 suite = "kappa-container"
-statement = "In the example named, a list of the same blocks in another order is not accepted"
-theorems = ["Kappa.Container.KN_08_a_list_in_another_order_is_not_accepted"]
+statement = "In the example named, a node naming the same blocks in another order is not accepted"
+theorems = ["Kappa.Container.KN_08_children_in_another_order_are_not_accepted"]
 
 [[id]]
 id = "KN-09"
 level = "build"
 suite = "kappa-container"
-statement = "In the example named, a list that starts at another block than the one asked for is refused"
-theorems = ["Kappa.Container.KN_09_a_list_for_another_head_is_refused"]
+statement = "In the example named, a node whose own kappa is not the head asked for is refused"
+theorems = ["Kappa.Container.KN_09_a_node_for_another_head_is_refused"]
 
 [[id]]
 id = "KN-10"
 level = "build"
 suite = "kappa-container"
-statement = "In the example named, a chain is not accepted for a file of another size"
+statement = "In the example named, a node is not accepted for a file of another size"
 theorems = ["Kappa.Container.KN_10_another_size_is_not_accepted"]
 
 [[id]]
 id = "KN-11"
 level = "build"
 suite = "kappa-container"
-statement = "Blocks that match a list are called that file only after the whole list was walked"
+statement = "Blocks that match a node's children are called that file only after every child was walked"
 theorems = ["Kappa.Container.KN_11_without_the_whole_walk_it_is_never_called_that_file"]
 
 [[id]]
@@ -2530,6 +2551,42 @@ level = "build"
 suite = "kappa-container"
 statement = "A block handed for a place is refused when the place is outside the list, when its address is not known to be its own, or when it is not the block that place names; a refused block makes nothing whole"
 theorems = ["Kappa.Container.KN_26_a_block_handed_for_a_place_that_names_another_is_refused", "Kappa.Container.KN_26_a_block_whose_address_is_not_known_to_be_its_own_is_refused", "Kappa.Container.KN_26_a_place_outside_the_list_is_refused", "Kappa.Container.KN_26_and_a_refused_block_makes_nothing_whole", "Kappa.Container.KN_26_and_a_place_past_the_end_too"]
+
+[[id]]
+id = "KN-33"
+level = "build"
+suite = "kappa-container"
+statement = "A memory node uses 256 KiB blocks and a fan-out of 512: one level covers up to 128 MiB, so 16 MiB is one level of 64 blocks and 128 MiB of 512; past that, its children are memory nodes of 128 MiB each and one for the rest, and its depth is the least that covers its size"
+theorems = ["Kappa.Container.KN_33_a_memory_node_uses_256_kib_blocks_and_a_fan_out_of_512", "Kappa.Container.KN_33_one_level_covers_up_to_128_mib", "Kappa.Container.KN_33_16_mib_is_one_level_of_64_blocks", "Kappa.Container.KN_33_128_mib_is_one_level_of_512_blocks", "Kappa.Container.KN_33_one_block_more_needs_a_second_level_of_2_nodes", "Kappa.Container.KN_33_and_its_children_are_nodes_not_blocks", "Kappa.Container.KN_33_while_a_16_mib_node_s_children_are_blocks", "Kappa.Container.KN_33_the_second_level_s_children_are_128_mib_then_the_rest", "Kappa.Container.KN_33_1_gib_is_two_levels_of_8_nodes"]
+
+[[id]]
+id = "KN-34"
+level = "build"
+suite = "kappa-container"
+statement = "A memory node is refused when its size is 0 or not a whole number of 256 KiB blocks, when its block size is not 262,144, and when its child count is not the one its size gives; each refusal has an accepted twin. KRC-01 accepts block size 0 as form for every type; the memory type narrows it to blocked only, so the form is accepted and the type refuses"
+theorems = ["Kappa.Container.KN_34_a_memory_node_of_size_0_is_refused", "Kappa.Container.KN_34_and_one_of_one_block_is_accepted", "Kappa.Container.KN_34_and_one_block_less_one_byte_is_refused", "Kappa.Container.KN_34_a_size_not_a_whole_number_of_blocks_is_refused", "Kappa.Container.KN_34_and_two_whole_blocks_are_accepted", "Kappa.Container.KN_34_an_unblocked_memory_node_is_refused", "Kappa.Container.KN_34_and_one_with_256_kib_blocks_is_accepted", "Kappa.Container.KN_34_63_children_for_16_mib_are_refused", "Kappa.Container.KN_34_and_65_too", "Kappa.Container.KN_34_no_memory_node_with_another_block_size_is_accepted"]
+
+[[id]]
+id = "KN-35"
+level = "build"
+suite = "kappa-container"
+statement = "An address in a memory node selects its child by dividing by the child span, its block by dividing by 262,144 and its offset as the remainder; an address at or past the size is refused"
+theorems = ["Kappa.Container.KN_35_address_0x123456_of_16_mib_is_block_4_at_offset_0x23456", "Kappa.Container.KN_35_the_last_byte_of_16_mib_is_block_63_at_offset_262143", "Kappa.Container.KN_35_in_two_levels_an_address_past_128_mib_goes_to_the_second_node", "Kappa.Container.KN_35_the_last_byte_is_read", "Kappa.Container.KN_35_and_the_byte_after_it_is_refused", "Kappa.Container.KN_35_no_address_at_or_past_the_size_is_read"]
+
+
+[[id]]
+id = "KN-36"
+level = "build"
+suite = "kappa-container"
+statement = "A chained container is refused wherever a Node is required, so nothing in the old form is read silently; a Node is accepted"
+theorems = ["Kappa.Container.KN_36_a_chained_container_is_refused_where_a_node_is_required", "Kappa.Container.KN_36_and_a_node_is_accepted", "Kappa.Container.KN_36_no_form_but_a_node_is_accepted"]
+
+[[id]]
+id = "KN-37"
+level = "build"
+suite = "kappa-container"
+statement = "A Node's short block is last: every block before it holds 262,144 bytes, so block k starts at byte k times 262,144; nothing is one empty block, and a Node cut with its short block first is refused"
+theorems = ["Kappa.Container.KN_37_only_the_last_block_of_a_node_is_short", "Kappa.Container.KN_37_nothing_is_one_empty_block", "Kappa.Container.KN_37_a_node_cut_with_its_short_block_first_is_refused"]
 
 [[id]]
 id = "KU-01"
@@ -3614,7 +3671,7 @@ id = "KMA-11"
 level = "build"
 suite = "kappa-machine"
 statement = "Each refusal of a machine has its own name. Left out: the sentence a person reads"
-theorems = ["Kappa.Machine.KMA_11_170_has_no_name", "Kappa.Machine.KMA_11_176_has_no_name", "Kappa.Machine.KMA_11_refusal_195_has_its_name", "Kappa.Machine.KMA_11_refusal_196_has_its_name", "Kappa.Machine.KMA_11_refusal_197_has_its_name", "Kappa.Machine.KMA_11_refusal_198_has_its_name", "Kappa.Machine.KMA_11_refusal_199_has_its_name", "Kappa.Machine.KMA_11_refusal_200_has_its_name", "Kappa.Machine.KMA_11_201_has_no_name", "Kappa.Machine.KMA_11_refusal_219_has_its_name", "Kappa.Machine.KMA_11_220_has_no_name", "Kappa.Machine.KMA_11_refusal_171_has_its_name", "Kappa.Machine.KMA_11_refusal_172_has_its_name", "Kappa.Machine.KMA_11_refusal_173_has_its_name", "Kappa.Machine.KMA_11_refusal_174_has_its_name", "Kappa.Machine.KMA_11_refusal_175_has_its_name", "Kappa.Machine.KMA_11_refusal_177_has_its_name", "Kappa.Machine.KMA_11_refusal_178_has_its_name", "Kappa.Machine.KMA_11_refusal_179_has_its_name", "Kappa.Machine.KMA_11_refusal_180_has_its_name", "Kappa.Machine.KMA_11_refusal_181_has_its_name", "Kappa.Machine.KMA_11_refusal_182_has_its_name", "Kappa.Machine.KMA_11_refusal_183_has_its_name", "Kappa.Machine.KMA_11_refusal_184_has_its_name", "Kappa.Machine.KMA_11_refusal_185_has_its_name", "Kappa.Machine.KMA_11_refusal_186_has_its_name", "Kappa.Machine.KMA_11_refusal_187_has_its_name", "Kappa.Machine.KMA_11_refusal_188_has_its_name", "Kappa.Machine.KMA_11_refusal_189_has_its_name", "Kappa.Machine.KMA_11_refusal_190_has_its_name", "Kappa.Machine.KMA_11_refusal_191_has_its_name", "Kappa.Machine.KMA_11_refusal_192_has_its_name", "Kappa.Machine.KMA_11_refusal_193_has_its_name", "Kappa.Machine.KMA_11_refusal_194_has_its_name"]
+theorems = ["Kappa.Machine.KMA_11_170_has_no_name", "Kappa.Machine.KMA_11_176_has_no_name", "Kappa.Machine.KMA_11_refusal_195_has_its_name", "Kappa.Machine.KMA_11_refusal_196_has_its_name", "Kappa.Machine.KMA_11_refusal_197_has_its_name", "Kappa.Machine.KMA_11_refusal_198_has_its_name", "Kappa.Machine.KMA_11_refusal_199_has_its_name", "Kappa.Machine.KMA_11_refusal_200_has_its_name", "Kappa.Machine.KMA_11_refusal_203_has_its_name", "Kappa.Machine.KMA_11_refusal_204_has_its_name", "Kappa.Machine.KMA_11_refusal_205_has_its_name", "Kappa.Machine.KMA_11_refusal_206_has_its_name", "Kappa.Machine.KMA_11_207_has_no_name", "Kappa.Machine.KMA_11_refusal_201_has_its_name", "Kappa.Machine.KMA_11_202_has_no_name", "Kappa.Machine.KMA_11_refusal_219_has_its_name", "Kappa.Machine.KMA_11_refusal_220_has_its_name", "Kappa.Machine.KMA_11_refusal_221_has_its_name", "Kappa.Machine.KMA_11_refusal_222_has_its_name", "Kappa.Machine.KMA_11_refusal_223_has_its_name", "Kappa.Machine.KMA_11_224_has_no_name", "Kappa.Machine.KMA_11_refusal_171_has_its_name", "Kappa.Machine.KMA_11_refusal_172_has_its_name", "Kappa.Machine.KMA_11_refusal_173_has_its_name", "Kappa.Machine.KMA_11_refusal_174_has_its_name", "Kappa.Machine.KMA_11_refusal_175_has_its_name", "Kappa.Machine.KMA_11_refusal_177_has_its_name", "Kappa.Machine.KMA_11_refusal_178_has_its_name", "Kappa.Machine.KMA_11_refusal_179_has_its_name", "Kappa.Machine.KMA_11_refusal_180_has_its_name", "Kappa.Machine.KMA_11_refusal_181_has_its_name", "Kappa.Machine.KMA_11_refusal_182_has_its_name", "Kappa.Machine.KMA_11_refusal_183_has_its_name", "Kappa.Machine.KMA_11_refusal_184_has_its_name", "Kappa.Machine.KMA_11_refusal_185_has_its_name", "Kappa.Machine.KMA_11_refusal_186_has_its_name", "Kappa.Machine.KMA_11_refusal_187_has_its_name", "Kappa.Machine.KMA_11_refusal_188_has_its_name", "Kappa.Machine.KMA_11_refusal_189_has_its_name", "Kappa.Machine.KMA_11_refusal_190_has_its_name", "Kappa.Machine.KMA_11_refusal_191_has_its_name", "Kappa.Machine.KMA_11_refusal_192_has_its_name", "Kappa.Machine.KMA_11_refusal_193_has_its_name", "Kappa.Machine.KMA_11_refusal_194_has_its_name"]
 
 [[id]]
 id = "KMA-12"
@@ -3876,6 +3933,83 @@ statement = "The words a person reads are one list, each word with one plain mea
 theorems = ["Words.Terms.TRM_01_the_term_list_has_this_many_words", "Words.Terms.TRM_01_and_an_unknown_request_answers_nothing", "Words.Terms.TRM_01_and_a_request_past_the_last_answers_nothing"]
 
 [[id]]
+id = "KSH-01"
+level = "build"
+suite = "kappa-share"
+statement = "Only version 9P2000.L is spoken. Limits: at the stated inputs only (no induction)."
+theorems = ["Kappa.Share.KSH_01_version_9p2000_l_is_the_one_spoken", "Kappa.Share.KSH_01_any_other_version_is_refused"]
+
+[[id]]
+id = "KSH-02"
+level = "build"
+suite = "kappa-share"
+statement = "An attach takes only a free fid. Limits: at the stated inputs only (no induction)."
+theorems = ["Kappa.Share.KSH_02_an_attach_takes_a_free_fid", "Kappa.Share.KSH_02_an_attach_never_takes_a_fid_in_use"]
+
+[[id]]
+id = "KSH-03"
+level = "build"
+suite = "kappa-share"
+statement = "A walk reaches the k folder or an object the one reader holds whole and its place allows, from a known fid to a free one. Limits: at the stated inputs only (no induction)."
+theorems = ["Kappa.Share.KSH_03_a_walk_from_an_unknown_fid_is_refused", "Kappa.Share.KSH_03_a_walk_never_takes_a_new_fid_in_use", "Kappa.Share.KSH_03_the_k_folder_is_walked_to", "Kappa.Share.KSH_03_a_name_that_is_not_a_kappa_is_not_found", "Kappa.Share.KSH_03_an_object_its_place_does_not_allow_is_refused", "Kappa.Share.KSH_03_an_object_the_reader_does_not_hold_whole_is_not_found", "Kappa.Share.KSH_03_an_object_the_reader_holds_whole_is_walked_to"]
+
+[[id]]
+id = "KSH-04"
+level = "build"
+suite = "kappa-share"
+statement = "Getattr answers only a known fid. Limits: at the stated inputs only (no induction)."
+theorems = ["Kappa.Share.KSH_04_getattr_answers_a_known_fid", "Kappa.Share.KSH_04_getattr_refuses_an_unknown_fid"]
+
+[[id]]
+id = "KSH-05"
+level = "build"
+suite = "kappa-share"
+statement = "An open is taken only read-only: writing, creating or truncating is refused EROFS. Limits: at the stated inputs only (no induction)."
+theorems = ["Kappa.Share.KSH_05_a_read_only_open_is_taken", "Kappa.Share.KSH_05_an_open_for_writing_is_refused_read_only", "Kappa.Share.KSH_05_an_open_that_creates_is_refused_read_only", "Kappa.Share.KSH_05_an_open_that_truncates_is_refused_read_only", "Kappa.Share.KSH_05_an_open_of_an_unknown_fid_is_refused"]
+
+[[id]]
+id = "KSH-06"
+level = "build"
+suite = "kappa-share"
+statement = "A read is served only from an opened fid and only when the one reader holds the object whole; otherwise an I/O error, never bytes. Limits: one theorem holds for every hand list; the others at the stated inputs only."
+theorems = ["Kappa.Share.KSH_06_a_read_of_an_unopened_fid_is_refused", "Kappa.Share.KSH_06_a_read_is_served_only_when_the_reader_holds_the_object_whole", "Kappa.Share.KSH_06_a_read_of_an_object_not_whole_is_an_io_error_never_bytes", "Kappa.Share.KSH_06_a_read_of_an_object_of_no_blocks_is_an_io_error"]
+
+[[id]]
+id = "KSH-07"
+level = "build"
+suite = "kappa-share"
+statement = "Clunk answers only a known fid. Limits: at the stated inputs only (no induction)."
+theorems = ["Kappa.Share.KSH_07_clunk_answers_a_known_fid", "Kappa.Share.KSH_07_clunk_refuses_an_unknown_fid"]
+
+[[id]]
+id = "KSH-08"
+level = "build"
+suite = "kappa-share"
+statement = "Readdir is a read kind and answers only a known fid. Limits: at the stated inputs only (no induction)."
+theorems = ["Kappa.Share.KSH_08_readdir_is_a_read_kind", "Kappa.Share.KSH_08_readdir_refuses_an_unknown_fid"]
+
+[[id]]
+id = "KSH-09"
+level = "build"
+suite = "kappa-share"
+statement = "Every write kind is refused EROFS, and a kind neither read nor write is not supported. Limits: at the stated inputs only (no induction)."
+theorems = ["Kappa.Share.KSH_09_every_write_kind_is_refused_read_only", "Kappa.Share.KSH_09_a_kind_neither_read_nor_write_is_not_supported"]
+
+[[id]]
+id = "KSH-10"
+level = "build"
+suite = "kappa-share"
+statement = "Each 9p frame is read and answered in bytes: a malformed frame is invalid, a refused kind gets its Rlerror, the version handshake and clunk are answered in full. Limits: at the stated frames only; the success replies are KSH-11"
+theorems = ["Kappa.Share.KSH_10_the_version_handshake_is_answered_with_9p2000_l", "Kappa.Share.KSH_10_another_version_is_answered_unknown", "Kappa.Share.KSH_10_a_clunk_of_a_known_fid_is_answered", "Kappa.Share.KSH_10_a_clunk_of_an_unknown_fid_is_bad_fid", "Kappa.Share.KSH_10_a_write_frame_is_answered_read_only", "Kappa.Share.KSH_10_a_frame_whose_size_is_wrong_is_invalid"]
+
+[[id]]
+id = "KSH-11"
+level = "build"
+suite = "kappa-share"
+statement = "The read kinds are answered in full from the facts the host gives (the fid's folder or object, the object's place answer, its blocks and bytes): attach answers the root; walk answers k from the root and an object from k, one or both in one frame, refused or not found by the same rules as KSH-03; getattr answers a read-only folder or a read-only file of the object's size; a read-only open answers the file; read answers the object's bytes from the offset only when it is held whole; read at or past the object's length answers zero bytes, not an error; a folder lists nothing, since kappa space is not enumerable. Limits: at the stated frames only; an object's qid path is the first 8 bytes of its address"
+theorems = ["Kappa.Share.KSH_11_an_attach_is_answered_with_the_root_folder", "Kappa.Share.KSH_11_an_attach_on_a_fid_in_use_is_bad_fid", "Kappa.Share.KSH_11_a_walk_that_names_nothing_clones_the_fid", "Kappa.Share.KSH_11_a_walk_from_the_root_to_k_answers_the_k_folder", "Kappa.Share.KSH_11_a_walk_from_k_to_a_whole_object_answers_its_file", "Kappa.Share.KSH_11_a_walk_from_the_root_through_k_to_a_whole_object_answers_both", "Kappa.Share.KSH_11_a_walk_to_an_object_its_place_does_not_allow_is_refused", "Kappa.Share.KSH_11_a_walk_to_an_object_not_held_whole_is_not_found", "Kappa.Share.KSH_11_k_is_found_only_in_the_root", "Kappa.Share.KSH_11_an_object_is_found_only_in_k", "Kappa.Share.KSH_11_a_walk_deeper_than_k_and_an_object_is_not_found", "Kappa.Share.KSH_11_getattr_of_an_object_answers_a_read_only_file_of_its_size", "Kappa.Share.KSH_11_getattr_of_the_root_answers_a_read_only_folder", "Kappa.Share.KSH_11_a_read_only_open_answers_the_file_and_no_io_unit", "Kappa.Share.KSH_11_an_open_for_writing_stays_read_only", "Kappa.Share.KSH_11_a_read_of_a_whole_object_answers_its_bytes", "Kappa.Share.KSH_11_a_read_answers_the_bytes_from_its_offset", "Kappa.Share.KSH_11_a_read_at_the_end_answers_no_bytes", "Kappa.Share.KSH_11_a_read_past_the_end_answers_no_bytes", "Kappa.Share.KSH_11_a_read_of_an_object_not_whole_is_an_io_error", "Kappa.Share.KSH_11_a_read_of_a_fid_not_opened_is_bad_fid", "Kappa.Share.KSH_11_a_read_of_a_folder_is_refused_as_a_folder", "Kappa.Share.KSH_11_a_folder_lists_nothing_since_objects_are_named_by_address"]
+
+[[id]]
 id = "HCI-105"
 level = "build"
 suite = "hci"
@@ -4091,6 +4225,104 @@ level = "build"
 suite = "kappa-channel"
 statement = "What the worker serves from the site. Joins oursAnswer and servesAnswer and afterLook. Limits: 0 of 7 theorems hold for every input; 7 hold at the stated inputs only (no induction). The facts are the host's."
 theorems = ["Kappa.Channel.KSR_24_a_request_that_is_not_the_sites_or_is_for_the_loaders_own_files_is_passed_on", "Kappa.Channel.KSR_24_a_request_is_answered_from_the_site_only_when_every_fact_is_told", "Kappa.Channel.KSR_24_nothing_is_served_from_a_site_that_did_not_open", "Kappa.Channel.KSR_24_the_first_file_found_in_the_order_tried_is_served", "Kappa.Channel.KSR_24_a_read_that_failed_never_shows_as_a_missing_page", "Kappa.Channel.KSR_24_a_page_not_in_the_site_gets_the_sites_own_missing_page_or_a_plain_one", "Kappa.Channel.KSR_24_a_look_that_fails_keeps_the_site_opened_before"]
+
+[[id]]
+id = "HCI-109"
+level = "build"
+suite = "hci"
+statement = "A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk; the machine's κ is the record's κ, so the KubeVirt description stays as Harvester writes it"
+theorems = ["Hci.MachineRecord.HCI_109_the_record_names_its_initrd", "Hci.MachineRecord.HCI_109_the_record_names_its_manifest", "Hci.MachineRecord.HCI_109_the_record_names_its_image_config"]
+
+[[id]]
+id = "HCI-110"
+level = "build"
+suite = "hci"
+statement = "A machine record names, by κ, the tape its outside inputs come from (time, randomness, device input and network replies), so a run is a function of the record; the tape is the record kind KRC-01 names"
+theorems = ["Hci.MachineRecord.HCI_110_the_record_names_its_tape"]
+
+[[id]]
+id = "HCI-111"
+level = "build"
+suite = "hci"
+statement = "A machine record names its guest kind, which picks the boundary: 1 a machine with devices (any KubeVirt guest), 2 the engine's own kernel, which gets a file tree by κ and held objects with no devices; a missing or unknown kind does not hold"
+theorems = ["Hci.MachineRecord.HCI_111_the_record_names_its_guest_kind", "Hci.MachineRecord.HCI_111_a_missing_guest_kind_does_not_hold", "Hci.MachineRecord.HCI_111_a_machine_with_devices_holds", "Hci.MachineRecord.HCI_111_the_engines_own_kernel_holds", "Hci.MachineRecord.HCI_111_an_unknown_guest_kind_does_not_hold"]
+
+[[id]]
+id = "HCI-113"
+level = "build"
+suite = "hci"
+statement = "A machine reaches the open internet only by the signed yes of the person it belongs to, checked by the yes rule and held in its record; another person's click, an agent's answer, no question asked and a missing yes all leave it off"
+theorems = ["Hci.MachineRecord.HCI_113_the_persons_own_yes_opens_the_internet", "Hci.MachineRecord.HCI_113_another_persons_click_leaves_it_off", "Hci.MachineRecord.HCI_113_an_agents_answer_leaves_it_off", "Hci.MachineRecord.HCI_113_unasked_leaves_it_off", "Hci.MachineRecord.HCI_113_a_missing_yes_counts_as_off", "Hci.MachineRecord.HCI_113_the_record_holds_the_checked_yes"]
+
+[[id]]
+id = "HCI-114"
+level = "build"
+suite = "hci"
+statement = "A machine resumes only as the guest kind its saved state was made under; another kind, or a missing one, is refused as machine.guest-mismatch (203)"
+theorems = ["Hci.MachineRecord.HCI_114_the_same_guest_resumes", "Hci.MachineRecord.HCI_114_the_engines_own_kernel_resumes_as_itself", "Hci.MachineRecord.HCI_114_another_guest_is_refused", "Hci.MachineRecord.HCI_114_a_missing_guest_never_permits"]
+
+[[id]]
+id = "HCI-98"
+level = "build"
+suite = "hci"
+statement = "A machine starts from its description only on the platform the description names (amd64 or arm64, the architecture names KubeVirt uses), and its boot disk's image counts as the release's head only when Kappa.Object's one address check finds both the same 32 bytes; anything else is refused as machine.platform-mismatch, and on its platform the start answers as the machine rules do. Left out: whether the platform handed in for this host or engine is true, and the description's sealed setup data, which a later row adds"
+theorems = ["Hci.MachineStart.HCI_98_a_start_goes_on_only_on_the_platform_the_description_names", "Hci.MachineStart.HCI_98_a_platform_matches_only_when_both_are_named_and_equal", "Hci.MachineStart.HCI_98_on_its_platform_the_start_answers_as_the_machine_rules_do", "Hci.MachineStart.HCI_98_an_arm64_image_on_an_amd64_host_is_refused", "Hci.MachineStart.HCI_98_a_description_with_no_platform_is_refused", "Hci.MachineStart.HCI_98_an_arm64_image_on_an_arm64_engine_goes_on", "Hci.MachineStart.HCI_98_platform_1_is_named_amd64_as_kubevirt_names_it", "Hci.MachineStart.HCI_98_platform_2_is_named_arm64_as_kubevirt_names_it"]
+
+[[id]]
+id = "HCI-100"
+level = "build"
+suite = "hci"
+statement = "A machine starts from its description only when its memory is a whole number of 2 MB units, at least one, read from the description's size in Mi or Gi (the numbers, units and answers are proved; reading the size's text is not); anything else, an unknown unit or no size included, is refused as machine.memory-not-whole-2mb. Left out: whether the host has that memory free, which Kappa.Device's rows decide"
+theorems = ["Hci.MachineStart.HCI_100_a_start_goes_on_only_with_memory_in_whole_2mb_units", "Hci.MachineStart.HCI_100_with_memory_in_whole_2mb_units_the_start_answers_as_its_rules_do", "Hci.MachineStart.HCI_100_4_gi_is_4096_mib", "Hci.MachineStart.HCI_100_2048_mi_is_2048_mib", "Hci.MachineStart.HCI_100_a_size_in_an_unknown_unit_is_no_memory", "Hci.MachineStart.HCI_100_4_gi_goes_on", "Hci.MachineStart.HCI_100_3_mi_is_refused", "Hci.MachineStart.HCI_100_no_memory_is_refused"]
+
+[[id]]
+id = "HCI-101"
+level = "build"
+suite = "hci"
+statement = "A machine's devices are given to the engine in one order: its disks in description order, then the console, then its named links, then the entropy device. A disk not on the virtio bus, a link that is unnamed or not virtio, or any input device is of a kind not on that list and refuses the start as machine.device-kind-unknown, and the refusal names the first such device by its kind (disk, link or input) and its place in its own list, so the person can remove it"
+theorems = ["Hci.MachineStart.HCI_101_a_device_of_an_unknown_kind_refuses_the_start", "Hci.MachineStart.HCI_101_with_every_device_known_the_start_answers_as_its_rules_do", "Hci.MachineStart.HCI_101_the_disks_come_first_in_description_order", "Hci.MachineStart.HCI_101_the_console_comes_right_after_the_disks", "Hci.MachineStart.HCI_101_the_named_links_come_after_the_console", "Hci.MachineStart.HCI_101_the_entropy_device_comes_last", "Hci.MachineStart.HCI_101_two_disks_and_one_link_are_disk_disk_console_link_entropy", "Hci.MachineStart.HCI_101_nothing_follows_the_entropy_device", "Hci.MachineStart.HCI_101_an_unknown_disk_is_named_first", "Hci.MachineStart.HCI_101_an_unknown_link_is_named_when_every_disk_is_known", "Hci.MachineStart.HCI_101_an_input_is_named_when_every_disk_and_link_is_known", "Hci.MachineStart.HCI_101_nothing_is_named_when_every_device_is_known", "Hci.MachineStart.HCI_101_the_named_place_is_the_unknown_disks_place", "Hci.MachineStart.HCI_101_the_second_disk_unknown_is_named_disk_2", "Hci.MachineStart.HCI_101_kind_1_is_named_disk", "Hci.MachineStart.HCI_101_kind_3_is_named_link", "Hci.MachineStart.HCI_101_kind_5_is_named_input"]
+
+[[id]]
+id = "HCI-102"
+level = "build"
+suite = "hci"
+statement = "A machine's boot arguments are optional: when none are told the console is the board's serial port (console=ttyAMA0), and arguments told are taken as told, console=hvc0 included. Left out: what the guest's kernel does with them"
+theorems = ["Hci.MachineStart.HCI_102_boot_arguments_told_are_taken_as_told", "Hci.MachineStart.HCI_102_with_none_told_the_default_is_used", "Hci.MachineStart.HCI_102_the_default_is_the_serial_port_ttyAMA0"]
+
+[[id]]
+id = "HCI-103"
+level = "build"
+suite = "hci"
+statement = "A machine starts from its description only with one block plan per disk, each whole as Kappa.Container's isWhole decides: every place of the plan held by a block whose address is its place's; anything else is refused as machine.disk-plan-not-whole. Left out: fetching what is missing, which the pull plan does, and reading the plan from the disk's head, which Kappa.Record will do"
+theorems = ["Hci.MachineStart.HCI_103_a_disk_plan_not_whole_refuses_the_start", "Hci.MachineStart.HCI_103_with_every_disk_plan_whole_the_start_answers_as_its_rules_do", "Hci.MachineStart.HCI_103_a_disk_whose_three_blocks_are_all_held_goes_on", "Hci.MachineStart.HCI_103_a_disk_missing_a_block_is_refused", "Hci.MachineStart.HCI_103_one_disk_missing_a_block_refuses_though_the_other_is_whole", "Hci.MachineStart.HCI_103_a_disk_plan_of_no_blocks_is_refused"]
+
+[[id]]
+id = "KMA-20"
+level = "build"
+suite = "kappa-machine"
+statement = "A start on the κ engine path, where the run claims an end κ, goes on only with one core; more are refused as machine.one-core-only (204). A start on the KVM hardware path makes no end-κ claim and is not refused by this rule, only by HCI-104's limit. The rule is lifted on the engine path by ABT-21 (multi-core quanta) when it lands"
+theorems = ["Kappa.Machine.KMA_20_more_than_one_core_on_the_engine_path_is_refused", "Kappa.Machine.KMA_20_one_core_on_the_engine_path_answers_as_its_rules_do", "Kappa.Machine.KMA_20_the_hardware_path_is_never_refused_by_this_rule", "Kappa.Machine.KMA_20_a_two_core_start_on_the_engine_path_is_refused", "Hci.MachineStart.KMA_20_the_same_two_core_start_on_the_hardware_path_meets_only_the_host_limit"]
+
+[[id]]
+id = "HCI-106"
+level = "build"
+suite = "hci"
+statement = "A KubeVirt description from Harvester is converted on one yes: a disk on the sata bus moves to virtio and a USB tablet input is removed, every change listed in order with its kind and place for the person to see; a converted description has nothing left to change. A start from a description goes on only when the κ of the description running is the κ the person approved; otherwise it is refused as machine.approved-not-running (201). Left out: how the yes is asked"
+theorems = ["Hci.MachineRead.HCI_106_a_sata_bus_becomes_virtio", "Hci.MachineRead.HCI_106_a_virtio_bus_stays_as_it_is", "Hci.MachineRead.HCI_106_a_usb_tablet_is_removed", "Hci.MachineRead.HCI_106_a_tablet_on_another_bus_is_kept", "Hci.MachineRead.HCI_106_a_sata_disk_and_a_usb_tablet_are_two_changes_listed_in_order", "Hci.MachineRead.HCI_106_a_converted_machine_has_nothing_left_to_change", "Hci.MachineStart.HCI_106_a_start_whose_running_description_is_not_the_approved_one_is_refused", "Hci.MachineStart.HCI_106_with_the_approved_description_the_start_answers_as_its_rules_do"]
+
+[[id]]
+id = "HCI-107"
+level = "build"
+suite = "hci"
+statement = "A machine's link carries its VLAN as a whole number: 0 is untagged and 1 to 4094 are tagged; a link past 4094 refuses the start as machine.vlan-out-of-range (206). A NetworkAttachmentDefinition maps a name to a link and its VLAN; the link itself is Network's row. Left out: reading the NetworkAttachmentDefinition's CNI text"
+theorems = ["Hci.MachineStart.HCI_107_a_vlan_past_4094_is_refused", "Hci.MachineStart.HCI_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do", "Hci.MachineStart.HCI_107_vlan_4094_is_accepted", "Hci.MachineStart.HCI_107_vlan_4095_is_refused"]
+
+[[id]]
+id = "HCI-108"
+level = "build"
+suite = "hci"
+statement = "A machine record names by κ its first-boot seed (cloud-init NoCloud user data and network data), sealed as private; only the seed's κ is ever in a public record. The seed goes in only at a fresh start: a resume runs from its record, and a seed handed to a resume is refused as machine.seed-on-resume (205)"
+theorems = ["Hci.MachineRecord.HCI_108_a_seed_handed_to_a_resume_is_refused", "Hci.MachineRecord.HCI_108_a_fresh_start_takes_its_seed", "Hci.MachineRecord.HCI_108_a_resume_with_no_seed_answers_as_its_rules_do", "Hci.MachineRecord.HCI_108_a_fresh_start_with_a_32_byte_seed_goes_on", "Hci.MachineRecord.HCI_108_the_same_seed_handed_to_a_resume_is_refused"]
 
 [[id]]
 id = "INT-01"
