@@ -27,7 +27,7 @@ const pkg = {
   name: "hologram-agent",
   version,
   description: "Hologram for any agent over MCP: your own runtime, holospaces and Prism ID in a browser tab, with no person in the loop.",
-  license: "AGPL-3.0-only",
+  license: "Apache-2.0",
   type: "module",
   bin: { "hologram-agent": "mcp-bridge/hologram-agent.mjs", "hologram-mcp": "mcp-bridge/hologram-mcp.mjs" },
   files,
@@ -71,6 +71,6 @@ profile under \`~/.hologram\`, so the next start finds the same account. Read th
 \`hologram-mcp\` is the server behind https://gethologram.ai/mcp, for agents that reach Hologram only by a public
 HTTPS address. Everything else: https://gethologram.ai/llms.txt.
 
-Licensed under AGPL-3.0.
+Licensed under Apache-2.0.
 `);
 process.stdout.write(`${out}: hologram-agent ${version}, ${files.length} files\n`);

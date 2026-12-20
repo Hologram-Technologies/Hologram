@@ -33,7 +33,7 @@ Status: missing, partial, ahead.
 | G14 | Isolation | origin per preview | View sandboxed; IDE same origin as page; no domain for per-holospace origins | partial |
 | G15 | Browsers | Chromium full; Firefox, Safari beta; breaks under cookie blocking | no COOP/COEP needed; Firefox and WebKit lack JSPI; real Safari untested | mixed |
 | G16 | Trust | none beyond HTTPS | proved kernels, admission by hash, Sigstore, CSP, Trusted Types | ahead |
-| G17 | Licence | commercial licence for production | AGPL-3.0, commercial use allowed; a commercial licence only to keep changes closed | ahead |
+| G17 | Licence | commercial licence for production | Apache-2.0; commercial use and closed changes allowed, no commercial licence needed | ahead |
 | G18 | Evidence | vendor claims, no method | the same Vite steps measured on both, three engines (2026-12-01); the full bench is Phase 3 | partial |
 
 The critical path is G1, then G2, G4, G5, G6. Everything else hangs off them.

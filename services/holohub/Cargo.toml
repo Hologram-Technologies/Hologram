@@ -7,7 +7,7 @@ version = "0.1.0"
 edition = "2021"
 # Raise this when something here needs a newer compiler; nothing does yet.
 rust-version = "1.89"
-license = "AGPL-3.0-only"
+license = "Apache-2.0"
 # Instantiated repositories set their own URLs here.
 repository = "https://github.com/Hologram-Technologies/hub"
 homepage = "https://github.com/Hologram-Technologies/hub"

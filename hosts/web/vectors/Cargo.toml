@@ -4,7 +4,7 @@ version = "0.1.0"
 edition = "2021"
 publish = false
 description = "int8 vector search for the browser: Hologram's matmul_i8_pc_omajor and a top-k, one small WebAssembly module with no imports"
-license = "AGPL-3.0-only"
+license = "Apache-2.0"
 
 [lib]
 crate-type = ["cdylib"]

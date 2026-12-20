@@ -4,7 +4,7 @@ version = "0.3.0"
 description = "Hologram as a desktop app on Tauri v2: the site in a window of its own (docs/prompts/TAURI-GPUI-PROMPT.md, step 2a)."
 edition = "2021"
 publish = false
-license = "AGPL-3.0-only"
+license = "Apache-2.0"
 
 # The core is a library so the phones can link it (step 2c): Android loads it as a shared library, iOS as a static one.
 [lib]

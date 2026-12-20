@@ -5,6 +5,6 @@
 3. Run the commands under [Check and build](../README.md#check-and-build).
 4. Open a pull request that says what changed, what you checked and what you did not.
 
-Hologram is licensed under [AGPL-3.0](../LICENSE) and is also offered under a commercial licence, as [LICENSING.md](../LICENSING.md) says. Contributions from outside wait until a contributor agreement is published.
+Hologram is licensed under [Apache-2.0](../LICENSE), as [LICENSING.md](../LICENSING.md) says. A contribution is offered under the same licence.
 
 Never put vulnerability details in an issue or pull request. See [SECURITY.md](../SECURITY.md).
