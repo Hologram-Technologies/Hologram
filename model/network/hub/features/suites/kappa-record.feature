@@ -9,6 +9,12 @@ Feature: kappa-record
     When prism-code check has Lean's kernel prove Kappa.Record.KRC_01_a_node_in_its_one_byte_form_is_read
     Then prism-code build replays the hub vectors
 
+  @KRC-01 @build
+  Scenario: A Node whose size is not the sum of its children's is refused by name
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Record.KRC_01_a_node_whose_size_is_off_by_one_is_refused_by_name
+    Then prism-code build replays the hub vectors
+
   @KRC-02 @build
   Scenario: The Step is read; the unknown scheme and the trailing byte are refused
     Given the model in app/src/Kappa/
