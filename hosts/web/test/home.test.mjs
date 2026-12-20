@@ -61,7 +61,7 @@ test("index.html runs home.mjs and nothing else (after old-webview.js, the updat
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
   const space = await text("space.mjs");
   assert.match(space, /if \(blank\) await welcome\(\); else await start\(fresh \? beginFresh : undefined\);/);
-  assert.match(space, /await startWord\("nothing", setting, "new"\);\s+if \(answer !== "project"\) throw/);
+  assert.match(space, /await startWord\("nothing", setting, "new"\);\s+await settle\(answer, \["project"\], \(\) => \["space\.start",/);
 });
 
 test("the pages carry Hologram's mark as their icon and its name as their title; a new project's tab keeps the name", async () => {
