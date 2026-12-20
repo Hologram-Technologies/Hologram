@@ -1,0 +1,11 @@
+[application]
+name = "integer-only"
+version = "0.1.0"
+description = "Whether a program computes with whole numbers only, asked by the gates that read its instructions."
+
+[model]
+source = "src"
+watch = ["src/**/*.lex.tex", "language/**/*.toml", "lexlean.toml"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]

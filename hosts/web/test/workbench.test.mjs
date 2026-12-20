@@ -190,3 +190,39 @@ test("over the live tree the workbench is told of a change behind it when it hap
   await new Promise((done) => setTimeout(done, 20));
   assert.equal(heard.length, 1, "nothing after the watch ends");
 });
+
+test("a change saved over the version it was made from: over any other it is refused whole, and a file may go in it", async () => {
+  const { map, store } = fresh();
+  const folder = storeFolder(store, "main"), fs = workspaceProvider(folder);
+  const other = workspaceProvider(storeFolder(openStore(memoryBacking(map), kernels), "main"));
+  const text = async (path) => dec.decode(await fs.readFile(path));
+  assert.equal(await fs.writeFiles({ "a.txt": enc.encode("a"), "b/c.txt": enc.encode("c") }, { expect: null }), await folder.label(), "over a workspace never saved");
+  const seen = await folder.label();
+  assert.equal(await fs.writeFiles([["a.txt", enc.encode("A")], ["b", enc.encode("a file now")]], { expect: seen, gone: ["b/c.txt"] }), await folder.label());
+  assert.deepEqual([await text("a.txt"), await text("b")], ["A", "a file now"]);
+  // Another tab saves a file of its own: nothing of the change is written, not even the files it did not touch.
+  const mine = await folder.label();
+  await other.writeFile("theirs.txt", enc.encode("theirs"));
+  await assert.rejects(fs.writeFiles([["a.txt", enc.encode("AA")]], { expect: mine, gone: ["b"] }), refuses("fs.conflict"));
+  assert.deepEqual([await text("a.txt"), await text("b"), await text("theirs.txt")], ["A", "a file now", "theirs"]);
+  // A removal names a file, never the folder that stands there now.
+  await fs.writeFile("d/e.txt", enc.encode("e"));
+  await assert.rejects(fs.writeFiles([["a.txt", enc.encode("AA")]], { expect: await folder.label(), gone: ["d"] }), refuses("fs.is-folder"));
+  assert.deepEqual([await text("a.txt"), await text("d/e.txt")], ["A", "e"]);
+});
+
+test("a change the store stops halfway leaves the folder as it was, for this tab too", async () => {
+  const { store } = fresh();
+  // The store takes this many more blobs, then has no room.
+  let room = Infinity;
+  const full = { ...store, putBlob: async (bytes) => { if ((room -= 1) < 0) throw Object.assign(new Error("no room"), { code: "store.quota" }); return store.putBlob(bytes); } };
+  const folder = storeFolder(full, "main"), fs = workspaceProvider(folder);
+  await fs.writeFiles({ "a.txt": enc.encode("a"), "b.txt": enc.encode("b") });
+  const before = await folder.label();
+  for (const taken of [0, 1, 2, 3, 4]) {
+    room = taken; // none, one file, both files, and then each part of the manifest
+    await assert.rejects(fs.writeFiles([["a.txt", enc.encode("A")], ["c.txt", enc.encode("C")]], { expect: before, gone: ["b.txt"] }), refuses("store.quota"));
+    room = Infinity;
+    assert.deepEqual([await folder.label(), dec.decode(await fs.readFile("a.txt")), (await walk(fs)).map((entry) => entry.path)], [before, "a", ["a.txt", "b.txt"]], `after ${taken} blobs`);
+  }
+});

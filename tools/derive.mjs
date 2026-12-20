@@ -48,7 +48,7 @@ export const KERNELS = Object.freeze([
   { name: "launch", dir: "model/foundation/sandbox", render: null, check: null },
   { name: "work", dir: "model/compute/workspace", render: null, check: null },
   { name: "runtime", dir: "model/compute/runtime", render: null, check: "runtime", router: "app/src/HolospaceRuntime.lex.tex" },
-  { name: "agent", dir: "model/foundation/agent", render: "agent_kernel.py", check: "agent" },
+  { name: "agent", dir: "model/foundation/agent", render: "agent_kernel.py", check: "agent", router: "app/src/HolospaceAgent.lex.tex" },
   { name: "voice", dir: "model/foundation/voice", render: "voice_kernel.py", check: "voice" },
   { name: "net", dir: "model/network/networking", render: "net_kernel.py", check: null },
   { name: "fleet", dir: "model/network/fleet", render: "fleet_kernel.py", check: "fleet" },

@@ -1,7 +1,7 @@
 Feature: kappa-module
 
   A module's interface and a release, each a Node of Kappa.Record with its type named by the BLAKE3 of the type's name.
-  The host hashes and hands in each holo's children and layers; the model decides on them and does not read a holo.
+  The host hands in each interface Node's bytes by its address and each holo's children and layers; the model decides on them and does not read a holo.
 
   @KN-38 @build
   Scenario: an interface in its form is read
@@ -25,6 +25,12 @@ Feature: kappa-module
   Scenario: and is 182 bytes
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Module.KN_38_and_is_182_bytes
+    Then prism-code build replays the hub vectors
+
+  @KN-38 @build
+  Scenario: its contract is its first child
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_38_its_contract_is_its_first_child
     Then prism-code build replays the hub vectors
 
   @KN-38 @build
@@ -70,21 +76,39 @@ Feature: kappa-module
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
-  Scenario: a release over two modules is read
+  Scenario: a release pairing two modules with their interfaces is read
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_release_over_two_modules_is_read
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_release_pairing_two_modules_with_their_interfaces_is_read
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
-  Scenario: and is 118 bytes
+  Scenario: and is 182 bytes
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_and_is_118_bytes
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_and_is_182_bytes
+    Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: the interfaces themselves need no order
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_the_interfaces_themselves_need_no_order
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
   Scenario: modules out of order are refused
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Module.KN_39_modules_out_of_order_are_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: a module listed twice is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_module_listed_twice_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: a module without its interface is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_module_without_its_interface_is_refused
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
@@ -112,9 +136,15 @@ Feature: kappa-module
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
-  Scenario: a module with another interface than expected is refused
+  Scenario: a child with a contract the holo does not name is refused
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_module_with_another_interface_than_expected_is_refused
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_child_with_a_contract_the_holo_does_not_name_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: a module whose interface is not found is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_module_whose_interface_is_not_found_is_refused
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
@@ -124,9 +154,9 @@ Feature: kappa-module
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
-  Scenario: a layer is walked as a leaf outside the releases children
+  Scenario: a layer is walked as a leaf outside the releases modules
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_children
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_modules
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
@@ -139,4 +169,16 @@ Feature: kappa-module
   Scenario: and one of two stated needs left unmet is refused
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: a child whose interface changed but not its contract still fits
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_child_whose_interface_changed_but_not_its_contract_still_fits
+    Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: the closure of bytes that are no release is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused
     Then prism-code build replays the hub vectors

@@ -7,7 +7,7 @@
 //
 // The delegate word (HK-34, to=tab) decides the start (send), the run, and the merge (keep): a helper is started only
 // within Q's grant, and its branch is merged only as a branch, once the LexLean it changed checks.
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle } from "./agent-kernel.mjs";
 import { openBranch } from "./agent-branch.mjs";
 import { ROLES } from "./ui-surfaces.mjs";
 
@@ -47,7 +47,7 @@ export function openHelpers({ kernels, store, branch, root = "/workspace", allow
     const name = await modelFor(role, model).catch(() => "ungranted");
     const facts = { to: "tab", grant: within && name !== "ungranted" ? "subset" : "wider", expiry: "live", signature: "none", shape: "branch", proof: "unchecked" };
     const said = await ask(kernels, "delegate", { stage: "send", ...facts });
-    if (said !== "send") refuse("agent.delegate", `the delegate word answered ${said}: a helper may not hold more than ${holder}, nor a model the person did not grant`, { answer: said });
+    await settle(said, ["send"], () => ["agent.delegate", `the delegate word answered ${said}: a helper may not hold more than ${holder}, nor a model the person did not grant`, { answer: said }]);
     // One more helper only while a slot is free: the budget word's answer (HK-98), with its own words when it refuses.
     const room = slots ? await slots.start() : "start";
     if (room !== "start") refuse("agent.budget", room, { answer: room });

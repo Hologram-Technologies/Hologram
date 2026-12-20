@@ -1,0 +1,5 @@
+/.lexlean/
+/.lake/
+**/session.json
+/src/IntegerOnly/
+/src/Foundation/

@@ -7,23 +7,29 @@
 \importmodule{Kappa.Made}
 \title{Text application model}
 \begin{semanticmodule}
-definition{name: payloadAt, parameters: [size : Nat, k : Nat], result: Nat, body: (if (k =? 0) then (Kappa.Object::firstPayload size) else 262144)}
+definition{name: lastPayload, parameters: [size : Nat], result: Nat, body: (prim subtract size (prim multiply (prim subtract (Kappa.Object::blocksFor size) 1 : Nat) 262144 : Nat) : Nat)}
+
+definition{name: payloadAt, parameters: [size : Nat, k : Nat], result: Nat, body: (if ((k + 1) =? (Kappa.Object::blocksFor size)) then (lastPayload size) else 262144)}
 
 definition{name: readRefusal, parameters: [size : Nat, offset : Nat], result: Nat, body: (if (offset <? size) then 0 else 5)}
 
-structure{name: Block, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: isItsKappa, type: Bool}, {name: size, type: Nat}, {name: next, type: Bytes}]}
+structure{name: Block, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: isItsKappa, type: Bool}, {name: size, type: Nat}]}
 
-definition{name: linkRefusal, parameters: [isItsKappa : Bool, isTheEntry : Bool, sizeHolds : Bool, nextHolds : Bool], result: Nat, body: (if isItsKappa then (if isTheEntry then (if sizeHolds then (if nextHolds then 0 else 4) else 3) else 2) else 1)}
-
-definition{name: firstOf, parameters: [entries : (List Bytes)], result: Bytes, body: (match entries | List.nil => (Foundation.Text::empty) | List.cons e more => e)}
+definition{name: linkRefusal, parameters: [isItsKappa : Bool, isTheEntry : Bool, sizeHolds : Bool], result: Nat, body: (if isItsKappa then (if isTheEntry then (if sizeHolds then 0 else 3) else 2) else 1)}
 
 definition{name: entryCount, parameters: [entries : (List Bytes)], result: Nat, body: (match entries | List.nil => 0 | List.cons e more => ((entryCount more) + 1)), recursive_argument: entries}
 
-definition{name: blockRefusal, parameters: [b : Block, entry : Bytes, following : Bytes, size : Nat, k : Nat], result: Nat, body: (linkRefusal (project b isItsKappa) (Foundation.Text::sameBytes (project b kappa) entry) ((project b size) =? (payloadAt size k)) (Foundation.Text::sameBytes (project b next) following))}
+definition{name: blockRefusal, parameters: [b : Block, entry : Bytes, size : Nat, k : Nat], result: Nat, body: (linkRefusal (project b isItsKappa) (Foundation.Text::sameBytes (project b kappa) entry) ((project b size) =? (payloadAt size k)))}
 
-definition{name: walk, parameters: [blocks : (List Block), entries : (List Bytes), size : Nat, k : Nat], result: Nat, body: (match blocks | List.nil => (if ((entryCount entries) =? 0) then 0 else 6) | List.cons b more => (match entries | List.nil => 6 | List.cons e rest => (if ((blockRefusal b e (firstOf rest) size k) =? 0) then (walk more rest size (k + 1)) else (blockRefusal b e (firstOf rest) size k)))), recursive_argument: blocks}
+definition{name: walk, parameters: [blocks : (List Block), entries : (List Bytes), size : Nat, k : Nat], result: Nat, body: (match blocks | List.nil => (if ((entryCount entries) =? 0) then 0 else 6) | List.cons b more => (match entries | List.nil => 6 | List.cons e rest => (if ((blockRefusal b e size k) =? 0) then (walk more rest size (k + 1)) else (blockRefusal b e size k)))), recursive_argument: blocks}
 
-definition{name: fileRefusal, parameters: [head : Bytes, blocks : (List Block), entries : (List Bytes), size : Nat], result: Nat, body: (if (not ((entryCount entries) =? (Kappa.Object::blocksFor size))) then 6 else (if (Foundation.Text::sameBytes (firstOf entries) head) then (walk blocks entries size 0) else 7))}
+structure{name: Node, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: isItsKappa, type: Bool}, {name: size, type: Nat}, {name: children, type: (List Bytes)}]}
+
+definition{name: nodeRefusal, parameters: [head : Bytes, n : Node, blocks : (List Block)], result: Nat, body: (if (not (project n isItsKappa)) then 1 else (if (not (Foundation.Text::sameBytes (project n kappa) head)) then 7 else (if (not ((entryCount (project n children)) =? (Kappa.Object::blocksFor (project n size)))) then 6 else (walk blocks (project n children) (project n size) 0))))}
+
+definition{name: formRefusal, parameters: [form : Nat], result: Nat, body: (if (form =? 1) then 0 else 26)}
+
+definition{name: breaksForm, parameters: [form : Nat], result: Bool, body: (((formRefusal form) =? 0) && (not (form =? 1)))}
 
 definition{name: answer, parameters: [walked : Nat, refusal : Nat], result: Nat, body: (if (refusal =? 0) then (if (walked =? 1) then 2 else 1) else 0)}
 
@@ -57,9 +63,13 @@ definition{name: namesDiffer, parameters: [ms : (List Member)], result: Bool, bo
 
 definition{name: membersRefusal, parameters: [declared : (List Member), found : (List Member)], result: Nat, body: (if (not ((namesDiffer declared) && (namesDiffer found))) then 9 else (if (allHeld declared found) then (if (allHeld found declared) then 0 else 11) else 10))}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else (if (code =? 12) then "container.plan-repeat" else (if (code =? 13) then "container.window" else (if (code =? 14) then "container.own-records" else (if (code =? 15) then "container.second-holder-early" else (if (code =? 16) then "container.class-unknown" else (if (code =? 17) then "container.range-not-served" else (if (code =? 18) then "container.over-cap" else (if (code =? 19) then "container.not-kept-yet" else (if (code =? 20) then "container.child-unsigned" else (if (code =? 21) then "container.table-not-folding" else (if (code =? 22) then "container.place" else ""))))))))))))))))))))))}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else (if (code =? 12) then "container.plan-repeat" else (if (code =? 13) then "container.window" else (if (code =? 14) then "container.own-records" else (if (code =? 15) then "container.second-holder-early" else (if (code =? 16) then "container.class-unknown" else (if (code =? 17) then "container.range-not-served" else (if (code =? 18) then "container.over-cap" else (if (code =? 19) then "container.not-kept-yet" else (if (code =? 20) then "container.child-unsigned" else (if (code =? 21) then "container.table-not-folding" else (if (code =? 22) then "container.place" else (if (code =? 23) then "container.memory-size" else (if (code =? 24) then "container.memory-block" else (if (code =? 25) then "container.memory-count" else (if (code =? 26) then "container.chained" else ""))))))))))))))))))))))))))}
 
-definition{name: threeBlocks, parameters: [], result: (List Block), body: (cons (record Block {kappa := 0x01, isItsKappa := true, size := 5, next := 0x02}) (cons (record Block {kappa := 0x02, isItsKappa := true, size := 262144, next := 0x03}) (cons (record Block {kappa := 0x03, isItsKappa := true, size := 262144, next := 0x}) (nil Block))))}
+definition{name: threeBlocks, parameters: [], result: (List Block), body: (cons (record Block {kappa := 0x01, isItsKappa := true, size := 262144}) (cons (record Block {kappa := 0x02, isItsKappa := true, size := 262144}) (cons (record Block {kappa := 0x03, isItsKappa := true, size := 5}) (nil Block))))}
+
+definition{name: shortFirstBlocks, parameters: [], result: (List Block), body: (cons (record Block {kappa := 0x01, isItsKappa := true, size := 5}) (cons (record Block {kappa := 0x02, isItsKappa := true, size := 262144}) (cons (record Block {kappa := 0x03, isItsKappa := true, size := 262144}) (nil Block))))}
+
+definition{name: nodeOf, parameters: [size : Nat, children : (List Bytes)], result: Node, body: (record Node {kappa := 0x09, isItsKappa := true, size := size, children := children})}
 
 definition{name: threeEntries, parameters: [], result: (List Bytes), body: (cons 0x01 (cons 0x02 (cons 0x03 (nil Bytes))))}
 
@@ -69,23 +79,21 @@ definition{name: twoMembers, parameters: [], result: (List Member), body: (cons 
 
 definition{name: oneMember, parameters: [], result: (List Member), body: (cons (record Member {name := 0x61, target := 0x01}) (nil Member))}
 
-theorem{name: KN_01_a_block_that_is_not_its_kappa_is_refused_first, parameters: [a : Bool, b : Bool, c : Bool], statement: ((refusalName (linkRefusal false a b c)) = "blocks.kappa"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_01_a_block_that_is_not_its_kappa_is_refused_first, parameters: [a : Bool, b : Bool], statement: ((refusalName (linkRefusal false a b)) = "blocks.kappa"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_02_a_block_that_is_not_the_listed_one_is_refused, parameters: [a : Bool, b : Bool], statement: ((refusalName (linkRefusal true false a b)) = "container.entry"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_02_a_block_that_is_not_the_listed_one_is_refused, parameters: [a : Bool], statement: ((refusalName (linkRefusal true false a)) = "container.entry"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_03_a_block_of_the_wrong_size_is_refused, parameters: [a : Bool], statement: ((refusalName (linkRefusal true true false a)) = "container.size"), proof: reflexivity{}, axioms: []}
-
-theorem{name: KN_04_a_link_to_another_block_is_refused, parameters: [], statement: ((refusalName (linkRefusal true true true false)) = "container.next"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_03_a_block_of_the_wrong_size_is_refused, parameters: [], statement: ((refusalName (linkRefusal true true false)) = "container.size"), proof: reflexivity{}, axioms: []}
 
 theorem{name: KN_06_a_byte_past_the_end_is_refused, parameters: [size : Nat], statement: (((readRefusal size size) =? 0) = false), proof: linear_arithmetic{definitions: [readRefusal]}, axioms: [Quot.sound, propext]}
 
-theorem{name: KN_07_a_whole_chain_is_accepted, parameters: [], statement: ((fileRefusal 0x01 (threeBlocks) (threeEntries) 524293) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KN_07_a_whole_node_is_accepted, parameters: [], statement: ((nodeRefusal 0x09 (nodeOf 524293 (threeEntries)) (threeBlocks)) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KN_08_a_list_in_another_order_is_not_accepted, parameters: [], statement: (((fileRefusal 0x01 (threeBlocks) (swappedEntries) 524293) =? 0) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KN_08_children_in_another_order_are_not_accepted, parameters: [], statement: (((nodeRefusal 0x09 (nodeOf 524293 (swappedEntries)) (threeBlocks)) =? 0) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KN_09_a_list_for_another_head_is_refused, parameters: [], statement: ((refusalName (fileRefusal 0x09 (threeBlocks) (threeEntries) 524293)) = "container.head"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KN_09_a_node_for_another_head_is_refused, parameters: [], statement: ((refusalName (nodeRefusal 0x0a (nodeOf 524293 (threeEntries)) (threeBlocks))) = "container.head"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KN_10_another_size_is_not_accepted, parameters: [], statement: (((fileRefusal 0x01 (threeBlocks) (threeEntries) 524294) =? 0) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KN_10_another_size_is_not_accepted, parameters: [], statement: (((nodeRefusal 0x09 (nodeOf 524294 (threeEntries)) (threeBlocks)) =? 0) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KN_11_without_the_whole_walk_it_is_never_called_that_file, parameters: [refusal : Nat], statement: (((answer 0 refusal) =? 2) = false), proof: linear_arithmetic{definitions: [answer]}, axioms: [Quot.sound, propext]}
 
@@ -224,6 +232,102 @@ theorem{name: KN_26_a_place_outside_the_list_is_refused, parameters: [], stateme
 theorem{name: KN_26_and_a_refused_block_makes_nothing_whole, parameters: [], statement: ((isWhole (threeList) (cons (hand 1 0x0a 1) (cons (hand 2 0x0b 1) (cons (hand 3 0x0c 1) (cons (hand 2 0x0c 1) (nil Hand)))))) = false), proof: reflexivity{}, axioms: []}
 
 theorem{name: KN_26_and_a_place_past_the_end_too, parameters: [], statement: ((refusalName (handsRefusal (threeList) (cons (hand 4 0x0a 1) (nil Hand)))) = "container.place"), proof: reflexivity{}, axioms: []}
+
+definition{name: memBlock, parameters: [], result: Nat, body: 262144}
+
+definition{name: memFanout, parameters: [], result: Nat, body: 512}
+
+definition{name: memSpan, parameters: [height : Nat], result: Nat, body: (match height | Nat.zero => (memBlock) | Nat.succ h => (prim multiply (memSpan h) (memFanout) : Nat)), recursive_argument: height}
+
+definition{name: memDepthFrom, parameters: [size : Nat, height : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => height | Nat.succ f => (if (size <=? (memSpan height)) then height else (memDepthFrom size (height + 1) f))), recursive_argument: fuel}
+
+definition{name: memDepth, parameters: [size : Nat], result: Nat, body: (memDepthFrom size 1 6)}
+
+definition{name: memChildSpan, parameters: [size : Nat], result: Nat, body: (memSpan (prim subtract (memDepth size) 1 : Nat))}
+
+definition{name: memCount, parameters: [size : Nat], result: Nat, body: (prim quotient (size + (prim subtract (memChildSpan size) 1 : Nat)) (memChildSpan size) 0 : Nat)}
+
+definition{name: memChildSize, parameters: [size : Nat, slot : Nat], result: Nat, body: (if (slot <? (prim subtract (memCount size) 1 : Nat)) then (memChildSpan size) else (prim subtract size (prim multiply (prim subtract (memCount size) 1 : Nat) (memChildSpan size) : Nat) : Nat))}
+
+definition{name: memChildrenAreBlocks, parameters: [size : Nat], result: Bool, body: (size <=? (memSpan 1))}
+
+definition{name: memSlot, parameters: [size : Nat, address : Nat], result: Nat, body: (prim quotient address (memChildSpan size) 0 : Nat)}
+
+definition{name: memLeaf, parameters: [address : Nat], result: Nat, body: (prim quotient address (memBlock) 0 : Nat)}
+
+definition{name: memOffset, parameters: [address : Nat], result: Nat, body: (prim subtract address (prim multiply (memLeaf address) (memBlock) : Nat) : Nat)}
+
+definition{name: memSizeOk, parameters: [size : Nat], result: Bool, body: ((0 <? size) && ((prim multiply (prim quotient size (memBlock) 0 : Nat) (memBlock) : Nat) =? size))}
+
+definition{name: memNodeRefusal, parameters: [size : Nat, block : Nat, count : Nat], result: Nat, body: (if (not (memSizeOk size)) then 23 else (if (not (block =? (memBlock))) then 24 else (if (count =? (memCount size)) then 0 else 25)))}
+
+definition{name: memReadRefusal, parameters: [size : Nat, address : Nat], result: Nat, body: (if (address <? size) then 0 else 5)}
+
+definition{name: breaksMemBlock, parameters: [size : Nat, block : Nat, count : Nat], result: Bool, body: (((memNodeRefusal size block count) =? 0) && (not (block =? 262144)))}
+
+definition{name: breaksMemRead, parameters: [size : Nat, address : Nat], result: Bool, body: (((memReadRefusal size address) =? 0) && (size <=? address))}
+
+theorem{name: KN_33_a_memory_node_uses_256_kib_blocks_and_a_fan_out_of_512, parameters: [], statement: ((((memBlock) =? 262144) && ((memFanout) =? 512)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_33_one_level_covers_up_to_128_mib, parameters: [], statement: ((memSpan 1) = 134217728), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_33_16_mib_is_one_level_of_64_blocks, parameters: [], statement: ((((memDepth 16777216) =? 1) && ((memCount 16777216) =? 64)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_33_128_mib_is_one_level_of_512_blocks, parameters: [], statement: ((((memDepth 134217728) =? 1) && ((memCount 134217728) =? 512)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_33_one_block_more_needs_a_second_level_of_2_nodes, parameters: [], statement: ((((memDepth 134479872) =? 2) && ((memCount 134479872) =? 2)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_33_and_its_children_are_nodes_not_blocks, parameters: [], statement: ((memChildrenAreBlocks 134479872) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_33_while_a_16_mib_node_s_children_are_blocks, parameters: [], statement: ((memChildrenAreBlocks 16777216) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_33_the_second_level_s_children_are_128_mib_then_the_rest, parameters: [], statement: ((((memChildSize 134479872 0) =? 134217728) && ((memChildSize 134479872 1) =? 262144)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_33_1_gib_is_two_levels_of_8_nodes, parameters: [], statement: ((((memDepth 1073741824) =? 2) && ((memCount 1073741824) =? 8)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_a_memory_node_of_size_0_is_refused, parameters: [], statement: ((refusalName (memNodeRefusal 0 262144 0)) = "container.memory-size"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_and_one_of_one_block_is_accepted, parameters: [], statement: ((memNodeRefusal 262144 262144 1) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_a_size_not_a_whole_number_of_blocks_is_refused, parameters: [], statement: ((refusalName (memNodeRefusal 262145 262144 2)) = "container.memory-size"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_and_two_whole_blocks_are_accepted, parameters: [], statement: ((memNodeRefusal 524288 262144 2) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_an_unblocked_memory_node_is_refused, parameters: [], statement: ((refusalName (memNodeRefusal 16777216 0 64)) = "container.memory-block"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_and_one_with_256_kib_blocks_is_accepted, parameters: [], statement: ((memNodeRefusal 16777216 262144 64) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_63_children_for_16_mib_are_refused, parameters: [], statement: ((refusalName (memNodeRefusal 16777216 262144 63)) = "container.memory-count"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_and_65_too, parameters: [], statement: ((refusalName (memNodeRefusal 16777216 262144 65)) = "container.memory-count"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_no_memory_node_with_another_block_size_is_accepted, parameters: [size : Nat, block : Nat, count : Nat], statement: ((breaksMemBlock size block count) = false), proof: linear_arithmetic{definitions: [breaksMemBlock, memBlock, memNodeRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_35_address_0x123456_of_16_mib_is_block_4_at_offset_0x23456, parameters: [], statement: ((((memSlot 16777216 1193046) =? 4) && (((memLeaf 1193046) =? 4) && ((memOffset 1193046) =? 144470))) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_35_the_last_byte_of_16_mib_is_block_63_at_offset_262143, parameters: [], statement: ((((memSlot 16777216 16777215) =? 63) && ((memOffset 16777215) =? 262143)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_35_in_two_levels_an_address_past_128_mib_goes_to_the_second_node, parameters: [], statement: ((memSlot 134479872 134217728) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_35_the_last_byte_is_read, parameters: [], statement: ((memReadRefusal 16777216 16777215) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_35_and_the_byte_after_it_is_refused, parameters: [], statement: ((refusalName (memReadRefusal 16777216 16777216)) = "container.range"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_35_no_address_at_or_past_the_size_is_read, parameters: [size : Nat, address : Nat], statement: ((breaksMemRead size address) = false), proof: linear_arithmetic{definitions: [breaksMemRead, memReadRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_34_and_one_block_less_one_byte_is_refused, parameters: [], statement: ((refusalName (memNodeRefusal 262143 262144 1)) = "container.memory-size"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_36_a_chained_container_is_refused_where_a_node_is_required, parameters: [], statement: ((refusalName (formRefusal 2)) = "container.chained"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_36_and_a_node_is_accepted, parameters: [], statement: ((formRefusal 1) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_36_no_form_but_a_node_is_accepted, parameters: [form : Nat], statement: ((breaksForm form) = false), proof: linear_arithmetic{definitions: [breaksForm, formRefusal]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_37_only_the_last_block_of_a_node_is_short, parameters: [], statement: (((((payloadAt 262149 0) =? 262144) && ((payloadAt 262149 1) =? 5)) && (((payloadAt 524288 0) =? 262144) && ((payloadAt 524288 1) =? 262144))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_37_nothing_is_one_empty_block, parameters: [], statement: (((payloadAt 0 0) =? 0) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_37_a_node_cut_with_its_short_block_first_is_refused, parameters: [], statement: ((refusalName (nodeRefusal 0x09 (nodeOf 524293 (threeEntries)) (shortFirstBlocks))) = "container.size"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 \end{semanticmodule}
 \end{lexlean}

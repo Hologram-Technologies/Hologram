@@ -8,7 +8,7 @@ import { createVfs } from "../vfs.mjs";
 import { FIELDS, ask, askAll, demand, lineOf } from "../agent-kernel.mjs";
 import { buildPack, canonical, ignoreMatcher, insideOf, isSecretClass } from "../agent-context.mjs";
 import { createMemo } from "../agent-memo.mjs";
-import { filesOf, openBranch } from "../agent-branch.mjs";
+import { filesOf, openBranch, standingOf } from "../agent-branch.mjs";
 import { openReview } from "../agent-review.mjs";
 import { agentTools } from "../agent-tools.mjs";
 import { json, kernels } from "./helpers.mjs";
@@ -370,7 +370,9 @@ test("a build that writes its own files is checked once more, and Undo needs no 
   assert.deepEqual(k.next.lines.map((l) => l.match(/build|check/)[0]), ["build", "check"]);
   const kept = await k.branch.promote({ accept: true });
   assert.deepEqual([kept.answer, k.held(MAIN), k.held("CONFORMANCE.md")], ["apply", "answer: 43\n", "# made\n"]);
-  assert.equal((await k.branch.undoPromote(kept.undo, { accept: true })).answer, "apply");
+  // The files as kept go with the Undo: without them it is refused.
+  const as = standingOf(filesOf(k.live, "/workspace"));
+  assert.equal((await k.branch.undoPromote(kept.undo, { accept: true, as })).answer, "apply");
   assert.deepEqual([k.held(MAIN), k.held("CONFORMANCE.md")], ["answer: 42\n", null]);
 });
 
@@ -379,8 +381,9 @@ test("Undo puts back the files that were kept, and what the person wrote elsewhe
   await k.branch.write(MAIN, "answer: 43\n");
   await k.run("prism.check", { dir: "." });
   const kept = await k.branch.promote({ accept: true });
+  const as = standingOf(filesOf(k.live, "/workspace"), [MAIN]);
   k.live.fs.writeFile("/workspace/README.md", new TextEncoder().encode("mine, later\n"));
-  await k.branch.undoPromote(kept.undo, { accept: true, only: [MAIN] });
+  await k.branch.undoPromote(kept.undo, { accept: true, only: [MAIN], as });
   assert.deepEqual([k.held(MAIN), k.held("README.md")], ["answer: 42\n", "mine, later\n"]);
 });
 
@@ -391,8 +394,8 @@ test("one step writes what is kept: every other writer of a person's files is na
     "agent-session.mjs": 2, // a skill: the improve word's, on the person's yes or on its own measured trial; never a verdict on a project
   };
   const STORED = { // of a stored project
-    "agents.mjs": 4, // a project begun; what keep wrote, copied; a file removed by it
-    "agent-host.mjs": 5, // what promote kept, copied; Undo; a skill the person said yes to
+    "agents.mjs": 2, // a project begun, and one the person removed
+    "agent-host.mjs": 2, // `save`, the one door of Keep, promote and their Undo, writes and removals in one call; a skill the person said yes to
     "agent-prism.mjs": 3, // the agent's own project, where its verbs run: never the person's
     "agents-roster.mjs": 4, // a custom agent the person wrote in Customize
     "space.mjs": 3, "holospace.mjs": 1, // a project begun, pulled or opened

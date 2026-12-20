@@ -13,6 +13,8 @@ definition{name: byteOf, parameters: [n : Nat], result: Bytes, body: (Foundation
 
 definition{name: bigEndian, parameters: [n : Nat, width : Nat], result: Bytes, body: (match width | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (bigEndian (prim quotient n 256 0 : Nat) more) (byteOf n))), recursive_argument: width}
 
+definition{name: littleEndian, parameters: [n : Nat, width : Nat], result: Bytes, body: (match width | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (byteOf n) (littleEndian (prim quotient n 256 0 : Nat) more))), recursive_argument: width}
+
 definition{name: headWidth, parameters: [n : Nat], result: Nat, body: (if (n <? 24) then 0 else (if (n <? 256) then 1 else (if (n <? 65536) then 2 else (if (n <? 4294967296) then 4 else 8))))}
 
 definition{name: headInfo, parameters: [n : Nat], result: Nat, body: (if (n <? 24) then n else (if (n <? 256) then 24 else (if (n <? 65536) then 25 else (if (n <? 4294967296) then 26 else 27))))}

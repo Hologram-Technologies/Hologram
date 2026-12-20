@@ -1,0 +1,234 @@
+\begin{lexlean}{Hci.MachineStart}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Hci.Hardware}
+\importmodule{Hci.Machine}
+\importmodule{Kappa.Container}
+\importmodule{Kappa.Machine}
+\importmodule{Kappa.Object}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: platformFact, parameters: [wanted : Nat, here : Nat], result: Nat, body: (if ((wanted =? 0) || (here =? 0)) then 0 else (if (wanted =? here) then 1 else 2))}
+
+definition{name: platformName, parameters: [p : Nat], result: String, body: (if (p =? 1) then "amd64" else (if (p =? 2) then "arm64" else ""))}
+
+definition{name: bootImage, parameters: [items : (List Hci.Machine::Disk)], result: Bytes, body: (match items | List.nil => (Foundation.Text::empty) | List.cons item rest => (if ((project item bootOrder) =? 1) then (project item image) else (bootImage rest))), recursive_argument: items}
+
+definition{name: digitCount, parameters: [s : Bytes], result: Nat, body: (Foundation.Text::countDigits s 0 ((Foundation.Text::len s) + 1))}
+
+definition{name: unitCode, parameters: [s : Bytes], result: Nat, body: (if (not (((prim subtract (Foundation.Text::len s) (digitCount s) : Nat) =? 2) && ((Foundation.Text::at s ((digitCount s) + 1)) =? 105))) then 0 else (if ((Foundation.Text::at s (digitCount s)) =? 77) then 1 else (if ((Foundation.Text::at s (digitCount s)) =? 71) then 2 else 0)))}
+
+definition{name: memoryOf, parameters: [n : Nat, unit : Nat], result: Nat, body: (if (unit =? 1) then n else (if (unit =? 2) then (prim multiply n 1024 : Nat) else 0))}
+
+definition{name: memoryMiB, parameters: [s : Bytes], result: Nat, body: (if ((digitCount s) =? 0) then 0 else (memoryOf (Foundation.Text::natOf s) (unitCode s)))}
+
+definition{name: wholeTwoMb, parameters: [mib : Nat], result: Bool, body: ((2 <=? mib) && ((prim remainder mib 2 0 : Nat) =? 0))}
+
+definition{name: memoryAnswer, parameters: [mib : Nat, through : Nat], result: Nat, body: (if (wholeTwoMb mib) then through else 221)}
+
+definition{name: unknownDisks, parameters: [items : (List Hci.Machine::Disk)], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => (if (Foundation.Text::sameBytes (project item bus) (prim utf8_encode "virtio" : Bytes)) then (unknownDisks rest) else ((unknownDisks rest) + 1))), recursive_argument: items}
+
+definition{name: unknownLinks, parameters: [items : (List Hci.Machine::Nic)], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => (if ((Foundation.Text::sameBytes (project item model) (prim utf8_encode "virtio" : Bytes)) && (not ((Foundation.Text::len (project item name)) =? 0))) then (unknownLinks rest) else ((unknownLinks rest) + 1))), recursive_argument: items}
+
+definition{name: inputCount, parameters: [items : (List Hci.Machine::Input)], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => ((inputCount rest) + 1)), recursive_argument: items}
+
+definition{name: unknownOf, parameters: [m : Hci.Machine::Machine], result: Nat, body: (((unknownDisks (project m disks)) + (unknownLinks (project m nics))) + (inputCount (project m inputs)))}
+
+definition{name: deviceAnswer, parameters: [unknown : Nat, through : Nat], result: Nat, body: (if (unknown =? 0) then through else 222)}
+
+definition{name: deviceKindAt, parameters: [disks : Nat, links : Nat, i : Nat], result: Nat, body: (if (i <? disks) then 1 else (if (i =? disks) then 2 else (if (i <=? (disks + links)) then 3 else (if (i =? ((disks + links) + 1)) then 4 else 0))))}
+
+definition{name: defaultBootArgs, parameters: [], result: String, body: "console=ttyAMA0"}
+
+definition{name: bootArgsChoice, parameters: [toldLength : Nat], result: Nat, body: (if (toldLength =? 0) then 1 else 2)}
+
+definition{name: bootArgs, parameters: [told : Bytes], result: Bytes, body: (if ((bootArgsChoice (Foundation.Text::len told)) =? 1) then (prim utf8_encode (defaultBootArgs) : Bytes) else told)}
+
+structure{name: DiskPlan, type_parameters: [], parameters: [], fields: [{name: entries, type: (List Bytes)}, {name: hands, type: (List Kappa.Container::Hand)}]}
+
+definition{name: diskPlan, parameters: [entries : (List Bytes), hands : (List Kappa.Container::Hand)], result: DiskPlan, body: (record DiskPlan {entries := entries, hands := hands})}
+
+definition{name: plansWhole, parameters: [ps : (List DiskPlan)], result: Bool, body: (match ps | List.nil => true | List.cons p rest => (if (Kappa.Container::isWhole (project p entries) (project p hands)) then (plansWhole rest) else false)), recursive_argument: ps}
+
+definition{name: planCount, parameters: [ps : (List DiskPlan)], result: Nat, body: (match ps | List.nil => 0 | List.cons p rest => ((planCount rest) + 1)), recursive_argument: ps}
+
+definition{name: diskCount, parameters: [items : (List Hci.Machine::Disk)], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => ((diskCount rest) + 1)), recursive_argument: items}
+
+definition{name: planFact, parameters: [sameCount : Bool, ps : (List DiskPlan)], result: Nat, body: (if (sameCount && (plansWhole ps)) then 1 else 2)}
+
+definition{name: diskPlanAnswer, parameters: [plansOk : Nat, through : Nat], result: Nat, body: (if (plansOk =? 1) then through else 223)}
+
+definition{name: firstUnknownDisk, parameters: [items : (List Hci.Machine::Disk), place : Nat], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => (if (Foundation.Text::sameBytes (project item bus) (prim utf8_encode "virtio" : Bytes)) then (firstUnknownDisk rest (place + 1)) else place)), recursive_argument: items}
+
+definition{name: firstUnknownLink, parameters: [items : (List Hci.Machine::Nic), place : Nat], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => (if ((Foundation.Text::sameBytes (project item model) (prim utf8_encode "virtio" : Bytes)) && (not ((Foundation.Text::len (project item name)) =? 0))) then (firstUnknownLink rest (place + 1)) else place)), recursive_argument: items}
+
+definition{name: firstInput, parameters: [items : (List Hci.Machine::Input)], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => 1)}
+
+definition{name: unknownKindOf, parameters: [disk : Nat, link : Nat, input : Nat], result: Nat, body: (if (0 <? disk) then 1 else (if (0 <? link) then 3 else (if (0 <? input) then 5 else 0)))}
+
+definition{name: unknownPlaceOf, parameters: [disk : Nat, link : Nat, input : Nat], result: Nat, body: (if (0 <? disk) then disk else (if (0 <? link) then link else input))}
+
+definition{name: unknownKind, parameters: [m : Hci.Machine::Machine], result: Nat, body: (unknownKindOf (firstUnknownDisk (project m disks) 1) (firstUnknownLink (project m nics) 1) (firstInput (project m inputs)))}
+
+definition{name: unknownPlace, parameters: [m : Hci.Machine::Machine], result: Nat, body: (unknownPlaceOf (firstUnknownDisk (project m disks) 1) (firstUnknownLink (project m nics) 1) (firstInput (project m inputs)))}
+
+definition{name: deviceKindName, parameters: [kind : Nat], result: String, body: (if (kind =? 1) then "disk" else (if (kind =? 3) then "link" else (if (kind =? 5) then "input" else "")))}
+
+definition{name: answerWith, parameters: [platformOk : Nat, through : Nat], result: Nat, body: (if (platformOk =? 1) then through else 220)}
+
+definition{name: approvedAnswer, parameters: [fact : Nat, through : Nat], result: Nat, body: (if (fact =? 1) then through else 201)}
+
+definition{name: breaks_106_a_start_whose_running_description_is_not_the_approved_one_is_refused, parameters: [fact : Nat, through : Nat], result: Bool, body: ((not (fact =? 1)) && (not ((approvedAnswer fact through) =? 201)))}
+
+definition{name: breaks_106_with_the_approved_description_the_start_answers_as_its_rules_do, parameters: [through : Nat], result: Bool, body: (not ((approvedAnswer 1 through) =? through))}
+
+theorem{name: HCI_106_a_start_whose_running_description_is_not_the_approved_one_is_refused, parameters: [fact : Nat, through : Nat], statement: ((breaks_106_a_start_whose_running_description_is_not_the_approved_one_is_refused fact through) = false), proof: linear_arithmetic{definitions: [approvedAnswer, breaks_106_a_start_whose_running_description_is_not_the_approved_one_is_refused]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_106_with_the_approved_description_the_start_answers_as_its_rules_do, parameters: [through : Nat], statement: ((breaks_106_with_the_approved_description_the_start_answers_as_its_rules_do through) = false), proof: linear_arithmetic{definitions: [approvedAnswer, breaks_106_with_the_approved_description_the_start_answers_as_its_rules_do]}, axioms: [Quot.sound, propext]}
+
+definition{name: vlanMost, parameters: [], result: Nat, body: 4094}
+
+definition{name: vlanAnswer, parameters: [vlan : Nat, through : Nat], result: Nat, body: (if ((vlanMost) <? vlan) then 206 else through)}
+
+definition{name: highestVlan, parameters: [items : (List Hci.Machine::Nic)], result: Nat, body: (match items | List.nil => 0 | List.cons item rest => (if ((highestVlan rest) <? (project item vlan)) then (project item vlan) else (highestVlan rest))), recursive_argument: items}
+
+definition{name: breaks_107_a_vlan_past_4094_is_refused, parameters: [vlan : Nat, through : Nat], result: Bool, body: ((4094 <? vlan) && (not ((vlanAnswer vlan through) =? 206)))}
+
+definition{name: breaks_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do, parameters: [vlan : Nat, through : Nat], result: Bool, body: ((vlan <=? 4094) && (not ((vlanAnswer vlan through) =? through)))}
+
+theorem{name: HCI_107_a_vlan_past_4094_is_refused, parameters: [vlan : Nat, through : Nat], statement: ((breaks_107_a_vlan_past_4094_is_refused vlan through) = false), proof: linear_arithmetic{definitions: [breaks_107_a_vlan_past_4094_is_refused, vlanAnswer, vlanMost]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do, parameters: [vlan : Nat, through : Nat], statement: ((breaks_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do vlan through) = false), proof: linear_arithmetic{definitions: [breaks_107_untagged_or_a_vlan_up_to_4094_answers_as_its_rules_do, vlanAnswer, vlanMost]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_107_vlan_4094_is_accepted, parameters: [], statement: ((vlanAnswer 4094 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_107_vlan_4095_is_refused, parameters: [], statement: ((vlanAnswer 4095 0) = 206), proof: reflexivity{}, axioms: []}
+
+definition{name: startFromDescription, parameters: [m : Hci.Machine::Machine, wanted : Nat, here : Nat, approved : Bytes, running : Bytes, head : Bytes, state : Nat, ownApp : Nat, holder : Nat, step : Nat, listK : Nat, headK : Nat, allHere : Nat, allMatch : Nat, engineAwake : Nat, parent : Nat, parentState : Nat, saved : Nat, savedWhole : Nat, lastIsHead : Nat, newCores : Nat, lastCores : Nat, plans : (List DiskPlan)], result: Nat, body: (answerWith (platformFact wanted here) (approvedAnswer (Kappa.Object::addressFact approved running) (memoryAnswer (memoryMiB (project m memory)) (deviceAnswer (unknownOf m) (vlanAnswer (highestVlan (project m nics)) (diskPlanAnswer (planFact ((diskCount (project m disks)) =? (planCount plans)) plans) (Kappa.Machine::startThrough state ownApp holder step listK headK allHere allMatch engineAwake parent parentState saved savedWhole (Kappa.Object::addressFact (bootImage (project m disks)) head) lastIsHead newCores lastCores (project m cpu))))))))}
+
+definition{name: breaks_a_start_goes_on_only_on_the_platform_the_description_names, parameters: [platformOk : Nat, through : Nat], result: Bool, body: ((((answerWith platformOk through) =? 3) || ((answerWith platformOk through) =? 8)) && (not (platformOk =? 1)))}
+
+theorem{name: HCI_98_a_start_goes_on_only_on_the_platform_the_description_names, parameters: [platformOk : Nat, through : Nat], statement: ((breaks_a_start_goes_on_only_on_the_platform_the_description_names platformOk through) = false), proof: linear_arithmetic{definitions: [answerWith, breaks_a_start_goes_on_only_on_the_platform_the_description_names]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_platform_matches_only_when_both_are_named_and_equal, parameters: [wanted : Nat, here : Nat], result: Bool, body: (((platformFact wanted here) =? 1) && (((wanted =? 0) || (here =? 0)) || (not (wanted =? here))))}
+
+theorem{name: HCI_98_a_platform_matches_only_when_both_are_named_and_equal, parameters: [wanted : Nat, here : Nat], statement: ((breaks_a_platform_matches_only_when_both_are_named_and_equal wanted here) = false), proof: linear_arithmetic{definitions: [breaks_a_platform_matches_only_when_both_are_named_and_equal, platformFact]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_on_its_platform_the_start_answers_as_the_machine_rules_do, parameters: [through : Nat], result: Bool, body: (not ((answerWith 1 through) =? through))}
+
+theorem{name: HCI_98_on_its_platform_the_start_answers_as_the_machine_rules_do, parameters: [through : Nat], statement: ((breaks_on_its_platform_the_start_answers_as_the_machine_rules_do through) = false), proof: linear_arithmetic{definitions: [answerWith, breaks_on_its_platform_the_start_answers_as_the_machine_rules_do]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_98_an_arm64_image_on_an_amd64_host_is_refused, parameters: [], statement: ((answerWith (platformFact 2 1) 3) = 220), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_98_a_description_with_no_platform_is_refused, parameters: [], statement: ((answerWith (platformFact 0 2) 3) = 220), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_98_an_arm64_image_on_an_arm64_engine_goes_on, parameters: [], statement: ((answerWith (platformFact 2 2) 3) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_98_platform_1_is_named_amd64_as_kubevirt_names_it, parameters: [], statement: ((platformName 1) = "amd64"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_98_platform_2_is_named_arm64_as_kubevirt_names_it, parameters: [], statement: ((platformName 2) = "arm64"), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_100_a_start_goes_on_only_with_memory_in_whole_2mb_units, parameters: [mib : Nat, through : Nat], result: Bool, body: ((not (wholeTwoMb mib)) && (not ((memoryAnswer mib through) =? 221)))}
+
+theorem{name: HCI_100_a_start_goes_on_only_with_memory_in_whole_2mb_units, parameters: [mib : Nat, through : Nat], statement: ((breaks_100_a_start_goes_on_only_with_memory_in_whole_2mb_units mib through) = false), proof: linear_arithmetic{definitions: [breaks_100_a_start_goes_on_only_with_memory_in_whole_2mb_units, memoryAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_100_with_memory_in_whole_2mb_units_the_start_answers_as_its_rules_do, parameters: [mib : Nat, through : Nat], result: Bool, body: ((wholeTwoMb mib) && (not ((memoryAnswer mib through) =? through)))}
+
+theorem{name: HCI_100_with_memory_in_whole_2mb_units_the_start_answers_as_its_rules_do, parameters: [mib : Nat, through : Nat], statement: ((breaks_100_with_memory_in_whole_2mb_units_the_start_answers_as_its_rules_do mib through) = false), proof: linear_arithmetic{definitions: [breaks_100_with_memory_in_whole_2mb_units_the_start_answers_as_its_rules_do, memoryAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_101_a_device_of_an_unknown_kind_refuses_the_start, parameters: [unknown : Nat, through : Nat], result: Bool, body: ((not (unknown =? 0)) && (not ((deviceAnswer unknown through) =? 222)))}
+
+theorem{name: HCI_101_a_device_of_an_unknown_kind_refuses_the_start, parameters: [unknown : Nat, through : Nat], statement: ((breaks_101_a_device_of_an_unknown_kind_refuses_the_start unknown through) = false), proof: linear_arithmetic{definitions: [breaks_101_a_device_of_an_unknown_kind_refuses_the_start, deviceAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_101_with_every_device_known_the_start_answers_as_its_rules_do, parameters: [through : Nat], result: Bool, body: (not ((deviceAnswer 0 through) =? through))}
+
+theorem{name: HCI_101_with_every_device_known_the_start_answers_as_its_rules_do, parameters: [through : Nat], statement: ((breaks_101_with_every_device_known_the_start_answers_as_its_rules_do through) = false), proof: linear_arithmetic{definitions: [breaks_101_with_every_device_known_the_start_answers_as_its_rules_do, deviceAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_101_the_disks_come_first_in_description_order, parameters: [disks : Nat, links : Nat, i : Nat], result: Bool, body: ((i <? disks) && (not ((deviceKindAt disks links i) =? 1)))}
+
+theorem{name: HCI_101_the_disks_come_first_in_description_order, parameters: [disks : Nat, links : Nat, i : Nat], statement: ((breaks_101_the_disks_come_first_in_description_order disks links i) = false), proof: linear_arithmetic{definitions: [breaks_101_the_disks_come_first_in_description_order, deviceKindAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_101_the_console_comes_right_after_the_disks, parameters: [disks : Nat, links : Nat], result: Bool, body: (not ((deviceKindAt disks links disks) =? 2))}
+
+theorem{name: HCI_101_the_console_comes_right_after_the_disks, parameters: [disks : Nat, links : Nat], statement: ((breaks_101_the_console_comes_right_after_the_disks disks links) = false), proof: linear_arithmetic{definitions: [breaks_101_the_console_comes_right_after_the_disks, deviceKindAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_101_the_named_links_come_after_the_console, parameters: [disks : Nat, links : Nat, i : Nat], result: Bool, body: (((disks <? i) && (i <=? (disks + links))) && (not ((deviceKindAt disks links i) =? 3)))}
+
+theorem{name: HCI_101_the_named_links_come_after_the_console, parameters: [disks : Nat, links : Nat, i : Nat], statement: ((breaks_101_the_named_links_come_after_the_console disks links i) = false), proof: linear_arithmetic{definitions: [breaks_101_the_named_links_come_after_the_console, deviceKindAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_101_the_entropy_device_comes_last, parameters: [disks : Nat, links : Nat], result: Bool, body: (not ((deviceKindAt disks links ((disks + links) + 1)) =? 4))}
+
+theorem{name: HCI_101_the_entropy_device_comes_last, parameters: [disks : Nat, links : Nat], statement: ((breaks_101_the_entropy_device_comes_last disks links) = false), proof: linear_arithmetic{definitions: [breaks_101_the_entropy_device_comes_last, deviceKindAt]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_101_two_disks_and_one_link_are_disk_disk_console_link_entropy, parameters: [], statement: (((((deviceKindAt 2 1 0) + (deviceKindAt 2 1 1)) + ((deviceKindAt 2 1 2) + (deviceKindAt 2 1 3))) + (deviceKindAt 2 1 4)) = 11), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_101_nothing_follows_the_entropy_device, parameters: [], statement: ((deviceKindAt 2 1 5) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_100_4_gi_is_4096_mib, parameters: [], statement: ((memoryOf 4 2) = 4096), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_100_2048_mi_is_2048_mib, parameters: [], statement: ((memoryOf 2048 1) = 2048), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_100_a_size_in_an_unknown_unit_is_no_memory, parameters: [], statement: ((memoryOf 4 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_100_4_gi_goes_on, parameters: [], statement: ((memoryAnswer (memoryOf 4 2) 3) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_100_3_mi_is_refused, parameters: [], statement: ((memoryAnswer (memoryOf 3 1) 3) = 221), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_100_no_memory_is_refused, parameters: [], statement: ((memoryAnswer 0 3) = 221), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_102_boot_arguments_told_are_taken_as_told, parameters: [toldLength : Nat], result: Bool, body: ((not (toldLength =? 0)) && (not ((bootArgsChoice toldLength) =? 2)))}
+
+theorem{name: HCI_102_boot_arguments_told_are_taken_as_told, parameters: [toldLength : Nat], statement: ((breaks_102_boot_arguments_told_are_taken_as_told toldLength) = false), proof: linear_arithmetic{definitions: [bootArgsChoice, breaks_102_boot_arguments_told_are_taken_as_told]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_102_with_none_told_the_default_is_used, parameters: [], statement: ((bootArgsChoice 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_102_the_default_is_the_serial_port_ttyAMA0, parameters: [], statement: ((defaultBootArgs) = "console=ttyAMA0"), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_101_an_unknown_disk_is_named_first, parameters: [disk : Nat, link : Nat, input : Nat], result: Bool, body: ((0 <? disk) && (not ((unknownKindOf disk link input) =? 1)))}
+
+theorem{name: HCI_101_an_unknown_disk_is_named_first, parameters: [disk : Nat, link : Nat, input : Nat], statement: ((breaks_101_an_unknown_disk_is_named_first disk link input) = false), proof: linear_arithmetic{definitions: [breaks_101_an_unknown_disk_is_named_first, unknownKindOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_101_an_unknown_link_is_named_when_every_disk_is_known, parameters: [link : Nat, input : Nat], result: Bool, body: ((0 <? link) && (not ((unknownKindOf 0 link input) =? 3)))}
+
+theorem{name: HCI_101_an_unknown_link_is_named_when_every_disk_is_known, parameters: [link : Nat, input : Nat], statement: ((breaks_101_an_unknown_link_is_named_when_every_disk_is_known link input) = false), proof: linear_arithmetic{definitions: [breaks_101_an_unknown_link_is_named_when_every_disk_is_known, unknownKindOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_101_an_input_is_named_when_every_disk_and_link_is_known, parameters: [input : Nat], result: Bool, body: ((0 <? input) && (not ((unknownKindOf 0 0 input) =? 5)))}
+
+theorem{name: HCI_101_an_input_is_named_when_every_disk_and_link_is_known, parameters: [input : Nat], statement: ((breaks_101_an_input_is_named_when_every_disk_and_link_is_known input) = false), proof: linear_arithmetic{definitions: [breaks_101_an_input_is_named_when_every_disk_and_link_is_known, unknownKindOf]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_101_nothing_is_named_when_every_device_is_known, parameters: [], statement: ((unknownKindOf 0 0 0) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_101_the_named_place_is_the_unknown_disks_place, parameters: [disk : Nat, link : Nat, input : Nat], result: Bool, body: ((0 <? disk) && (not ((unknownPlaceOf disk link input) =? disk)))}
+
+theorem{name: HCI_101_the_named_place_is_the_unknown_disks_place, parameters: [disk : Nat, link : Nat, input : Nat], statement: ((breaks_101_the_named_place_is_the_unknown_disks_place disk link input) = false), proof: linear_arithmetic{definitions: [breaks_101_the_named_place_is_the_unknown_disks_place, unknownPlaceOf]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_101_the_second_disk_unknown_is_named_disk_2, parameters: [], statement: (((unknownKindOf 2 0 1) + (unknownPlaceOf 2 0 1)) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_101_kind_1_is_named_disk, parameters: [], statement: ((deviceKindName 1) = "disk"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_101_kind_3_is_named_link, parameters: [], statement: ((deviceKindName 3) = "link"), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_101_kind_5_is_named_input, parameters: [], statement: ((deviceKindName 5) = "input"), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_103_a_disk_plan_not_whole_refuses_the_start, parameters: [plansOk : Nat, through : Nat], result: Bool, body: ((not (plansOk =? 1)) && (not ((diskPlanAnswer plansOk through) =? 223)))}
+
+theorem{name: HCI_103_a_disk_plan_not_whole_refuses_the_start, parameters: [plansOk : Nat, through : Nat], statement: ((breaks_103_a_disk_plan_not_whole_refuses_the_start plansOk through) = false), proof: linear_arithmetic{definitions: [breaks_103_a_disk_plan_not_whole_refuses_the_start, diskPlanAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_103_with_every_disk_plan_whole_the_start_answers_as_its_rules_do, parameters: [through : Nat], result: Bool, body: (not ((diskPlanAnswer 1 through) =? through))}
+
+theorem{name: HCI_103_with_every_disk_plan_whole_the_start_answers_as_its_rules_do, parameters: [through : Nat], statement: ((breaks_103_with_every_disk_plan_whole_the_start_answers_as_its_rules_do through) = false), proof: linear_arithmetic{definitions: [breaks_103_with_every_disk_plan_whole_the_start_answers_as_its_rules_do, diskPlanAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: HCI_103_a_disk_whose_three_blocks_are_all_held_goes_on, parameters: [], statement: ((diskPlanAnswer (planFact true (cons (diskPlan (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) (nil DiskPlan))) 3) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_103_a_disk_missing_a_block_is_refused, parameters: [], statement: ((diskPlanAnswer (planFact true (cons (diskPlan (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand)))) (nil DiskPlan))) 3) = 223), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_103_one_disk_missing_a_block_refuses_though_the_other_is_whole, parameters: [], statement: ((diskPlanAnswer (planFact true (cons (diskPlan (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 2 0x0b 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand))))) (cons (diskPlan (Kappa.Container::threeList) (cons (Kappa.Container::hand 3 0x0c 1) (cons (Kappa.Container::hand 1 0x0a 1) (nil Kappa.Container::Hand)))) (nil DiskPlan)))) 3) = 223), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_103_a_disk_plan_of_no_blocks_is_refused, parameters: [], statement: ((diskPlanAnswer (planFact true (cons (diskPlan (nil Bytes) (nil Kappa.Container::Hand)) (nil DiskPlan))) 3) = 223), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_20_the_same_two_core_start_on_the_hardware_path_meets_only_the_host_limit, parameters: [], statement: ((((Kappa.Machine::coreAnswer (Kappa.Machine::hardwarePath) 2 0) =? 0) && (2 <=? (Hci.Hardware::coresMost))) = true), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

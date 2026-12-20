@@ -14,7 +14,7 @@
 // need no second check.
 import { createVfs } from "./vfs.mjs";
 import { labelOf } from "./store.mjs";
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle, standingWord } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { CORE_PROJECTS, decideDoor, isCore, projectName } from "./door.mjs";
 import { sourceKind } from "./source-kind.mjs";
@@ -55,6 +55,12 @@ export function filesOf(vfs, root = "/") {
   return out;
 }
 
+/** The person keeping what they were shown, as the apply word is asked of it. */
+export const PERSON = Object.freeze({ principal: "person", action: "promote", target: "live", accept: "yes" });
+
+/** Files of a tree as they stand, in one line to compare: the label of each, or that there is none. */
+export const standingOf = (files, paths = [...files.keys()]) => JSON.stringify(paths.map((path) => (files.has(path) ? labelOf(files.get(path)) : "gone")));
+
 /** The κ of a tree's files: the canonical list of path and file κ. Labels of bytes seen before are remembered by identity. */
 export function treeLabelOf(files, known = new WeakMap()) {
   const listing = {};
@@ -85,7 +91,12 @@ const holderOf = (rel, projects) => { const parts = rel.split("/"); for (let i =
 /** The files one project holds itself, without those of a project inside it. */
 const heldBy = (files, dir, projects) => new Map([...files].filter(([path]) => holderOf(path, projects) === dir));
 
-export async function openBranch({ kernels, store, live, session, root = "/workspace" }) {
+/**
+ * `save(writes, done)` stores what is kept or undone where the person's files are, before the live tree takes it
+ * (agent-host.mjs): [[path, bytes | null]], all of it or none. Where it refuses, nothing is kept here either. With none
+ * given, the live tree is itself where the files are.
+ */
+export async function openBranch({ kernels, store, live, session, root = "/workspace", save = async () => {} }) {
   if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse("agent.branch", `${JSON.stringify(session)} is not a session name`);
   const known = new WeakMap();
   const vfs = createVfs();
@@ -101,7 +112,6 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     return path.startsWith(`${base}/`) ? path : `${base}/${path.replace(/^\/+/, "")}`;
   };
   // The Prism project that holds a path (its folder, "" for the workspace) and that project's name, read from the branch.
-  const projectOf = (rel) => holderOf(rel, projects);
   const nameOf = (dir) => { const at = full(dir ? `${dir}/prism.toml` : "prism.toml"); return vfs.fs.exists(at) ? projectName(dec.decode(vfs.fs.readFile(at))) : null; };
   /**
    * A change to the branch: source word, apply word, then the write. `expect` is the checkpoint the agent read, if it
@@ -114,13 +124,14 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (principal !== "agent" && principal !== "toolchain") refuse("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
     const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
     // The tree's Prism projects, found once and again only when a write touches a prism.toml.
-    projects ??= prismProjects(filesOf(vfs, root));
-    const said = await ask(kernels, "source", { path: sourceKind(rel, projects), principal, mode: projects.size ? "modelfirst" : "open" });
+    const held = (projects ??= prismProjects(filesOf(vfs, root)));
+    const projectOf = (path) => holderOf(path, held);
+    const said = await ask(kernels, "source", { path: sourceKind(rel, held), principal, mode: held.size ? "modelfirst" : "open" });
     if (said !== "write") {
-      const kind = sourceKind(rel, projects);
+      const kind = sourceKind(rel, held);
       const why = kind === "derived" ? `${rel} is derived from the model: change the model, and build or generate it again`
         : principal !== "agent" ? `the source word answered ${said} to ${principal} for ${rel}`
-        : projects.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads`
+        : held.size === 0 ? `${rel} is a file of a project whose files are code, and there an agent only reads`
         : kind === "lexlean" ? `${rel} is a LexLean module, and the source word answered ${said}`
         : kind === "register" ? `${rel} is a register or manifest of the project: the person writes it, an agent writes only LexLean modules (.lex.tex). To register a capability the model proves, call prism_register`
         : kind === "page" ? `${rel} is the app's page, which is code: an agent writes only LexLean modules (.lex.tex)`
@@ -139,9 +150,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
       if (door !== "go") refuse("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
     }
     const head = points.length ? points[points.length - 1].label : null;
-    const answer = await ask(kernels, "apply", { principal: "agent", action: "write", target: "branch", base: expect === undefined || expect === head ? "current" : "stale", accept: "none", grant: "none" });
-    if (answer === "conflict") refuse("agent.conflict", `the branch moved past ${expect}; read it again`, { answer });
-    if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
+    // Still the checkpoint the agent read, and the projects judged above: an undo or another write may change them meanwhile.
+    await standing(() => projects === held && (expect === undefined || expect === head), true, `the branch moved past what was read, or changed while ${rel} was being written; read it again`, { principal: "agent", action: "write", target: "branch", accept: "none" });
     const at = full(path);
     put(vfs, at, typeof bytes === "string" ? enc.encode(bytes) : bytes);
     if (kind === "remove" || rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
@@ -159,29 +169,65 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   }
 
   /**
-   * Makes a tree exactly the one `files` names (path to label): a file it does not name goes, and only one whose bytes
+   * What makes a tree exactly the one `files` names (path to label), as [[path, bytes | null]]: a file it does not name goes, and only one whose bytes
    * are not already its label is read from the store, which hashes it again. So it costs what differs, not the size of
-   * the project (540 store reads for Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md). With `only`, those paths and no other. Gives how many were read.
+   * the project (540 store reads for Hologram's own; over 15 s in Firefox; docs/SELF-EDIT-STRESS.md). With `only`, those paths and no other.
    */
-  async function exactly(tree, files, only = Object.keys({ ...treeLabelOf(filesOf(tree, root), known).listing, ...files })) {
+  async function towards(tree, files, only = Object.keys({ ...treeLabelOf(filesOf(tree, root), known).listing, ...files })) {
     const now = treeLabelOf(filesOf(tree, root), known).listing;
-    let read = 0;
+    const writes = [];
     for (const path of only) {
       if (now[path] === files[path]) continue;
-      put(tree, full(path), path in files ? await store.getBlob(files[path]) ?? refuse("store.missing", `${files[path]} is not in the store`) : null);
-      read += Number(path in files);
+      writes.push([path, path in files ? await store.getBlob(files[path]) ?? refuse("store.missing", `${files[path]} is not in the store`) : null]);
     }
-    return read;
+    return writes;
+  }
+
+  /**
+   * Whether what will be written over is still what the answer was given on, and stayed so while the word was asked, is
+   * one decision, the apply word's (a stale base is a conflict, before every rule but the first). Each place hands in
+   * `now`, how it stands, and `seen`, how it stood when the answer was given, and decides nothing itself; `why` is what
+   * the person is told. `as` is who asks for what: by default putting back what was there, which is no write.
+   */
+  async function standing(now, seen, why, as = { principal: "agent", action: "restore", target: "branch", accept: "none" }) {
+    const meanwhile = ["agent.conflict", why];
+    await settle(ask(kernels, "apply", { ...as, base: await standingWord(kernels, now(), seen), grant: "none" }), ["apply"], (answer) => ["agent.apply", `the apply word answered ${answer}`], { conflict: meanwhile });
+    // Asked again while what stands moved during the wait for the answer: the last answer is on what stands now.
+    for (let at; at !== now();) await settle(standingWord(kernels, (at = now()), seen), ["current"], (answer) => ["agent.standing", `the standing word answered ${answer}`], { stale: meanwhile });
+  }
+
+  /**
+   * Gives the branch back what the live tree has, for a change the person undid: `what` is [[path, seen, hunk]], the whole file,
+   * or only the lines of a hunk (agent-review.mjs hunksOf, the live file's against the branch's). `seen` is the label of the
+   * live file and of the branch's as the person's answer was given on them (null: no file): where one is another by now,
+   * nothing is given back. It takes places and never bytes, so nothing but the live tree's own content comes in this way,
+   * and all of `what` is given back in one step.
+   */
+  async function giveBack(what) {
+    const bytesOf = (tree, path) => (tree.fs.exists(full(path)) ? tree.fs.readFile(full(path)) : null);
+    const labelAt = (tree, path) => (tree.fs.exists(full(path)) ? labelOf(tree.fs.readFile(full(path))) : null);
+    const labelsNow = () => JSON.stringify(what.map(([path]) => [live, vfs].map((tree) => labelAt(tree, path))));
+    // From here to the last write there is no wait.
+    await standing(labelsNow, JSON.stringify(what.map(([, seen]) => seen)), "Nothing was undone: the files changed while they were being undone. Look at the change again.");
+    const linesOf = (tree, path) => dec.decode(bytesOf(tree, path)).split("\n");
+    try {
+      for (const [path, , hunk] of what) {
+        if (!hunk) { put(vfs, full(path), bytesOf(live, path)); continue; }
+        const lines = linesOf(vfs, path);
+        lines.splice(hunk.to[0], hunk.to[1] - hunk.to[0], ...linesOf(live, path).slice(...hunk.from));
+        put(vfs, full(path), enc.encode(lines.join("\n")));
+      }
+    } finally { projects = null; }
   }
 
   /** Puts checkpoint `n` back into the branch: every file of it re-read from the store by its κ (the store re-hashes). */
   async function restore(n) {
     const point = points[n] ?? refuse("agent.checkpoint", `there is no checkpoint ${n}`);
-    const answer = await ask(kernels, "apply", { principal: "agent", action: "restore", target: "branch", base: "current", accept: "none", grant: "none" });
-    if (answer !== "apply") refuse("agent.apply", `the apply word answered ${answer}`, { answer });
+    await standing(() => point, point, "");
     const record = JSON.parse(dec.decode(await store.getBlob(point.label)));
-    projects = null;
-    await exactly(vfs, record.files);
+    // The projects are found again from the files put back: a write in between may have found them from the old ones.
+    const writes = await towards(vfs, record.files);
+    try { for (const [path, bytes] of writes) put(vfs, full(path), bytes); } finally { projects = null; }
     return point;
   }
 
@@ -241,7 +287,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
       refuse(code, `${why} ${reason}`.trim(), { answer: claim, reason, projects: open.map((c) => c.project) });
     }
     const given = await first();
-    if (treeLabelOf(filesOf(live, root), known).label !== treeLabelOf(before, known).label) refuse("agent.conflict", "the files changed while they were being kept; look at the change again");
+    await standing(() => treeLabelOf(filesOf(live, root), known).label, treeLabelOf(before, known).label, "the files changed while they were being kept; look at the change again", PERSON);
+    await save(writes, "kept");
     for (const [path, bytes] of writes) put(live, full(path), bytes);
     return given;
   }
@@ -251,7 +298,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
    * this promote; `grant`: the person granted this agent promote. Gives { answer, changes }.
    */
   async function promote({ accept = false, grant = false, only = null } = {}) {
-    const current = treeLabelOf(filesOf(live, root), known).label === base.label ? "current" : "stale";
+    const current = await standingWord(kernels, treeLabelOf(filesOf(live, root), known).label, base.label);
     const answer = await ask(kernels, "apply", { principal: "agent", action: "promote", target: "live", base: current, accept: accept ? "yes" : "none", grant: grant ? "promote" : "none" });
     if (answer !== "apply") return { answer, changes: [] };
     const changes = diff().filter((c) => only === null || only.includes(c.path));
@@ -274,22 +321,25 @@ export async function openBranch({ kernels, store, live, session, root = "/works
    * Undo a promote: the live tree back to the one kept just before it (`label`, from promote), exactly. The person asks
    * (`accept`, and `only`, the paths that were kept: what they wrote elsewhere since stays); the door word sees a two-way door, and the apply word a promote of the person's. Gives { answer, restored }.
    */
-  async function undoPromote(label, { accept = false, only } = {}) {
+  async function undoPromote(label, { accept = false, only, as } = {}) {
     const door = await decideDoor(kernels, { reversible: "yes", core: "no", principal: "person", consent: accept ? "fresh" : "none", checks: "none", alternative: "none" });
     if (door !== "go") return { answer: door, restored: 0 };
-    const answer = await ask(kernels, "apply", { principal: "person", action: "promote", target: "live", base: "current", accept: accept ? "yes" : "none", grant: "none" });
-    if (answer !== "apply") return { answer, restored: 0 };
+    // `as`: the files of `only` as they were kept (standingOf). One the person has written in since is theirs: a stale base.
+    const now = () => standingOf(filesOf(live, root), only);
+    await standing(now, as, "Not undone: you changed these files after keeping them, and Undo would lose that.", { ...PERSON, accept: accept ? "yes" : "none" });
     const record = JSON.parse(dec.decode(await store.getBlob(label) ?? refuse("store.missing", `${label} is not in the store`)));
     if (record.schema !== LIVE_SCHEMA) refuse("agent.undo", `${label} is not a live tree kept by a promote`);
-    const restored = await exactly(live, record.files, only);
-    return { answer, restored };
+    const writes = await towards(live, record.files, only);
+    await save(writes, "undone");
+    for (const [path, bytes] of writes) put(live, full(path), bytes);
+    return { answer: "apply", restored: writes.filter(([, bytes]) => bytes !== null).length };
   }
 
   return Object.freeze({
     vfs, base: base.label, repository,
     write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
     remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
-    checkpoint, restore, diff, judged, keep, promote, undoPromote,
+    checkpoint, restore, giveBack, standing, diff, judged, keep, promote, undoPromote,
     /** The live tree kept by its label now, for an Undo of what follows (a Keep that accepts file by file). */
     snapshot: keepLive,
     checkpoints: () => points.slice(),

@@ -11,7 +11,7 @@ import { withoutPhrases } from "./agent-phrases.mjs";
 import { callModel, transcript } from "./agent-model.mjs";
 import { openReview } from "./agent-review.mjs";
 import { rulesFor, rulesOf } from "./agent-rules.mjs";
-import { ask as askWord } from "./agent-kernel.mjs";
+import { ask as askWord, settle } from "./agent-kernel.mjs";
 import { resolveMentions } from "./agent-mentions.mjs";
 import { webItems } from "./agent-web.mjs";
 import { compact, compactTable, partsOf } from "./agent-compact.mjs";
@@ -420,7 +420,7 @@ export function agentSession({ kernels, vault, store, live, branch, tools, memo,
         // The pinned local model (agent-local.mjs): the model word, asked as a model in this tab with pinned
         // weights, is the only one a local holospace allows; nothing is sent anywhere.
         const said = await askWord(kernels, "model", { grant: model.grant ? "granted" : "none", pack: p.pack.refused.length ? "refused" : "admitted", privacy, provider: "local", weights: model.local.pinned ? "pinned" : "unpinned", budget: "within" });
-        if (said !== "call") refuse("agent.model", `the model word answered ${said}`, { answer: said });
+        await settle(said, ["call"], () => ["agent.model", `the model word answered ${said}`, { answer: said }]);
         return (await model.local.engine.complete({ prefix, suffix, maxTokens })).text;
       }
       const out = await call(p, [{ role: "user", content: `Complete the code at <cursor/> in ${path}. Reply with the inserted text only.\n\n${prefix}<cursor/>${suffix}` }], { system: "You complete code at a cursor. Reply with the text to insert only, nothing else.", maxTokens });

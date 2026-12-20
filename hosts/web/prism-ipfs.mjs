@@ -8,7 +8,7 @@
 // one) and allow this page's origin there (kubo: API.HTTPHeaders.Access-Control-Allow-Origin). `fetch` is the page's
 // egress, which the egress word judges like any other request.
 import { labelOf } from "./store.mjs";
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle } from "./agent-kernel.mjs";
 
 export const CID = /^b[a-z2-7]{58,}$/;
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -59,7 +59,7 @@ export function egressFetch(kernels, f = globalThis.fetch, granted = new Set()) 
     const u = new URL(url);
     const loopback = u.hostname === "127.0.0.1" || u.hostname === "localhost" || u.hostname === "[::1]";
     const said = await ask(kernels, "egress", { host: loopback ? "loopback" : granted.has(u.host) ? "granted" : "ungranted", scheme: u.protocol === "https:" ? "https" : "http", cors: "yes", relay: "none", pack: "none" });
-    if (said !== "direct") refuse("publish.egress", `the egress word answered ${said} for ${u.host}`);
+    await settle(said, ["direct"], () => ["publish.egress", `the egress word answered ${said} for ${u.host}`]);
     return f(url, init);
   };
 }
