@@ -128,3 +128,15 @@ Feature: kappa-module
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_children
     Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: a holo whose stated need no child offers is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_holo_whose_stated_need_no_child_offers_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-39 @build
+  Scenario: and one of two stated needs left unmet is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused
+    Then prism-code build replays the hub vectors

@@ -43,13 +43,19 @@ definition{name: childRefusal, parameters: [c : Bytes, wants : (List Bytes), mod
 
 definition{name: childrenRefusal, parameters: [cs : (List Bytes), wants : (List Bytes), modules : (List Bytes), holos : (List Holo)], result: Nat, body: (match cs | List.nil => 0 | List.cons c more => (if ((childRefusal c wants modules holos) =? 0) then (childrenRefusal more wants modules holos) else (childRefusal c wants modules holos))), recursive_argument: cs}
 
-definition{name: closureFrom, parameters: [rest : (List Holo), modules : (List Bytes), holos : (List Holo)], result: Nat, body: (match rest | List.nil => 0 | List.cons h more => (if ((childrenRefusal (project h children) (project h wants) modules holos) =? 0) then (closureFrom more modules holos) else (childrenRefusal (project h children) (project h wants) modules holos))), recursive_argument: rest}
+definition{name: offeredBy, parameters: [w : Bytes, cs : (List Bytes), holos : (List Holo)], result: Bool, body: (match cs | List.nil => false | List.cons c more => ((Foundation.Text::sameBytes (interfaceOf c holos) w) || (offeredBy w more holos))), recursive_argument: cs}
+
+definition{name: wantsRefusal, parameters: [ws : (List Bytes), cs : (List Bytes), holos : (List Holo)], result: Nat, body: (match ws | List.nil => 0 | List.cons w more => (if (offeredBy w cs holos) then (wantsRefusal more cs holos) else 9)), recursive_argument: ws}
+
+definition{name: holoRefusal, parameters: [h : Holo, modules : (List Bytes), holos : (List Holo)], result: Nat, body: (if ((childrenRefusal (project h children) (project h wants) modules holos) =? 0) then (wantsRefusal (project h wants) (project h children) holos) else (childrenRefusal (project h children) (project h wants) modules holos))}
+
+definition{name: closureFrom, parameters: [rest : (List Holo), modules : (List Bytes), holos : (List Holo)], result: Nat, body: (match rest | List.nil => 0 | List.cons h more => (if ((holoRefusal h modules holos) =? 0) then (closureFrom more modules holos) else (holoRefusal h modules holos))), recursive_argument: rest}
 
 definition{name: closureRefusal, parameters: [modules : (List Bytes), holos : (List Holo)], result: Nat, body: (closureFrom holos modules holos)}
 
 definition{name: visits, parameters: [modules : (List Bytes)], result: Nat, body: (Kappa.Record::countOf modules)}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "module.record" else (if (code =? 2) then "module.type" else (if (code =? 3) then "interface.shape" else (if (code =? 4) then "module.block" else (if (code =? 5) then "module.order" else (if (code =? 6) then "release.empty" else (if (code =? 7) then "release.missing" else (if (code =? 8) then "release.interface" else ""))))))))}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "module.record" else (if (code =? 2) then "module.type" else (if (code =? 3) then "interface.shape" else (if (code =? 4) then "module.block" else (if (code =? 5) then "module.order" else (if (code =? 6) then "release.empty" else (if (code =? 7) then "release.missing" else (if (code =? 8) then "release.interface" else (if (code =? 9) then "release.unmet" else "")))))))))}
 
 definition{name: kD, parameters: [], result: Bytes, body: 0x5555555555555555555555555555555555555555555555555555555555555555}
 
@@ -72,6 +78,10 @@ definition{name: holoB, parameters: [], result: Holo, body: (record Holo {kappa 
 definition{name: holoE, parameters: [], result: Holo, body: (record Holo {kappa := (kE), offers := (iX), wants := (cons (iY) (nil Bytes)), children := (cons (Kappa.Record::kB) (nil Bytes)), layers := (nil Bytes)})}
 
 definition{name: holoAWrong, parameters: [], result: Holo, body: (record Holo {kappa := (Kappa.Record::kA), offers := (iX), wants := (cons (iX) (nil Bytes)), children := (cons (Kappa.Record::kB) (nil Bytes)), layers := (nil Bytes)})}
+
+definition{name: holoAlone, parameters: [], result: Holo, body: (record Holo {kappa := (Kappa.Record::kA), offers := (iX), wants := (cons (iY) (nil Bytes)), children := (nil Bytes), layers := (nil Bytes)})}
+
+definition{name: holoAHalf, parameters: [], result: Holo, body: (record Holo {kappa := (Kappa.Record::kA), offers := (iX), wants := (cons (iX) (cons (iY) (nil Bytes))), children := (cons (Kappa.Record::kB) (nil Bytes)), layers := (nil Bytes)})}
 
 theorem{name: KN_38_an_interface_in_its_form_is_read, parameters: [], statement: ((interfaceRefusal (plainInterface)) = 0), proof: reflexivity{}, axioms: []}
 
@@ -114,5 +124,9 @@ theorem{name: KN_39_a_module_with_another_interface_than_expected_is_refused, pa
 theorem{name: KN_39_a_module_two_others_need_is_walked_once, parameters: [], statement: ((((closureRefusal (cons (Kappa.Record::kA) (cons (Kappa.Record::kB) (cons (kE) (nil Bytes)))) (cons (holoA) (cons (holoB) (cons (holoE) (nil Holo))))) =? 0) && ((visits (cons (Kappa.Record::kA) (cons (Kappa.Record::kB) (cons (kE) (nil Bytes))))) =? 3)) = true), proof: reflexivity{}, axioms: []}
 
 theorem{name: KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_children, parameters: [], statement: ((((closureRefusal (twoModules) (cons (holoA) (cons (holoB) (nil Holo)))) =? 0) && (not (Kappa.Record::occursIn (kD) (twoModules)))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_39_a_holo_whose_stated_need_no_child_offers_is_refused, parameters: [], statement: ((refusalName (closureRefusal (cons (Kappa.Record::kA) (nil Bytes)) (cons (holoAlone) (nil Holo)))) = "release.unmet"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_39_and_one_of_two_stated_needs_left_unmet_is_refused, parameters: [], statement: ((refusalName (closureRefusal (twoModules) (cons (holoAHalf) (cons (holoB) (nil Holo))))) = "release.unmet"), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
