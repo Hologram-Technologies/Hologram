@@ -31,7 +31,7 @@ const ID = "5e".repeat(32);
 const MARKER = enc.encode(`# Written by prism-code init.\nid = "${ID}"\n`);
 const kernel = kernelPins(new URL("lean-kernel/", root));
 /** The holo `npx prism-code@<pinned> init app && build` writes (parity.test.mjs builds it with npx and holds it to this). */
-const TEMPLATE_HOLO = "blake3:6119a0221bd112b443dc0d33eb881a2364a4155a805cedc115e7c5a46a352377";
+const TEMPLATE_HOLO = "blake3:8170237bde6075d5547e12a0f2511395ea89b0058786618d2560570fe29dcb87";
 
 async function line(shell, text) {
   const out = [];
