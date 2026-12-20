@@ -27,3 +27,9 @@ Feature: int
     Given the model in app/src/IntegerOnly/
     When prism-code check has Lean's kernel prove IntegerOnly.Exempt.INT_06_the_evaluator_is_exact_for_every_number
     Then prism-code build replays the hub vectors
+
+  @INT-08 @build
+  Scenario: The walk refuses a planted float in each instruction class and passes its whole-number twin
+    Given the model in app/src/IntegerOnly/
+    When prism-code check has Lean's kernel prove IntegerOnly.Walk.INT_08_the_load_float_twin_is_refused_naming_it
+    Then prism-code build of model/foundation/integer-only replays the 31 walk vectors
