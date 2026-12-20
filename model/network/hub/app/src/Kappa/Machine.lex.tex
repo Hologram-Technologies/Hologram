@@ -60,7 +60,7 @@ definition{name: leaveAnswer, parameters: [private : Nat, sealed : Nat, ownDevic
 
 definition{name: leaveWith, parameters: [shareAnswer : Nat, private : Nat, sealed : Nat, ownDevice : Nat], result: Nat, body: (if (not ((leaveAnswer private sealed ownDevice) =? 1)) then (leaveAnswer private sealed ownDevice) else (if (shareAnswer =? 0) then 1 else 194))}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 171) then "machine.step" else (if (code =? 172) then "machine.another-app" else (if (code =? 173) then "machine.awake-elsewhere" else (if (code =? 174) then "machine.piece-missing" else (if (code =? 175) then "machine.piece-wrong" else (if (code =? 177) then "machine.pieces-not-kept" else (if (code =? 178) then "machine.record-not-kept" else (if (code =? 179) then "machine.not-sealed" else (if (code =? 180) then "machine.old-holder" else (if (code =? 181) then "machine.no-yes" else (if (code =? 182) then "machine.not-the-person" else (if (code =? 183) then "machine.yes-for-another-app" else (if (code =? 184) then "machine.reach-unknown" else (if (code =? 185) then "machine.asks-for-more" else (if (code =? 186) then "machine.message-unknown" else (if (code =? 187) then "machine.covers-a-question" else (if (code =? 188) then "machine.private" else (if (code =? 189) then "machine.app-engine-not-ready" else (if (code =? 190) then "machine.no-engine" else (if (code =? 191) then "machine.person-decides" else (if (code =? 192) then "machine.another-setup" else (if (code =? 193) then "machine.app-gone" else (if (code =? 194) then "machine.not-shared" else (if (code =? 195) then "machine.parent-not-running" else (if (code =? 196) then "machine.parent-lacks" else (if (code =? 197) then "machine.record-for-another-image" else (if (code =? 198) then "machine.record-other-cores" else (if (code =? 199) then "machine.record-unknown" else (if (code =? 200) then "machine.record-none-whole" else (if (code =? 219) then "machine.description-image-not-head" else ""))))))))))))))))))))))))))))))}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 171) then "machine.step" else (if (code =? 172) then "machine.another-app" else (if (code =? 173) then "machine.awake-elsewhere" else (if (code =? 174) then "machine.piece-missing" else (if (code =? 175) then "machine.piece-wrong" else (if (code =? 177) then "machine.pieces-not-kept" else (if (code =? 178) then "machine.record-not-kept" else (if (code =? 179) then "machine.not-sealed" else (if (code =? 180) then "machine.old-holder" else (if (code =? 181) then "machine.no-yes" else (if (code =? 182) then "machine.not-the-person" else (if (code =? 183) then "machine.yes-for-another-app" else (if (code =? 184) then "machine.reach-unknown" else (if (code =? 185) then "machine.asks-for-more" else (if (code =? 186) then "machine.message-unknown" else (if (code =? 187) then "machine.covers-a-question" else (if (code =? 188) then "machine.private" else (if (code =? 189) then "machine.app-engine-not-ready" else (if (code =? 190) then "machine.no-engine" else (if (code =? 191) then "machine.person-decides" else (if (code =? 192) then "machine.another-setup" else (if (code =? 193) then "machine.app-gone" else (if (code =? 194) then "machine.not-shared" else (if (code =? 195) then "machine.parent-not-running" else (if (code =? 196) then "machine.parent-lacks" else (if (code =? 197) then "machine.record-for-another-image" else (if (code =? 198) then "machine.record-other-cores" else (if (code =? 199) then "machine.record-unknown" else (if (code =? 200) then "machine.record-none-whole" else (if (code =? 201) then "machine.approved-not-running" else (if (code =? 203) then "machine.guest-mismatch" else (if (code =? 204) then "machine.one-core-only" else (if (code =? 205) then "machine.seed-on-resume" else (if (code =? 206) then "machine.vlan-out-of-range" else (if (code =? 219) then "machine.description-image-not-head" else (if (code =? 220) then "machine.platform-mismatch" else (if (code =? 221) then "machine.memory-not-whole-2mb" else (if (code =? 222) then "machine.device-kind-unknown" else (if (code =? 223) then "machine.disk-plan-not-whole" else "")))))))))))))))))))))))))))))))))))))))}
 
 definition{name: breaks_a_need_ends_waiting_on_its_way_or_running, parameters: [state : Nat], result: Bool, body: (not (((needState state) =? 3) || (((needState state) =? 6) || (((needState state) =? 7) || ((needState state) =? 171)))))}
 
@@ -522,11 +522,23 @@ theorem{name: KMA_11_refusal_199_has_its_name, parameters: [], statement: ((refu
 
 theorem{name: KMA_11_refusal_200_has_its_name, parameters: [], statement: ((refusalName 200) = "machine.record-none-whole"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KMA_11_201_has_no_name, parameters: [], statement: ((refusalName 201) = ""), proof: reflexivity{}, axioms: []}
+theorem{name: KMA_11_refusal_201_has_its_name, parameters: [], statement: ((refusalName 201) = "machine.approved-not-running"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_202_has_no_name, parameters: [], statement: ((refusalName 202) = ""), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_203_has_its_name, parameters: [], statement: ((refusalName 203) = "machine.guest-mismatch"), proof: reflexivity{}, axioms: []}
 
 theorem{name: KMA_11_refusal_219_has_its_name, parameters: [], statement: ((refusalName 219) = "machine.description-image-not-head"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KMA_11_220_has_no_name, parameters: [], statement: ((refusalName 220) = ""), proof: reflexivity{}, axioms: []}
+theorem{name: KMA_11_refusal_220_has_its_name, parameters: [], statement: ((refusalName 220) = "machine.platform-mismatch"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_221_has_its_name, parameters: [], statement: ((refusalName 221) = "machine.memory-not-whole-2mb"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_222_has_its_name, parameters: [], statement: ((refusalName 222) = "machine.device-kind-unknown"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_223_has_its_name, parameters: [], statement: ((refusalName 223) = "machine.disk-plan-not-whole"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_224_has_no_name, parameters: [], statement: ((refusalName 224) = ""), proof: reflexivity{}, axioms: []}
 
 theorem{name: KMA_11_refusal_171_has_its_name, parameters: [], statement: ((refusalName 171) = "machine.step"), proof: reflexivity{}, axioms: []}
 
@@ -738,6 +750,34 @@ definition{name: breaks_a_fresh_boot_starts_only_the_image_the_release_takes, pa
 theorem{name: KMA_17_a_fresh_boot_starts_only_the_image_the_release_takes, parameters: [saved : Nat, savedWhole : Nat, imageIsHead : Nat, lastIsHead : Nat, newCores : Nat, lastCores : Nat, coresHere : Nat], statement: ((breaks_a_fresh_boot_starts_only_the_image_the_release_takes saved savedWhole imageIsHead lastIsHead newCores lastCores coresHere) = false), proof: linear_arithmetic{definitions: [breaks_a_fresh_boot_starts_only_the_image_the_release_takes, savedAnswer]}, axioms: [Quot.sound, propext]}
 
 theorem{name: KMA_17_a_description_naming_another_image_is_named, parameters: [], statement: ((startAnswer 6 1 1 1 1 1 1 2 0 2 0 2 0 0 0 0) = 219), proof: reflexivity{}, axioms: []}
+
+definition{name: enginePath, parameters: [], result: Nat, body: 1}
+
+definition{name: hardwarePath, parameters: [], result: Nat, body: 2}
+
+definition{name: coreAnswer, parameters: [path : Nat, cores : Nat, through : Nat], result: Nat, body: (if ((path =? 1) && (1 <? cores)) then 204 else through)}
+
+definition{name: breaks_20_more_than_one_core_on_the_engine_path_is_refused, parameters: [cores : Nat, through : Nat], result: Bool, body: ((1 <? cores) && (not ((coreAnswer 1 cores through) =? 204)))}
+
+definition{name: breaks_20_one_core_on_the_engine_path_answers_as_its_rules_do, parameters: [through : Nat], result: Bool, body: (not ((coreAnswer 1 1 through) =? through))}
+
+definition{name: breaks_20_the_hardware_path_is_never_refused_by_this_rule, parameters: [cores : Nat, through : Nat], result: Bool, body: (not ((coreAnswer 2 cores through) =? through))}
+
+theorem{name: KMA_20_more_than_one_core_on_the_engine_path_is_refused, parameters: [cores : Nat, through : Nat], statement: ((breaks_20_more_than_one_core_on_the_engine_path_is_refused cores through) = false), proof: linear_arithmetic{definitions: [breaks_20_more_than_one_core_on_the_engine_path_is_refused, coreAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_20_one_core_on_the_engine_path_answers_as_its_rules_do, parameters: [through : Nat], statement: ((breaks_20_one_core_on_the_engine_path_answers_as_its_rules_do through) = false), proof: linear_arithmetic{definitions: [breaks_20_one_core_on_the_engine_path_answers_as_its_rules_do, coreAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_20_the_hardware_path_is_never_refused_by_this_rule, parameters: [cores : Nat, through : Nat], statement: ((breaks_20_the_hardware_path_is_never_refused_by_this_rule cores through) = false), proof: linear_arithmetic{definitions: [breaks_20_the_hardware_path_is_never_refused_by_this_rule, coreAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KMA_20_a_two_core_start_on_the_engine_path_is_refused, parameters: [], statement: ((coreAnswer (enginePath) 2 0) = 204), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_205_has_its_name, parameters: [], statement: ((refusalName 205) = "machine.seed-on-resume"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_206_has_its_name, parameters: [], statement: ((refusalName 206) = "machine.vlan-out-of-range"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_207_has_no_name, parameters: [], statement: ((refusalName 207) = ""), proof: reflexivity{}, axioms: []}
+
+theorem{name: KMA_11_refusal_204_has_its_name, parameters: [], statement: ((refusalName 204) = "machine.one-core-only"), proof: reflexivity{}, axioms: []}
 
 \end{semanticmodule}
 \end{lexlean}
