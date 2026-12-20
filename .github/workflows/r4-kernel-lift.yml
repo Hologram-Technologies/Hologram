@@ -5,11 +5,11 @@ name: r4 kernel lift and engine (trial)
 on:
   push:
     branches: [ubuntu/r4-kernel-lift]
-    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml]
+    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex]
   # The engine's own check on a change to it: `shell test` runs the Node tests alone for such a pull request
   # (.github/ci-plan.sh), so this workflow is what answers for it.
   pull_request:
-    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml]
+    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex]
   workflow_dispatch:
 
 # One run per pull request: a newer head's run takes the place of the older one's. A push or a request keeps its run.
@@ -348,16 +348,27 @@ jobs:
         with:
           node-version: 22
 
+      - name: Build the integer-only model from this commit, for the float gate to ask
+        run: |
+          p=model/foundation/integer-only h=model/network/hub/app/src
+          # The hub's rules are placed for the build (a generated copy, never committed here), as the content store does.
+          mkdir -p $p/src/IntegerOnly $p/src/Foundation/View/Text/V1
+          cp $h/IntegerOnly/Exempt.lex.tex $p/src/IntegerOnly/
+          cp $h/Foundation/Text.lex.tex $p/src/Foundation/
+          cp $h/Foundation/View/Text/V1/Model.lex.tex $p/src/Foundation/View/Text/V1/
+          (cd $p && npx --yes prism-code@0.11.14 build --json | tee "$RUNNER_TEMP/integer-only-build.json")
+          cp $p/.prism/build/integer-only.holo "$RUNNER_TEMP/integer-only.holo"
+
       - name: Keep only the engine's exports, then remove what nothing calls
         working-directory: tools/engine-harness
         run: |
           raw=r4-engine/target/wasm32-unknown-unknown/release/r4_engine.wasm
-          node tools/float-free.mjs --hub ../../model/foundation/integer-only/integer-only.holo "$raw" || echo "(before cutting: floats above come from code the engine does not export)"
+          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$raw" || echo "(before cutting: floats above come from code the engine does not export)"
           tok=r4-tokenizer/target/wasm32-unknown-unknown/release/r4_tokenizer.wasm
           node tools/keep-exports.mjs "$tok" "$RUNNER_TEMP/tok-kept.wasm" alloc,release,convert,out_ptr
           wasm-opt -all -Oz --remove-unused-module-elements "$RUNNER_TEMP/tok-kept.wasm" -o "$RUNNER_TEMP/r4-tokenizer.wasm"
           ls -l "$RUNNER_TEMP/r4-tokenizer.wasm"
-          node tools/float-free.mjs --hub ../../model/foundation/integer-only/integer-only.holo "$RUNNER_TEMP/r4-tokenizer.wasm" || echo "(converter: report only; it runs once per model, not in the engine)"
+          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/r4-tokenizer.wasm" || echo "(converter: report only; it runs once per model, not in the engine)"
           node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos,save_state,load_state,kappa
           wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/opt.wasm"
           # JSON and float printing the engine cannot reach (it parses no JSON and makes no float), kept only by
@@ -384,8 +395,8 @@ jobs:
       - name: Float audit of the whole module (exit 1 on any float)
         working-directory: tools/engine-harness
         run: |
-          node tools/float-free.mjs --hub ../../model/foundation/integer-only/integer-only.holo --self-test
-          node tools/float-free.mjs --hub ../../model/foundation/integer-only/integer-only.holo "$RUNNER_TEMP/r4-engine.wasm"
+          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" --self-test
+          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/r4-engine.wasm"
 
       - name: Keep the engine
         if: always()
