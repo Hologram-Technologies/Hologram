@@ -1793,7 +1793,7 @@ theorems = ["Kappa.Space.SPC_09_a_result_of_public_inputs_is_public", "Kappa.Spa
 id = "SPC-10"
 level = "build"
 suite = "kappa-space"
-statement = "Asking a cache for a result is a placement ask: it passes policyAnswer with the result's computed public flag, so This device asks no cache beyond the device, the person's own cache is asked under Private and Hybrid cloud, and a public cache only for public results or sealed ones under Hybrid cloud. Limits: one theorem holds for every input; the others at the stated inputs only; whether a public cache exists is the owner's call"
+statement = "Asking a cache for a result is a placement ask: it passes policyAnswer with the result's computed public flag, so This device asks no cache beyond the device, the person's own cache is asked under Private and Hybrid cloud, and a public cache only for public results or sealed ones under Hybrid cloud. Limits: one theorem holds for every input; the others at the stated inputs only; whether a public cache exists is the owner's call; a holder that serves blocks sees which kappas are asked of it and when, whoever asks; nothing in this row hides that, so an ask outside the person's own devices tells that holder what is wanted"
 theorems = ["Kappa.Space.SPC_10_a_cache_ask_is_a_placement_ask", "Kappa.Space.SPC_10_this_device_asks_no_cache_beyond_the_device", "Kappa.Space.SPC_10_this_device_asks_none_of_the_persons_other_devices", "Kappa.Space.SPC_10_private_cloud_asks_the_persons_own_cache", "Kappa.Space.SPC_10_private_cloud_asks_a_public_cache_for_a_public_result", "Kappa.Space.SPC_10_a_private_result_never_goes_to_a_public_cache_unsealed", "Kappa.Space.SPC_10_a_sealed_private_result_reaches_a_public_holder_only_under_hybrid_cloud"]
 
 [[id]]
