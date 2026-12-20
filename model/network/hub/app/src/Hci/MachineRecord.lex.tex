@@ -5,6 +5,7 @@
 \importmodule{Foundation.Text}
 \importmodule{Hci.Machine}
 \importmodule{Kappa.Space}
+\importmodule{Kappa.Record}
 \title{Text application model}
 \begin{semanticmodule}
 structure{
@@ -40,6 +41,11 @@ theorem{name: HCI_109_the_record_names_its_initrd, parameters: [manifest : Bytes
 theorem{name: HCI_109_the_record_names_its_manifest, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) manifest) = manifest), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_109_the_record_names_its_image_config, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) config) = config), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_110_the_record_names_its_tape, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) tape) = tape), proof: reflexivity{}, axioms: []}
+definition{name: tapeHolds, parameters: [tape : Bytes], result: Bool, body: ((Kappa.Record::formOf tape) =? (Kappa.Record::kindNode))}
+
+theorem{name: HCI_110_a_node_is_a_tape, parameters: [], statement: ((tapeHolds (Kappa.Record::encodeNode (Kappa.Record::kC) 0 0 (cons (Kappa.Record::kA) (cons (Kappa.Record::kB) (nil Bytes))))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_110_a_step_record_is_not_a_tape, parameters: [], statement: ((tapeHolds (Kappa.Record::oneStep)) = false), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_110_bytes_that_are_no_record_are_not_a_tape, parameters: [], statement: ((tapeHolds (Foundation.Text::empty)) = false), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_111_the_record_names_its_guest_kind, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) guest) = guest), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_111_a_missing_guest_kind_does_not_hold, parameters: [], statement: ((guestHolds 0) = false), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_111_a_machine_with_devices_holds, parameters: [], statement: ((guestHolds 1) = true), proof: reflexivity{}, axioms: []}
