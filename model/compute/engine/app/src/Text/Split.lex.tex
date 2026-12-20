@@ -2,6 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \importmodule{Text.Kinds}
+\importmodule{Text.Utf8}
 \title{addition}
 \begin{semanticmodule}
 definition{
@@ -50,12 +51,31 @@ definition{
 }
 
 definition{
+  name: letterRunFrom,
+  parameters: [ranges : (List (List Nat)), cs : (List Nat), n : Nat],
+  result: Nat,
+  body: (match cs
+    | List.nil => n
+    | List.cons c rest => (if (Text.Kinds::isLetter ranges c) then (letterRunFrom ranges rest (n + 1)) else n)),
+  recursive_argument: cs,
+  executable: true
+}
+
+definition{
   name: letterRun,
   parameters: [ranges : (List (List Nat)), cs : (List Nat)],
   result: Nat,
+  body: (letterRunFrom ranges cs 0),
+  executable: true
+}
+
+definition{
+  name: otherRunFrom,
+  parameters: [ranges : (List (List Nat)), cs : (List Nat), n : Nat],
+  result: Nat,
   body: (match cs
-    | List.nil => 0
-    | List.cons c rest => (if (Text.Kinds::isLetter ranges c) then (1 + (letterRun ranges rest)) else 0)),
+    | List.nil => n
+    | List.cons c rest => (if (Text.Kinds::isOther ranges c) then (otherRunFrom ranges rest (n + 1)) else n)),
   recursive_argument: cs,
   executable: true
 }
@@ -64,9 +84,17 @@ definition{
   name: otherRun,
   parameters: [ranges : (List (List Nat)), cs : (List Nat)],
   result: Nat,
+  body: (otherRunFrom ranges cs 0),
+  executable: true
+}
+
+definition{
+  name: newlineRunFrom,
+  parameters: [cs : (List Nat), n : Nat],
+  result: Nat,
   body: (match cs
-    | List.nil => 0
-    | List.cons c rest => (if (Text.Kinds::isOther ranges c) then (1 + (otherRun ranges rest)) else 0)),
+    | List.nil => n
+    | List.cons c rest => (if (Text.Kinds::isNewline c) then (newlineRunFrom rest (n + 1)) else n)),
   recursive_argument: cs,
   executable: true
 }
@@ -75,9 +103,17 @@ definition{
   name: newlineRun,
   parameters: [cs : (List Nat)],
   result: Nat,
+  body: (newlineRunFrom cs 0),
+  executable: true
+}
+
+definition{
+  name: spaceRunFrom,
+  parameters: [cs : (List Nat), n : Nat],
+  result: Nat,
   body: (match cs
-    | List.nil => 0
-    | List.cons c rest => (if (Text.Kinds::isNewline c) then (1 + (newlineRun rest)) else 0)),
+    | List.nil => n
+    | List.cons c rest => (if (Text.Kinds::isSpace c) then (spaceRunFrom rest (n + 1)) else n)),
   recursive_argument: cs,
   executable: true
 }
@@ -86,10 +122,7 @@ definition{
   name: spaceRun,
   parameters: [cs : (List Nat)],
   result: Nat,
-  body: (match cs
-    | List.nil => 0
-    | List.cons c rest => (if (Text.Kinds::isSpace c) then (1 + (spaceRun rest)) else 0)),
-  recursive_argument: cs,
+  body: (spaceRunFrom cs 0),
   executable: true
 }
 
@@ -127,15 +160,23 @@ definition{
 }
 
 definition{
+  name: takeOnto,
+  parameters: [cs : (List Nat), n : Nat, done : (List Nat)],
+  result: (List Nat),
+  body: (match n
+    | Nat.zero => (Text.Utf8::turned done (nil Nat))
+    | Nat.succ m => (match cs
+      | List.nil => (Text.Utf8::turned done (nil Nat))
+      | List.cons c rest => (takeOnto rest m (cons c done)))),
+  recursive_argument: n,
+  executable: true
+}
+
+definition{
   name: takeN,
   parameters: [cs : (List Nat), n : Nat],
   result: (List Nat),
-  body: (match n
-    | Nat.zero => (nil Nat)
-    | Nat.succ m => (match cs
-      | List.nil => (nil Nat)
-      | List.cons c rest => (cons c (takeN rest m)))),
-  recursive_argument: n,
+  body: (takeOnto cs n (nil Nat)),
   executable: true
 }
 
@@ -184,14 +225,25 @@ definition{
 
 definition{
   name: piecesWith,
-  parameters: [ranges : (List (List Nat)), cs : (List Nat), fuel : Nat],
+  parameters: [ranges : (List (List Nat)), cs : (List Nat), fuel : Nat, done : (List (List Nat))],
   result: (List (List Nat)),
   body: (match fuel
-    | Nat.zero => (nil (List Nat))
+    | Nat.zero => (Text.Utf8::listsTurned done (nil (List Nat)))
     | Nat.succ f => (match cs
-      | List.nil => (nil (List Nat))
-      | List.cons c rest => (cons (takeN (cons c rest) (matchLength ranges (cons c rest))) (piecesWith ranges (dropN (cons c rest) (matchLength ranges (cons c rest))) f)))),
+      | List.nil => (Text.Utf8::listsTurned done (nil (List Nat)))
+      | List.cons c rest => (let size : Nat := (matchLength ranges (cons c rest)); (piecesWith ranges (dropN (cons c rest) size) f (cons (takeN (cons c rest) size) done))))),
   recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: countFrom,
+  parameters: [cs : (List Nat), n : Nat],
+  result: Nat,
+  body: (match cs
+    | List.nil => n
+    | List.cons c rest => (countFrom rest (n + 1))),
+  recursive_argument: cs,
   executable: true
 }
 
@@ -199,10 +251,7 @@ definition{
   name: countOf,
   parameters: [cs : (List Nat)],
   result: Nat,
-  body: (match cs
-    | List.nil => 0
-    | List.cons c rest => (1 + (countOf rest))),
-  recursive_argument: cs,
+  body: (countFrom cs 0),
   executable: true
 }
 
@@ -210,7 +259,7 @@ definition{
   name: pieces,
   parameters: [ranges : (List (List Nat)), cs : (List Nat)],
   result: (List (List Nat)),
-  body: (piecesWith ranges cs (countOf cs)),
+  body: (piecesWith ranges cs (countOf cs) (nil (List Nat))),
   executable: true
 }
 \end{semanticmodule}
