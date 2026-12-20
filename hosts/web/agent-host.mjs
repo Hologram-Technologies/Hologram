@@ -80,8 +80,27 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   // The model in the tab, should the person have granted it (agent-local-chat.mjs): opened from this page's store, the
   // grant being their yes to fetch it once, at the first call that names it.
   setLocalOpener(() => openLocalChat({ kernels, store, approval: true }));
+  // The version of the stored project the live copy was read from, by its label, read before the files are: what the
+  // review shows, and the only version a Keep or an Undo is saved over. undefined: a folder with no label for the whole.
+  const labelNow = async () => (typeof workspace.label === "function" ? workspace.label() : undefined);
+  let version = await labelNow();
   const live = await mirrorOf(workspace, { root });
-  const branch = await openBranch({ kernels, store, live, session, root });
+  // Saved in the project, and only the disk beside it refused (dev.mjs): the step goes on to its end, then says so.
+  let notOnDisk = null;
+  const landed = (error) => { if (!("landed" in Object(error))) throw error; notOnDisk = error; return error.landed; };
+  /**
+   * The one way a Keep, a promote or their Undo reaches the person's stored project (agent-branch.mjs save), before the
+   * live copy follows: everything in one change, over the version the person was shown, or nothing at all.
+   */
+  const save = async (writes, done) => {
+    const meanwhile = () => { throw Object.assign(new Error(`Nothing was ${done}: you saved something meanwhile. Look at the change again.`), { code: "agent.conflict" }); };
+    const files = [], gone = [];
+    for (const [path, bytes] of writes) if (bytes === null) gone.push(path); else files.push([path, bytes]);
+    // A machine's folder, or one on the disk, has no label for the whole (version undefined) and so no version to compare
+    // with: what is saved there meanwhile is written over, as before. An open gap, written down.
+    version = await workspace.writeFiles(files, { expect: version, gone }).catch((error) => (error?.code === "fs.conflict" ? meanwhile() : landed(error)));
+  };
+  const branch = await openBranch({ kernels, store, live, session, root, save });
   // Trust and the granted models are read from the settings when they are needed, so a yes the person gives, or a
   // model they grant, counts at once.
   const s = sessionOn({ kernels, vault, store, live, branch, settings: { ...((await settings()) ?? {}), trustNow: async () => (await settings())?.trust ?? null, modelsNow: async () => (await settings())?.models ?? [], skillsNow: skills },
@@ -101,6 +120,7 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
   let refreshing = null;
   const refreshNow = async () => {
     const limit = 20000;
+    const label = await labelNow(); // before the files: what is saved while they are read is then a newer version
     const entries = await walk(workspace, { path: "", limit });
     const there = new Set();
     let changed = 0;
@@ -127,38 +147,35 @@ export async function pageAgent({ kernels, store, workspace, vault, settings, se
       changed += 1;
     }
     if (changed) s.review?.rebase?.();
+    version = label;
     return changed;
   };
   /** The copy brought up to the person's project as it is now; gives how many files had changed. One at a time. */
-  const refresh = () => (refreshing ??= refreshNow().finally(() => { refreshing = null; }));
+  const refresh = () => (refreshing ??= inTurn(refreshNow).finally(() => { refreshing = null; }));
+  // A refresh and a save never overlap: what is kept is saved over the version the copy is of, and the copy follows.
+  let turn = Promise.resolve();
+  const inTurn = (work) => { const next = turn.then(work); turn = next.catch(() => {}); return next; };
+  // Where the person saved meanwhile, the copy is brought up to it before they are told, so they look at the newer files.
+  const saving = (work) => inTurn(async () => { notOnDisk = null; const out = await work(); if (notOnDisk) throw notOnDisk; return out; }).catch(async (error) => { if (error?.code === "agent.conflict") await refresh().catch(() => 0); throw error; });
+  // The editor keeps a hunk with no look at the files first, so this does: a hunk is named by its own lines, and one that is no longer there is refused.
+  const review = Object.freeze({ ...s.review, act: async (...given) => { await refresh(); return saving(() => s.review.act(...given)); }, file: (...given) => saving(() => s.review.file(...given)) });
   const fresh = (work) => (typeof work === "function" ? async (...given) => { await refresh().catch(() => 0); return work(...given); } : work);
   const promote = async (options) => {
     await refresh(); // what the person wrote meanwhile counts: the promote is then stale, and never over it
-    const out = await s.branch.promote(options);
-    for (const c of out.changes) {
-      if (c.change === "deleted") await workspace.delete(c.path).catch(() => null);
-      else await workspace.writeFile(c.path, live.fs.readFile(`${root}/${c.path}`));
-    }
-    return out;
+    return saving(() => s.branch.promote(options));
   };
-  // Undo a promote (a two-way door, HK-92): the live tree back to the one kept just before it, and each file the
-  // promote changed written back to the workspace (or removed), through its gated calls.
-  const undoPromote = async (undo, options) => {
-    const before = new Map([...walkLive()].map(([path, bytes]) => [path, bytes]));
+  // Undo a promote (a two-way door, HK-92): the stored project and the live tree back to the one kept just before
+  // it, only the files that differ (5.8 s when all were written, for Hologram's own 540; docs/SELF-EDIT-STRESS.md).
+  // As a promote, it first brings the copy up to what the person saved since, so `as` is compared with that.
+  const undoPromote = async (undo, options = {}) => { await refresh(); return saving(async () => {
     const out = await s.branch.undoPromote(undo, options);
-    if (out.answer !== "apply") return out;
     // The review goes on from the tree the undo put back (agent-review.mjs rebase).
-    s.review?.rebase?.();
-    const after = walkLive();
-    for (const path of before.keys()) if (!after.has(path)) await workspace.delete(path).catch(() => null);
-    // Only what the undo changed is written: the tree put back holds new bytes for every file, so telling them apart
-    // by identity wrote the whole project again (5.8 s for Hologram's own, 540 files; docs/SELF-EDIT-STRESS.md).
-    for (const [path, bytes] of after) if (!sameBytes(before.get(path), bytes)) await workspace.writeFile(path, bytes);
+    if (out.answer === "apply") s.review?.rebase?.();
     return out;
-  };
+  }); };
   const walkLive = () => { const out = new Map(); const visit = (dir) => { for (const e of live.fs.readdir(dir, { withFileTypes: true })) { const at = `${dir}/${e.name}`; if (e.isDirectory()) visit(at); else out.set(at.slice(root.length + 1), live.fs.readFile(at)); } }; if (live.fs.exists(root)) visit(root); return out; };
   // `check` is the editor's LexLean (agent-lexlean.mjs editorCheck), over the person's own workspace, not the branch.
   // A skill the person keeps is written to the workspace too, as a promote writes, so it is there after a reload.
   const adoptLast = (o = {}) => s.adoptLast({ ...o, keep: (path, bytes) => workspace.writeFile(path, bytes) });
-  return { ai: Object.freeze({ ...s, chat: fresh(s.chat), edit: fresh(s.edit), run: fresh(s.run), refresh, adoptLast, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
+  return { ai: Object.freeze({ ...s, chat: fresh(s.chat), edit: fresh(s.edit), run: fresh(s.run), refresh, review, adoptLast, ...(check ? { check } : {}), branch: Object.freeze({ ...s.branch, promote, undoPromote }) }), live };
 }

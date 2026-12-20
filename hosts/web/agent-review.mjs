@@ -6,8 +6,8 @@
 // an extension never does), and a hunk over a live file that moved since the review began is a conflict, never kept.
 // Keep writes that hunk into the live file; undo takes it out of the branch. A file is kept or undone as all its
 // pending hunks at once. Nothing here decides: it computes the hunks and the facts, and acts on the word.
-import { ask } from "./agent-kernel.mjs";
-import { filesOf } from "./agent-branch.mjs";
+import { ask, standingWord } from "./agent-kernel.mjs";
+import { filesOf, PERSON } from "./agent-branch.mjs";
 import { labelOf } from "./store.mjs";
 
 const enc = new TextEncoder();
@@ -60,40 +60,49 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
       return { id, state: decided.get(`${path}#${id}`) ?? "pending", ...h, removed: a.slice(...h.from), added: b.slice(...h.to) };
     });
   }
-  /** Every changed file with its hunks, and how many lines it adds and removes. */
+  /** Every changed file with its hunks, how many lines it adds and removes, and the labels of both sides: a picture changes in no line. */
   function files() {
     return changed().map((path) => {
       const hunks = hunksFor(path);
-      return { path, hunks, added: hunks.reduce((s, h) => s + h.added.length, 0), removed: hunks.reduce((s, h) => s + h.removed.length, 0), created: liveBytes(path) === null, deleted: branchBytes(path) === null };
+      return { path, seen: seenOf(path), hunks, added: hunks.reduce((s, h) => s + h.added.length, 0), removed: hunks.reduce((s, h) => s + h.removed.length, 0), created: liveBytes(path) === null, deleted: branchBytes(path) === null };
     });
   }
 
   /** The hunk word's answer for one hunk. */
-  const said = (path, h, action, principal) => ask(kernels, "hunk", { principal, action, state: h.state, base: kappaOrNull(liveBytes(path)) !== base.get(path) ? "stale" : "current" });
-  /** Files kept, by the branch's one step (agent-branch.mjs keep: only what its check passed on), all or none. */
+  const said = async (path, h, action, principal) => ask(kernels, "hunk", { principal, action, state: h.state, base: await standingWord(kernels, kappaOrNull(liveBytes(path)), base.get(path)) });
+  /** What the person's answer is given on: the label of the live file and of the branch's. */
+  const seenOf = (path) => [kappaOrNull(liveBytes(path)), kappaOrNull(branchBytes(path))];
+  /**
+   * Files kept, [[path, seen, bytes]], by the branch's one step (agent-branch.mjs keep: only what its check passed on),
+   * all or none, and only over the files the answers were given on: one that is another by now is never written over.
+   */
   async function keep(writes) {
-    await branch.keep(writes);
+    await branch.standing(() => JSON.stringify(writes.map(([path]) => seenOf(path))), JSON.stringify(writes.map(([, seen]) => seen)), "Nothing was kept: a file changed meanwhile. Look at the change again.", PERSON);
+    await branch.keep(writes.map(([path, , bytes]) => [path, bytes]));
     for (const [path] of writes) base.set(path, kappaOrNull(liveBytes(path)));
   }
-
-  /** A file of the branch given back: these bytes, or null, no file. */
-  const give = (path, bytes) => (bytes === null ? branch.remove(path) : branch.write(path, bytes));
+  /**
+   * Undone, by the branch's one step (agent-branch.mjs giveBack). A whole file given back is the live one again, so its
+   * review begins again from that one, as after a keep: what the agent writes next is a change of the file as it is now.
+   */
+  async function undo(what) {
+    await branch.giveBack(what);
+    for (const [path, [label], hunk] of what) if (!hunk) base.set(path, label);
+  }
 
   /** One hunk: the hunk word first, then the write the answer means. Gives the word's answer. */
   async function act(path, id, action, principal = "person") {
-    const hunks = hunksFor(path);
+    const seen = seenOf(path), hunks = hunksFor(path);
     const h = hunks.find((x) => x.id === id) ?? refuse("review.hunk", `no hunk ${id} in ${path}`);
     const answer = await said(path, h, action, principal);
     if (answer === "accepted") {
       // Keep: the live file takes this hunk's lines; if the branch deletes the file and nothing remains, it goes.
       const a = linesOf(liveBytes(path));
       const next = [...a.slice(0, h.from[0]), ...h.added, ...a.slice(h.from[1])];
-      await keep([[path, branchBytes(path) === null && hunks.length === 1 ? null : enc.encode(next.join("\n"))]]);
+      await keep([[path, seen, branchBytes(path) === null && hunks.length === 1 ? null : enc.encode(next.join("\n"))]]);
     } else if (answer === "rejected") {
       // Undo: the branch gives this hunk's lines back as the live file has them.
-      const b = linesOf(branchBytes(path));
-      const next = [...b.slice(0, h.to[0]), ...h.removed, ...b.slice(h.to[1])];
-      await give(path, liveBytes(path) === null && hunks.length === 1 ? null : next.join("\n"));
+      await undo([hunks.length === 1 ? [path, seen] : [path, seen, h]]);
     }
     if (["accepted", "rejected", "pending"].includes(answer)) decided.delete(`${path}#${id}`);
     return answer;
@@ -102,19 +111,24 @@ export function openReview({ kernels, branch, live, root = "/workspace" }) {
   /**
    * A whole file, or every changed file ("" for the path): each pending hunk put to the word, then the file kept as
    * the branch has it or undone as the live tree has it. Files are kept together, so what was checked whole is kept
-   * whole; one the word answers otherwise (a conflict) is left as it is. A change that shows in no line (a picture's
-   * bytes) is one pending change of its own. Gives the answers.
+   * whole, and undone together, after every answer; one the word answers otherwise (a conflict) is left as it is. A
+   * change that shows in no line (a picture's bytes) is one pending change of its own. Gives the answers.
+   * `shown` is the review the person pressed on, files() as JSON: an answer given on another one counts for nothing.
    */
-  async function file(path, action, principal = "person") {
-    const out = [], kept = [];
-    for (const one of changed().filter((p) => ["", p].includes(path))) {
+  async function file(path, action, principal = "person", { shown = JSON.stringify(files()) } = {}) {
+    // What the answers are given on is read now, before any wait.
+    const asked = changed().filter((p) => ["", p].includes(path)).map((p) => [p, seenOf(p)]);
+    await branch.standing(() => JSON.stringify(files()), shown, "Nothing was kept or undone: the files changed after this was shown. Look at the change again.", PERSON);
+    const out = [], kept = [], undone = [];
+    for (const [one, seen] of asked) {
       const answers = [], hunks = hunksFor(one);
       for (const h of hunks.length ? hunks : [{ state: "pending" }]) answers.push(await said(one, h, action, principal));
       out.push(...answers);
       const all = [...new Set(answers)].join();
-      if (all === "accepted") kept.push([one, branchBytes(one)]);
-      if (all === "rejected") await give(one, liveBytes(one));
+      if (all === "accepted") kept.push([one, seen, branchBytes(one)]);
+      if (all === "rejected") undone.push([one, seen]);
     }
+    if (undone.length) await undo(undone);
     await keep(kept);
     return out;
   }

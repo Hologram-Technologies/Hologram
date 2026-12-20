@@ -369,6 +369,13 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with drive are answered by the agent kernel, by HolospaceDrive
 
+  @HK-1062 @build
+  Scenario: An answer holds only while what it was given on still stands: two equal labels answer current, two different labels stale, and a request that is not exactly two lowercase labels invalid. Tested for these labels, not proved for every label
+    Given the model in app/src/HolospaceStandingProofs.lex.tex
+    When prism-code check proves its 5 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with standing are answered by the agent kernel, by HolospaceStanding
+
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs

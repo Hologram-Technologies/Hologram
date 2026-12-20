@@ -8,7 +8,7 @@
 //
 // A model running in the tab (agent-local.mjs) would also carry its KV state as pages; a provider's model keeps none in
 // the tab, so the snapshot holds what the next request is made from.
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { createVfs } from "./vfs.mjs";
 import { openBranch } from "./agent-branch.mjs";
@@ -68,7 +68,7 @@ export async function resume({ kernels, verify, origin, me, held, store, label, 
   if (snap.schema !== SNAPSHOT_SCHEMA) refuse("move.shape", "not an agent snapshot");
   const order = ["read", "write", "network"];
   const said = await ask(kernels, "delegate", { stage: "run", to: who?.account === me ? "device" : "other", grant: order.indexOf(snap.grants?.allowed) <= order.indexOf(held?.allowed) && order.includes(snap.grants?.allowed) ? "subset" : "wider", expiry: now <= snap.expires ? "live" : "expired", signature, shape: "branch", proof: "unchecked" });
-  if (said !== "run") refuse("move.refused", `the delegate word answered ${said}`, { answer: said });
+  await settle(said, ["run"], () => ["move.refused", `the delegate word answered ${said}`, { answer: said }]);
   const point = JSON.parse(dec.decode(await store.getBlob(snap.checkpoint)));
   const live = createVfs();
   for (const [path, l] of Object.entries(point.files)) {

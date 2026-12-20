@@ -19,7 +19,7 @@
 // ARRIVE, which test/agent-account.test.mjs holds equal to those specs, as door.mjs holds DOOR: the kernel answers
 // first, and a table only where the pinned kernel does not know the word. The facts are checked here, never stated
 // by the one who asks.
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle } from "./agent-kernel.mjs";
 
 const rule = (when, then) => Object.freeze({ when: Object.freeze(when), then });
 
@@ -98,7 +98,7 @@ export const kindOf = (deviceRecord) => (deviceRecord?.presence ? "person" : "ag
  */
 export async function createAgentAccount(kernels, Prism) {
   const said = await decideAccount(kernels, { act: "create", kind: "agent", presence: "none", signature: "valid", by: "self", grant: "none", expiry: "none" });
-  if (said !== "go") refuse("account.refused", `the account word answered ${said}`);
+  await settle(said, ["go"], () => ["account.refused", `the account word answered ${said}`]);
   return Prism.createPrism({ deviceClass: "native", protection: "software" });
 }
 
@@ -128,7 +128,7 @@ export async function delegateTo(kernels, Prism, person, { pending, request, con
     grant: !stated ? "none" : within(grant.allowed, holds) ? "subset" : "wider",
     expiry: !Number.isSafeInteger(expires) ? "none" : expires > now && expires - now <= DELEGATION_MOST_MS ? "live" : "expired",
   });
-  if (said !== "go") refuse("account.refused", `the account word answered ${said}`);
+  await settle(said, ["go"], () => ["account.refused", `the account word answered ${said}`]);
   const linked = await Prism.acceptLinkRequest(person, pending, request, { now, confirmCode });
   return { session: linked.session, response: linked.response, delegation: envelope };
 }
@@ -195,6 +195,6 @@ export async function revokeAgent(kernels, Prism, session, deviceId, { by = "own
   const state = await Prism.resolvePrism(session.prism, session.log);
   const signed = await Prism.canSign(session.prism, session.log, session.device.id).catch(() => false);
   const said = await decideAccount(kernels, { act: "revoke", kind: kindOf(state.devices[deviceId]), presence: "none", signature: signed ? "valid" : "invalid", by: by === "self" ? "self" : by === "owner" ? "owner" : "other", grant: "none", expiry: "none" });
-  if (said !== "go") refuse("account.refused", `the account word answered ${said}`);
+  await settle(said, ["go"], () => ["account.refused", `the account word answered ${said}`]);
   return Prism.revokeDevice(session, deviceId, { rotate: false });
 }

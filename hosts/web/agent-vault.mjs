@@ -16,7 +16,7 @@ const HOST = /^[a-z0-9.-]+(?::\d{1,5})?$/;
 const LOOPBACK = /^(localhost|127\.\d+\.\d+\.\d+|\[::1\])(:\d+)?$/;
 const PRINCIPALS = ["worker", "person", "page", "ide", "extension", "view", "model", "tool", "mcp"];
 
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle } from "./agent-kernel.mjs";
 
 /**
  * `storage`: { get(key), set(key, value), delete(key) } holding structured-cloneable values (a CryptoKey included).
@@ -76,7 +76,7 @@ export function createVault({ kernels, storage, crypto = globalThis.crypto, fetc
     const record = await storage.get(`vault/secret/${name}`) ?? refuse("vault.missing", `no secret ${name}`);
     if (record.sealed === null) refuse("vault.missing", `${name} holds no secret`);
     const answer = await ask(kernels, "secret", { principal: PRINCIPALS.includes(principal) ? principal : "?", action: "reveal", host: "granted", consent: consent ? "fresh" : "none" });
-    if (answer !== "allow") refuse("vault.refused", `the secret word answered ${answer} to a reveal for ${principal}`, { answer });
+    await settle(answer, ["allow"], () => ["vault.refused", `the secret word answered ${answer} to a reveal for ${principal}`, { answer }]);
     return open(record);
   }
 

@@ -1,0 +1,59 @@
+{
+ "schema": "holospace/kernel-machine/1",
+ "name": "holospace-standing",
+ "word": "standing",
+ "title": "Whether what stands now is what an answer was given on (HK-1062)",
+ "module": "HolospaceStanding",
+ "written": "by hand: model/foundation/agent/app/src/HolospaceStanding.lex.tex is the source, and this file lists its fields, its proofs and its examples",
+ "purpose": "decide, from the label of what stands now and the label of what an answer was given on, whether that answer still holds",
+ "statement": "An answer holds only while what it was given on still stands: two equal labels answer current, two different labels stale, and a request that is not exactly two lowercase labels invalid. Tested for these labels, not proved for every label",
+ "requestMaximum": 142,
+ "longer": "standingIsStanding",
+ "fields": [
+  {
+   "kind": "label",
+   "name": "now",
+   "means": "0x and the 64 lowercase hex digits of the BLAKE3 label of what stands now"
+  },
+  {
+   "kind": "label",
+   "name": "seen",
+   "means": "0x and the 64 lowercase hex digits of the BLAKE3 label of what the answer was given on"
+  }
+ ],
+ "answers": [
+  "current",
+  "stale",
+  "invalid"
+ ],
+ "theorems": [
+  "standingSameLabelsAreCurrent",
+  "standingOtherLabelsAreStale",
+  "standingWithOneLabelMissingIsInvalid",
+  "standingWithNoLabelsIsInvalid",
+  "standingWithLabelsNotLowerHexIsInvalid"
+ ],
+ "failures": [],
+ "vectors": [
+  {
+   "request": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "response": "current"
+  },
+  {
+   "request": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa 0xbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb",
+   "response": "stale"
+  },
+  {
+   "request": "0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+   "response": "invalid"
+  },
+  {
+   "request": "",
+   "response": "invalid"
+  },
+  {
+   "request": "0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA 0xAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+   "response": "invalid"
+  }
+ ]
+}

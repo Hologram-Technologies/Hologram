@@ -184,11 +184,13 @@ async function opened(name, t) {
     // A goal is sent as a new run, never queued behind the last: the last run's words can be in the thread before the
     // panel has ended its run, and Enter then queues (Firefox's CI met it: "Drawn." never came).
     await chat.locator(".send:not(.stop)").waitFor({ timeout: 120_000 });
+    // The reply waited for is the one after those already in the thread: an earlier goal's same words are not this answer.
+    const before = await chat.locator(".thread").getByText(done).count();
     const from = performance.now();
     await chat.locator("textarea").fill(goal);
     await chat.locator("textarea").press("Enter");
     // Should it not come, what the chat and the model saw is said with the timeout, not only that it timed out.
-    await chat.locator(".thread").getByText(done).last().waitFor({ timeout: 300_000 }).catch(async (error) => {
+    await chat.locator(".thread").getByText(done).nth(before).waitFor({ timeout: 300_000 }).catch(async (error) => {
       const said = await chat.locator(".thread").innerText().catch(() => "");
       // Which step the agent's run was in, and for how long (agent-session.mjs marks each).
       const at = JSON.stringify(await page.evaluate(() => performance.getEntriesByName("agent:step").map((m) => ({ ...m.detail, ms: Math.round(performance.now() - m.startTime) }))));
@@ -471,6 +473,59 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         assert.notEqual(await s.until(SURFACE, `text := "${next}"`, { most: 20_000 }), null);
         const kept = await s.read(SURFACE);
         assert.ok(sawHand && kept.includes(hand), `Q ${sawHand ? "saw" : "did not see"} the person's change; after Keep all the file ${kept.includes(hand) ? "still holds" : "no longer holds"} it`);
+      });
+
+      // The person saves at each moment of a Keep all, in the file being kept, and the files are looked at again at once,
+      // as at the end of a run: what they saved is never written over.
+      await t.test("what the person saves at any moment of a Keep all stays, also when the files are looked at again before the next step", async () => {
+        const rename = (word) => s.ask(`Rename the Agents heading to "${word}".`, (turn) => [reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]), reply([["c", "prism.check", { dir: "model/foundation/interface" }]])][turn - 1] ?? reply([], "Set."), "Set.");
+        const press = async (moment) => {
+          await page.evaluate(([when, path]) => {
+            const home = globalThis.holospaceHome, project = home.open, ai = project.ai, ws = project.space.workspace;
+            globalThis.__keep = null;
+            project.kept = null;
+            const at = async (now) => {
+              if (now !== when) return;
+              const text = new TextDecoder().decode(await ws.readFile(path));
+              await ws.writeFile(path, new TextEncoder().encode(text.replace(/Approvals, [^"]*/, `Approvals, ${when}`)));
+              await ai.refresh();
+              home.seen = JSON.stringify(ai.review.files());
+            };
+            const snapshot = async () => { await at("after the review"); const label = await ai.branch.snapshot(); await at("after the snapshot"); return label; };
+            const file = async (...given) => {
+              const keeping = ai.review.file(...given), outcome = keeping.then(() => "kept", (error) => error.code);
+              await at("while it is kept");
+              globalThis.__keep = await outcome;
+              project.ai = { ...ai, review: { ...ai.review, files: () => { project.ai = ai; return ai.review.files(); } }, refresh: async () => { await ai.refresh(); await at("after the second look"); } };
+              await at("after it is kept");
+              return keeping;
+            };
+            project.ai = { ...ai, branch: { ...ai.branch, snapshot }, review: { ...ai.review, file } };
+          }, [moment, SURFACE]);
+          await chat.locator(".changes .btn.primary").click();
+          await page.waitForFunction(() => globalThis.__keep !== null, null, { timeout: 30_000 });
+          assert.notEqual(await s.until(SURFACE, `Approvals, ${moment}`, { most: 20_000 }), null, `saved ${moment}`);
+          return page.evaluate(() => globalThis.__keep);
+        };
+        // Saved while it is kept, either may be first: kept, with the person's save after it, or refused. The save stays.
+        await rename("Agents one");
+        const first = await press("while it is kept");
+        t.diagnostic(`${name}: saved while it is kept: ${first}`);
+        assert.ok(["kept", "agent.conflict"].includes(first), first);
+        for (const moment of ["after the review", "after the snapshot"]) {
+          const word = `Agents, refused ${moment}`;
+          await rename(word); // its check passes on these files, so only the save in between stops this press
+          assert.equal(await press(moment), "agent.conflict", moment);
+          assert.ok(!(await s.read(SURFACE)).includes(word), "nothing of the change was written");
+        }
+        for (const moment of ["after it is kept", "after the second look"]) {
+          const word = `Agents, ${moment}`;
+          await rename(word);
+          assert.equal(await press(moment), "kept", moment);
+          await page.waitForFunction(() => globalThis.holospaceHome.open.kept !== null, null, { timeout: 30_000 });
+          const now = await s.read(SURFACE);
+          assert.ok(now.includes(`Approvals, ${moment}`) && now.includes(word), `${moment}: what was kept and what was saved after it are both there`);
+        }
       });
 
       // (Before agents.mjs followSelf the screen was drawn only from the projection built into the shell: a kept change
