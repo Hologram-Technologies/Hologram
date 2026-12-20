@@ -97,6 +97,13 @@ statement = "Minimum sizes: at 151 px wide the wordmark's thinnest stroke covers
 theorems = ["Brand.the_minimum_sizes_keep_every_stroke_and_dot_visible"]
 
 [[id]]
+id = "BRD-19"
+level = "build"
+suite = "brand"
+statement = "The banner's mark ripples outward: each of the 70 dots of logomarkDots has a base and peak opacity (base at least 140 and peak at least base and at most 1000, in thousandths) and a negative animation delay in milliseconds, with (delay - 5) x 104,000 <= 2,800 x distance <= (delay + 5) x 104,000 checked squared in integers, distance in thousandths of a unit, so one brightness wave crosses the mark every 2.8 s. The levels are the hologram-os README banner's, Hologram-Technologies' own; reduced motion stops it"
+theorems = ["Brand.the_logomark_dots_ripple_outward_at_one_speed"]
+
+[[id]]
 id = "RDM-01"
 level = "build"
 suite = "brand"

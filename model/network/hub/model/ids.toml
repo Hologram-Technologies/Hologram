@@ -3851,8 +3851,8 @@ theorems = ["Kappa.Room.KRO_12_answer_201_is_named_too_large", "Kappa.Room.KRO_1
 id = "LAY-01"
 level = "build"
 suite = "words"
-statement = "Nothing is moved out of a folder that serves it; the project and host folders move whole in one run, and there is no other run"
-theorems = ["Words.Layout.LAY_01_nothing_moves_out_of_a_folder_that_serves_it", "Words.Layout.LAY_01_the_project_and_host_folders_move_whole_in_one_run", "Words.Layout.LAY_01_and_there_is_no_third_run"]
+statement = "Nothing is moved out of a folder that serves it; the project and host folders move whole in one run; a third run moves the storage rules' project source from hosts/web/kappa-rules to model/storage/content-store while the storage app it serves, kappa-storage.holo, stays; and there is no fourth run"
+theorems = ["Words.Layout.LAY_01_nothing_moves_out_of_a_folder_that_serves_it", "Words.Layout.LAY_01_the_project_and_host_folders_move_whole_in_one_run", "Words.Layout.LAY_01_a_third_run_moves_the_storage_rules_source_into_the_model", "Words.Layout.LAY_01_and_the_storage_app_it_serves_stays", "Words.Layout.LAY_01_and_there_is_no_fourth_run"]
 
 [[id]]
 id = "LAY-02"
@@ -4189,3 +4189,94 @@ level = "build"
 suite = "hci"
 statement = "A machine record names by κ its first-boot seed (cloud-init NoCloud user data and network data), sealed as private; only the seed's κ is ever in a public record. The seed goes in only at a fresh start: a resume runs from its record, and a seed handed to a resume is refused as machine.seed-on-resume (205)"
 theorems = ["Hci.MachineRecord.HCI_108_a_seed_handed_to_a_resume_is_refused", "Hci.MachineRecord.HCI_108_a_fresh_start_takes_its_seed", "Hci.MachineRecord.HCI_108_a_resume_with_no_seed_answers_as_its_rules_do", "Hci.MachineRecord.HCI_108_a_fresh_start_with_a_32_byte_seed_goes_on", "Hci.MachineRecord.HCI_108_the_same_seed_handed_to_a_resume_is_refused"]
+
+[[id]]
+id = "INT-01"
+level = "build"
+suite = "int"
+statement = "No floating point in what Hologram builds: a float value type, a float instruction (loads, stores, constants, comparisons, arithmetic, conversions, reinterpretations, saturating truncations), a float-lane vector instruction and every relaxed vector instruction of any lane type are float; integer-lane vector and atomic instructions are not, and a component is judged by its core modules; an unknown kind counts as float. Cited from the WebAssembly Core Specification, Release 2.0, as ARM64's WasmGate cites it: value types 5.3.1 to 5.3.3, instructions 5.4.1 to 5.4.7, vector instructions 5.4.8; relaxed vector and atomic instructions are not in Release 2.0 and are cited from their own proposals. The list is the float-free gate's, which walks the bytes; that the list is right is checked by scan with planted twins, not one theorem"
+theorems = ["IntegerOnly.Exempt.INT_01_a_float_constant_is_a_float", "IntegerOnly.Exempt.INT_01_a_float_load_is_a_float", "IntegerOnly.Exempt.INT_01_a_float_conversion_is_a_float", "IntegerOnly.Exempt.INT_01_an_integer_add_is_not", "IntegerOnly.Exempt.INT_01_an_integer_extension_between_the_conversions_is_not", "IntegerOnly.Exempt.INT_01_a_saturating_float_truncation_is_a_float", "IntegerOnly.Exempt.INT_01_a_memory_copy_is_not", "IntegerOnly.Exempt.INT_01_a_float_lane_add_is_a_float", "IntegerOnly.Exempt.INT_01_an_integer_lane_add_is_not", "IntegerOnly.Exempt.INT_01_every_relaxed_instruction_is_refused_even_integer_lane", "IntegerOnly.Exempt.INT_01_a_float_value_type_is_a_float", "IntegerOnly.Exempt.INT_01_an_unknown_kind_counts_as_float", "IntegerOnly.Exempt.INT_01_an_atomic_instruction_is_not_a_float"]
+
+[[id]]
+id = "INT-04"
+level = "build"
+suite = "int"
+statement = "Every integer-only exemption is a row of this module, decided by the owner, and the gate's answer is this model's verdict: no float passes, a float that no row covers is refused with its first float instruction, a float a row covers is exempt by that row's name. A row covers a module only with an owner decision and a key: today the file's whole-bytes κ (12.v), so one changed byte is refused; rows for guests and R4's tokenizer are keyed by their Steps after the re-cut and cover no module until then; host JavaScript and browser layout are recorded and not scanned. Proved for every count, key and fact; the request form and answers are tested by the route vectors"
+theorems = ["IntegerOnly.Exempt.INT_04_no_float_passes", "IntegerOnly.Exempt.INT_04_a_float_no_row_covers_is_refused", "IntegerOnly.Exempt.INT_04_a_float_a_row_covers_is_exempt", "IntegerOnly.Exempt.INT_04_a_row_without_an_owner_decision_covers_nothing", "IntegerOnly.Exempt.INT_04_a_row_without_a_key_covers_nothing_when_decided", "IntegerOnly.Exempt.INT_04_a_row_without_a_key_covers_nothing_when_undecided", "IntegerOnly.Exempt.INT_04_row_1_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_2_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_3_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_4_has_no_file_key_so_covers_no_module"]
+
+[[id]]
+id = "INT-05"
+level = "build"
+suite = "int"
+statement = "Nothing verified or certified rests on an exemption: every row reaches translated at most, and a result that depends on an exempt output is capped at translated"
+theorems = ["IntegerOnly.Exempt.INT_05_every_row_reaches_translated_at_most", "IntegerOnly.Exempt.INT_05_verified_on_an_exempt_output_is_translated", "IntegerOnly.Exempt.INT_05_certified_on_an_exempt_output_is_translated"]
+
+[[id]]
+id = "INT-06"
+level = "build"
+suite = "int"
+statement = "Integer limits, one row per target: the evaluator is unbounded, prism-code's WebAssembly is exact below 2^127 and LexLean's JavaScript below 2^64, and each refuses at its limit rather than round; targets are claimed to agree only below 2^64. That the targets carry these limits is their own claim, tested by their vectors, not proved here"
+theorems = ["IntegerOnly.Exempt.INT_06_the_evaluator_is_exact_for_every_number", "IntegerOnly.Exempt.INT_06_javascript_is_exact_below_2_64", "IntegerOnly.Exempt.INT_06_javascript_refuses_2_64", "IntegerOnly.Exempt.INT_06_webassembly_is_exact_below_2_127", "IntegerOnly.Exempt.INT_06_webassembly_refuses_2_127", "IntegerOnly.Exempt.INT_06_targets_agree_below_the_javascript_limit"]
+
+[[id]]
+id = "SRC-01"
+level = "build"
+suite = "hub-source"
+statement = "A source slot the hub picks holds its copy and has not failed, and unless the runner asks, it is vetted. Left out: whether the vetted mark and the copy record are true, which the facts hand in"
+theorems = ["Hub.Proofs.Source.vettedHolds0", "Hub.Proofs.Source.vettedHolds1", "Hub.Proofs.Source.vettedHolds2", "Hub.Proofs.Source.vettedHolds3", "Hub.Proofs.Source.vettedHoldsHigh", "Hub.Proofs.Source.soundHolds0", "Hub.Proofs.Source.soundHolds1", "Hub.Proofs.Source.soundHolds2", "Hub.Proofs.Source.soundHolds3", "Hub.Proofs.Source.soundHoldsHigh"]
+
+[[id]]
+id = "SRC-02"
+level = "build"
+suite = "hub-source"
+statement = "A source slot that is not vetted is picked only when the request names the object by its address. Left out: that the address names the right object, which the reader's own check decides"
+theorems = ["Hub.Proofs.Source.addressedHolds0", "Hub.Proofs.Source.addressedHolds1", "Hub.Proofs.Source.addressedHolds2", "Hub.Proofs.Source.addressedHolds3", "Hub.Proofs.Source.addressedHoldsHigh"]
+
+[[id]]
+id = "SRC-03"
+level = "build"
+suite = "hub-source"
+statement = "The source guard answers only the slot asked for, or none: a slot past the four answers none; with no pin it gives the asked slot whenever that slot is eligible; with a pin it gives only the pinned slot, and selection with a pin gives that slot. Left out: who sets the pin, which the person's own setting decides"
+theorems = ["Hub.Proofs.Source.guardedIsRow0", "Hub.Proofs.Source.guardedIsRow1", "Hub.Proofs.Source.guardedIsRow2", "Hub.Proofs.Source.guardedIsRow3", "Hub.Proofs.Source.guardedRefusesHigh", "Hub.Proofs.Source.guardHolds0", "Hub.Proofs.Source.guardHolds1", "Hub.Proofs.Source.guardHolds2", "Hub.Proofs.Source.guardHolds3", "Hub.Proofs.Source.guardHoldsHigh", "Hub.Proofs.Source.keepsHolds0", "Hub.Proofs.Source.keepsHolds1", "Hub.Proofs.Source.keepsHolds2", "Hub.Proofs.Source.keepsHolds3", "Hub.Proofs.Source.keepsHoldsHigh", "Hub.Proofs.Source.pinSentHolds0", "Hub.Proofs.Source.pinSentHolds1", "Hub.Proofs.Source.pinSentHolds2", "Hub.Proofs.Source.pinSentHolds3", "Hub.Proofs.Source.pinSentHoldsHigh", "Hub.Proofs.Source.selectGives0Pinned", "Hub.Proofs.Source.guardPasses0", "Hub.Proofs.Source.selectGives1Pinned", "Hub.Proofs.Source.guardPasses1", "Hub.Proofs.Source.selectGives2Pinned", "Hub.Proofs.Source.guardPasses2", "Hub.Proofs.Source.selectGives3Pinned", "Hub.Proofs.Source.guardPasses3"]
+
+[[id]]
+id = "SRC-04"
+level = "build"
+suite = "hub-source"
+statement = "With no pin and no slot asked, the hub picks the first usable source slot, else the first eligible one, else none, and these are the answers it gave before the guard. Left out: what makes a slot usable or eligible, which the facts hand in"
+theorems = ["Hub.Proofs.Source.selectFreeIsChain", "Hub.Proofs.Source.freeStep0", "Hub.Proofs.Source.freeArm0", "Hub.Proofs.Source.freeStep1", "Hub.Proofs.Source.freeArm1", "Hub.Proofs.Source.freeStep2", "Hub.Proofs.Source.freeArm2", "Hub.Proofs.Source.freeStep3", "Hub.Proofs.Source.freeArm3", "Hub.Proofs.Source.freeStep4", "Hub.Proofs.Source.freeArm4", "Hub.Proofs.Source.freeStep5", "Hub.Proofs.Source.freeArm5", "Hub.Proofs.Source.freeStep6", "Hub.Proofs.Source.freeArm6", "Hub.Proofs.Source.freeStep7", "Hub.Proofs.Source.freeArm7"]
+
+[[id]]
+id = "QKP-01"
+level = "build"
+suite = "q-keep"
+statement = "A skill's text is read only when its address checks: the address stated for it is the BLAKE3 the reader computes of its bytes, and a text with no address or a different one is never read"
+theorems = ["Skill.QKeep.QKP_01_a_text_whose_address_does_not_check_is_never_read", "Skill.QKeep.QKP_01_the_same_address_checks", "Skill.QKeep.QKP_01_a_different_address_is_refused", "Skill.QKeep.QKP_01_a_text_with_no_stated_address_is_not_read", "Skill.QKeep.QKP_01_an_address_that_is_not_whole_is_not_read"]
+
+[[id]]
+id = "QKP-02"
+level = "build"
+suite = "q-keep"
+statement = "A skill is kept only when its address checks, it is in the one spelling, the model admits it and the person said yes; a proposal without the yes waits"
+theorems = ["Skill.QKeep.QKP_02_a_skill_is_kept_only_when_its_address_checks", "Skill.QKeep.QKP_02_a_skill_is_kept_only_in_the_one_spelling", "Skill.QKeep.QKP_02_a_skill_is_kept_only_when_the_model_admits_it", "Skill.QKeep.QKP_02_a_proposal_is_kept_only_on_the_persons_yes", "Skill.QKeep.QKP_02_a_proposal_without_the_yes_waits"]
+
+[[id]]
+id = "QKP-03"
+level = "build"
+suite = "q-keep"
+statement = "Only a kept skill whose address checks runs, and an alias names a skill only by the address of a kept skill; an address is on the kept list at most once"
+theorems = ["Skill.QKeep.QKP_03_only_a_kept_skill_whose_address_checks_runs", "Skill.QKeep.QKP_03_a_proposal_never_runs", "Skill.QKeep.QKP_03_a_kept_address_is_found_in_the_kept_list", "Skill.QKeep.QKP_03_an_address_not_on_the_kept_list_is_not_kept", "Skill.QKeep.QKP_03_an_alias_names_a_kept_skill_by_its_address", "Skill.QKeep.QKP_03_an_alias_to_a_skill_not_kept_names_nothing", "Skill.QKeep.QKP_03_an_address_already_kept_is_not_added_again", "Skill.QKeep.QKP_03_a_new_whole_address_is_added", "Skill.QKeep.QKP_03_a_kept_list_with_an_address_twice_is_refused", "Skill.QKeep.QKP_03_a_kept_list_with_each_address_once_is_read"]
+
+[[id]]
+id = "QKP-04"
+level = "build"
+suite = "q-keep"
+statement = "Only a kept skill is published, and it is published under the same address it is kept by"
+theorems = ["Skill.QKeep.QKP_04_only_a_kept_skill_is_published", "Skill.QKeep.QKP_04_a_skill_is_published_under_the_address_it_is_kept_by"]
+
+[[id]]
+id = "QKP-05"
+level = "build"
+suite = "q-keep"
+statement = "An old skill record is converted once: rewritten only when the model admits it, otherwise dropped and shown, an alias whose skill is dropped is dropped too, and after conversion nothing of the old form is read"
+theorems = ["Skill.QKeep.QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it", "Skill.QKeep.QKP_05_after_conversion_nothing_of_the_old_form_is_read", "Skill.QKeep.QKP_05_an_old_record_the_model_refuses_is_dropped_and_shown", "Skill.QKeep.QKP_05_an_alias_whose_skill_is_dropped_is_dropped"]
