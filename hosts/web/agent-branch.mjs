@@ -192,7 +192,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   async function standing(now, seen, why, as = { principal: "agent", action: "restore", target: "branch", accept: "none" }) {
     const meanwhile = ["agent.conflict", why];
     await settle(ask(kernels, "apply", { ...as, base: await standingWord(kernels, now(), seen), grant: "none" }), ["apply"], (answer) => ["agent.apply", `the apply word answered ${answer}`], { conflict: meanwhile });
-    await settle(standingWord(kernels, now(), seen), ["current"], (answer) => ["agent.standing", `the standing word answered ${answer}`], { stale: meanwhile });
+    // Asked again while what stands moved during the wait for the answer: the last answer is on what stands now.
+    for (let at; at !== now();) await settle(standingWord(kernels, (at = now()), seen), ["current"], (answer) => ["agent.standing", `the standing word answered ${answer}`], { stale: meanwhile });
   }
 
   /**
