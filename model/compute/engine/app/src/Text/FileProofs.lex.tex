@@ -5,6 +5,8 @@
 \importmodule{Load.Gguf}
 \importmodule{Number.Scaled}
 \importmodule{Text.File}
+\importmodule{Text.Split}
+\importmodule{Text.Utf8}
 \title{addition}
 \begin{semanticmodule}
 definition{
@@ -36,6 +38,74 @@ definition{
   body: (if (Text.File::served w)
     then (let at : Nat := (Text.File::vocabulary w); (let kinds : Nat := (Text.File::kindsAt w); (let n : Nat := (Text.File::entries w at); (cons 0 (Text.File::idsFrom (wordsFrom w at kinds n 0 (Text.File::lettersOf text) (nil ((List Nat) * Nat))) (Text.File::addedFrom w at kinds n 0 (nil ((List Nat) * Nat))) (Text.File::ranges 0) text 0 (nil Nat))))))
     else (cons 12 (nil Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: firsts,
+  parameters: [s : (List Nat)],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match s
+    | List.nil => (nil (Nat * (List (List Nat))))
+    | List.cons x rest => (Text.File::putEnd x (cons x rest) (firsts rest))),
+  recursive_argument: s
+}
+
+definition{
+  name: thirds,
+  parameters: [ends : (List (List Nat))],
+  result: (List (Nat * (List (List Nat)))),
+  body: (match ends
+    | List.nil => (nil (Nat * (List (List Nat))))
+    | List.cons e rest => (Text.File::putEnd (Text.File::thirdOf e) e (thirds rest))),
+  recursive_argument: ends
+}
+
+theorem{
+  name: firsts_from_the_last,
+  parameters: [s : (List Nat), before : (List (List Nat))],
+  statement: ((Text.File::firstsDown (Text.File::endsTurned s before) (nil (Nat * (List (List Nat))))) = (Text.File::firstsDown before (firsts s))),
+  proof: induction{branches: [{proof: simplify{definitions: [firsts, Text.File::endsTurned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [firsts, hypothesis, Text.File::endsTurned, Text.File::firstsDown, Text.Split::headOr]}, binders: [x, rest, hypothesis], constructor: cons}], generalizing: [before], scrutinee: s},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_firsts_are_the_same,
+  parameters: [s : (List Nat)],
+  statement: ((Text.File::byFirst s) = (firsts s)),
+  proof: simplify{definitions: [firsts_from_the_last, Text.File::byFirst, Text.File::firstsDown]},
+  axioms: [propext]
+}
+
+theorem{
+  name: thirds_from_the_last,
+  parameters: [ends : (List (List Nat)), before : (List (List Nat))],
+  statement: ((Text.File::thirdsDown (Text.Utf8::listsTurned ends before) (nil (Nat * (List (List Nat))))) = (Text.File::thirdsDown before (thirds ends))),
+  proof: induction{branches: [{proof: simplify{definitions: [thirds, Text.Utf8::listsTurned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, thirds, Text.File::thirdsDown, Text.Utf8::listsTurned]}, binders: [e, rest, hypothesis], constructor: cons}], generalizing: [before], scrutinee: ends},
+  axioms: [propext]
+}
+
+theorem{
+  name: the_thirds_are_the_same,
+  parameters: [ends : (List (List Nat))],
+  statement: ((Text.File::byThird ends) = (thirds ends)),
+  proof: simplify{definitions: [thirds_from_the_last, Text.File::byThird, Text.File::thirdsDown]},
+  axioms: [propext]
+}
+
+theorem{
+  name: words_from_the_last,
+  parameters: [ids : (List Nat), before : (List Nat), w : Bytes, at : Nat, kinds : Nat, n : Nat, skip : Nat],
+  statement: ((Text.File::wordsDown w at kinds n (Text.File::reversedOnto ids before) skip (nil Nat)) = (Text.File::wordsDown w at kinds n before skip (Text.File::wordsOnto w at kinds n ids skip))),
+  proof: induction{branches: [{proof: simplify{definitions: [Text.File::reversedOnto, Text.File::wordsOnto]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, Text.File::reversedOnto, Text.File::wordsDown, Text.File::wordsOnto]}, binders: [i, rest, hypothesis], constructor: cons}], generalizing: [at, before, kinds, n, skip, w], scrutinee: ids},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_answer_is_its_words,
+  parameters: [w : Bytes, ids : (List Nat), skip : Nat],
+  statement: ((Text.File::answered w ids skip) = (Text.File::wordsOnto w (Text.File::vocabulary w) (Text.File::kindsAt w) (Text.File::entries w (Text.File::vocabulary w)) ids skip)),
+  proof: simplify{definitions: [words_from_the_last, Text.File::answered, Text.File::wordsDown]},
   axioms: [Quot.sound, propext]
 }
 
@@ -169,8 +239,8 @@ theorem{
 theorem{
   name: the_first_group_misses_nothing,
   parameters: [s : (List Nat), w : Bytes, at : Nat, r : Nat],
-  statement: ((Text.File::among w at (r + 1) (Text.File::endsOf (Number.Scaled::byteAt w at) (Text.File::byFirst s))) = (occursIn w at (r + 1) s)),
-  proof: induction{branches: [{proof: simplify{definitions: [occursIn, Text.File::among, Text.File::byFirst, Text.File::endsOf]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_match_has_the_first, a_miss_may_be_left_out, among_a_choice, an_end_goes_to_its_group, hypothesis, occursIn, Text.File::among, Text.File::byFirst]}, binders: [x, rest, hypothesis], constructor: cons}], generalizing: [at, r, w], scrutinee: s},
+  statement: ((Text.File::among w at (r + 1) (Text.File::endsOf (Number.Scaled::byteAt w at) (firsts s))) = (occursIn w at (r + 1) s)),
+  proof: induction{branches: [{proof: simplify{definitions: [firsts, occursIn, Text.File::among, Text.File::endsOf]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_match_has_the_first, a_miss_may_be_left_out, among_a_choice, an_end_goes_to_its_group, firsts, hypothesis, occursIn, Text.File::among]}, binders: [x, rest, hypothesis], constructor: cons}], generalizing: [at, r, w], scrutinee: s},
   axioms: [Quot.sound, propext]
 }
 
@@ -185,8 +255,8 @@ theorem{
 theorem{
   name: the_third_group_misses_nothing,
   parameters: [ends : (List (List Nat)), w : Bytes, at : Nat, r : Nat],
-  statement: ((Text.File::among w at (r + 3) (Text.File::endsOf (Number.Scaled::byteAt w (at + 2)) (Text.File::byThird ends))) = (Text.File::among w at (r + 3) ends)),
-  proof: induction{branches: [{proof: simplify{definitions: [Text.File::among, Text.File::byThird, Text.File::endsOf]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_match_has_the_third, a_miss_may_be_left_out, among_a_choice, an_end_goes_to_its_group, hypothesis, Text.File::among, Text.File::byThird]}, binders: [e, rest, hypothesis], constructor: cons}], generalizing: [at, r, w], scrutinee: ends},
+  statement: ((Text.File::among w at (r + 3) (Text.File::endsOf (Number.Scaled::byteAt w (at + 2)) (thirds ends))) = (Text.File::among w at (r + 3) ends)),
+  proof: induction{branches: [{proof: simplify{definitions: [thirds, Text.File::among, Text.File::endsOf]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_match_has_the_third, a_miss_may_be_left_out, among_a_choice, an_end_goes_to_its_group, hypothesis, thirds, Text.File::among]}, binders: [e, rest, hypothesis], constructor: cons}], generalizing: [at, r, w], scrutinee: ends},
   axioms: [Quot.sound, propext]
 }
 
@@ -202,7 +272,7 @@ theorem{
   name: the_index_holds_both_groupings,
   parameters: [groups : (List (Nat * (List (List Nat)))), b : Nat],
   statement: ((Text.File::groupsOf b (Text.File::indexed groups)) = ((Text.File::endsOf b groups), (Text.File::byThird (Text.File::endsOf b groups)))),
-  proof: induction{branches: [{proof: simplify{definitions: [Text.File::byThird, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_choice_of_two_parts, by_third_of_a_choice, hypothesis, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [b], scrutinee: groups},
+  proof: induction{branches: [{proof: simplify{definitions: [Text.File::byThird, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed, Text.File::thirdsDown, Text.Utf8::listsTurned]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_choice_of_two_parts, by_third_of_a_choice, hypothesis, Text.File::endsOf, Text.File::groupsOf, Text.File::indexed]}, binders: [g, more, hypothesis], constructor: cons}], generalizing: [b], scrutinee: groups},
   axioms: [propext]
 }
 
@@ -266,8 +336,8 @@ theorem{
 theorem{
   name: an_empty_word_is_in_any_text,
   parameters: [s : (List Nat), w : Bytes, at : Nat],
-  statement: ((occursIn w at 0 s) = (someGroup (Text.File::byFirst s))),
-  proof: cases{branches: [{proof: simplify{definitions: [occursIn, someGroup, Text.File::byFirst]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_put_leaves_a_group, nothing_to_match, occursIn, Text.File::byFirst]}, binders: [x, rest], constructor: cons}], scrutinee: s},
+  statement: ((occursIn w at 0 s) = (someGroup (firsts s))),
+  proof: cases{branches: [{proof: simplify{definitions: [firsts, occursIn, someGroup]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_put_leaves_a_group, firsts, nothing_to_match, occursIn]}, binders: [x, rest], constructor: cons}], scrutinee: s},
   axioms: [Quot.sound, propext]
 }
 
@@ -307,7 +377,7 @@ theorem{
   name: found_is_occurs,
   parameters: [k : Nat, w : Bytes, at : Nat, s : (List Nat)],
   statement: ((Text.File::found w at k (Text.File::indexed (Text.File::byFirst s))) = (occursIn w at k s)),
-  proof: cases{branches: [{proof: simplify{definitions: [an_empty_word_is_in_any_text, an_empty_word_needs_some_text]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, one_letter, the_first_group_misses_nothing, the_index_holds_both_groupings, Text.File::found, Text.File::foundIn]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_index_holds_both_groupings, two_letters, Text.File::found, Text.File::foundIn]}, binders: [], constructor: zero}, {proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_index_holds_both_groupings, the_third_group_misses_nothing, three_or_more, Text.File::found, Text.File::foundIn]}, binders: [h], constructor: succ}], scrutinee: i}, binders: [i], constructor: succ}], scrutinee: j}, binders: [j], constructor: succ}], scrutinee: k},
+  proof: cases{branches: [{proof: simplify{definitions: [an_empty_word_is_in_any_text, an_empty_word_needs_some_text, the_firsts_are_the_same]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, one_letter, the_first_group_misses_nothing, the_firsts_are_the_same, the_index_holds_both_groupings, Text.File::found, Text.File::foundIn]}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_firsts_are_the_same, the_index_holds_both_groupings, two_letters, Text.File::found, Text.File::foundIn]}, binders: [], constructor: zero}, {proof: simplify{definitions: [a_longer_word, the_first_group_misses_nothing, the_firsts_are_the_same, the_index_holds_both_groupings, the_third_group_misses_nothing, the_thirds_are_the_same, three_or_more, Text.File::found, Text.File::foundIn]}, binders: [h], constructor: succ}], scrutinee: i}, binders: [i], constructor: succ}], scrutinee: j}, binders: [j], constructor: succ}], scrutinee: k},
   axioms: [Quot.sound, propext]
 }
 

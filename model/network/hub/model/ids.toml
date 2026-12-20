@@ -1748,6 +1748,34 @@ statement = "An agent holds at most what its person holds and at most what it wa
 theorems = ["Kappa.Space.SPC_03_an_agent_never_holds_more_than_its_person", "Kappa.Space.SPC_03_an_agent_never_holds_more_than_it_was_lent", "Kappa.Space.SPC_03_an_agent_holds_nothing_after_the_end", "Kappa.Space.SPC_03_an_agent_holds_nothing_when_no_end_is_known", "Kappa.Space.SPC_03_a_person_who_may_write_lends_reading_until_the_end"]
 
 [[id]]
+id = "SPC-04"
+level = "build"
+suite = "kappa-space"
+statement = "A placement policy is one of four presets: This device, keeping to this device and asking nobody; Private cloud, the person's own devices plus public updates; Public cloud, the provider the person named plus this device plus public updates; Hybrid cloud, own devices plus the named provider plus public updates. A public holder only ever gets public release bytes, or a person's sealed blocks under Hybrid cloud only, never under This device, Private or Public cloud and never unsealed private bytes; a provider is reached only when named, and an unknown preset or place never permits"
+theorems = ["Kappa.Space.SPC_04_this_device_keeps_to_this_device", "Kappa.Space.SPC_04_private_cloud_never_reaches_a_provider", "Kappa.Space.SPC_04_public_cloud_never_reaches_the_persons_other_devices", "Kappa.Space.SPC_04_a_public_holder_only_ever_gets_public_bytes_or_sealed_ones", "Kappa.Space.SPC_04_a_public_holder_gets_sealed_bytes_only_under_hybrid_cloud", "Kappa.Space.SPC_04_a_provider_is_reached_only_when_named", "Kappa.Space.SPC_04_every_preset_allows_this_device", "Kappa.Space.SPC_04_an_unknown_preset_or_place_never_permits", "Kappa.Space.SPC_04_this_device_never_fetches_a_public_update", "Kappa.Space.SPC_04_this_device_refuses_the_persons_other_device", "Kappa.Space.SPC_04_private_cloud_allows_the_persons_own_device", "Kappa.Space.SPC_04_private_cloud_fetches_a_public_update_from_a_public_holder", "Kappa.Space.SPC_04_public_cloud_allows_the_named_provider", "Kappa.Space.SPC_04_public_cloud_refuses_a_provider_not_named", "Kappa.Space.SPC_04_hybrid_cloud_allows_own_devices_and_the_named_provider", "Kappa.Space.SPC_04_hybrid_cloud_refuses_a_public_holder_unsealed_private_bytes", "Kappa.Space.SPC_04_public_cloud_keeps_sealed_bytes_from_a_public_holder", "Kappa.Space.SPC_04_hybrid_cloud_lets_a_public_holder_keep_sealed_bytes", "Kappa.Space.SPC_04_private_cloud_keeps_sealed_bytes_from_a_public_holder", "Kappa.Space.SPC_04_this_device_keeps_sealed_bytes_from_a_public_holder", "Kappa.Space.SPC_04_a_missing_public_fact_never_lets_sealed_bytes_out"]
+
+[[id]]
+id = "SPC-05"
+level = "build"
+suite = "kappa-space"
+statement = "A machine's own placement policy only narrows its person's, a grandchild never reaches a place its grandparent lacks, and a missing setting never permits"
+theorems = ["Kappa.Space.SPC_05_a_narrower_setting_never_widens_the_outer_one", "Kappa.Space.SPC_05_the_inner_setting_is_kept_too", "Kappa.Space.SPC_05_a_grandchild_never_reaches_a_place_its_grandparent_lacks", "Kappa.Space.SPC_05_a_missing_setting_never_permits", "Kappa.Space.SPC_05_a_machine_never_goes_where_its_person_refuses", "Kappa.Space.SPC_05_a_private_cloud_persons_machine_set_to_this_device_stays_here"]
+
+[[id]]
+id = "SPC-06"
+level = "build"
+suite = "kappa-space"
+statement = "A switch of placement policy needs the person's signed yes, never deletes a held copy, and never switches to an unknown preset"
+theorems = ["Kappa.Space.SPC_06_a_switch_needs_the_persons_signed_yes", "Kappa.Space.SPC_06_a_switch_never_deletes_a_held_copy", "Kappa.Space.SPC_06_an_unknown_preset_is_never_switched_to", "Kappa.Space.SPC_06_a_signed_switch_to_private_cloud_is_made", "Kappa.Space.SPC_06_a_switch_without_a_yes_is_refused"]
+
+[[id]]
+id = "SPC-07"
+level = "build"
+suite = "kappa-space"
+statement = "Bytes go only where the placement policy allows and the leaving rule lets them: private bytes reach a public holder only sealed and only under Hybrid cloud, the person's choice of Hybrid cloud naming public holders for their sealed bytes, and leave this device only sealed, to a place the person's chain names"
+theorems = ["Kappa.Space.SPC_07_private_bytes_reach_a_public_holder_only_sealed_and_only_under_hybrid_cloud", "Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_a_public_holder_even_under_hybrid_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_this_device", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_private_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_never_reach_a_public_holder_under_public_cloud", "Kappa.Space.SPC_07_sealed_private_bytes_reach_a_public_holder_under_hybrid_cloud", "Kappa.Space.SPC_07_private_bytes_leave_this_device_only_sealed", "Kappa.Space.SPC_07_bytes_go_only_where_the_placement_policy_allows", "Kappa.Space.SPC_07_sealed_private_bytes_reach_a_named_provider_under_hybrid_cloud", "Kappa.Space.SPC_07_unsealed_private_bytes_never_reach_the_persons_other_device", "Kappa.Space.SPC_07_a_public_update_reaches_a_private_cloud_device_from_a_public_holder"]
+
+[[id]]
 id = "HCI-60"
 level = "build"
 suite = "hci"
@@ -3081,8 +3109,8 @@ theorems = ["Kappa.Made.MDE_08_another_maker_is_a_miss_not_a_refusal", "Kappa.Ma
 id = "MDE-09"
 level = "build"
 suite = "kappa-made"
-statement = "A record made from private input leaves only sealed and only to the person's own device"
-theorems = ["Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_sealed", "Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_to_the_persons_device", "Kappa.Made.MDE_09_a_record_from_public_input_may_leave", "Kappa.Made.MDE_09_an_unsealed_private_record_is_refused"]
+statement = "A record made from private input leaves only sealed and only to a place the person's chain names: their own device or a provider they named with a signed step"
+theorems = ["Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_sealed", "Kappa.Made.MDE_09_a_record_from_private_input_leaves_only_to_a_place_the_persons_chain_names", "Kappa.Made.MDE_09_a_record_from_public_input_may_leave", "Kappa.Made.MDE_09_an_unsealed_private_record_is_refused"]
 
 [[id]]
 id = "MDE-10"
@@ -3116,8 +3144,8 @@ theorems = ["Kappa.Made.MDE_13_a_stored_output_is_used_only_in_the_app_and_for_t
 id = "MDE-14"
 level = "build"
 suite = "kappa-made"
-statement = "What a person's devices made leaves only sealed and only to the person's own device, whatever it was made from; it is judged as private by the one leaving rule"
-theorems = ["Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed", "Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_the_persons_own_device", "Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule", "Kappa.Made.MDE_14_a_sealed_result_to_the_persons_own_device_leaves", "Kappa.Made.MDE_14_an_unsealed_result_is_refused", "Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused", "Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused"]
+statement = "What a person's devices made leaves only sealed and only to a place the person's chain names (their own device or a provider they named with a signed step), whatever it was made from; it is judged as private by the one leaving rule"
+theorems = ["Kappa.Made.MDE_14_what_a_device_made_leaves_only_sealed", "Kappa.Made.MDE_14_what_a_device_made_leaves_only_to_a_place_the_persons_chain_names", "Kappa.Made.MDE_14_what_a_device_made_is_judged_as_private_by_the_one_leaving_rule", "Kappa.Made.MDE_14_a_sealed_result_to_a_place_the_persons_chain_names_leaves", "Kappa.Made.MDE_14_an_unsealed_result_is_refused", "Kappa.Made.MDE_14_a_result_whose_sealing_nobody_stated_is_refused", "Kappa.Made.MDE_14_a_sealed_result_to_another_device_is_refused"]
 
 [[id]]
 id = "RLS-01"
@@ -3522,8 +3550,8 @@ theorems = ["Kappa.Machine.KMA_01_a_need_ends_waiting_on_its_way_or_running", "K
 id = "KMA-02"
 level = "build"
 suite = "kappa-machine"
-statement = "A machine comes to run only from starting, for its own app, held here, in the setup it was saved from, with every piece here and right and its engine awake; every other case is still starting or refused under its own name. Left out: how these facts are found, and whether a saved memory was used before"
-theorems = ["Kappa.Machine.KMA_02_another_apps_machine_never_runs", "Kappa.Machine.KMA_02_a_machine_held_elsewhere_never_runs", "Kappa.Machine.KMA_02_a_machine_in_another_setup_never_runs", "Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_never_runs", "Kappa.Machine.KMA_02_a_machine_with_a_missing_piece_never_runs", "Kappa.Machine.KMA_02_a_machine_with_a_wrong_piece_never_runs", "Kappa.Machine.KMA_02_starting_answers_running_still_starting_or_a_named_refusal", "Kappa.Machine.KMA_02_only_a_starting_machine_comes_to_run", "Kappa.Machine.KMA_02_a_whole_machine_runs", "Kappa.Machine.KMA_02_a_whole_machine_waits_for_its_engine", "Kappa.Machine.KMA_02_another_apps_machine_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_that_is_not_starting_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_held_elsewhere_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_in_another_setup_is_refused_as_such", "Kappa.Machine.KMA_02_a_missing_piece_is_refused_as_such", "Kappa.Machine.KMA_02_a_wrong_piece_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_is_still_starting", "Kappa.Machine.KMA_02_a_machine_that_passes_every_question_runs"]
+statement = "A machine comes to run only from starting, for its own app, held here, with every piece here and right, from the release the take rule answers take or keep for, and with its engine awake; every other case is still starting or refused under its own name. Left out: how these facts are found, and whether a saved memory was used before"
+theorems = ["Kappa.Machine.KMA_02_another_apps_machine_never_runs", "Kappa.Machine.KMA_02_a_machine_held_elsewhere_never_runs", "Kappa.Machine.KMA_02_a_machine_in_another_setup_never_runs", "Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_never_runs", "Kappa.Machine.KMA_02_a_machine_with_a_missing_piece_never_runs", "Kappa.Machine.KMA_02_a_machine_with_a_wrong_piece_never_runs", "Kappa.Machine.KMA_02_starting_answers_a_named_refusal_or_what_its_tail_answers", "Kappa.Machine.KMA_02_the_tail_answers_not_ready_still_starting_or_what_the_record_answers", "Kappa.Machine.KMA_02_the_record_answers_run_resume_or_a_named_refusal", "Kappa.Machine.KMA_02_the_parent_answers_yes_or_a_named_refusal", "Kappa.Machine.KMA_02_only_a_starting_machine_comes_to_run", "Kappa.Machine.KMA_02_a_whole_machine_runs", "Kappa.Machine.KMA_02_a_whole_machine_waits_for_its_engine", "Kappa.Machine.KMA_02_another_apps_machine_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_that_is_not_starting_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_held_elsewhere_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_in_another_setup_is_refused_as_such", "Kappa.Machine.KMA_02_a_missing_piece_is_refused_as_such", "Kappa.Machine.KMA_02_a_wrong_piece_is_refused_as_such", "Kappa.Machine.KMA_02_a_machine_whose_engine_has_not_answered_is_still_starting", "Kappa.Machine.KMA_02_a_machine_that_passes_every_question_runs", "Kappa.Machine.KMA_02_a_fresh_boot_of_the_release_head_is_ready_to_run", "Kappa.Machine.KMA_02_when_every_check_passes_the_start_answers_as_its_tail", "Kappa.Machine.KMA_02_a_start_goes_on_only_when_the_take_rule_answers_take_or_keep", "Kappa.Machine.KMA_02_a_start_never_answers_the_take_rules_not_whole", "Kappa.Machine.KMA_02_a_missing_fact_about_the_image_never_starts_a_machine", "Kappa.Machine.KMA_02_a_fresh_boot_with_no_image_fact_never_runs", "Kappa.Machine.KMA_02_a_start_is_refused_for_its_pieces_exactly_when_they_are_not_whole", "Kappa.Machine.KMA_02_pieces_are_whole_exactly_when_all_are_here_and_match", "Kappa.Machine.KMA_02_the_last_whole_record_is_kept_exactly_when_the_new_is_not_whole", "Kappa.Machine.KMA_02_a_machine_starts_from_the_release_it_keeps", "Kappa.Machine.KMA_02_a_machine_whose_release_was_withdrawn_is_refused", "Kappa.Machine.KMA_02_a_start_through_the_route_asks_the_take_rule"]
 
 [[id]]
 id = "KMA-03"
@@ -3536,8 +3564,8 @@ theorems = ["Kappa.Machine.KMA_03_no_machine_sleeps_without_its_pieces_kept", "K
 id = "KMA-04"
 level = "build"
 suite = "kappa-machine"
-statement = "A new record takes the place of the last one only when it is whole. Left out: how it is found out that a record is whole"
-theorems = ["Kappa.Machine.KMA_04_a_record_that_is_not_whole_never_replaces_the_last", "Kappa.Machine.KMA_04_a_whole_record_replaces_the_last"]
+statement = "A new record takes the place of the last one only when it is whole, by the one rule of the release rules that keeps the last whole one. Left out: how it is found out that a record is whole"
+theorems = ["Kappa.Machine.KMA_04_a_record_that_is_not_whole_never_replaces_the_last", "Kappa.Machine.KMA_04_a_whole_record_replaces_the_last", "Kappa.Release.wholeOrLast_gives_the_new_when_whole", "Kappa.Release.wholeOrLast_keeps_the_last_unless_whole"]
 
 [[id]]
 id = "KMA-05"
@@ -3586,7 +3614,7 @@ id = "KMA-11"
 level = "build"
 suite = "kappa-machine"
 statement = "Each refusal of a machine has its own name. Left out: the sentence a person reads"
-theorems = ["Kappa.Machine.KMA_11_170_has_no_name", "Kappa.Machine.KMA_11_176_has_no_name", "Kappa.Machine.KMA_11_195_has_no_name", "Kappa.Machine.KMA_11_refusal_171_has_its_name", "Kappa.Machine.KMA_11_refusal_172_has_its_name", "Kappa.Machine.KMA_11_refusal_173_has_its_name", "Kappa.Machine.KMA_11_refusal_174_has_its_name", "Kappa.Machine.KMA_11_refusal_175_has_its_name", "Kappa.Machine.KMA_11_refusal_177_has_its_name", "Kappa.Machine.KMA_11_refusal_178_has_its_name", "Kappa.Machine.KMA_11_refusal_179_has_its_name", "Kappa.Machine.KMA_11_refusal_180_has_its_name", "Kappa.Machine.KMA_11_refusal_181_has_its_name", "Kappa.Machine.KMA_11_refusal_182_has_its_name", "Kappa.Machine.KMA_11_refusal_183_has_its_name", "Kappa.Machine.KMA_11_refusal_184_has_its_name", "Kappa.Machine.KMA_11_refusal_185_has_its_name", "Kappa.Machine.KMA_11_refusal_186_has_its_name", "Kappa.Machine.KMA_11_refusal_187_has_its_name", "Kappa.Machine.KMA_11_refusal_188_has_its_name", "Kappa.Machine.KMA_11_refusal_189_has_its_name", "Kappa.Machine.KMA_11_refusal_190_has_its_name", "Kappa.Machine.KMA_11_refusal_191_has_its_name", "Kappa.Machine.KMA_11_refusal_192_has_its_name", "Kappa.Machine.KMA_11_refusal_193_has_its_name", "Kappa.Machine.KMA_11_refusal_194_has_its_name"]
+theorems = ["Kappa.Machine.KMA_11_170_has_no_name", "Kappa.Machine.KMA_11_176_has_no_name", "Kappa.Machine.KMA_11_refusal_195_has_its_name", "Kappa.Machine.KMA_11_refusal_196_has_its_name", "Kappa.Machine.KMA_11_refusal_197_has_its_name", "Kappa.Machine.KMA_11_refusal_198_has_its_name", "Kappa.Machine.KMA_11_refusal_199_has_its_name", "Kappa.Machine.KMA_11_refusal_200_has_its_name", "Kappa.Machine.KMA_11_201_has_no_name", "Kappa.Machine.KMA_11_refusal_219_has_its_name", "Kappa.Machine.KMA_11_220_has_no_name", "Kappa.Machine.KMA_11_refusal_171_has_its_name", "Kappa.Machine.KMA_11_refusal_172_has_its_name", "Kappa.Machine.KMA_11_refusal_173_has_its_name", "Kappa.Machine.KMA_11_refusal_174_has_its_name", "Kappa.Machine.KMA_11_refusal_175_has_its_name", "Kappa.Machine.KMA_11_refusal_177_has_its_name", "Kappa.Machine.KMA_11_refusal_178_has_its_name", "Kappa.Machine.KMA_11_refusal_179_has_its_name", "Kappa.Machine.KMA_11_refusal_180_has_its_name", "Kappa.Machine.KMA_11_refusal_181_has_its_name", "Kappa.Machine.KMA_11_refusal_182_has_its_name", "Kappa.Machine.KMA_11_refusal_183_has_its_name", "Kappa.Machine.KMA_11_refusal_184_has_its_name", "Kappa.Machine.KMA_11_refusal_185_has_its_name", "Kappa.Machine.KMA_11_refusal_186_has_its_name", "Kappa.Machine.KMA_11_refusal_187_has_its_name", "Kappa.Machine.KMA_11_refusal_188_has_its_name", "Kappa.Machine.KMA_11_refusal_189_has_its_name", "Kappa.Machine.KMA_11_refusal_190_has_its_name", "Kappa.Machine.KMA_11_refusal_191_has_its_name", "Kappa.Machine.KMA_11_refusal_192_has_its_name", "Kappa.Machine.KMA_11_refusal_193_has_its_name", "Kappa.Machine.KMA_11_refusal_194_has_its_name"]
 
 [[id]]
 id = "KMA-12"
@@ -3615,6 +3643,20 @@ level = "build"
 suite = "kappa-machine"
 statement = "A need at a machine at rest makes it wait for room, and a second need starts no second machine. Left out: two needs at the same moment, unless the state is read and stored in one step"
 theorems = ["Kappa.Machine.KMA_15_a_second_need_starts_no_second_machine", "Kappa.Machine.KMA_15_a_need_leaves_a_machine_that_runs_or_is_on_its_way_as_it_is", "Kappa.Machine.KMA_15_every_machine_at_rest_is_started_by_a_need", "Kappa.Machine.KMA_15_a_first_need_waits_for_room"]
+
+[[id]]
+id = "KMA-16"
+level = "build"
+suite = "kappa-machine"
+statement = "A machine started by a machine is its child: it starts only while its parent runs, takes no reach its parent lacks, and never runs, waits for room or fetches while its parent does not; how deep it sits changes none of this. Left out: what a child may share with its parent, how a child is told its parent changed, and a parent keeping a child awake on purpose"
+theorems = ["Kappa.Machine.KMA_16_a_machine_known_to_have_no_parent_is_not_held_back", "Kappa.Machine.KMA_16_a_child_starts_only_while_its_parent_runs", "Kappa.Machine.KMA_16_a_missing_fact_about_the_parent_never_lets_a_machine_start", "Kappa.Machine.KMA_16_a_machine_runs_only_while_its_parent_runs_or_it_has_none", "Kappa.Machine.KMA_16_a_parent_says_yes_only_when_it_runs_or_there_is_none", "Kappa.Machine.KMA_16_a_child_whose_parent_sleeps_is_refused", "Kappa.Machine.KMA_16_a_child_whose_parent_runs_starts", "Kappa.Machine.KMA_16_a_parents_step_never_puts_a_child_to_sleep", "Kappa.Machine.KMA_16_a_child_never_runs_while_its_parent_does_not", "Kappa.Machine.KMA_16_a_child_never_waits_for_room_or_fetches_while_its_parent_does_not_run", "Kappa.Machine.KMA_16_a_parents_withdrawal_withdraws_every_child", "Kappa.Machine.KMA_16_a_running_parent_changes_no_child", "Kappa.Machine.KMA_16_a_child_holds_a_reach_only_when_its_parent_holds_it", "Kappa.Machine.KMA_16_a_grandchild_never_holds_a_reach_its_grandparent_lacks", "Kappa.Machine.KMA_16_a_parent_that_does_not_run_is_named", "Kappa.Machine.KMA_16_a_reach_the_parent_lacks_is_named"]
+
+[[id]]
+id = "KMA-17"
+level = "build"
+suite = "kappa-machine"
+statement = "A machine with a saved record resumes from it, never boots fresh by default, and resumes only from the last whole record, made from the image it starts with, onto as many cores; a resume passes every rule a start passes, and a missing fact about the record never resumes. Left out: what a page is and how pages are fetched, converting a record between images, and the person choosing to boot fresh"
+theorems = ["Kappa.Machine.KMA_17_a_machine_resumes_only_from_a_record_of_the_image_it_starts_with", "Kappa.Machine.KMA_17_a_machine_resumes_only_onto_as_many_cores_as_its_record_was_made_on", "Kappa.Machine.KMA_17_an_unfinished_record_resumes_only_as_the_last_whole_one", "Kappa.Machine.KMA_17_an_unfinished_record_is_judged_by_the_last_whole_one", "Kappa.Machine.KMA_17_a_machine_with_a_record_never_boots_fresh_by_default", "Kappa.Machine.KMA_17_the_tail_runs_only_what_the_record_says_runs", "Kappa.Machine.KMA_17_a_machine_with_no_record_never_resumes", "Kappa.Machine.KMA_17_a_resume_passes_every_check_a_start_passes", "Kappa.Machine.KMA_17_a_resume_needs_the_parent_and_the_engine", "Kappa.Machine.KMA_17_a_record_with_no_saved_fact_never_resumes", "Kappa.Machine.KMA_17_a_record_with_no_wholeness_fact_never_resumes", "Kappa.Machine.KMA_17_a_record_with_no_cores_here_never_resumes", "Kappa.Machine.KMA_17_a_record_with_no_image_fact_never_resumes", "Kappa.Machine.KMA_17_a_machine_resumes_from_its_whole_record", "Kappa.Machine.KMA_17_a_machine_resumes_from_its_last_whole_record_when_the_new_one_is_unfinished", "Kappa.Machine.KMA_17_a_record_of_another_image_is_named", "Kappa.Machine.KMA_17_a_record_for_other_cores_is_named", "Kappa.Machine.KMA_17_an_unfinished_record_with_no_whole_one_before_it_is_named", "Kappa.Machine.KMA_17_a_record_nobody_told_about_is_named", "Kappa.Machine.KMA_17_a_fresh_boot_starts_only_the_image_the_release_takes", "Kappa.Machine.KMA_17_a_description_naming_another_image_is_named"]
 
 [[id]]
 id = "KDV-01"
@@ -3809,8 +3851,8 @@ theorems = ["Kappa.Room.KRO_12_answer_201_is_named_too_large", "Kappa.Room.KRO_1
 id = "LAY-01"
 level = "build"
 suite = "words"
-statement = "Nothing is moved out of a folder that serves it; the project and host folders move whole in one run, and there is no other run"
-theorems = ["Words.Layout.LAY_01_nothing_moves_out_of_a_folder_that_serves_it", "Words.Layout.LAY_01_the_project_and_host_folders_move_whole_in_one_run", "Words.Layout.LAY_01_and_there_is_no_third_run"]
+statement = "Nothing is moved out of a folder that serves it; the project and host folders move whole in one run; a third run moves the storage rules' project source from hosts/web/kappa-rules to model/storage/content-store while the storage app it serves, kappa-storage.holo, stays; and there is no fourth run"
+theorems = ["Words.Layout.LAY_01_nothing_moves_out_of_a_folder_that_serves_it", "Words.Layout.LAY_01_the_project_and_host_folders_move_whole_in_one_run", "Words.Layout.LAY_01_a_third_run_moves_the_storage_rules_source_into_the_model", "Words.Layout.LAY_01_and_the_storage_app_it_serves_stays", "Words.Layout.LAY_01_and_there_is_no_fourth_run"]
 
 [[id]]
 id = "LAY-02"
@@ -3832,6 +3874,20 @@ level = "build"
 suite = "words"
 statement = "The words a person reads are one list, each word with one plain meaning, and an unknown term request answers nothing"
 theorems = ["Words.Terms.TRM_01_the_term_list_has_this_many_words", "Words.Terms.TRM_01_and_an_unknown_request_answers_nothing", "Words.Terms.TRM_01_and_a_request_past_the_last_answers_nothing"]
+
+[[id]]
+id = "HCI-105"
+level = "build"
+suite = "hci"
+statement = "A Harvester VirtualMachine (KubeVirt v1.4.0's VirtualMachine shape, as JSON) is read back into the machine description by the same JSON reader the hub already has, and writing it again gives the same bytes; a list of more than 64 items, or a document that is not a kubevirt.io/v1 VirtualMachine, refuses the read and writes nothing, as machine.name, and so does a description the machine rules refuse. The round trip is tested by examples, since reading text is an edge no theorem reaches"
+theorems = ["Hci.MachineRead.HCI_105_a_machine_with_no_name_is_refused_as_machine_name", "Hci.MachineRead.HCI_105_a_refused_read_writes_nothing", "Hci.MachineRead.HCI_105_a_whole_read_writes_its_description"]
+
+[[id]]
+id = "KRO-13"
+level = "build"
+suite = "kappa-room"
+statement = "Placement follows the placement policy: a machine never goes to another device the policy refuses, the policy only narrows placement, and nothing is placed when this device's policy is unknown"
+theorems = ["Kappa.Room.KRO_13_a_machine_never_goes_to_another_device_its_placement_policy_refuses", "Kappa.Room.KRO_13_the_placement_policy_only_narrows_placement", "Kappa.Room.KRO_13_nothing_is_placed_when_this_devices_policy_is_unknown", "Kappa.Room.KRO_13_this_device_keeps_a_machine_waiting_here_though_another_device_fits", "Kappa.Room.KRO_13_private_cloud_sends_it_to_the_persons_other_device", "Kappa.Room.KRO_13_a_private_cloud_persons_machine_set_to_this_device_waits_here", "Kappa.Room.KRO_13_hybrid_cloud_runs_it_here_when_it_fits_with_room"]
 
 [[id]]
 id = "HCI-93"
@@ -4035,3 +4091,94 @@ level = "build"
 suite = "kappa-channel"
 statement = "What the worker serves from the site. Joins oursAnswer and servesAnswer and afterLook. Limits: 0 of 7 theorems hold for every input; 7 hold at the stated inputs only (no induction). The facts are the host's."
 theorems = ["Kappa.Channel.KSR_24_a_request_that_is_not_the_sites_or_is_for_the_loaders_own_files_is_passed_on", "Kappa.Channel.KSR_24_a_request_is_answered_from_the_site_only_when_every_fact_is_told", "Kappa.Channel.KSR_24_nothing_is_served_from_a_site_that_did_not_open", "Kappa.Channel.KSR_24_the_first_file_found_in_the_order_tried_is_served", "Kappa.Channel.KSR_24_a_read_that_failed_never_shows_as_a_missing_page", "Kappa.Channel.KSR_24_a_page_not_in_the_site_gets_the_sites_own_missing_page_or_a_plain_one", "Kappa.Channel.KSR_24_a_look_that_fails_keeps_the_site_opened_before"]
+
+[[id]]
+id = "INT-01"
+level = "build"
+suite = "int"
+statement = "No floating point in what Hologram builds: a float value type, a float instruction (loads, stores, constants, comparisons, arithmetic, conversions, reinterpretations, saturating truncations), a float-lane vector instruction and every relaxed vector instruction of any lane type are float; integer-lane vector and atomic instructions are not, and a component is judged by its core modules; an unknown kind counts as float. Cited from the WebAssembly Core Specification, Release 2.0, as ARM64's WasmGate cites it: value types 5.3.1 to 5.3.3, instructions 5.4.1 to 5.4.7, vector instructions 5.4.8; relaxed vector and atomic instructions are not in Release 2.0 and are cited from their own proposals. The list is the float-free gate's, which walks the bytes; that the list is right is checked by scan with planted twins, not one theorem"
+theorems = ["IntegerOnly.Exempt.INT_01_a_float_constant_is_a_float", "IntegerOnly.Exempt.INT_01_a_float_load_is_a_float", "IntegerOnly.Exempt.INT_01_a_float_conversion_is_a_float", "IntegerOnly.Exempt.INT_01_an_integer_add_is_not", "IntegerOnly.Exempt.INT_01_an_integer_extension_between_the_conversions_is_not", "IntegerOnly.Exempt.INT_01_a_saturating_float_truncation_is_a_float", "IntegerOnly.Exempt.INT_01_a_memory_copy_is_not", "IntegerOnly.Exempt.INT_01_a_float_lane_add_is_a_float", "IntegerOnly.Exempt.INT_01_an_integer_lane_add_is_not", "IntegerOnly.Exempt.INT_01_every_relaxed_instruction_is_refused_even_integer_lane", "IntegerOnly.Exempt.INT_01_a_float_value_type_is_a_float", "IntegerOnly.Exempt.INT_01_an_unknown_kind_counts_as_float", "IntegerOnly.Exempt.INT_01_an_atomic_instruction_is_not_a_float"]
+
+[[id]]
+id = "INT-04"
+level = "build"
+suite = "int"
+statement = "Every integer-only exemption is a row of this module, decided by the owner, and the gate's answer is this model's verdict: no float passes, a float that no row covers is refused with its first float instruction, a float a row covers is exempt by that row's name. A row covers a module only with an owner decision and a key: today the file's whole-bytes κ (12.v), so one changed byte is refused; rows for guests and R4's tokenizer are keyed by their Steps after the re-cut and cover no module until then; host JavaScript and browser layout are recorded and not scanned. Proved for every count, key and fact; the request form and answers are tested by the route vectors"
+theorems = ["IntegerOnly.Exempt.INT_04_no_float_passes", "IntegerOnly.Exempt.INT_04_a_float_no_row_covers_is_refused", "IntegerOnly.Exempt.INT_04_a_float_a_row_covers_is_exempt", "IntegerOnly.Exempt.INT_04_a_row_without_an_owner_decision_covers_nothing", "IntegerOnly.Exempt.INT_04_a_row_without_a_key_covers_nothing_when_decided", "IntegerOnly.Exempt.INT_04_a_row_without_a_key_covers_nothing_when_undecided", "IntegerOnly.Exempt.INT_04_row_1_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_2_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_3_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_4_has_no_file_key_so_covers_no_module"]
+
+[[id]]
+id = "INT-05"
+level = "build"
+suite = "int"
+statement = "Nothing verified or certified rests on an exemption: every row reaches translated at most, and a result that depends on an exempt output is capped at translated"
+theorems = ["IntegerOnly.Exempt.INT_05_every_row_reaches_translated_at_most", "IntegerOnly.Exempt.INT_05_verified_on_an_exempt_output_is_translated", "IntegerOnly.Exempt.INT_05_certified_on_an_exempt_output_is_translated"]
+
+[[id]]
+id = "INT-06"
+level = "build"
+suite = "int"
+statement = "Integer limits, one row per target: the evaluator is unbounded, prism-code's WebAssembly is exact below 2^127 and LexLean's JavaScript below 2^64, and each refuses at its limit rather than round; targets are claimed to agree only below 2^64. That the targets carry these limits is their own claim, tested by their vectors, not proved here"
+theorems = ["IntegerOnly.Exempt.INT_06_the_evaluator_is_exact_for_every_number", "IntegerOnly.Exempt.INT_06_javascript_is_exact_below_2_64", "IntegerOnly.Exempt.INT_06_javascript_refuses_2_64", "IntegerOnly.Exempt.INT_06_webassembly_is_exact_below_2_127", "IntegerOnly.Exempt.INT_06_webassembly_refuses_2_127", "IntegerOnly.Exempt.INT_06_targets_agree_below_the_javascript_limit"]
+
+[[id]]
+id = "SRC-01"
+level = "build"
+suite = "hub-source"
+statement = "A source slot the hub picks holds its copy and has not failed, and unless the runner asks, it is vetted. Left out: whether the vetted mark and the copy record are true, which the facts hand in"
+theorems = ["Hub.Proofs.Source.vettedHolds0", "Hub.Proofs.Source.vettedHolds1", "Hub.Proofs.Source.vettedHolds2", "Hub.Proofs.Source.vettedHolds3", "Hub.Proofs.Source.vettedHoldsHigh", "Hub.Proofs.Source.soundHolds0", "Hub.Proofs.Source.soundHolds1", "Hub.Proofs.Source.soundHolds2", "Hub.Proofs.Source.soundHolds3", "Hub.Proofs.Source.soundHoldsHigh"]
+
+[[id]]
+id = "SRC-02"
+level = "build"
+suite = "hub-source"
+statement = "A source slot that is not vetted is picked only when the request names the object by its address. Left out: that the address names the right object, which the reader's own check decides"
+theorems = ["Hub.Proofs.Source.addressedHolds0", "Hub.Proofs.Source.addressedHolds1", "Hub.Proofs.Source.addressedHolds2", "Hub.Proofs.Source.addressedHolds3", "Hub.Proofs.Source.addressedHoldsHigh"]
+
+[[id]]
+id = "SRC-03"
+level = "build"
+suite = "hub-source"
+statement = "The source guard answers only the slot asked for, or none: a slot past the four answers none; with no pin it gives the asked slot whenever that slot is eligible; with a pin it gives only the pinned slot, and selection with a pin gives that slot. Left out: who sets the pin, which the person's own setting decides"
+theorems = ["Hub.Proofs.Source.guardedIsRow0", "Hub.Proofs.Source.guardedIsRow1", "Hub.Proofs.Source.guardedIsRow2", "Hub.Proofs.Source.guardedIsRow3", "Hub.Proofs.Source.guardedRefusesHigh", "Hub.Proofs.Source.guardHolds0", "Hub.Proofs.Source.guardHolds1", "Hub.Proofs.Source.guardHolds2", "Hub.Proofs.Source.guardHolds3", "Hub.Proofs.Source.guardHoldsHigh", "Hub.Proofs.Source.keepsHolds0", "Hub.Proofs.Source.keepsHolds1", "Hub.Proofs.Source.keepsHolds2", "Hub.Proofs.Source.keepsHolds3", "Hub.Proofs.Source.keepsHoldsHigh", "Hub.Proofs.Source.pinSentHolds0", "Hub.Proofs.Source.pinSentHolds1", "Hub.Proofs.Source.pinSentHolds2", "Hub.Proofs.Source.pinSentHolds3", "Hub.Proofs.Source.pinSentHoldsHigh", "Hub.Proofs.Source.selectGives0Pinned", "Hub.Proofs.Source.guardPasses0", "Hub.Proofs.Source.selectGives1Pinned", "Hub.Proofs.Source.guardPasses1", "Hub.Proofs.Source.selectGives2Pinned", "Hub.Proofs.Source.guardPasses2", "Hub.Proofs.Source.selectGives3Pinned", "Hub.Proofs.Source.guardPasses3"]
+
+[[id]]
+id = "SRC-04"
+level = "build"
+suite = "hub-source"
+statement = "With no pin and no slot asked, the hub picks the first usable source slot, else the first eligible one, else none, and these are the answers it gave before the guard. Left out: what makes a slot usable or eligible, which the facts hand in"
+theorems = ["Hub.Proofs.Source.selectFreeIsChain", "Hub.Proofs.Source.freeStep0", "Hub.Proofs.Source.freeArm0", "Hub.Proofs.Source.freeStep1", "Hub.Proofs.Source.freeArm1", "Hub.Proofs.Source.freeStep2", "Hub.Proofs.Source.freeArm2", "Hub.Proofs.Source.freeStep3", "Hub.Proofs.Source.freeArm3", "Hub.Proofs.Source.freeStep4", "Hub.Proofs.Source.freeArm4", "Hub.Proofs.Source.freeStep5", "Hub.Proofs.Source.freeArm5", "Hub.Proofs.Source.freeStep6", "Hub.Proofs.Source.freeArm6", "Hub.Proofs.Source.freeStep7", "Hub.Proofs.Source.freeArm7"]
+
+[[id]]
+id = "QKP-01"
+level = "build"
+suite = "q-keep"
+statement = "A skill's text is read only when its address checks: the address stated for it is the BLAKE3 the reader computes of its bytes, and a text with no address or a different one is never read"
+theorems = ["Skill.QKeep.QKP_01_a_text_whose_address_does_not_check_is_never_read", "Skill.QKeep.QKP_01_the_same_address_checks", "Skill.QKeep.QKP_01_a_different_address_is_refused", "Skill.QKeep.QKP_01_a_text_with_no_stated_address_is_not_read", "Skill.QKeep.QKP_01_an_address_that_is_not_whole_is_not_read"]
+
+[[id]]
+id = "QKP-02"
+level = "build"
+suite = "q-keep"
+statement = "A skill is kept only when its address checks, it is in the one spelling, the model admits it and the person said yes; a proposal without the yes waits"
+theorems = ["Skill.QKeep.QKP_02_a_skill_is_kept_only_when_its_address_checks", "Skill.QKeep.QKP_02_a_skill_is_kept_only_in_the_one_spelling", "Skill.QKeep.QKP_02_a_skill_is_kept_only_when_the_model_admits_it", "Skill.QKeep.QKP_02_a_proposal_is_kept_only_on_the_persons_yes", "Skill.QKeep.QKP_02_a_proposal_without_the_yes_waits"]
+
+[[id]]
+id = "QKP-03"
+level = "build"
+suite = "q-keep"
+statement = "Only a kept skill whose address checks runs, and an alias names a skill only by the address of a kept skill; an address is on the kept list at most once"
+theorems = ["Skill.QKeep.QKP_03_only_a_kept_skill_whose_address_checks_runs", "Skill.QKeep.QKP_03_a_proposal_never_runs", "Skill.QKeep.QKP_03_a_kept_address_is_found_in_the_kept_list", "Skill.QKeep.QKP_03_an_address_not_on_the_kept_list_is_not_kept", "Skill.QKeep.QKP_03_an_alias_names_a_kept_skill_by_its_address", "Skill.QKeep.QKP_03_an_alias_to_a_skill_not_kept_names_nothing", "Skill.QKeep.QKP_03_an_address_already_kept_is_not_added_again", "Skill.QKeep.QKP_03_a_new_whole_address_is_added", "Skill.QKeep.QKP_03_a_kept_list_with_an_address_twice_is_refused", "Skill.QKeep.QKP_03_a_kept_list_with_each_address_once_is_read"]
+
+[[id]]
+id = "QKP-04"
+level = "build"
+suite = "q-keep"
+statement = "Only a kept skill is published, and it is published under the same address it is kept by"
+theorems = ["Skill.QKeep.QKP_04_only_a_kept_skill_is_published", "Skill.QKeep.QKP_04_a_skill_is_published_under_the_address_it_is_kept_by"]
+
+[[id]]
+id = "QKP-05"
+level = "build"
+suite = "q-keep"
+statement = "An old skill record is converted once: rewritten only when the model admits it, otherwise dropped and shown, an alias whose skill is dropped is dropped too, and after conversion nothing of the old form is read"
+theorems = ["Skill.QKeep.QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it", "Skill.QKeep.QKP_05_after_conversion_nothing_of_the_old_form_is_read", "Skill.QKeep.QKP_05_an_old_record_the_model_refuses_is_dropped_and_shown", "Skill.QKeep.QKP_05_an_alias_whose_skill_is_dropped_is_dropped"]

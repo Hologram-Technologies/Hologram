@@ -1032,13 +1032,6 @@ definition{
 }
 
 definition{
-  name: bannerFile,
-  parameters: [white : Bool],
-  result: Bytes,
-  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (bannerLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (bannerTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 208 208\" fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\">" : Bytes) (prim append (dotsText (logomarkDots)) (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\" transform=\"translate(" : Bytes) (prim append (numberText ((bannerLeft) + ((markSize) + (markGap)))) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText ((bannerTop) + (prim quotient (prim subtract (markSize) (capHeight) : Nat) 2 0 : Nat))) (prim append (prim utf8_encode ")\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
-}
-
-definition{
   name: lockupFile,
   parameters: [white : Bool],
   result: Bytes,
@@ -1814,6 +1807,86 @@ definition{
   parameters: [m : Nat],
   result: Bytes,
   body: (if ((markCentreMilli) <=? m) then (fixedTwo (prim subtract m (markCentreMilli) : Nat)) else (prim append (prim utf8_encode "-" : Bytes) (fixedTwo (prim subtract (markCentreMilli) m : Nat)) : Bytes))
+}
+
+definition{
+  name: rippleLevels,
+  parameters: [],
+  result: (List Nat),
+  body: (cons 140 (cons 740 (cons 2620 (cons 140 (cons 740 (cons 2410 (cons 140 (cons 740 (cons 2400 (cons 230 (cons 830 (cons 2050 (cons 510 (cons 960 (cons 2380 (cons 140 (cons 740 (cons 2390 (cons 470 (cons 920 (cons 2540 (cons 140 (cons 740 (cons 2550 (cons 290 (cons 890 (cons 1850 (cons 300 (cons 900 (cons 1850 (cons 140 (cons 740 (cons 2860 (cons 630 (cons 1000 (cons 1910 (cons 140 (cons 740 (cons 2860 (cons 430 (cons 1000 (cons 1460 (cons 630 (cons 1000 (cons 1900 (cons 470 (cons 1000 (cons 1330 (cons 470 (cons 1000 (cons 1320 (cons 560 (cons 1000 (cons 2180 (cons 560 (cons 1000 (cons 2190 (cons 720 (cons 1000 (cons 1520 (cons 730 (cons 1000 (cons 1500 (cons 140 (cons 740 (cons 2610 (cons 620 (cons 1000 (cons 880 (cons 140 (cons 740 (cons 2610 (cons 620 (cons 1000 (cons 1930 (cons 890 (cons 1000 (cons 850 (cons 630 (cons 1000 (cons 850 (cons 620 (cons 1000 (cons 1940 (cons 790 (cons 1000 (cons 1260 (cons 1000 (cons 1000 (cons 300 (cons 140 (cons 740 (cons 2480 (cons 140 (cons 740 (cons 2480 (cons 790 (cons 1000 (cons 1270 (cons 950 (cons 1000 (cons 610 (cons 950 (cons 1000 (cons 620 (cons 640 (cons 1000 (cons 1840 (cons 640 (cons 1000 (cons 1850 (cons 1000 (cons 1000 (cons 300 (cons 790 (cons 1000 (cons 1260 (cons 790 (cons 1000 (cons 1270 (cons 140 (cons 740 (cons 2480 (cons 140 (cons 740 (cons 2470 (cons 630 (cons 1000 (cons 840 (cons 620 (cons 1000 (cons 1940 (cons 890 (cons 1000 (cons 850 (cons 620 (cons 1000 (cons 1930 (cons 140 (cons 740 (cons 2610 (cons 620 (cons 1000 (cons 870 (cons 730 (cons 1000 (cons 1510 (cons 730 (cons 1000 (cons 1510 (cons 140 (cons 740 (cons 2610 (cons 470 (cons 1000 (cons 1320 (cons 560 (cons 1000 (cons 2180 (cons 560 (cons 1000 (cons 2190 (cons 470 (cons 1000 (cons 1320 (cons 140 (cons 740 (cons 2860 (cons 630 (cons 1000 (cons 1900 (cons 630 (cons 1000 (cons 1910 (cons 140 (cons 740 (cons 2860 (cons 430 (cons 1000 (cons 1460 (cons 470 (cons 920 (cons 2540 (cons 290 (cons 890 (cons 1850 (cons 140 (cons 740 (cons 2540 (cons 290 (cons 890 (cons 1860 (cons 510 (cons 960 (cons 2380 (cons 230 (cons 830 (cons 2040 (cons 140 (cons 740 (cons 2370 (cons 140 (cons 740 (cons 2410 (cons 140 (cons 740 (cons 2420 (cons 140 (cons 740 (cons 2620 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: offsetMilli,
+  parameters: [a : Nat, b : Nat],
+  result: Nat,
+  body: ((prim subtract a b : Nat) + (prim subtract b a : Nat))
+}
+
+definition{
+  name: radiusSquared,
+  parameters: [d : (List Nat), k : Nat],
+  result: Nat,
+  body: ((prim multiply (offsetMilli (cx d k) (markCentreMilli)) (offsetMilli (cx d k) (markCentreMilli)) : Nat) + (prim multiply (offsetMilli (cy d k) (markCentreMilli)) (offsetMilli (cy d k) (markCentreMilli)) : Nat))
+}
+
+definition{
+  name: squareOf,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (prim multiply n n : Nat)
+}
+
+definition{
+  name: rippleDotHolds,
+  parameters: [d : (List Nat), r : (List Nat), k : Nat],
+  result: Bool,
+  body: ((140 <=? (cx r k)) && (((cx r k) <=? (cy r k)) && (((cy r k) <=? 1000) && ((5 <=? (cr r k)) && (((squareOf (prim multiply (prim subtract (cr r k) 5 : Nat) 104000 : Nat)) <=? (prim multiply 7840000 (radiusSquared d k) : Nat)) && ((prim multiply 7840000 (radiusSquared d k) : Nat) <=? (squareOf (prim multiply ((cr r k) + 5) 104000 : Nat))))))))
+}
+
+definition{
+  name: rippleHoldsFrom,
+  parameters: [d : (List Nat), r : (List Nat), fuel : Nat, k : Nat],
+  result: Bool,
+  body: (match fuel | Nat.zero => true | Nat.succ rest => ((rippleDotHolds d r k) && (rippleHoldsFrom d r rest (k + 1)))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: rippleHolds,
+  parameters: [],
+  result: Bool,
+  body: (((countOf (rippleLevels)) =? (countOf (logomarkDots))) && (rippleHoldsFrom (logomarkDots) (rippleLevels) (corners (logomarkDots)) 0))
+}
+
+theorem{
+  name: the_logomark_dots_ripple_outward_at_one_speed,
+  parameters: [],
+  statement: ((rippleHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: rippleDotsFrom,
+  parameters: [d : (List Nat), r : (List Nat), fuel : Nat, k : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (prim append (prim utf8_encode "<circle cx=\"" : Bytes) (prim append (coordText (cx d k)) (prim append (prim utf8_encode "\" cy=\"" : Bytes) (prim append (coordText (cy d k)) (prim append (prim utf8_encode "\" r=\"" : Bytes) (prim append (coordText (cr d k)) (prim append (prim utf8_encode "\" style=\"--b:" : Bytes) (prim append (fixedTwo (cx r k)) (prim append (prim utf8_encode ";--p:" : Bytes) (prim append (fixedTwo (cy r k)) (prim append (prim utf8_encode ";animation-delay:-" : Bytes) (prim append (fixedTwo (cr r k)) (prim append (prim utf8_encode "s\" opacity=\"" : Bytes) (prim append (fixedTwo (cx r k)) (prim utf8_encode "\"/>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (rippleDotsFrom d r rest (k + 1)) : Bytes)),
+  recursive_argument: fuel
+}
+
+definition{
+  name: rippleText,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<g class=\"hologram-mark\">" : Bytes) (prim append (rippleDotsFrom (logomarkDots) (rippleLevels) (corners (logomarkDots)) 0) (prim utf8_encode "</g>" : Bytes) : Bytes) : Bytes)
+}
+
+definition{
+  name: bannerFile,
+  parameters: [white : Bool],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (bannerWidth)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (bannerHeight)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>HOLOGRAM</title>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<style>.hologram-mark{animation:hologram-breathe 4.6s ease-in-out infinite;transform-origin:104px 104px}.hologram-mark circle{animation:hologram-pulse 2.8s ease-in-out infinite}@keyframes hologram-pulse{0\u0025{opacity:var(--b)}30\u0025{opacity:var(--p)}60\u0025{opacity:var(--b)}100\u0025{opacity:var(--b)}}@keyframes hologram-breathe{0\u0025,100\u0025{transform:scale(1)}50\u0025{transform:scale(1.012)}}@media (prefers-reduced-motion: reduce){.hologram-mark,.hologram-mark circle{animation:none}}</style>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (bannerLeft)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (bannerTop)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (markSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 208 208\" fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\">" : Bytes) (prim append (rippleText) (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<g fill=\"" : Bytes) (prim append (inkOf white) (prim append (prim utf8_encode "\" transform=\"translate(" : Bytes) (prim append (numberText ((bannerLeft) + ((markSize) + (markGap)))) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText ((bannerTop) + (prim quotient (prim subtract (markSize) (capHeight) : Nat) 2 0 : Nat))) (prim append (prim utf8_encode ")\">" : Bytes) (prim append 0x0a (prim append (hologramLetters 8 0) (prim append 0x0a (prim append (prim utf8_encode "</g>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
 }
 
 definition{
