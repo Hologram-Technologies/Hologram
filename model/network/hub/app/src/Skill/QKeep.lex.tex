@@ -1,0 +1,123 @@
+\begin{lexlean}{Skill.QKeep}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+
+structure{name: Alias, type_parameters: [], parameters: [], fields: [{name: word, type: String}, {name: skill, type: Bytes}, {name: fill, type: String}]}
+
+structure{name: Kept, type_parameters: [], parameters: [], fields: [{name: skills, type: (List Bytes)}]}
+
+definition{name: keepEmpty, parameters: [], result: Bytes, body: 0x}
+
+definition{name: keepLen, parameters: [s : Bytes], result: Nat, body: (prim length s : Nat)}
+
+definition{name: keepAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat))}
+
+definition{name: keepSameFrom, parameters: [a : Bytes, b : Bytes, count : Nat], result: Bool, body: (match count | Nat.zero => true | Nat.succ rest => (((keepAt a rest) =? (keepAt b rest)) && (keepSameFrom a b rest))), recursive_argument: count}
+
+definition{name: keepSame, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((keepLen a) =? (keepLen b)) && (keepSameFrom a b (keepLen a)))}
+
+definition{name: addressLength, parameters: [], result: Nat, body: 32}
+
+definition{name: addressFact, parameters: [stated : Bytes, computed : Bytes], result: Nat, body: (if (not ((keepLen computed) =? (addressLength))) then 0 else (if ((keepLen stated) =? 0) then 0 else (if (keepSame stated computed) then 1 else 2)))}
+
+definition{name: holds, parameters: [ks : (List Bytes), k : Bytes], result: Bool, body: (match ks | List.nil => false | List.cons h more => ((keepSame h k) || (holds more k))), recursive_argument: ks}
+
+definition{name: keptFact, parameters: [kept : Kept, k : Bytes], result: Nat, body: (if ((keepLen k) =? 0) then 0 else (if (holds (project kept skills) k) then 1 else 2))}
+
+definition{name: aliasTarget, parameters: [kept : Kept, a : Alias], result: Bytes, body: (if ((keptFact kept (project a skill)) =? 1) then (project a skill) else (keepEmpty))}
+
+definition{name: addAnswer, parameters: [kept : Kept, k : Bytes], result: Nat, body: (if (not ((keepLen k) =? (addressLength))) then 0 else (if (holds (project kept skills) k) then 8 else 1))}
+
+definition{name: onceEach, parameters: [ks : (List Bytes)], result: Bool, body: (match ks | List.nil => true | List.cons h more => ((not (holds more h)) && (onceEach more))), recursive_argument: ks}
+
+definition{name: aliasConvertAnswer, parameters: [converted : Nat, carried : Nat], result: Nat, body: (if (converted =? 1) then 0 else (if (carried =? 1) then 1 else 2))}
+
+definition{name: readAnswer, parameters: [address : Nat], result: Nat, body: (if (address =? 1) then 1 else (if (address =? 2) then 2 else 0))}
+
+definition{name: keepAnswer, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], result: Nat, body: (if (not (address =? 1)) then (readAnswer address) else (if (not (spelled =? 1)) then 3 else (if (not (admitted =? 1)) then 4 else (if (not (yes =? 1)) then 5 else 1))))}
+
+definition{name: runAnswer, parameters: [address : Nat, kept : Nat], result: Nat, body: (if (not (address =? 1)) then (readAnswer address) else (if (kept =? 1) then 1 else 6))}
+
+definition{name: publishAnswer, parameters: [address : Nat, kept : Nat, sameAddress : Nat], result: Nat, body: (if (not ((runAnswer address kept) =? 1)) then (runAnswer address kept) else (if (sameAddress =? 1) then 1 else 7))}
+
+definition{name: convertAnswer, parameters: [converted : Nat, parsed : Nat, admitted : Nat, spelled : Nat], result: Nat, body: (if (converted =? 1) then 0 else (if ((parsed =? 1) && ((admitted =? 1) && (spelled =? 1))) then 1 else 2))}
+
+definition{name: breaks_QKP_01_a_text_whose_address_does_not_check_is_never_read, parameters: [address : Nat], result: Bool, body: (((readAnswer address) =? 1) && (not (address =? 1)))}
+
+theorem{name: QKP_01_a_text_whose_address_does_not_check_is_never_read, parameters: [address : Nat], statement: ((breaks_QKP_01_a_text_whose_address_does_not_check_is_never_read address) = false), proof: linear_arithmetic{definitions: [breaks_QKP_01_a_text_whose_address_does_not_check_is_never_read, readAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: QKP_01_the_same_address_checks, parameters: [], statement: ((addressFact 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111111111111111111111111111111111111111111111111111111111111111) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_01_a_different_address_is_refused, parameters: [], statement: ((addressFact 0x1111111111111111111111111111111111111111111111111111111111111111 0x2222222222222222222222222222222222222222222222222222222222222222) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_01_a_text_with_no_stated_address_is_not_read, parameters: [], statement: ((addressFact (keepEmpty) 0x1111111111111111111111111111111111111111111111111111111111111111) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_01_an_address_that_is_not_whole_is_not_read, parameters: [], statement: ((addressFact 0x1111111111111111111111111111111111111111111111111111111111111111 0x1111) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_QKP_02_a_skill_is_kept_only_when_its_address_checks, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], result: Bool, body: (((keepAnswer address spelled admitted yes) =? 1) && (not (address =? 1)))}
+
+theorem{name: QKP_02_a_skill_is_kept_only_when_its_address_checks, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], statement: ((breaks_QKP_02_a_skill_is_kept_only_when_its_address_checks address spelled admitted yes) = false), proof: linear_arithmetic{definitions: [breaks_QKP_02_a_skill_is_kept_only_when_its_address_checks, keepAnswer, readAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QKP_02_a_skill_is_kept_only_in_the_one_spelling, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], result: Bool, body: (((keepAnswer address spelled admitted yes) =? 1) && (not (spelled =? 1)))}
+
+theorem{name: QKP_02_a_skill_is_kept_only_in_the_one_spelling, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], statement: ((breaks_QKP_02_a_skill_is_kept_only_in_the_one_spelling address spelled admitted yes) = false), proof: linear_arithmetic{definitions: [breaks_QKP_02_a_skill_is_kept_only_in_the_one_spelling, keepAnswer, readAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QKP_02_a_skill_is_kept_only_when_the_model_admits_it, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], result: Bool, body: (((keepAnswer address spelled admitted yes) =? 1) && (not (admitted =? 1)))}
+
+theorem{name: QKP_02_a_skill_is_kept_only_when_the_model_admits_it, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], statement: ((breaks_QKP_02_a_skill_is_kept_only_when_the_model_admits_it address spelled admitted yes) = false), proof: linear_arithmetic{definitions: [breaks_QKP_02_a_skill_is_kept_only_when_the_model_admits_it, keepAnswer, readAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QKP_02_a_proposal_is_kept_only_on_the_persons_yes, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], result: Bool, body: (((keepAnswer address spelled admitted yes) =? 1) && (not (yes =? 1)))}
+
+theorem{name: QKP_02_a_proposal_is_kept_only_on_the_persons_yes, parameters: [address : Nat, spelled : Nat, admitted : Nat, yes : Nat], statement: ((breaks_QKP_02_a_proposal_is_kept_only_on_the_persons_yes address spelled admitted yes) = false), proof: linear_arithmetic{definitions: [breaks_QKP_02_a_proposal_is_kept_only_on_the_persons_yes, keepAnswer, readAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: QKP_02_a_proposal_without_the_yes_waits, parameters: [], statement: ((keepAnswer 1 1 1 0) = 5), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_QKP_03_only_a_kept_skill_whose_address_checks_runs, parameters: [address : Nat, kept : Nat], result: Bool, body: (((runAnswer address kept) =? 1) && (not ((address =? 1) && (kept =? 1))))}
+
+theorem{name: QKP_03_only_a_kept_skill_whose_address_checks_runs, parameters: [address : Nat, kept : Nat], statement: ((breaks_QKP_03_only_a_kept_skill_whose_address_checks_runs address kept) = false), proof: linear_arithmetic{definitions: [breaks_QKP_03_only_a_kept_skill_whose_address_checks_runs, readAnswer, runAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: QKP_03_a_proposal_never_runs, parameters: [], statement: ((runAnswer 1 2) = 6), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_03_a_kept_address_is_found_in_the_kept_list, parameters: [], statement: ((keptFact (record Kept {skills := (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (cons 0x2222222222222222222222222222222222222222222222222222222222222222 (nil Bytes)))}) 0x2222222222222222222222222222222222222222222222222222222222222222) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_03_an_address_not_on_the_kept_list_is_not_kept, parameters: [], statement: ((keptFact (record Kept {skills := (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (nil Bytes))}) 0x3333333333333333333333333333333333333333333333333333333333333333) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_03_an_alias_names_a_kept_skill_by_its_address, parameters: [], statement: ((aliasTarget (record Kept {skills := (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (nil Bytes))}) (record Alias {word := "open", skill := 0x1111111111111111111111111111111111111111111111111111111111111111, fill := ""})) = 0x1111111111111111111111111111111111111111111111111111111111111111), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_03_an_alias_to_a_skill_not_kept_names_nothing, parameters: [], statement: ((aliasTarget (record Kept {skills := (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (nil Bytes))}) (record Alias {word := "open", skill := 0x3333333333333333333333333333333333333333333333333333333333333333, fill := ""})) = (keepEmpty)), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_03_an_address_already_kept_is_not_added_again, parameters: [], statement: ((addAnswer (record Kept {skills := (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (nil Bytes))}) 0x1111111111111111111111111111111111111111111111111111111111111111) = 8), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_03_a_new_whole_address_is_added, parameters: [], statement: ((addAnswer (record Kept {skills := (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (nil Bytes))}) 0x2222222222222222222222222222222222222222222222222222222222222222) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_03_a_kept_list_with_an_address_twice_is_refused, parameters: [], statement: ((onceEach (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (cons 0x2222222222222222222222222222222222222222222222222222222222222222 (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (nil Bytes))))) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QKP_03_a_kept_list_with_each_address_once_is_read, parameters: [], statement: ((onceEach (cons 0x1111111111111111111111111111111111111111111111111111111111111111 (cons 0x2222222222222222222222222222222222222222222222222222222222222222 (nil Bytes)))) = true), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_QKP_04_only_a_kept_skill_is_published, parameters: [address : Nat, kept : Nat, sameAddress : Nat], result: Bool, body: (((publishAnswer address kept sameAddress) =? 1) && (not ((address =? 1) && (kept =? 1))))}
+
+theorem{name: QKP_04_only_a_kept_skill_is_published, parameters: [address : Nat, kept : Nat, sameAddress : Nat], statement: ((breaks_QKP_04_only_a_kept_skill_is_published address kept sameAddress) = false), proof: linear_arithmetic{definitions: [breaks_QKP_04_only_a_kept_skill_is_published, publishAnswer, readAnswer, runAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QKP_04_a_skill_is_published_under_the_address_it_is_kept_by, parameters: [address : Nat, kept : Nat, sameAddress : Nat], result: Bool, body: (((publishAnswer address kept sameAddress) =? 1) && (not (sameAddress =? 1)))}
+
+theorem{name: QKP_04_a_skill_is_published_under_the_address_it_is_kept_by, parameters: [address : Nat, kept : Nat, sameAddress : Nat], statement: ((breaks_QKP_04_a_skill_is_published_under_the_address_it_is_kept_by address kept sameAddress) = false), proof: linear_arithmetic{definitions: [breaks_QKP_04_a_skill_is_published_under_the_address_it_is_kept_by, publishAnswer, readAnswer, runAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it, parameters: [converted : Nat, parsed : Nat, admitted : Nat, spelled : Nat], result: Bool, body: (((convertAnswer converted parsed admitted spelled) =? 1) && (not ((parsed =? 1) && ((admitted =? 1) && (spelled =? 1)))))}
+
+theorem{name: QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it, parameters: [converted : Nat, parsed : Nat, admitted : Nat, spelled : Nat], statement: ((breaks_QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it converted parsed admitted spelled) = false), proof: linear_arithmetic{definitions: [breaks_QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it, convertAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QKP_05_after_conversion_nothing_of_the_old_form_is_read, parameters: [converted : Nat, parsed : Nat, admitted : Nat, spelled : Nat], result: Bool, body: ((converted =? 1) && (not ((convertAnswer converted parsed admitted spelled) =? 0)))}
+
+theorem{name: QKP_05_after_conversion_nothing_of_the_old_form_is_read, parameters: [converted : Nat, parsed : Nat, admitted : Nat, spelled : Nat], statement: ((breaks_QKP_05_after_conversion_nothing_of_the_old_form_is_read converted parsed admitted spelled) = false), proof: linear_arithmetic{definitions: [breaks_QKP_05_after_conversion_nothing_of_the_old_form_is_read, convertAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QKP_05_an_alias_whose_skill_is_dropped_is_dropped, parameters: [converted : Nat, carried : Nat], result: Bool, body: (((aliasConvertAnswer converted carried) =? 1) && (not (carried =? 1)))}
+
+theorem{name: QKP_05_an_alias_whose_skill_is_dropped_is_dropped, parameters: [converted : Nat, carried : Nat], statement: ((breaks_QKP_05_an_alias_whose_skill_is_dropped_is_dropped converted carried) = false), proof: linear_arithmetic{definitions: [aliasConvertAnswer, breaks_QKP_05_an_alias_whose_skill_is_dropped_is_dropped]}, axioms: [Quot.sound, propext]}
+
+theorem{name: QKP_05_an_old_record_the_model_refuses_is_dropped_and_shown, parameters: [], statement: ((convertAnswer 2 1 2 1) = 2), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

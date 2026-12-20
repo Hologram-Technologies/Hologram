@@ -2486,3 +2486,17 @@ kappa = "blake3:2d1f1daed74848f29ad67ab570e955085e616ba8776aac7eef7351be81967bb5
 [[allowance.file]]
 file = "shell/window-frame.mjs"
 kappa = "blake3:5f21a6db80ed0ca81e749b551d4222d619182b63fe70a969a06a80c8b930ddef"
+
+# The brand project's two Qortara template records (PR 532): one allowance that lands alone before its 2 files.
+[[allowance]]
+name = "brand-qortara-records"
+source = "named"
+rev = "3a2fa3aef362b0c91717a9725569856c4f95a518"
+prefix = ""
+approved = "owner, 2026-12-19, Brand session: Keep both, allowance (the brand project's two Qortara template records by name, 15 stored kappa; byte-identical to every foundation project's)"
+[[allowance.file]]
+file = "model/foundation/brand/docs/qortara-template-pin.json"
+kappa = "blake3:2b44a18aa9f7236fcb2671bdb6c4386f21a30ba878c8f393e3d5f96aa3cbe6ce"
+[[allowance.file]]
+file = "model/foundation/brand/docs/qortara/governance-actions/external-instruction-lock-8931c560d6673f1b327e.json"
+kappa = "blake3:0bcfc8900c4b21d5d15d659e06d3f301caa0fe7e6831ae950a8f5f96709b16af"

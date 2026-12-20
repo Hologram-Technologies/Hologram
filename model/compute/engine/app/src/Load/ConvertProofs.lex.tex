@@ -1,0 +1,104 @@
+\begin{lexlean}{Load.ConvertProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Load.Convert}
+\importmodule{Load.Layout}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: a_negative_number_and_its_size_fill_the_type,
+  parameters: [kind : Nat, m : Nat],
+  statement: (((0 < m) /\ (m < (Load.Convert::half kind))) -> (((Load.Convert::wrappedNegative kind m) + m) = ((Load.Convert::half kind) + (Load.Convert::half kind)))),
+  proof: linear_arithmetic{definitions: [Load.Convert::wrappedNegative]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_negative_number_has_its_top_bit_set,
+  parameters: [kind : Nat, m : Nat],
+  statement: (((0 < m) /\ (m < (Load.Convert::half kind))) -> ((Load.Convert::half kind) < (Load.Convert::wrappedNegative kind m))),
+  proof: linear_arithmetic{definitions: [Load.Convert::wrappedNegative]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_source_without_a_name_is_refused,
+  parameters: [source : Nat, kind : Nat, bits : Nat, q : Nat],
+  statement: (((Load.Convert::sourceWidth source) = 0) -> ((Load.Convert::numberVerdict source kind bits q) = 5)),
+  proof: linear_arithmetic{definitions: [Load.Convert::numberVerdict]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: one_as_32_bit_float_at_16_bits,
+  parameters: [],
+  statement: ((Load.Convert::numberBytes 1 3 1065353216 16) = (cons 0 (cons 0 (cons 1 (cons 0 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: minus_one_as_32_bit_float_at_16_bits,
+  parameters: [],
+  statement: ((Load.Convert::numberBytes 1 3 3212836864 16) = (cons 0 (cons 0 (cons 255 (cons 255 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_is_accepted,
+  parameters: [],
+  statement: ((Load.Convert::numberVerdict 1 3 1065353216 16) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: infinity_is_refused,
+  parameters: [],
+  statement: ((Load.Convert::numberVerdict 1 3 2139095040 16) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_at_16_bits_does_not_fit_8_bits,
+  parameters: [],
+  statement: ((Load.Convert::numberVerdict 1 1 1065353216 16) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_float_type_as_target_is_refused,
+  parameters: [],
+  statement: ((Load.Convert::numberVerdict 1 9 1065353216 16) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: one_as_16_bit_float_at_8_bits,
+  parameters: [],
+  statement: ((Load.Convert::numberBytes 2 2 15360 8) = (cons 0 (cons 1 (nil Nat)))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: two_numbers_in_their_order,
+  parameters: [],
+  statement: ((Load.Convert::converted 1 2 0x0000803f000080bf 2 8) = (0, (cons 0 (cons 1 (cons 0 (cons 255 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_record_is_its_key_then_the_result,
+  parameters: [],
+  statement: ((Load.Convert::record (cons 1 (nil Nat)) (cons 2 (nil Nat)) (cons 3 (nil Nat)) (cons 4 (nil Nat))) = (cons 1 (cons 2 (cons 3 (cons 4 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
