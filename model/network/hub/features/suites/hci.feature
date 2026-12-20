@@ -597,9 +597,9 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-110 @build
-  Scenario: A machine record names, by κ, the tape its outside inputs come from (time, randomness, device input and network replies), so a run is a function of the record; the tape is the record kind KRC-01 names
+  Scenario: A machine record names, by κ, the tape its outside inputs come from (time, randomness, device input and network replies), so a run is a function of the record; the tape is a Node record as KRC-01 and KRC-07 name it, and another record kind, or bytes that are no record, is not a tape
     Given the model in app/src/Hci/
-    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_110_the_record_names_its_tape
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_110_the_record_names_its_tape, Hci.MachineRecord.HCI_110_a_node_is_a_tape, Hci.MachineRecord.HCI_110_a_step_record_is_not_a_tape, Hci.MachineRecord.HCI_110_bytes_that_are_no_record_are_not_a_tape
     Then prism-code build replays the hub vectors
 
   @HCI-111 @build
