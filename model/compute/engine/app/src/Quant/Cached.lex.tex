@@ -310,13 +310,21 @@ definition{
 }
 
 definition{
+  name: lengthOnto,
+  parameters: [tokens : (List Nat), sofar : Int],
+  result: Int,
+  body: (match tokens
+    | List.nil => sofar
+    | List.cons t rest => (lengthOnto rest (Number.Scaled::plus sofar (1 : Int)))),
+  recursive_argument: tokens,
+  executable: true
+}
+
+definition{
   name: lengthOf,
   parameters: [tokens : (List Nat)],
   result: Int,
-  body: (match tokens
-    | List.nil => (0 : Int)
-    | List.cons t rest => (Number.Scaled::plus (1 : Int) (lengthOf rest))),
-  recursive_argument: tokens,
+  body: (lengthOnto tokens (0 : Int)),
   executable: true
 }
 
