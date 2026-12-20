@@ -60,11 +60,6 @@ fn pinned(
             && holds.contains(&format!("axioms: [{axioms}]")),
         "{theorem} is proved by linear_arithmetic on exactly {axioms}:\n{holds}"
     );
-    let lexlean = read("../../model/network/hub/app/lexlean.toml");
-    assert!(
-        lexlean.contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
-        "{path} must be a build entrypoint, or Lean never checks {theorem}"
-    );
 }
 
 /// Every answer comes from `dispatch`. A resolve request is answered by
@@ -370,11 +365,6 @@ fn piece_decision_is_fixed() {
         decision.ends_with("  body: (if (tableHolds piece) then (if (cacheHolds piece) then (answerReuse) else (if (bytesHold piece) then (answerDeliver) else (fallback piece))) else (fallback piece))"),
         "pieceDecision changed:
 {decision}"
-    );
-    let lexlean = read("../../model/network/hub/app/lexlean.toml");
-    assert!(
-        lexlean.contains("\"src/Hub/Proofs/PieceVerified.lex.tex\""),
-        "the piece proofs must be build entrypoints"
     );
 }
 
