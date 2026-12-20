@@ -160,9 +160,9 @@ def code_of(text, path):
     if path.endswith(".html"):
         text = "\n".join(re.findall(r"<script[^>]*>(.*?)</script>", text, re.S) + re.findall(r'\son\w+="([^"]*)"', text))
     if path.endswith(".rs"):
-        text = re.sub(r"/\*(?:.|\n)*?\*/", "", text); text = re.sub(r"//[^\n]*", "", text)
-        text = re.sub(r'r(#*)"(?:.|\n)*?"\1', '""', text)
-        return re.sub(r'"(?:\\.|[^"\\])*"|\'(?:\\.|[^\'\\])\'', '""', text)
+        # One pass, so each comment and string ends where it does: an ordinary string that ends in r starts no raw string.
+        one = r'/\*(?:.|\n)*?\*/|//[^\n]*|\b(?:b?r)(#*)"(?:.|\n)*?"\1|"(?:\\(?:.|\n)|[^"\\])*"|\'(?:\\.|[^\'\\])\''
+        return re.sub(one, lambda m: '""' * (m.group(0)[0] != "/"), text)
     if path.endswith(".py"):
         text = re.sub(r'("""|\'\'\')(?:.|\n)*?\1', '""', text)
         text = re.sub(r"#[^\n]*", "", text)
