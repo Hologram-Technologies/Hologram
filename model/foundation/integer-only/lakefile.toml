@@ -1,0 +1,6 @@
+name = "IntegerOnlyRules"
+version = "0.1.0"
+defaultTargets = ["IntegerOnlyRules"]
+
+[[lean_lib]]
+name = "IntegerOnlyRules"
