@@ -41,3 +41,14 @@ hosts/web/test/.models/*
 /model/network/browser/app/language/
 /model/network/hub/site/app/language/
 /model/storage/content-store/language/
+
+# The template's page, placed by tools/place.mjs from the one in model/foundation/ui-kit/app.
+/model/foundation/home/app/view/app.js
+/model/foundation/home/app/view/index.html
+/model/foundation/onboarding/app/view/app.js
+/model/foundation/onboarding/app/view/index.html
+/model/foundation/skill/app/view/app.js
+/model/foundation/skill/app/view/index.html
+/model/foundation/strings/app/view/app.js
+/model/foundation/strings/app/view/index.html
+/model/network/browser/app/view/app.js
