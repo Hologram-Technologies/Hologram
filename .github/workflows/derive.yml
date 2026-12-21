@@ -118,7 +118,7 @@ jobs:
           cp .prism/site/workspace.json "$GITHUB_WORKSPACE/hosts/web/starter/workspace.json"
       # The surface-kit plugin the shell ships (hosts/web/plugins/) is its model's build with the pinned prism-code,
       # as pages.yml holds it; its tools are placed from the one model first, as there.
-      - uses: ./.github/actions/surface-kit-model
+      - run: node tools/place.mjs
       - name: Derive the shipped surface-kit plugin
         working-directory: model/foundation/ui-kit
         env:

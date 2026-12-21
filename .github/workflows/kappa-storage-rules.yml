@@ -31,11 +31,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Place the hub's rules for the build (a generated copy, until an import by kappa exists)
-        run: |
-          mkdir -p model/storage/content-store/src/Kappa model/storage/content-store/src/Foundation/View/Text/V1
-          for m in Release Storage Channel StorageRoute; do cp model/network/hub/app/src/Kappa/$m.lex.tex model/storage/content-store/src/Kappa/; done
-          cp model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex model/storage/content-store/src/Foundation/View/Text/V1/
+      - name: Place the hub's rules and the word list (never committed here, until an import by kappa exists)
+        run: node tools/place.mjs
       - name: Prove, build and replay (prism-code 0.11.14, the single gate)
         working-directory: model/storage/content-store
         run: |

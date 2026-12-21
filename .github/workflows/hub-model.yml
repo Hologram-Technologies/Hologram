@@ -11,7 +11,7 @@ on:
     paths:
       - "model/network/hub/**"
       - ".github/workflows/hub-model.yml"
-      - ".github/actions/hub-site-model/**"
+      - "tools/place.mjs"
       - "hosts/web/kappa-blocks.mjs"
       - "hosts/web/kappa-cid.mjs"
       - "hosts/web/vendor/prism-code/**"
@@ -92,7 +92,7 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - uses: ./.github/actions/hub-site-model
+      - run: node tools/place.mjs
       - name: prism-code at the pinned version
         run: echo "PRISM_CODE=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
       - name: Check, prove, build and replay

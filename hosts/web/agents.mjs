@@ -881,6 +881,8 @@ const TICK = "M5 12.5l4.5 4.5L19 7.5", PLUS = "M12 5v14M5 12h14", FOLDER = "M4 7
 let picking = null;
 function closePick() {
   if (!picking) return;
+  // The focus goes first: hidden with the focus still in it, the picker kept the next keys for a moment in Firefox.
+  document.activeElement.blur();
   $("pick").hidden = true;
   $("pick-back").hidden = true;
   picking.setAttribute("aria-expanded", "false");
@@ -939,7 +941,7 @@ $("start-pick").addEventListener("click", () => openPick($("start-pick"), {
 $("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: () => [{ title: "Run on", options: [{ name: "This tab", icon: LAPTOP, chosen: true, pick: () => {} }] }] }));
 // Escape closes it. Focus is not held on the button: in Firefox a button of this page that keeps the focus stops the
 // next press on the chat's message box from focusing it, and the message box is where a person goes next.
-document.addEventListener("keydown", (event) => { if (event.key === "Escape" && picking) { event.preventDefault(); const was = picking; closePick(); was.blur(); } });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && picking) { event.preventDefault(); closePick(); } });
 document.addEventListener("pointerdown", (event) => { if (picking && !event.target.closest("#pick, .picker")) closePick(); });
 $("pick-back").addEventListener("pointerdown", closePick);
 // What one direct call gave, as the chat shows it: the tool, and its result or the kernel's answer, in plain words.
