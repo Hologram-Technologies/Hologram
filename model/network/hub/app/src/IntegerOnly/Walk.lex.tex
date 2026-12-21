@@ -512,7 +512,7 @@ definition{
 }
 
 definition{
-  name: stepAnswer,
+  name: walkOneWindow,
   parameters: [kappa : Bytes, t : Bytes],
   result: Bytes,
   body: (let length : Bytes := (Foundation.Text::field t 47 0); (let s : Bytes := (Foundation.Text::field t 47 1); (walked kappa (stateOf s) (Foundation.Text::natOf length) (Foundation.Text::from t (((Foundation.Text::len length) + (Foundation.Text::len s)) + 2)))))
@@ -522,7 +522,7 @@ definition{
   name: dispatch,
   parameters: [request : Bytes],
   result: Bytes,
-  body: (if (Foundation.Text::sameFrom request 0x2f696e742f77616c6b2f 10) then (walked (noKappa) (opened) (Foundation.Text::len (Foundation.Text::from request 10)) (Foundation.Text::from request 10)) else (if (Foundation.Text::sameFrom request 0x2f696e742f737465702f 10) then (stepAnswer (Foundation.Text::cut request 10 64) (Foundation.Text::from request 75)) else (if (Foundation.Text::sameFrom request 0x2f696e742f6f70656e2f 10) then (openAnswer (Foundation.Text::natOf (Foundation.Text::from request 10))) else (IntegerOnly.Exempt::dispatch request))))
+  body: (if (Foundation.Text::sameFrom request 0x2f696e742f77616c6b2f 10) then (walked (noKappa) (opened) (Foundation.Text::len (Foundation.Text::from request 10)) (Foundation.Text::from request 10)) else (if (Foundation.Text::sameFrom request 0x2f696e742f737465702f 10) then (walkOneWindow (Foundation.Text::cut request 10 64) (Foundation.Text::from request 75)) else (if (Foundation.Text::sameFrom request 0x2f696e742f6f70656e2f 10) then (openAnswer (Foundation.Text::natOf (Foundation.Text::from request 10))) else (IntegerOnly.Exempt::dispatch request))))
 }
 
 definition{
