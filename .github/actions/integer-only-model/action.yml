@@ -29,6 +29,6 @@ runs:
         }
         without_theorems Object
         without_theorems Record
-        # 0.11.15, because 0.11.14 builds no program that computes BLAKE3.
-        (cd $p && npx --yes prism-code@0.11.15 build --json | tee "$RUNNER_TEMP/integer-only-build.json")
+        # 0.11.16, the pinned version; 0.11.14 builds no program that computes BLAKE3.
+        (cd $p && npx --yes prism-code@0.11.16 build --json | tee "$RUNNER_TEMP/integer-only-build.json")
         cp $p/.prism/build/integer-only.holo "$RUNNER_TEMP/integer-only.holo"

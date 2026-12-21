@@ -357,7 +357,7 @@ jobs:
           sed -i 's/(if (side =? 0) then (ctor Tree.node root below sibling)/(if (side =? 1) then (ctor Tree.node root below sibling)/' src/IntegerOnly/Ideal.lex.tex
           sed -i '/name: rootFlag,/,/^}/s/(count =? 2)/(count =? 3)/' src/IntegerOnly/Window.lex.tex
           for f in Ideal Window; do ! cmp -s src/IntegerOnly/$f.lex.tex "$GITHUB_WORKSPACE/model/network/hub/app/src/IntegerOnly/$f.lex.tex" || { echo "no defect was planted in $f"; exit 1; }; done
-          if npx --yes prism-code@0.11.15 check --json > "$RUNNER_TEMP/defect.json"; then echo "a planted defect was proved"; exit 1; fi
+          if npx --yes prism-code@0.11.16 check --json > "$RUNNER_TEMP/defect.json"; then echo "a planted defect was proved"; exit 1; fi
           for name in INT_10_opening_the_left_undoes_raising_on_the_left INT_10_the_root_flag_is_only_for_two_nodes; do
             grep -q "$name: not proved" "$RUNNER_TEMP/defect.json" || { echo "the defect was not refused at $name"; cat "$RUNNER_TEMP/defect.json"; exit 1; }
           done
