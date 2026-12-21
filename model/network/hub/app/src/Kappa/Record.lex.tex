@@ -132,6 +132,12 @@ theorem{name: KRC_01_a_nodes_size_is_the_sum_of_its_childrens, parameters: [], s
 
 theorem{name: KRC_01_and_a_size_off_by_one_is_refused, parameters: [], statement: ((nodeSizeHolds 5 (cons 2 (cons 4 (nil Nat)))) = false), proof: reflexivity{}, axioms: []}
 
+theorem{name: KRC_01_a_node_holds_at_most_65535_children, parameters: [], statement: ((countMost) = 65535), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_count_of_65535_passes_the_count_rule, parameters: [], statement: (((readBE 0x4b524543010144444444444444444444444444444444444444444444444444444444444444440000000000000000000000000000ffff 50 4) <=? (countMost)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_node_counting_65536_children_is_refused_by_name, parameters: [], statement: ((refusalName (recordRefusal 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000000000000000000010000)) = "record.length"), proof: reflexivity{}, axioms: []}
+
 theorem{name: KRC_01_a_node_whose_size_is_its_childrens_sum_is_not_refused, parameters: [], statement: ((nodeSizeRefusal (encodeNode (kA) 5 0 (cons (kB) (cons (kC) (nil Bytes)))) (cons 0x0102 (cons 0x030405 (nil Bytes)))) = 0), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_01_a_node_whose_size_is_off_by_one_is_refused_by_name, parameters: [], statement: ((refusalName (nodeSizeRefusal (encodeNode (kA) 6 0 (cons (kB) (cons (kC) (nil Bytes)))) (cons 0x0102 (cons 0x030405 (nil Bytes))))) = "record.size-sum"), proof: reflexivity{}, axioms: []}
@@ -183,6 +189,8 @@ theorem{name: KRC_04_a_key_in_its_one_byte_form_is_read, parameters: [], stateme
 theorem{name: KRC_04_inputs_in_another_order_give_another_key, parameters: [], statement: ((Foundation.Text::sameBytes (encodeKey (kA) (cons (kB) (cons (kC) (nil Bytes))) 1) (encodeKey (kA) (cons (kC) (cons (kB) (nil Bytes))) 1)) = false), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_04_another_fuel_gives_another_key, parameters: [], statement: ((Foundation.Text::sameBytes (encodeKey (kA) (cons (kB) (nil Bytes)) 1) (encodeKey (kA) (cons (kB) (nil Bytes)) 2)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_a_key_counting_65536_inputs_is_refused_by_name, parameters: [], statement: ((refusalName (recordRefusal 0x4b52454301043333333333333333333333333333333333333333333333333333333333333333000100000000000000000007)) = "record.length"), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_05_a_claim_in_its_one_byte_form_is_read, parameters: [], statement: ((recordRefusal (encodeClaim (kA) (kB))) = 0), proof: reflexivity{}, axioms: []}
 
