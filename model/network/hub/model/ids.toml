@@ -4384,7 +4384,7 @@ theorems = ["IntegerOnly.Walk.INT_09_no_pieces_leave_the_state_as_it_was", "Inte
 id = "INT-10"
 level = "open"
 suite = "int"
-statement = "Open: the bytes of each window are the bytes of the module whose kappa the request names, at that offset. The model asks for each window by offset and count but receives only bytes, so it cannot tell whether the caller read them from that file. Closing it means checking each window against the module's kappa with the hub's own BLAKE3 and block address rows, whose cost on 60000 bytes is not measured"
+statement = "Open: the bytes of each window are the bytes of the module whose kappa the request names, at that offset. The model asks for each window by offset and count but receives only bytes, so it cannot tell whether the caller read them from that file. The hub's rows only compare an address the host computed. Closing it means the model computing the address itself; a BLAKE3 in LexLean exists in model/compute/tensor/std/src/Blake3.lex.tex, and the hub does not use it"
 theorems = []
 
 [[id]]
