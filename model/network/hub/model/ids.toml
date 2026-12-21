@@ -4396,10 +4396,10 @@ theorems = ["IntegerOnly.Window.INT_10_a_window_starts_no_later_than_the_place_a
 
 [[id]]
 id = "INT-11"
-level = "open"
+level = "build"
 suite = "int"
-statement = "Open: the state sent back with a later window is the state the model gave for the one before. The model keeps nothing between requests, so a caller that sent back another state would be answered from that one, and could leave out a float already counted. Shown: a made-up state that says the walk is finished, sent with the file's true last bytes, is answered pass. Until this closes, a verdict depends on the program that calls the check"
-theorems = []
+statement = "The verdict that counts comes from a chain of windows that starts at the model's own opening state, starts each window from the state the one before left, and ends in a verdict; any other chain is refused. Proved, for one link: a window that does not start where the last ended is refused, a verdict ends the chain, and a chain goes on only from a request for bytes. That this holds for a chain of any length is not a theorem. Each window leaves a Key and a Claim in the hub's own form, KRC-04 and KRC-05, each named by its address, so anyone with the file and the model can run it again and compare. A made-up state is found by that second run, not prevented: a chain with a false state can still join up. A second CI job does the run, from the model it builds, the file, and kept hashes that INT-10 checks, and fails unless its records are the very ones the first job left; the file alone would give it the verdict. The program that does the second run stays trusted until someone else runs it again. One debt: the workflow cuts the 104 theorems of Kappa.Object (19) and Kappa.Record (85) out of its own copy of those two modules; they are proved in the hub's build"
+theorems = ["IntegerOnly.Chain.INT_11_a_window_that_does_not_start_where_the_last_ended_is_refused", "IntegerOnly.Chain.INT_11_a_verdict_ends_the_chain", "IntegerOnly.Chain.INT_11_a_chain_goes_on_only_from_an_ask"]
 
 [[id]]
 id = "INT-12"
