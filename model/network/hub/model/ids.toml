@@ -1437,7 +1437,7 @@ id = "HCI-44"
 level = "build"
 suite = "hci"
 statement = "A ranged read fetches only the extents it covers, and an extent never written reads as zero"
-theorems = ["Hci.Disk.HCI_44_an_offset_finds_its_extent_and_its_slot_at_each_level", "Hci.Disk.HCI_44_a_read_fetches_only_the_extents_its_range_covers", "Hci.Disk.HCI_44_a_read_past_the_end_or_of_nothing_is_refused", "Hci.Disk.HCI_44_an_extent_never_written_reads_as_zero", "Hci.Disk.HCI_44_a_written_extent_reads_as_stored"]
+theorems = ["Hci.Disk.HCI_44_an_offset_finds_its_extent_and_its_slot_at_each_level", "Hci.Disk.HCI_44_a_read_fetches_only_the_extents_its_range_covers", "Hci.Disk.HCI_44_a_read_past_the_end_or_of_nothing_is_refused", "Hci.Disk.HCI_44_an_extent_never_written_reads_as_zero", "Hci.Disk.HCI_44_a_written_extent_reads_as_stored", "Hci.Address.HCI_44_an_accepted_range_lies_inside_the_disk"]
 
 [[id]]
 id = "HCI-45"
@@ -4288,6 +4288,20 @@ level = "build"
 suite = "hci"
 statement = "A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ"
 theorems = ["Hci.MachineRecord.HCI_115_the_record_names_its_boot", "Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none", "Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole", "Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused", "Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole"]
+
+[[id]]
+id = "HCI-124"
+level = "build"
+suite = "hci"
+statement = "In a guest with a PC's address map, an address belongs to one device or to nobody: seven windows of 512 bytes from 0xD0000000, one a device, then the 32 bytes of the interrupt chip at 0xFEC00000. The ARM64 machine has another map (HCI-93). The rule is evaluated at each of the 3,584 addresses of the windows and the 32 of the chip, and gives that device and that offset; for every other address it is proved that it is nobody's. Read, not proved: that the definition which walks a range tries every address in it, and that the windows, the chip and the rest are together every address. Left out: the length of an access, so one that starts in a window and runs past its end is not refused here"
+theorems = ["Hci.Address.HCI_124_each_of_the_512_addresses_of_the_first_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_second_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_third_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_fourth_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_fifth_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_sixth_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_seventh_window_is_checked", "Hci.Address.HCI_124_each_of_the_32_addresses_of_the_interrupt_chip_is_checked", "Hci.Address.HCI_124_the_check_answers_0_when_one_device_is_wrong", "Hci.Address.HCI_124_the_check_answers_0_when_one_offset_is_wrong", "Hci.Address.HCI_124_an_address_outside_every_window_is_nobodys", "Hci.Address.HCI_124_the_seven_windows_start_512_bytes_apart", "Hci.Address.HCI_124_one_byte_past_each_edge_is_nobodys"]
+
+[[id]]
+id = "HCI-125"
+level = "build"
+suite = "hci"
+statement = "In a guest with a PC's address map, memory runs from 0 to at most 3 GiB and what is past that continues at 4 GiB. A range of guest addresses is accepted only when all of it is memory, and then its place lies inside the machine's memory; the gap below 4 GiB is never memory, the two parts never share a place, and no byte of memory is a device's. Proved for every size, address and length"
+theorems = ["Hci.Address.HCI_125_an_accepted_range_lies_inside_memory", "Hci.Address.HCI_125_no_accepted_range_touches_the_gap_below_4_gib", "Hci.Address.HCI_125_a_range_in_memory_is_accepted", "Hci.Address.HCI_125_the_two_parts_never_share_a_place", "Hci.Address.HCI_125_no_byte_of_memory_is_a_devices", "Hci.Address.HCI_125_eight_gib_continues_above_4_gib", "Hci.Address.HCI_125_the_last_byte_is_accepted_and_the_next_is_not"]
 
 [[id]]
 id = "HCI-98"
