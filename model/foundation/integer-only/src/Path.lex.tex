@@ -1,0 +1,205 @@
+\begin{lexlean}{Path}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Blake3}
+\importmodule{Foundation.Text}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{IntegerOnly.Exempt}
+\importmodule{IntegerOnly.Walk}
+\importmodule{IntegerOnly.Window}
+\importmodule{Sha256}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Climb, type_parameters: [], parameters: [], fields: [{name: index, type: Nat}, {name: count, type: Nat}, {name: cv, type: Blake3::Cv}, {name: used, type: Nat}]}
+
+structure{name: Checked, type_parameters: [], parameters: [], fields: [{name: done, type: Nat}, {name: used, type: Nat}, {name: good, type: Nat}]}
+
+definition{
+  name: chunkAt,
+  parameters: [window : Bytes, start : Nat, rest : Nat, number : Nat, root : Bool],
+  result: Blake3::Cv,
+  body: (let last : Nat := (prim subtract (Blake3::blocks rest) 1 : Nat); (Blake3::compress (Blake3::prefix window start number last) (Blake3::load window (start + (prim multiply 64 last : Nat))) number (Sha256::wordOfNat (prim subtract rest (prim multiply 64 last : Nat) : Nat)) (prim bit_or (if (last =? 0) then (3 : UInt32) else (2 : UInt32)) (if root then (8 : UInt32) else (0 : UInt32)) : UInt32))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: leaves,
+  parameters: [window : Bytes, start : Nat, number : Nat, count : Nat],
+  result: (Nat * (List Blake3::Cv)),
+  body: (prim iterate (fun [number, start, window] (state : (Nat * (List Blake3::Cv))) => (Blake3::push state (chunkAt window (start + (prim multiply 1024 (first state) : Nat)) 1024 (number + (first state)) false))) count (0, (nil Blake3::Cv)) : (Nat * (List Blake3::Cv))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: raiseOne,
+  parameters: [root : Bool, state : ((List Blake3::Cv) * Blake3::Cv)],
+  result: ((List Blake3::Cv) * Blake3::Cv),
+  body: (match (first state)
+    | List.nil => state
+    | List.cons top rest => (rest, (Blake3::parent top (second state) (match rest
+      | List.nil => root
+      | List.cons next more => false)))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: group,
+  parameters: [window : Bytes, start : Nat, size : Nat, number : Nat, root : Bool],
+  result: Blake3::Cv,
+  body: (let last : Nat := (prim quotient (prim subtract size 1 : Nat) 1024 0 : Nat); (let tail : Blake3::Cv := (chunkAt window (start + (prim multiply 1024 last : Nat)) (prim subtract size (prim multiply 1024 last : Nat) : Nat) (number + last) (root && (last =? 0))); (match (second (leaves window start number last))
+    | List.nil => tail
+    | List.cons top rest => (second (prim iterate (fun [root] (state : ((List Blake3::Cv) * Blake3::Cv)) => (raiseOne root state)) 8 ((cons top rest), tail) : ((List Blake3::Cv) * Blake3::Cv)))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: cvAt,
+  parameters: [path : Bytes, k : Nat],
+  result: Blake3::Cv,
+  body: (record Blake3::Cv {c0 := (Blake3::wordAt path ((prim multiply 32 k : Nat) + 0)), c1 := (Blake3::wordAt path ((prim multiply 32 k : Nat) + 4)), c2 := (Blake3::wordAt path ((prim multiply 32 k : Nat) + 8)), c3 := (Blake3::wordAt path ((prim multiply 32 k : Nat) + 12)), c4 := (Blake3::wordAt path ((prim multiply 32 k : Nat) + 16)), c5 := (Blake3::wordAt path ((prim multiply 32 k : Nat) + 20)), c6 := (Blake3::wordAt path ((prim multiply 32 k : Nat) + 24)), c7 := (Blake3::wordAt path ((prim multiply 32 k : Nat) + 28))}),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hexOf,
+  parameters: [cv : Blake3::Cv],
+  result: Bytes,
+  body: (Foundation.Text::cat (Blake3::hexLittle (project cv c0)) (Foundation.Text::cat (Blake3::hexLittle (project cv c1)) (Foundation.Text::cat (Blake3::hexLittle (project cv c2)) (Foundation.Text::cat (Blake3::hexLittle (project cv c3)) (Foundation.Text::cat (Blake3::hexLittle (project cv c4)) (Foundation.Text::cat (Blake3::hexLittle (project cv c5)) (Foundation.Text::cat (Blake3::hexLittle (project cv c6)) (Blake3::hexLittle (project cv c7))))))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: climbStep,
+  parameters: [path : Bytes, state : Climb],
+  result: Climb,
+  body: (if ((project state count) <=? 1) then state else (let side : Nat := (IntegerOnly.Window::side (project state index) (project state count)); (if (side =? 0) then (record Climb {index := (IntegerOnly.Window::parentOf (project state index)), count := (IntegerOnly.Window::above (project state count)), cv := (project state cv), used := (project state used)}) else (let sibling : Blake3::Cv := (cvAt path (project state used)); (record Climb {index := (IntegerOnly.Window::parentOf (project state index)), count := (IntegerOnly.Window::above (project state count)), cv := (if (side =? 1) then (Blake3::parent sibling (project state cv) ((IntegerOnly.Window::rootFlag (project state count)) =? 1)) else (Blake3::parent (project state cv) sibling ((IntegerOnly.Window::rootFlag (project state count)) =? 1))), used := ((project state used) + 1)}))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: climb,
+  parameters: [path : Bytes, state : Climb],
+  result: Climb,
+  body: (prim iterate (fun [path] (one : Climb) => (climbStep path one)) 40 state : Climb),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: groupSize,
+  parameters: [length : Nat, index : Nat],
+  result: Nat,
+  body: (if (16384 <? (prim subtract length (prim multiply 16384 index : Nat) : Nat)) then 16384 else (prim subtract length (prim multiply 16384 index : Nat) : Nat))
+}
+
+definition{
+  name: checkStep,
+  parameters: [kappa : Bytes, length : Nat, begin : Nat, path : Bytes, window : Bytes, state : Checked],
+  result: Checked,
+  body: (let index : Nat := (begin + (project state done)); (let count : Nat := (IntegerOnly.Window::groupsOf length); (let top : Climb := (climb path (record Climb {index := index, count := count, cv := (group window (prim multiply 16384 (project state done) : Nat) (groupSize length index) (prim multiply 16 index : Nat) (count =? 1)), used := (project state used)})); (record Checked {done := ((project state done) + 1), used := (project top used), good := (if (((project state good) =? 1) && (prim equal (hexOf (project top cv)) kappa : Bool)) then 1 else 0)})))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: testGroups,
+  parameters: [kappa : Bytes, length : Nat, begin : Nat, groups : Nat, path : Bytes, window : Bytes],
+  result: Checked,
+  body: (prim iterate (fun [begin, kappa, length, path, window] (state : Checked) => (checkStep kappa length begin path window state)) groups (record Checked {done := 0, used := 0, good := 1}) : Checked),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: names,
+  parameters: [fuel : Nat, level : Nat, index : Nat, count : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (if (count <=? 1) then (Foundation.Text::empty) else (let side : Nat := (IntegerOnly.Window::side index count); (let rest : Bytes := (names more (level + 1) (IntegerOnly.Window::parentOf index) (IntegerOnly.Window::above count)); (if (side =? 0) then rest else (Foundation.Text::cat (IntegerOnly.Walk::decimal level 40) (Foundation.Text::cat 0x2e (Foundation.Text::cat (IntegerOnly.Walk::decimal (if (side =? 1) then (prim subtract index 1 : Nat) else (index + 1)) 40) (Foundation.Text::cat 0x2c rest))))))))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: allNames,
+  parameters: [groups : Nat, index : Nat, count : Nat],
+  result: Bytes,
+  body: (match groups | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (names 40 0 index count) (allNames more (index + 1) count))),
+  recursive_argument: groups
+}
+
+definition{
+  name: needed,
+  parameters: [groups : Nat, index : Nat, count : Nat],
+  result: Nat,
+  body: (match groups | Nat.zero => 0 | Nat.succ more => ((IntegerOnly.Window::pathLength 40 index count) + (needed more (index + 1) count))),
+  recursive_argument: groups
+}
+
+definition{
+  name: asked,
+  parameters: [s : IntegerOnly.Walk::State, length : Nat],
+  result: Bytes,
+  body: (Foundation.Text::cat 0x7265616420 (Foundation.Text::cat (IntegerOnly.Walk::decimal (IntegerOnly.Window::startOf (project s pos) length) 40) (Foundation.Text::cat 0x20 (Foundation.Text::cat (IntegerOnly.Walk::decimal (IntegerOnly.Window::countOf (project s pos) length) 40) (Foundation.Text::cat 0x20 (Foundation.Text::cat (allNames (IntegerOnly.Window::groupsIn (project s pos) length) (IntegerOnly.Window::firstGroup (project s pos) length) (IntegerOnly.Window::groupsOf length)) (Foundation.Text::cat 0x2e20 (Foundation.Text::cat (IntegerOnly.Walk::stateText s) 0x0a))))))))
+}
+
+definition{
+  name: judged,
+  parameters: [kappa : Bytes, length : Nat, s : IntegerOnly.Walk::State, n : IntegerOnly.Walk::State, good : Nat],
+  result: Bytes,
+  body: (let said : Nat := (IntegerOnly.Window::outcome good (if (((project n mode) =? 0) && (length <=? (project n pos))) then 1 else 0) (IntegerOnly.Window::holdsLast (project s pos) length) (if (((project n mode) =? (project s mode)) && ((project n pos) =? (project s pos))) then 0 else 1)); (if (said =? 3) then (IntegerOnly.Exempt::verdictAnswer kappa (IntegerOnly.Walk::entries (project n seen))) else (if (said =? 2) then (asked n length) else (if (said =? 1) then (Foundation.Text::cat 0x7265667573656420756e7265616420 (Foundation.Text::cat (IntegerOnly.Walk::decimal (project n pos) 40) 0x0a)) else (Foundation.Text::cat 0x72656675736564206164647265737320 (Foundation.Text::cat (IntegerOnly.Walk::decimal (IntegerOnly.Window::startOf (project s pos) length) 40) 0x0a))))))
+}
+
+definition{
+  name: heldBody,
+  parameters: [kappa : Bytes, length : Nat, s : IntegerOnly.Walk::State, body : Bytes],
+  result: Bytes,
+  body: (let begin : Nat := (IntegerOnly.Window::firstGroup (project s pos) length); (let groups : Nat := (IntegerOnly.Window::groupsIn (project s pos) length); (let hashes : Nat := (prim multiply 32 (needed groups begin (IntegerOnly.Window::groupsOf length)) : Nat); (let window : Bytes := (Foundation.Text::from body hashes); (if ((length <? 8) || (not ((Foundation.Text::len body) =? (hashes + (IntegerOnly.Window::countOf (project s pos) length))))) then 0x726566757365642073697a650a else (let seen : Checked := (testGroups kappa length begin groups (Foundation.Text::cut body 0 hashes) window); (if (not ((project seen good) =? 1)) then (judged kappa length s s 0) else (judged kappa length s (IntegerOnly.Walk::piece s length (Foundation.Text::from window (prim subtract (project s pos) (IntegerOnly.Window::startOf (project s pos) length) : Nat))) 1)))))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: held,
+  parameters: [kappa : Bytes, t : Bytes],
+  result: Bytes,
+  body: (let length : Bytes := (Foundation.Text::field t 47 0); (let s : Bytes := (Foundation.Text::field t 47 1); (heldBody kappa (Foundation.Text::natOf length) (IntegerOnly.Walk::stateOf s) (Foundation.Text::from t (((Foundation.Text::len length) + (Foundation.Text::len s)) + 2))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: leafAnswer,
+  parameters: [t : Bytes],
+  result: Bytes,
+  body: (let index : Bytes := (Foundation.Text::field t 47 0); (let length : Bytes := (Foundation.Text::field t 47 1); (hexOf (group (Foundation.Text::from t (((Foundation.Text::len index) + (Foundation.Text::len length)) + 2)) 0 (groupSize (Foundation.Text::natOf length) (Foundation.Text::natOf index)) (prim multiply 16 (Foundation.Text::natOf index) : Nat) false)))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: levelAnswer,
+  parameters: [cvs : Bytes],
+  result: Bytes,
+  body: (let count : Nat := (prim quotient (Foundation.Text::len cvs) 32 0 : Nat); (second (prim iterate (fun [count, cvs] (state : (Nat * Bytes)) => (let index : Nat := (prim multiply 2 (first state) : Nat); (((first state) + 1), (Foundation.Text::cat (second state) (hexOf (if ((index + 1) <? count) then (Blake3::parent (cvAt cvs index) (cvAt cvs (index + 1)) false) else (cvAt cvs index))))))) (IntegerOnly.Window::above count) (0, (Foundation.Text::empty)) : (Nat * Bytes)))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: still,
+  parameters: [all : (List Foundation.View.Text.V1.Model::AcceptanceVector), more : (List Foundation.View.Text.V1.Model::AcceptanceVector)],
+  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
+  body: (match all | List.nil => more | List.cons one rest => (if ((Foundation.Text::sameFrom (project one request) 0x2f696e742f737465702f 10) || (Foundation.Text::sameFrom (project one request) 0x2f696e742f6f70656e2f 10)) then (still rest more) else (cons one (still rest more)))),
+  recursive_argument: all
+}
+
+definition{
+  name: vectors,
+  parameters: [],
+  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
+  body: (still (IntegerOnly.Walk::vectors) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f6f70656e2f3337, response := 0x726561642030203337202e20352e302e302e302e302e302e302e302e302e302e302e0a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f6f70656e2f37, response := 0x7265667573656420756e7265616420300a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f68656c642f633431313466366638633663643737373637373730663766393038333366633362623362373163363562363736656133303038396134353265333662393333322f32362f352e302e302e302e302e302e302e302e302e302e302e2f0061736d01000000010401600000030201000a06010401017f0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f68656c642f313535636466663834343832313232633163376661376666313266373464356131623536633033386165626565386439653539333736386632653739323661312f32362f352e302e302e302e302e302e302e302e302e302e302e2f0061736d01000000010401600000030201000a06010401017d0b, response := 0x7265667573656420312e3132352e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f68656c642f633431313466366638633663643737373637373730663766393038333366633362623362373163363562363736656133303038396134353265333662393333322f32362f352e302e302e302e302e302e302e302e302e302e302e2f0061736d01000000010401600000030201000a06010401017e0b, response := 0x72656675736564206164647265737320300a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f68656c642f313535636466663834343832313232633163376661376666313266373464356131623536633033386165626565386439653539333736386632653739323661312f32362f352e302e302e302e302e302e302e302e302e302e302e2f0061736d01000000010401600000030201000a06010401017f0b, response := 0x72656675736564206164647265737320300a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f68656c642f633431313466366638633663643737373637373730663766393038333366633362623362373163363562363736656133303038396134353265333662393333322f32352f352e302e302e302e302e302e302e302e302e302e302e2f0061736d01000000010401600000030201000a06010401017f0b, response := 0x726566757365642073697a650a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f68656c642f633431313466366638633663643737373637373730663766393038333366633362623362373163363562363736656133303038396134353265333662393333322f32362f352e302e302e302e302e302e302e302e302e302e302e2f0061736d01000000010401600000030201000a06010401017f0b0061736d01000000010401600000030201000a06010401017f0b, response := 0x726566757365642073697a650a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f68656c642f343139366461653965306462393762663865383739653437386463633338343761343838613966383966323630643938303231633930383139383936616565642f33372f352e302e302e302e302e302e302e302e302e302e302e2f0061736d0100000001040160000003030200000a1002050041001a0b080043000000001a0b, response := 0x7265667573656420302e36372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f68656c642f343139366461653965306462393762663865383739653437386463633338343761343838613966383966323630643938303231633930383139383936616565642f33372f342e33302e312e33372e33372e302e302e302e302e302e302e2f0061736d0100000001040160000003030200000a1002050041001a0b080043000000001a0b, response := 0x7265667573656420302e36372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f342e33302e312e33372e33372e302e302e302e302e302e302e2f43000000001a0b, response := 0x}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))))))))))))
+}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (Foundation.Text::sameFrom request 0x2f696e742f77616c6b2f 10) then (IntegerOnly.Walk::dispatch request) else (if (Foundation.Text::sameFrom request 0x2f696e742f68656c642f 10) then (held (Foundation.Text::cut request 10 64) (Foundation.Text::from request 75)) else (if (Foundation.Text::sameFrom request 0x2f696e742f6c6561662f 10) then (leafAnswer (Foundation.Text::from request 10)) else (if (Foundation.Text::sameFrom request 0x2f696e742f706169722f 10) then (levelAnswer (Foundation.Text::from request 10)) else (if (Foundation.Text::sameFrom request 0x2f696e742f6f70656e2f 10) then (if ((Foundation.Text::natOf (Foundation.Text::from request 10)) <? 8) then 0x7265667573656420756e7265616420300a else (asked (IntegerOnly.Walk::opened) (Foundation.Text::natOf (Foundation.Text::from request 10)))) else (IntegerOnly.Exempt::dispatch request)))))),
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}
