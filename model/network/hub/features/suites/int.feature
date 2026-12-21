@@ -32,4 +32,22 @@ Feature: int
   Scenario: The walk refuses a planted float in each instruction class and passes its whole-number twin
     Given the model in app/src/IntegerOnly/
     When prism-code check has Lean's kernel prove IntegerOnly.Walk.INT_08_the_load_float_twin_is_refused_naming_it
-    Then prism-code build of model/foundation/integer-only replays the 31 walk vectors
+    Then prism-code build of model/foundation/integer-only replays the 56 walk vectors
+
+  @INT-09 @build
+  Scenario: The walk goes on from its own state, and refuses what it cannot fit
+    Given the model in app/src/IntegerOnly/
+    When prism-code check has Lean's kernel prove IntegerOnly.Walk.INT_09_the_next_piece_finds_the_float_the_cut_went_through
+    Then prism-code build of model/foundation/integer-only replays the 56 walk vectors
+
+  @INT-10 @open
+  Scenario: Open, that each window's bytes are the named module's bytes at that offset
+    Given the model in app/src/IntegerOnly/
+    When the walk is handed a window it asked for
+    Then no theorem says the bytes came from the file the kappa names
+
+  @INT-11 @open
+  Scenario: Open, that the state sent back is the state the model gave
+    Given the model in app/src/IntegerOnly/
+    When a later window arrives with a state
+    Then no theorem says that state is the one given for the window before
