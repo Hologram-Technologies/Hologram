@@ -4276,6 +4276,13 @@ statement = "A machine resumes only as the guest kind its saved state was made u
 theorems = ["Hci.MachineRecord.HCI_114_the_same_guest_resumes", "Hci.MachineRecord.HCI_114_the_engines_own_kernel_resumes_as_itself", "Hci.MachineRecord.HCI_114_another_guest_is_refused", "Hci.MachineRecord.HCI_114_a_missing_guest_never_permits"]
 
 [[id]]
+id = "HCI-115"
+level = "build"
+suite = "hci"
+statement = "A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ"
+theorems = ["Hci.MachineRecord.HCI_115_the_record_names_its_boot", "Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none", "Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole", "Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused", "Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole"]
+
+[[id]]
 id = "HCI-98"
 level = "build"
 suite = "hci"
