@@ -150,6 +150,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 }).catch(async (e) => {
         // What the chat said last tells where the agent stopped; without it a timeout names no cause.
         e.message += `\nModel calls answered: ${prompts.length}. Page errors: ${errors.join("; ") || "none"}.\nThe chat when it stopped:\n${await chat.locator(".thread").innerText({ timeout: 5_000 }).catch((why) => `(not readable: ${why.message})`)}`;
+        e.message += `\nThe box holds ${JSON.stringify(await chat.locator("textarea").inputValue({ timeout: 5_000 }).catch(() => "?"))}; the page's focus is on ${await page.evaluate(() => `${document.activeElement?.tagName} ${document.activeElement?.id || document.activeElement?.className}`).catch(() => "?")}.`;
         throw e;
       });
 
@@ -311,6 +312,39 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual([...hosts].filter((host) => host !== own).sort(), ["api.anthropic.com"]);
       assert.deepEqual(await page.evaluate(() => window.violations), [], "nothing the page's policy refuses was asked for");
       assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+
+  // A picker's option has the focus while it is open. Hidden with the focus still in it, it kept the next keys for a
+  // moment in Firefox: a person's first message was typed, Enter was pressed, and nothing was sent.
+  test(`${name}: a picker that closes gives the focus back, and the next Enter in the message box is heard`, { timeout: 300_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await (await browser.newContext({ viewport: { width: 1200, height: 860 } })).newPage();
+      await page.goto(`${url}agents.html`);
+      await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
+      const held = [];
+      for (const picker of ["start-pick", "run-pick"]) {
+        await page.click(`#${picker}`);
+        await page.waitForSelector("#pick:not([hidden])");
+        // Asked in the same breath as the key, before the browser itself takes the focus off what was hidden.
+        const said = await page.evaluate(() => {
+          const inside = document.getElementById("pick").contains(document.activeElement);
+          document.activeElement.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+          const now = document.activeElement;
+          return { inside, hidden: document.getElementById("pick").hidden, focus: now === document.body ? "nothing" : `${now.tagName.toLowerCase()} ${now.id || now.className}` };
+        });
+        assert.deepEqual([said.inside, said.hidden], [true, true], `${picker}: the focus was in the open picker, and Escape closed it`);
+        if (said.focus !== "nothing") held.push(`${picker}: ${said.focus}`);
+      }
+      assert.deepEqual(held, [], "a closed picker holds no focus");
+      // And with real keys, as a person: no model is chosen, so the chat answers with that and nothing is sent.
+      const chat = page.frameLocator("#chat");
+      await page.click("#run-pick");
+      await page.keyboard.press("Escape");
+      await chat.locator("textarea").fill("Is anyone there?");
+      await chat.locator("textarea").press("Enter");
+      await chat.locator(".thread .msg.user").getByText("Is anyone there?").waitFor({ timeout: 30_000 });
     } finally { await browser.close(); }
   });
 }
