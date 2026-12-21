@@ -865,4 +865,4 @@ gates and their planted defects. Do not substitute a vendored PrismPM checkout
 or a host toolchain for the locked SDK, and do not enable publication or
 deployment before the project model and its acceptance criteria exist.
 
-Licensed under [AGPL-3.0](LICENSE).
+Licensed under [Apache-2.0](LICENSE).
