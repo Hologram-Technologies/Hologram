@@ -1,0 +1,159 @@
+\begin{lexlean}{Kappa.Cache}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Record}
+\importmodule{Kappa.Space}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: stepPublic, parameters: [rule : Nat, inputs : (List Nat)], result: Nat, body: (Kappa.Space::resultPublic (cons rule inputs))}
+
+definition{name: signerPersonal, parameters: [], result: Nat, body: 1}
+
+definition{name: signerCache, parameters: [], result: Nat, body: 2}
+
+definition{name: publishAnswer, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], result: Nat, body: (if (not (public =? 1)) then 2 else (if (not (signer =? 2)) then 2 else (if (not (withdrawn =? 2)) then 2 else (if (yes =? 1) then 1 else 2))))}
+
+definition{name: publishAnswerFor, parameters: [recorded : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat, withdrawn : Nat, rule : Nat, inputs : (List Nat), signer : Nat], result: Nat, body: (publishAnswer (if (recorded =? 1) then (Kappa.Space::yesAnswer key sign answerer actsFor agent) else 0) withdrawn (stepPublic rule inputs) signer)}
+
+definition{name: breaks_nothing_is_published_without_the_persons_counted_yes, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], result: Bool, body: (((publishAnswer yes withdrawn public signer) =? 1) && (not (yes =? 1)))}
+
+theorem{name: SPC_17_nothing_is_published_without_the_persons_counted_yes, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], statement: ((breaks_nothing_is_published_without_the_persons_counted_yes yes withdrawn public signer) = false), proof: linear_arithmetic{definitions: [breaks_nothing_is_published_without_the_persons_counted_yes, publishAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_17_a_missing_yes_publishes_nothing, parameters: [], statement: ((publishAnswer 0 2 1 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_17_a_record_without_the_yes_publishes_nothing, parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((publishAnswerFor 2 key sign answerer actsFor agent 2 1 (cons 1 (cons 1 (nil Nat))) 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_17_the_yes_counts_only_as_kappa_space_counts_it, parameters: [key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat, withdrawn : Nat, rule : Nat, inputs : (List Nat), signer : Nat], statement: ((publishAnswerFor 1 key sign answerer actsFor agent withdrawn rule inputs signer) = (publishAnswer (Kappa.Space::yesAnswer key sign answerer actsFor agent) withdrawn (stepPublic rule inputs) signer)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_17_a_counted_yes_lets_a_public_result_be_published, parameters: [], statement: ((publishAnswer 1 2 1 2) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_public_step_is_published, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], result: Bool, body: (((publishAnswer yes withdrawn public signer) =? 1) && (not (public =? 1)))}
+
+theorem{name: SPC_18_only_a_public_step_is_published, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], statement: ((breaks_only_a_public_step_is_published yes withdrawn public signer) = false), proof: linear_arithmetic{definitions: [breaks_only_a_public_step_is_published, publishAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_18_a_private_rule_makes_the_step_private, parameters: [inputs : (List Nat)], statement: ((stepPublic 2 inputs) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_18_a_private_input_makes_the_step_private, parameters: [more : (List Nat)], statement: ((stepPublic 1 (cons 2 more)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_18_an_input_not_known_to_be_public_makes_the_step_private, parameters: [more : (List Nat)], statement: ((stepPublic 1 (cons 0 more)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_18_a_public_rule_over_public_inputs_is_public, parameters: [], statement: ((stepPublic 1 (cons 1 (cons 1 (nil Nat)))) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_18_a_step_with_a_private_input_is_never_published, parameters: [recorded : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat, withdrawn : Nat, more : (List Nat), signer : Nat], statement: ((publishAnswerFor recorded key sign answerer actsFor agent withdrawn 1 (cons 2 more) signer) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_18_a_grant_never_makes_a_step_public, parameters: [granted : Nat, rule : Nat, inputs : (List Nat)], statement: ((Kappa.Space::grantedPublic granted (cons rule inputs)) = (stepPublic rule inputs)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_entry_is_published_only_by_the_caches_signer, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], result: Bool, body: (((publishAnswer yes withdrawn public signer) =? 1) && (not (signer =? 2)))}
+
+theorem{name: SPC_19_an_entry_is_published_only_by_the_caches_signer, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], statement: ((breaks_an_entry_is_published_only_by_the_caches_signer yes withdrawn public signer) = false), proof: linear_arithmetic{definitions: [breaks_an_entry_is_published_only_by_the_caches_signer, publishAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_19_the_persons_own_key_never_publishes_an_entry, parameters: [], statement: ((publishAnswer 1 2 1 (signerPersonal)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_19_an_unknown_signer_publishes_nothing, parameters: [], statement: ((publishAnswer 1 2 1 0) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_19_the_caches_signer_publishes_a_public_entry, parameters: [], statement: ((publishAnswer 1 2 1 (signerCache)) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+structure{name: Attestation, type_parameters: [], parameters: [], fields: [{name: claim, type: Bytes}, {name: signer, type: Bytes}, {name: family, type: Bytes}, {name: host, type: Bytes}, {name: signed, type: Nat}, {name: roster, type: Nat}, {name: stands, type: Nat}, {name: struck, type: Nat}]}
+
+definition{name: attest, parameters: [claim : Bytes, signer : Bytes, family : Bytes, host : Bytes, signed : Nat, roster : Nat, stands : Nat, struck : Nat], result: Attestation, body: (record Attestation {claim := claim, signer := signer, family := family, host := host, signed := signed, roster := roster, stands := stands, struck := struck})}
+
+definition{name: counts, parameters: [a : Attestation, claim : Bytes], result: Bool, body: ((Foundation.Text::sameBytes (project a claim) claim) && ((((project a signed) =? 1) && ((project a roster) =? 1)) && (((project a stands) =? 1) && ((project a struck) =? 2))))}
+
+definition{name: signersOf, parameters: [xs : (List Attestation), claim : Bytes], result: (List Bytes), body: (match xs | List.nil => (nil Bytes) | List.cons a more => (if (counts a claim) then (cons (project a signer) (signersOf more claim)) else (signersOf more claim))), recursive_argument: xs}
+
+definition{name: familiesOf, parameters: [xs : (List Attestation), claim : Bytes], result: (List Bytes), body: (match xs | List.nil => (nil Bytes) | List.cons a more => (if (counts a claim) then (cons (project a family) (familiesOf more claim)) else (familiesOf more claim))), recursive_argument: xs}
+
+definition{name: hostsOf, parameters: [xs : (List Attestation), claim : Bytes], result: (List Bytes), body: (match xs | List.nil => (nil Bytes) | List.cons a more => (if (counts a claim) then (cons (project a host) (hostsOf more claim)) else (hostsOf more claim))), recursive_argument: xs}
+
+definition{name: distinct, parameters: [xs : (List Bytes)], result: Nat, body: (match xs | List.nil => 0 | List.cons x more => (if (Kappa.Record::occursIn x more) then (distinct more) else ((distinct more) + 1))), recursive_argument: xs}
+
+definition{name: admitAnswer, parameters: [signers : Nat, families : Nat, hosts : Nat], result: Nat, body: (if ((3 <=? signers) && ((2 <=? families) && (2 <=? hosts))) then 1 else 2)}
+
+definition{name: admitFor, parameters: [claim : Bytes, xs : (List Attestation)], result: Nat, body: (admitAnswer (distinct (signersOf xs claim)) (distinct (familiesOf xs claim)) (distinct (hostsOf xs claim)))}
+
+definition{name: breaks_fewer_than_three_signers_admit_nothing, parameters: [signers : Nat, families : Nat, hosts : Nat], result: Bool, body: (((admitAnswer signers families hosts) =? 1) && (signers <=? 2))}
+
+theorem{name: SPC_20_fewer_than_three_signers_admit_nothing, parameters: [signers : Nat, families : Nat, hosts : Nat], statement: ((breaks_fewer_than_three_signers_admit_nothing signers families hosts) = false), proof: linear_arithmetic{definitions: [admitAnswer, breaks_fewer_than_three_signers_admit_nothing]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_one_implementation_family_admits_nothing, parameters: [signers : Nat, families : Nat, hosts : Nat], result: Bool, body: (((admitAnswer signers families hosts) =? 1) && (families <=? 1))}
+
+theorem{name: SPC_20_one_implementation_family_admits_nothing, parameters: [signers : Nat, families : Nat, hosts : Nat], statement: ((breaks_one_implementation_family_admits_nothing signers families hosts) = false), proof: linear_arithmetic{definitions: [admitAnswer, breaks_one_implementation_family_admits_nothing]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_one_host_admits_nothing, parameters: [signers : Nat, families : Nat, hosts : Nat], result: Bool, body: (((admitAnswer signers families hosts) =? 1) && (hosts <=? 1))}
+
+theorem{name: SPC_20_one_host_admits_nothing, parameters: [signers : Nat, families : Nat, hosts : Nat], statement: ((breaks_one_host_admits_nothing signers families hosts) = false), proof: linear_arithmetic{definitions: [admitAnswer, breaks_one_host_admits_nothing]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_20_three_signers_two_families_and_two_hosts_admit, parameters: [], statement: ((admitFor (Kappa.Record::kC) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (nil Attestation))))) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_20_one_signer_twice_counts_once, parameters: [], statement: ((admitFor (Kappa.Record::kC) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (nil Attestation))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_20_an_attestation_of_another_claim_does_not_count, parameters: [], statement: ((admitFor (Kappa.Record::kC) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kB) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (nil Attestation))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_20_an_attestation_whose_signature_was_not_checked_does_not_count, parameters: [], statement: ((admitFor (Kappa.Record::kC) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 0 1 1 2) (nil Attestation))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_20_a_signer_off_the_roster_does_not_count, parameters: [], statement: ((admitFor (Kappa.Record::kC) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 2 1 2) (nil Attestation))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_20_a_signer_that_does_not_stand_does_not_count, parameters: [], statement: ((admitFor (Kappa.Record::kC) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 2 2) (nil Attestation))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_20_a_struck_signer_does_not_count, parameters: [], statement: ((admitFor (Kappa.Record::kC) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 1) (nil Attestation))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: keepAnswer, parameters: [admitted : Nat, otherFamilies : Nat, otherSigners : Nat], result: Nat, body: (if ((admitted =? 1) && (not ((2 <=? otherFamilies) && (2 <=? otherSigners)))) then 1 else 2)}
+
+definition{name: entryFor, parameters: [claim : Bytes, otherClaim : Bytes, xs : (List Attestation)], result: Nat, body: (keepAnswer (admitFor claim xs) (distinct (familiesOf xs otherClaim)) (distinct (signersOf xs otherClaim)))}
+
+definition{name: entryLabel, parameters: [kept : Nat], result: Nat, body: (Kappa.Record::labelOf false 0 0 false (kept =? 1))}
+
+theorem{name: SPC_21_an_admitted_entry_is_translated_and_any_other_is_only_a_hint, parameters: [kept : Nat], statement: ((entryLabel kept) = (if (kept =? 1) then 1 else 0)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_21_an_admitted_entry_is_translated, parameters: [], statement: ((entryLabel 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_entry_never_admitted_is_never_kept, parameters: [admitted : Nat, otherFamilies : Nat, otherSigners : Nat], result: Bool, body: (((keepAnswer admitted otherFamilies otherSigners) =? 1) && (not (admitted =? 1)))}
+
+theorem{name: SPC_21_an_entry_never_admitted_is_never_kept, parameters: [admitted : Nat, otherFamilies : Nat, otherSigners : Nat], statement: ((breaks_an_entry_never_admitted_is_never_kept admitted otherFamilies otherSigners) = false), proof: linear_arithmetic{definitions: [breaks_an_entry_never_admitted_is_never_kept, keepAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_21_two_signers_entry_is_a_hint, parameters: [], statement: ((entryLabel (keepAnswer (admitFor (Kappa.Record::kC) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (nil Attestation)))) 0 0)) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: strikeAnswer, parameters: [signedOne : Nat, signedOther : Nat, outcome : Nat], result: Nat, body: (if (((signedOne =? 1) && (signedOther =? 1)) && (outcome =? 213)) then 1 else 2)}
+
+definition{name: strikeFor, parameters: [one : Kappa.Record::Said, other : Kappa.Record::Said, signedOne : Nat, signedOther : Nat], result: Nat, body: (strikeAnswer signedOne signedOther (Kappa.Record::pairOutcome one other))}
+
+theorem{name: SPC_22_two_results_under_one_key_strike_their_signer, parameters: [], statement: ((strikeFor (Kappa.Record::said (Kappa.Record::kA) (Kappa.Record::kB) (Kappa.Record::kC)) (Kappa.Record::said (Kappa.Record::kA) (Kappa.Record::kB) (Kappa.Record::kA)) 1 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nobody_is_struck_without_both_signatures_checked, parameters: [signedOne : Nat, signedOther : Nat, outcome : Nat], result: Bool, body: (((strikeAnswer signedOne signedOther outcome) =? 1) && (not ((signedOne =? 1) && (signedOther =? 1))))}
+
+theorem{name: SPC_22_nobody_is_struck_without_both_signatures_checked, parameters: [signedOne : Nat, signedOther : Nat, outcome : Nat], statement: ((breaks_nobody_is_struck_without_both_signatures_checked signedOne signedOther outcome) = false), proof: linear_arithmetic{definitions: [breaks_nobody_is_struck_without_both_signatures_checked, strikeAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_22_two_signers_who_differ_strike_nobody_by_that_alone, parameters: [], statement: ((strikeFor (Kappa.Record::said (Kappa.Record::kA) (Kappa.Record::kB) (Kappa.Record::kC)) (Kappa.Record::said (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kA)) 1 1) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_22_one_result_said_twice_strikes_nobody, parameters: [], statement: ((strikeFor (Kappa.Record::said (Kappa.Record::kA) (Kappa.Record::kB) (Kappa.Record::kC)) (Kappa.Record::said (Kappa.Record::kA) (Kappa.Record::kB) (Kappa.Record::kC)) 1 1) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_conflict_alone_unadmits_only_with_two_families_and_two_signers, parameters: [otherFamilies : Nat, otherSigners : Nat], result: Bool, body: ((not ((keepAnswer 1 otherFamilies otherSigners) =? 1)) && ((otherFamilies <=? 1) || (otherSigners <=? 1)))}
+
+theorem{name: SPC_22_a_conflict_alone_unadmits_only_with_two_families_and_two_signers, parameters: [otherFamilies : Nat, otherSigners : Nat], statement: ((breaks_a_conflict_alone_unadmits_only_with_two_families_and_two_signers otherFamilies otherSigners) = false), proof: linear_arithmetic{definitions: [breaks_a_conflict_alone_unadmits_only_with_two_families_and_two_signers, keepAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_22_a_conflicting_result_with_two_families_and_two_signers_unadmits, parameters: [], statement: ((entryFor (Kappa.Record::kC) (Kappa.Record::kB) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kB) 0x01 (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kB) 0x02 (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (nil Attestation))))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_22_a_conflicting_result_with_one_signer_does_not_unadmit, parameters: [], statement: ((entryFor (Kappa.Record::kC) (Kappa.Record::kB) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kB) 0x01 (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (nil Attestation)))))) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_22_a_strike_that_leaves_two_standing_signers_unadmits, parameters: [], statement: ((entryFor (Kappa.Record::kC) (Kappa.Record::kB) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 1) (nil Attestation))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_22_a_strike_that_leaves_three_standing_signers_does_not_unadmit, parameters: [], statement: ((entryFor (Kappa.Record::kC) (Kappa.Record::kB) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 1) (cons (attest (Kappa.Record::kC) 0x01 (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (nil Attestation)))))) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_22_a_signer_that_no_longer_stands_leaves_the_entry_unadmitted, parameters: [], statement: ((entryFor (Kappa.Record::kC) (Kappa.Record::kB) (cons (attest (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kB) (Kappa.Record::kB) (Kappa.Record::kB) 1 1 1 2) (cons (attest (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kA) 1 1 2 2) (nil Attestation))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_once_withdrawn_nothing_new_is_published, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], result: Bool, body: (((publishAnswer yes withdrawn public signer) =? 1) && (not (withdrawn =? 2)))}
+
+theorem{name: SPC_23_once_withdrawn_nothing_new_is_published, parameters: [yes : Nat, withdrawn : Nat, public : Nat, signer : Nat], statement: ((breaks_once_withdrawn_nothing_new_is_published yes withdrawn public signer) = false), proof: linear_arithmetic{definitions: [breaks_once_withdrawn_nothing_new_is_published, publishAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_in_a_union_of_two_tapes_the_withdrawal_wins, parameters: [yes : Nat, ours : Nat, theirs : Nat, public : Nat, signer : Nat], result: Bool, body: (((publishAnswer yes (Kappa.Space::revokedInUnion ours theirs) public signer) =? 1) && ((ours =? 1) || (theirs =? 1)))}
+
+theorem{name: SPC_23_in_a_union_of_two_tapes_the_withdrawal_wins, parameters: [yes : Nat, ours : Nat, theirs : Nat, public : Nat, signer : Nat], statement: ((breaks_in_a_union_of_two_tapes_the_withdrawal_wins yes ours theirs public signer) = false), proof: linear_arithmetic{definitions: [Kappa.Space::revokedInUnion, breaks_in_a_union_of_two_tapes_the_withdrawal_wins, publishAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: publishedAfterWithdrawal, parameters: [published : Nat, withdrawn : Nat], result: Nat, body: published}
+
+theorem{name: SPC_23_withdrawing_recalls_nothing_already_published, parameters: [published : Nat, withdrawn : Nat], statement: ((publishedAfterWithdrawal published withdrawn) = published), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+\end{semanticmodule}
+\end{lexlean}

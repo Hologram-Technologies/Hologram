@@ -128,32 +128,29 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
 def is_test(path):
     return path.endswith((".test.mjs", ".test.js")) or "/test/" in path
 
-def templates(text):
-    """Blank a template literal's text but keep each ${...} as code, since decisions are made inside them too."""
-    out, i, n = [], 0, len(text)
-    def literal(i):
-        part = ["``"]
-        i += 1
-        while i < n and text[i] != "`":
-            if text[i] == "\\": i += 2; continue
-            if text.startswith("${", i):
-                depth, j = 1, i + 2
-                while j < n and depth:
-                    if text[j] == "`": j = literal(j)[1]; continue
-                    if text[j] in "\"'":
-                        q, j = text[j], j + 1
-                        while j < n and text[j] != q: j += 2 if text[j] == "\\" else 1
-                    depth += (text[j] == "{") - (text[j] == "}") if j < n else 0
-                    j += 1
-                part.append(" (" + templates(text[i + 2:j - 1]) + ") ")
-                i = j
-                continue
-            i += 1
-        return "".join(part), i + 1
-    while i < n:
-        if text[i] == "`": s, i = literal(i); out.append(s); continue
-        out.append(text[i]); i += 1
-    return "".join(out)
+# JavaScript read in one pass, so each comment, string, template and regular expression ends where it does: a backtick or
+# a // inside quotes opens nothing. A slash opens a regular expression only where a value may begin.
+TOKEN = re.compile(r"/\*.*?\*/|//[^\n]*|\"(?:\\.|[^\"\\\n])*\"|'(?:\\.|[^'\\\n])*'|[`{}]|/(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/", re.S)
+TEMPLATE = re.compile(r"(?:\\.|\$(?!\{)|[^`\\$])*(?:`|\$\{)?", re.S)
+VALUE = re.compile(r"(?:^|[(,=:\[!&|?{};+\-*%<>~^]|\b(?:return|typeof|case|in|of|delete|void|throw|new|else|do|await|yield))$")
+
+def script(text):
+    """The code of a script: comments gone, strings and template text blanked, each ${...} kept, since decisions are made inside them too."""
+    out, i, depth, holes = [], 0, 0, []
+    while m := TOKEN.search(text, i):
+        out.append(text[i:m.start()])
+        t, i = m.group(), m.end()
+        closes = t == "}" and holes[-1:] == [depth]
+        if t[:2] in ("/*", "//"): continue
+        if t[0] == "/" and not VALUE.search("".join(out[-9:])[-60:].rstrip()): t, i = "/", m.start() + 1
+        depth += (t == "{") - (t == "}" and not closes)
+        if closes: holes.pop()
+        if t == "`" or closes:
+            i = TEMPLATE.match(text, i).end()
+            t = ") " if closes else "``"
+            if text[i - 2:i] == "${": holes.append(depth); t += " ("
+        out.append('""' if t[0] in "\"'" else t)
+    return "".join(out) + text[i:]
 
 def code_of(text, path):
     """The text with comments and string contents removed, so only code is counted."""
@@ -167,10 +164,7 @@ def code_of(text, path):
         text = re.sub(r'("""|\'\'\')(?:.|\n)*?\1', '""', text)
         text = re.sub(r"#[^\n]*", "", text)
         return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
-    text = re.sub(r"/\*(?:.|\n)*?\*/", "", text)
-    text = re.sub(r"(?<![:\\])//[^\n]*", "", text)
-    text = templates(text)
-    return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
+    return script(text)
 
 # κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in hosts/web/toolchain/listing.json),
 # so the gate carries no second implementation of the hash.
