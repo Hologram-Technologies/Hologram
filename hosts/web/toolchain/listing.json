@@ -1,9 +1,9 @@
 {
  "schema": "holospace/toolchain/2",
  "prismCode": {
-  "version": "0.11.14",
-  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.14.tgz",
-  "integrity": "sha512-m5lDKgOtfNY87eweKxReZWE4XT71+X6mfsqGw3miG83bw+anAlC2jSwUBjoch85j9G8MJSQmknT41bxDFV1LXQ=="
+  "version": "0.11.15",
+  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.15.tgz",
+  "integrity": "sha512-l07/+Riy8bp6+HtJoLSBX1+6Rf7ByfnzabazV+5eKLkDePxY4AnU/b0uuYsDDdbLv3EAszdn/gWcFdey+EPBxQ=="
  },
  "source": "https://uor-foundation.github.io/prismpm/",
  "store": "kappa/",
@@ -35,13 +35,13 @@
  "skill": "skill/",
  "lexlean": {
   "file": "lexlean.wasm.gz",
-  "kappa": "blake3:4f302c18e02a46b0d015c57bd389a0754b301ec876aa7a637f786c4562274ecb",
+  "kappa": "blake3:96290baea346f309cc243dd1f65a90d5504929a83b307077a6423973ca6b288a",
   "encoding": "gzip"
  },
  "files": {
   "lexlean.wasm.gz": {
-   "kappa": "blake3:7bbfb9fe81bba238b4a1d5559caca067afd38b2e2fb27cd0a98a95f8028f658c",
-   "bytes": 4184824,
+   "kappa": "blake3:3abbf43514bc556312adf776464c0077c7771968ab0df5aeb61079b24511263b",
+   "bytes": 4153217,
    "own": true
   },
   "skill/SKILL.md": {
@@ -270,8 +270,8 @@
    "own": true
   },
   "src/journey/build-core.mjs": {
-   "kappa": "blake3:c26ba5184cdb4e04d6a7c0130d5b8316e190991435b722cf679f1085d28df1a8",
-   "bytes": 13590,
+   "kappa": "blake3:caf431a062fdb32c6ce6ef2651a2540b73fab3c85b5c7e9c2980265bacb3965c",
+   "bytes": 13934,
    "own": true
   },
   "src/journey/frontend.mjs": {
@@ -280,23 +280,23 @@
    "own": true
   },
   "src/journey/guest/evaluator.wasm": {
-   "kappa": "blake3:24e68c12ec72d73bc9b99f38e73a93e8ec35d6a56796897b23129239bd4e0e44",
-   "bytes": 27916,
+   "kappa": "blake3:26bbb0d42ffe68ce661b692186f338d6c88cf4e44de443ee46db4509e162ecdb",
+   "bytes": 31476,
    "own": true
   },
   "src/journey/lexlean-core.mjs": {
-   "kappa": "blake3:a546a691f9e073a5df9de4200f2532d167023eeb5b2d536211cde90a1bfe06d2",
-   "bytes": 6671,
+   "kappa": "blake3:74ad7128e75573795587c7ad543b7b23c922ecc1da4bc2512ff3e52127f19b75",
+   "bytes": 8492,
    "own": true
   },
   "src/journey/model-eval.mjs": {
-   "kappa": "blake3:b5301031a718728769794d041b6a95a986b0329f9c13bd68767f471ed8d2259e",
-   "bytes": 26711,
+   "kappa": "blake3:01022100859ca4f1307b58dcb0f495e80596570a6ab05cbce837c0141eddaf9e",
+   "bytes": 28229,
    "own": true
   },
   "src/journey/model-guest.mjs": {
-   "kappa": "blake3:e93617a5d14d4bf605504f04eb84738dafef16119335062a23df0b5231dd5230",
-   "bytes": 21298,
+   "kappa": "blake3:6c90044b9ffebe84882bfb74b61b3f286e72361414696b2d388b67b44c2bc997",
+   "bytes": 23021,
    "own": true
   },
   "src/journey/model-holo.mjs": {
@@ -315,18 +315,18 @@
    "own": true
   },
   "src/journey/proof-hints.mjs": {
-   "kappa": "blake3:f93d9399218d45c9a4e6916a4d29740b5eb8556cb2fa65f17f38931fa96ece93",
-   "bytes": 2580,
+   "kappa": "blake3:f972e9349ca0685663e3b8099a5d9570bac4647ef7af4ceb7889e22887888afc",
+   "bytes": 3055,
    "own": true
   },
   "src/journey/proof-record.mjs": {
-   "kappa": "blake3:70af887a2c7982576092bb4c6995fa7d9821b826d366e7d45555680864f61571",
-   "bytes": 16049,
+   "kappa": "blake3:ff0748a3731ee9dcd793d4856bb1c7d7460f745ccd5c585fcf52fba1c82bdaeb",
+   "bytes": 16580,
    "own": true
   },
   "src/journey/prove-core.mjs": {
-   "kappa": "blake3:07cf69821babd3d2d345f789ff7c22ba05f19b1b318451dd6a6410b862a8fb06",
-   "bytes": 28253,
+   "kappa": "blake3:dea33df3060f71e7af7f29153ca14af3fd9c43e926fc4f02a8f1740b856226eb",
+   "bytes": 29014,
    "own": true
   },
   "src/journey/relock.mjs": {
@@ -345,8 +345,8 @@
    "own": true
   },
   "src/journey/wasi-memory.mjs": {
-   "kappa": "blake3:31310c8259b91c69965c74cf6e2ea375b6532b0a7b3fe3a7388f005088bc5fbe",
-   "bytes": 10151,
+   "kappa": "blake3:cc3f6b85b6583ffb77accd03a1d94a085c5c016428e89eb3bd269ab1ba92851e",
+   "bytes": 11193,
    "own": true
   },
   "src/journey/weight.mjs": {
@@ -425,8 +425,8 @@
    "own": true
   },
   "src/vendor/kernel-path/lower.mjs": {
-   "kappa": "blake3:41722d15c19fb50085772bb9887c1de6c3c0548d1f90e07f52ddba1bacdeee51",
-   "bytes": 28878,
+   "kappa": "blake3:9c5c19f0447ef713c21897b544b0513f4caed34c935397eead56d12314bf5596",
+   "bytes": 29108,
    "own": true
   },
   "src/vendor/kernel-path/plan.mjs": {
@@ -460,7 +460,7 @@
    "own": true
   },
   "src/version.mjs": {
-   "kappa": "blake3:3de8b505db7c069439fc673a8a9d7f4f50f3a0100bfb1885dedd0b86dc0e33c6",
+   "kappa": "blake3:190c30c9663aac5e3d60b602174cd6e1d17d557786830dae6fd5f1c9a6be90d7",
    "bytes": 342,
    "own": true
   },
