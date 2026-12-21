@@ -46,14 +46,16 @@ runs:
       uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: ${{ steps.at.outputs.paths }}
-        key: kernel-kappa-cold-1-${{ inputs.kernel }}-${{ inputs.kappa }}
-        restore-keys: kernel-kappa-cold-1-${{ inputs.kernel }}-
-    # A kept build's own records (app/.prism/cache) are prism-code's memory of what it decided: never brought back.
-    - if: inputs.keep != 'true'
-      shell: bash
+        key: kernel-kappa-cold-2-${{ inputs.kernel }}-${{ inputs.kappa }}
+        restore-keys: kernel-kappa-cold-2-${{ inputs.kernel }}-
+    # A kept build's own records (app/.prism/cache) are prism-code's memory of what it decided: never kept, never brought back.
+    - shell: bash
       env:
         PATHS: ${{ steps.at.outputs.paths }}
-      run: rm -rf "$(printf '%s\n' "$PATHS" | head -n 1)/cache"
+      run: |
+        records="$(printf '%s\n' "$PATHS" | head -n 1)/cache"
+        if [ -e "$records" ]; then echo "prism-code's build records: here, deleted"; else echo "prism-code's build records: none"; fi
+        rm -rf "$records"
     - id: reused
       if: inputs.keep != 'true' && inputs.reuse == 'true'
       shell: bash
@@ -65,4 +67,4 @@ runs:
       uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
       with:
         path: ${{ steps.at.outputs.paths }}
-        key: kernel-kappa-cold-1-${{ inputs.kernel }}-${{ inputs.kappa }}
+        key: kernel-kappa-cold-2-${{ inputs.kernel }}-${{ inputs.kappa }}
