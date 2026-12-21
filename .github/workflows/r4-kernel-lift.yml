@@ -398,7 +398,6 @@ jobs:
           node tools/keep-exports.mjs "$tok" "$RUNNER_TEMP/tok-kept.wasm" alloc,release,convert,out_ptr
           wasm-opt -all -Oz --remove-unused-module-elements "$RUNNER_TEMP/tok-kept.wasm" -o "$RUNNER_TEMP/r4-tokenizer.wasm"
           ls -l "$RUNNER_TEMP/r4-tokenizer.wasm"
-          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" --tree "$RUNNER_TEMP/int-tree" "$RUNNER_TEMP/r4-tokenizer.wasm"
           node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos,save_state,load_state,kappa
           wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/opt.wasm"
           # JSON and float printing the engine cannot reach (it parses no JSON and makes no float), kept only by
@@ -425,15 +424,19 @@ jobs:
       - name: Float audit of the whole module (exit 1 on any float)
         working-directory: tools/engine-harness
         run: |
+          gate() { node tools/float-free.mjs "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/int-tree" "$1"; }
           # First, that this gate can fail: a module importing one float global must be refused, by name and by exit code.
           printf '\0asm\1\0\0\0\2\10\1\1a\1b\3\175\0' > "$RUNNER_TEMP/planted.wasm"
-          if said=$(node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/planted.wasm"); then echo "a planted float passed: $said"; exit 1; fi
+          if said=$(gate "$RUNNER_TEMP/planted.wasm"); then echo "a planted float passed: $said"; exit 1; fi
           [ "${said% *}" = "refused 1.125.1 $RUNNER_TEMP/planted.wasm" ] || { echo "a planted float was answered: $said"; exit 1; }
-          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" --tree "$RUNNER_TEMP/int-tree" "$RUNNER_TEMP/r4-engine.wasm"
+          # The converter and the engine side by side: with no hashes kept, each takes minutes on one core.
+          gate "$RUNNER_TEMP/r4-tokenizer.wasm" & converter=$!
+          gate "$RUNNER_TEMP/r4-engine.wasm" & engine=$!
+          wait "$converter"; wait "$engine"
           # And that a wrong hash is refused (INT-10): the kept hashes with one digit changed in the second, which the first window's path uses.
           mkdir "$RUNNER_TEMP/wrong-tree"
           for f in "$RUNNER_TEMP"/int-tree/*; do sed '2{s/^0/f/;t;s/^./0/}' "$f" > "$RUNNER_TEMP/wrong-tree/${f##*/}"; done
-          if said=$(node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" --tree "$RUNNER_TEMP/wrong-tree" "$RUNNER_TEMP/r4-engine.wasm"); then echo "a wrong hash passed: $said"; exit 1; fi
+          if said=$(node tools/float-free.mjs "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/wrong-tree" "$RUNNER_TEMP/r4-engine.wasm"); then echo "a wrong hash passed: $said"; exit 1; fi
           case "$said" in "refused address 0 "*) ;; *) echo "a wrong hash was answered: $said"; exit 1 ;; esac
 
       - name: Keep the engine
