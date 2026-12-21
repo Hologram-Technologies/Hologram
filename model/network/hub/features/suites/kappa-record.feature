@@ -9,6 +9,18 @@ Feature: kappa-record
     When prism-code check has Lean's kernel prove Kappa.Record.KRC_01_a_node_in_its_one_byte_form_is_read
     Then prism-code build replays the hub vectors
 
+  @KRC-01 @build
+  Scenario: A Node counting more than 65,535 children is refused by name
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Record.KRC_01_a_node_counting_65536_children_is_refused_by_name
+    Then prism-code build replays the hub vectors
+
+  @KRC-01 @build
+  Scenario: A Node whose size is not the sum of its children's is refused by name
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Record.KRC_01_a_node_whose_size_is_off_by_one_is_refused_by_name
+    Then prism-code build replays the hub vectors
+
   @KRC-02 @build
   Scenario: The Step is read; the unknown scheme and the trailing byte are refused
     Given the model in app/src/Kappa/
@@ -25,6 +37,12 @@ Feature: kappa-record
   Scenario: A step's key ignores everything but by, from and fuel
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Record.KRC_04_a_steps_key_is_its_key_record_alone
+    Then prism-code build replays the hub vectors
+
+  @KRC-04 @build
+  Scenario: A Key counting more than 65,535 inputs is refused by name
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Record.KRC_04_a_key_counting_65536_inputs_is_refused_by_name
     Then prism-code build replays the hub vectors
 
   @KRC-05 @build

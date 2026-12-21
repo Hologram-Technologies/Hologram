@@ -74,9 +74,15 @@ definition{name: formOf, parameters: [s : Bytes], result: Nat, body: (if (not (i
 
 definition{name: recordRefusal, parameters: [s : Bytes], result: Nat, body: (if ((formOf s) =? 0) then 207 else (if ((formOf s) <=? 5) then 0 else (formOf s)))}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 207) then "record.magic" else (if (code =? 208) then "record.version" else (if (code =? 209) then "record.kind" else (if (code =? 210) then "record.length" else (if (code =? 211) then "record.scheme" else (if (code =? 212) then "record.verdict" else (if (code =? 213) then "record.equivocation" else (if (code =? 214) then "record.path-repeats" else (if (code =? 215) then "record.block-size" else "")))))))))}
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 207) then "record.magic" else (if (code =? 208) then "record.version" else (if (code =? 209) then "record.kind" else (if (code =? 210) then "record.length" else (if (code =? 211) then "record.scheme" else (if (code =? 212) then "record.verdict" else (if (code =? 213) then "record.equivocation" else (if (code =? 214) then "record.path-repeats" else (if (code =? 215) then "record.block-size" else (if (code =? 216) then "record.size-sum" else ""))))))))))}
 
 definition{name: nodeSizeHolds, parameters: [size : Nat, childSizes : (List Nat)], result: Bool, body: (size =? (sumOf childSizes))}
+
+definition{name: childSize, parameters: [s : Bytes], result: Nat, body: (if ((formOf s) =? 1) then (readBE s 38 8) else (Foundation.Text::len s))}
+
+definition{name: sizesOf, parameters: [xs : (List Bytes)], result: (List Nat), body: (match xs | List.nil => (nil Nat) | List.cons x more => (cons (childSize x) (sizesOf more))), recursive_argument: xs}
+
+definition{name: nodeSizeRefusal, parameters: [s : Bytes, kids : (List Bytes)], result: Nat, body: (if (nodeSizeHolds (readBE s 38 8) (sizesOf kids)) then 0 else 216)}
 
 definition{name: occursIn, parameters: [x : Bytes, xs : (List Bytes)], result: Bool, body: (match xs | List.nil => false | List.cons y more => ((Foundation.Text::sameBytes x y) || (occursIn x more))), recursive_argument: xs}
 
@@ -126,6 +132,22 @@ theorem{name: KRC_01_a_nodes_size_is_the_sum_of_its_childrens, parameters: [], s
 
 theorem{name: KRC_01_and_a_size_off_by_one_is_refused, parameters: [], statement: ((nodeSizeHolds 5 (cons 2 (cons 4 (nil Nat)))) = false), proof: reflexivity{}, axioms: []}
 
+theorem{name: KRC_01_a_node_holds_at_most_65535_children, parameters: [], statement: ((countMost) = 65535), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_count_of_65535_passes_the_count_rule, parameters: [], statement: (((readBE 0x4b524543010144444444444444444444444444444444444444444444444444444444444444440000000000000000000000000000ffff 50 4) <=? (countMost)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_node_counting_65536_children_is_refused_by_name, parameters: [], statement: ((refusalName (recordRefusal 0x4b5245430101444444444444444444444444444444444444444444444444444444444444444400000000000000000000000000010000)) = "record.length"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_node_whose_size_is_its_childrens_sum_is_not_refused, parameters: [], statement: ((nodeSizeRefusal (encodeNode (kA) 5 0 (cons (kB) (cons (kC) (nil Bytes)))) (cons 0x0102 (cons 0x030405 (nil Bytes)))) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_node_whose_size_is_off_by_one_is_refused_by_name, parameters: [], statement: ((refusalName (nodeSizeRefusal (encodeNode (kA) 6 0 (cons (kB) (cons (kC) (nil Bytes)))) (cons 0x0102 (cons 0x030405 (nil Bytes))))) = "record.size-sum"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_child_that_is_a_node_counts_its_own_size, parameters: [], statement: ((nodeSizeRefusal (encodeNode (kA) 7 0 (cons (kB) (cons (kC) (nil Bytes)))) (cons (oneNode) (cons 0x0102 (nil Bytes)))) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_and_not_its_byte_length, parameters: [], statement: ((refusalName (nodeSizeRefusal (encodeNode (kA) 88 0 (cons (kB) (cons (kC) (nil Bytes)))) (cons (oneNode) (cons 0x0102 (nil Bytes))))) = "record.size-sum"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_01_a_child_that_is_another_record_counts_its_byte_length, parameters: [], statement: ((nodeSizeRefusal (encodeNode (kA) 7 0 (cons (kB) (nil Bytes))) (cons 0x4b524543010501 (nil Bytes))) = 0), proof: reflexivity{}, axioms: []}
+
 theorem{name: KRC_01_a_record_without_the_magic_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat 0x4a524543 (Foundation.Text::from (oneNode) 4))) = 207), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_01_a_record_of_version_2_is_refused, parameters: [], statement: ((recordRefusal (Foundation.Text::cat (magic) (Foundation.Text::cat (byte 2) (Foundation.Text::from (oneNode) 5)))) = 208), proof: reflexivity{}, axioms: []}
@@ -167,6 +189,8 @@ theorem{name: KRC_04_a_key_in_its_one_byte_form_is_read, parameters: [], stateme
 theorem{name: KRC_04_inputs_in_another_order_give_another_key, parameters: [], statement: ((Foundation.Text::sameBytes (encodeKey (kA) (cons (kB) (cons (kC) (nil Bytes))) 1) (encodeKey (kA) (cons (kC) (cons (kB) (nil Bytes))) 1)) = false), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_04_another_fuel_gives_another_key, parameters: [], statement: ((Foundation.Text::sameBytes (encodeKey (kA) (cons (kB) (nil Bytes)) 1) (encodeKey (kA) (cons (kB) (nil Bytes)) 2)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KRC_04_a_key_counting_65536_inputs_is_refused_by_name, parameters: [], statement: ((refusalName (recordRefusal 0x4b52454301043333333333333333333333333333333333333333333333333333333333333333000100000000000000000007)) = "record.length"), proof: reflexivity{}, axioms: []}
 
 theorem{name: KRC_05_a_claim_in_its_one_byte_form_is_read, parameters: [], statement: ((recordRefusal (encodeClaim (kA) (kB))) = 0), proof: reflexivity{}, axioms: []}
 

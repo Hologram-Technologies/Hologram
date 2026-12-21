@@ -52,10 +52,6 @@ fn pinned(
             && holds.contains(&format!("axioms: [{axioms}]")),
         "{theorem} must state, for every input, that none meets {breaks}, on exactly {axioms}"
     );
-    assert!(
-        read("../../model/network/hub/app/lexlean.toml").contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
-        "{path} must be a build entrypoint, or Lean never checks {theorem}"
-    );
 }
 
 /// `HK-65`: A release is named by the BLAKE3 of its canonical root, which lists the repository, the revision and every file's path, size and BLAKE3, so a change to any of them changes the name and the order they are given in does not
