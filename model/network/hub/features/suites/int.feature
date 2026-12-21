@@ -46,11 +46,11 @@ Feature: int
     When prism-code check has Lean's kernel prove IntegerOnly.Window.INT_10_a_window_ends_inside_the_file
     Then prism-code build of model/foundation/integer-only replays an altered byte, another file's address and a wrong length, each refused
 
-  @INT-11 @open
-  Scenario: Open, that the state sent back is the state the model gave
-    Given the model in app/src/IntegerOnly/
-    When a later window arrives with a state
-    Then no theorem says that state is the one given for the window before
+  @INT-11 @build
+  Scenario: A verdict needs windows that join up from the model's own opening
+    Given the model in app/src/IntegerOnly/ and model/foundation/integer-only/src/Path.lex.tex
+    When prism-code check has Lean's kernel prove IntegerOnly.Chain.INT_11_a_window_that_does_not_start_where_the_last_ended_is_refused
+    Then prism-code build of model/foundation/integer-only replays a chain begun elsewhere, one broken in the middle and one cut short, each refused
 
   @INT-12 @open
   Scenario: Open, that the hash is BLAKE3 for Lean's kernel

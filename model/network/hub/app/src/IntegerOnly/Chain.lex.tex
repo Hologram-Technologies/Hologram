@@ -1,0 +1,92 @@
+\begin{lexlean}{IntegerOnly.Chain}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{IntegerOnly.Walk}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: linkOutcome,
+  parameters: [joined : Nat, asks : Nat, more : Nat],
+  result: Nat,
+  body: (if (not (joined =? 1)) then 0 else (if (asks =? 1) then (if (more =? 1) then 1 else 0) else (if (more =? 1) then 0 else 2)))
+}
+
+definition{
+  name: isAsk,
+  parameters: [answer : Bytes],
+  result: Nat,
+  body: (if (Foundation.Text::sameFrom answer 0x7265616420 5) then 1 else 0)
+}
+
+definition{
+  name: isVerdict,
+  parameters: [answer : Bytes],
+  result: Bool,
+  body: ((Foundation.Text::same answer 0x70617373) || ((Foundation.Text::sameFrom answer 0x6578656d707420 7) || ((Foundation.Text::sameFrom answer 0x7265667573656420 8) && ((not (Foundation.Text::sameFrom answer 0x72656675736564206164647265737320 16)) && ((not (Foundation.Text::sameFrom answer 0x726566757365642073697a65 12)) && (not (Foundation.Text::sameFrom answer 0x7265667573656420756e7265616420 15)))))))
+}
+
+definition{
+  name: chainFrom,
+  parameters: [fuel : Nat, t : Bytes, start : Bytes, place : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x7265667573656420636861696e | Nat.succ more => (let line : Bytes := (Foundation.Text::field t 10 0); (let state : Bytes := (Foundation.Text::field line 32 0); (let answer : Bytes := (Foundation.Text::from line ((Foundation.Text::len state) + 1)); (let rest : Bytes := (Foundation.Text::from t ((Foundation.Text::len line) + 1)); (let said : Nat := (linkOutcome (if ((0 <? (Foundation.Text::len state)) && (Foundation.Text::same state start)) then 1 else 0) (isAsk answer) (if ((Foundation.Text::len rest) =? 0) then 0 else 1)); (if (said =? 1) then (chainFrom more rest (Foundation.Text::field line 32 5) (place + 1)) else (if ((said =? 2) && (isVerdict answer)) then (Foundation.Text::cat 0x686f6c647320 answer) else (Foundation.Text::cat 0x7265667573656420636861696e20 (IntegerOnly.Walk::decimal place 40)))))))))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: chainAnswer,
+  parameters: [t : Bytes],
+  result: Bytes,
+  body: (chainFrom ((Foundation.Text::len t) + 1) t (IntegerOnly.Walk::stateText (IntegerOnly.Walk::opened)) 0)
+}
+
+definition{
+  name: breaks_a_window_that_does_not_start_where_the_last_ended_is_refused,
+  parameters: [joined : Nat, asks : Nat, more : Nat],
+  result: Bool,
+  body: ((not (joined =? 1)) && (not ((linkOutcome joined asks more) =? 0)))
+}
+
+theorem{
+  name: INT_11_a_window_that_does_not_start_where_the_last_ended_is_refused,
+  parameters: [joined : Nat, asks : Nat, more : Nat],
+  statement: ((breaks_a_window_that_does_not_start_where_the_last_ended_is_refused joined asks more) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_window_that_does_not_start_where_the_last_ended_is_refused, linkOutcome]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_verdict_ends_the_chain,
+  parameters: [joined : Nat, asks : Nat, more : Nat],
+  result: Bool,
+  body: (((linkOutcome joined asks more) =? 2) && (not ((joined =? 1) && ((not (asks =? 1)) && (not (more =? 1))))))
+}
+
+theorem{
+  name: INT_11_a_verdict_ends_the_chain,
+  parameters: [joined : Nat, asks : Nat, more : Nat],
+  statement: ((breaks_a_verdict_ends_the_chain joined asks more) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_verdict_ends_the_chain, linkOutcome]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_chain_goes_on_only_from_an_ask,
+  parameters: [joined : Nat, asks : Nat, more : Nat],
+  result: Bool,
+  body: (((linkOutcome joined asks more) =? 1) && (not ((joined =? 1) && ((asks =? 1) && (more =? 1)))))
+}
+
+theorem{
+  name: INT_11_a_chain_goes_on_only_from_an_ask,
+  parameters: [joined : Nat, asks : Nat, more : Nat],
+  statement: ((breaks_a_chain_goes_on_only_from_an_ask joined asks more) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_chain_goes_on_only_from_an_ask, linkOutcome]},
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

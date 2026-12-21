@@ -5,11 +5,11 @@ name: r4 kernel lift and engine (trial)
 on:
   push:
     branches: [ubuntu/r4-kernel-lift]
-    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex, model/compute/tensor/std/src/Blake3.lex.tex, model/compute/tensor/std/src/Sha256.lex.tex]
+    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex, model/compute/tensor/std/src/Blake3.lex.tex, model/compute/tensor/std/src/Sha256.lex.tex, model/network/hub/app/src/Kappa/Object.lex.tex, model/network/hub/app/src/Kappa/Record.lex.tex, .github/actions/integer-only-model/**]
   # The engine's own check on a change to it: `shell test` runs the Node tests alone for such a pull request
   # (.github/ci-plan.sh), so this workflow is what answers for it.
   pull_request:
-    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex, model/compute/tensor/std/src/Blake3.lex.tex, model/compute/tensor/std/src/Sha256.lex.tex]
+    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex, model/compute/tensor/std/src/Blake3.lex.tex, model/compute/tensor/std/src/Sha256.lex.tex, model/network/hub/app/src/Kappa/Object.lex.tex, model/network/hub/app/src/Kappa/Record.lex.tex, .github/actions/integer-only-model/**]
   workflow_dispatch:
 
 # One run per pull request: a newer head's run takes the place of the older one's. A push or a request keeps its run.
@@ -348,26 +348,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Build the integer-only model from this commit, for the float gate to ask
-        run: |
-          p=model/foundation/integer-only h=model/network/hub/app/src
-          # The hub's rules are placed for the build (a generated copy, never committed here), as the content store does.
-          mkdir -p $p/src/IntegerOnly $p/src/Foundation/View/Text/V1
-          cp $h/IntegerOnly/*.lex.tex $p/src/IntegerOnly/
-          cp $h/Foundation/Text.lex.tex $p/src/Foundation/
-          cp $h/Foundation/View/Text/V1/Model.lex.tex $p/src/Foundation/View/Text/V1/
-          # INT-10: the standard library's BLAKE3, and the Sha256 it imports without that file's three theorems. They compute a
-          # digest, which prism-code cannot prove, and it then refuses the whole project. The cut goes by line number, so the
-          # file is held to its BLAKE3 before the cut and after it: any other bytes stop here.
-          s=model/compute/tensor/std/src
-          b3() { node --input-type=module -e 'import { readFileSync } from "node:fs"; import { blake3 } from "./hosts/web/vendor/prism-code/src/blake3.mjs"; console.log(Buffer.from(blake3(readFileSync(process.argv[1]))).toString("hex"))' "$1"; }
-          cp $s/Blake3.lex.tex $p/src/
-          [ "$(b3 $s/Sha256.lex.tex)" = 2bac73b82f1a8db1954ab7cce35de9c19145e2a5470960f7603c1cf61ace3085 ] || { echo "Sha256.lex.tex is not the file this cut was made for"; exit 1; }
-          sed '320,326d;328,334d;336,342d' $s/Sha256.lex.tex > $p/src/Sha256.lex.tex
-          [ "$(b3 $p/src/Sha256.lex.tex)" = 0aaeb93e315bdcb601715b3eba92d3c7ccda810d8332f45f218d40c140951fec ] || { echo "the cut gave another file"; exit 1; }
-          # 0.11.15, because 0.11.14 builds no program that computes BLAKE3.
-          (cd $p && npx --yes prism-code@0.11.15 build --json | tee "$RUNNER_TEMP/integer-only-build.json")
-          cp $p/.prism/build/integer-only.holo "$RUNNER_TEMP/integer-only.holo"
+      - uses: ./.github/actions/integer-only-model
 
       - name: The proofs of INT-10 can fail (a planted defect in each module is refused by name)
         run: |
@@ -428,7 +409,7 @@ jobs:
           # First, that this gate can fail: a module importing one float global must be refused, by name and by exit code.
           printf '\0asm\1\0\0\0\2\10\1\1a\1b\3\175\0' > "$RUNNER_TEMP/planted.wasm"
           if said=$(gate "$RUNNER_TEMP/planted.wasm"); then echo "a planted float passed: $said"; exit 1; fi
-          [ "${said% *}" = "refused 1.125.1 $RUNNER_TEMP/planted.wasm" ] || { echo "a planted float was answered: $said"; exit 1; }
+          [ "$(echo "$said" | sed '1s/ [0-9a-f]*$//;1q')" = "refused 1.125.1 $RUNNER_TEMP/planted.wasm" ] || { echo "a planted float was answered: $said"; exit 1; }
           # The converter and the engine side by side: with no hashes kept, each takes minutes on one core.
           gate "$RUNNER_TEMP/r4-tokenizer.wasm" & converter=$!
           gate "$RUNNER_TEMP/r4-engine.wasm" & engine=$!
@@ -436,7 +417,8 @@ jobs:
           # And that a wrong hash is refused (INT-10): the kept hashes with one digit changed in the second, which the first window's path uses.
           mkdir "$RUNNER_TEMP/wrong-tree"
           for f in "$RUNNER_TEMP"/int-tree/*; do sed '2{s/^0/f/;t;s/^./0/}' "$f" > "$RUNNER_TEMP/wrong-tree/${f##*/}"; done
-          if said=$(node tools/float-free.mjs "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/wrong-tree" "$RUNNER_TEMP/r4-engine.wasm"); then echo "a wrong hash passed: $said"; exit 1; fi
+          cp "$RUNNER_TEMP/r4-engine.wasm" "$RUNNER_TEMP/wrong-tree/"  # a copy, so that its records do not replace the ones uploaded
+          if said=$(node tools/float-free.mjs "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/wrong-tree" "$RUNNER_TEMP/wrong-tree/r4-engine.wasm"); then echo "a wrong hash passed: $said"; exit 1; fi
           case "$said" in "refused address 0 "*) ;; *) echo "a wrong hash was answered: $said"; exit 1 ;; esac
 
       - name: Keep the engine
@@ -447,6 +429,46 @@ jobs:
           path: |
             ${{ runner.temp }}/r4-engine.wasm
             ${{ runner.temp }}/r4-tokenizer.wasm
+            ${{ runner.temp }}/r4-engine.wasm.records
+            ${{ runner.temp }}/r4-tokenizer.wasm.records
+
+  float-gate:
+    # INT-11: the verdict that counts. A second run of the float gate, from the model built here, the model's own opening, the
+    # files, and kept hashes that INT-10 checks. It takes no state and no verdict from the engine job. That job's records are unchecked data: they must be the
+    # very records this run leaves, none missing, none added, none twice.
+    needs: engine
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: ./.github/actions/integer-only-model
+      - uses: actions/download-artifact@v4
+        with:
+          name: r4-engine
+          path: ${{ runner.temp }}/given
+      - uses: actions/cache/restore@v4
+        with:
+          path: ${{ runner.temp }}/int-tree
+          key: int-tree-${{ hashFiles('model/foundation/integer-only/src/*.lex.tex', 'model/network/hub/app/src/IntegerOnly/*.lex.tex', 'model/compute/tensor/std/src/Blake3.lex.tex') }}-none
+          restore-keys: int-tree-${{ hashFiles('model/foundation/integer-only/src/*.lex.tex', 'model/network/hub/app/src/IntegerOnly/*.lex.tex', 'model/compute/tensor/std/src/Blake3.lex.tex') }}-
+      - name: The second run gives the verdict, and the records are the ones it leaves
+        run: |
+          mkdir "$RUNNER_TEMP/own"; cp "$RUNNER_TEMP"/given/*.wasm "$RUNNER_TEMP/own/"
+          again() { node tools/engine-harness/tools/float-free.mjs "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/int-tree" "$RUNNER_TEMP/own/$1"; }
+          again r4-tokenizer.wasm & converter=$!
+          again r4-engine.wasm & engine=$!
+          wait "$converter"; wait "$engine"
+          same() { cmp "$1" "$RUNNER_TEMP/own/${1##*/}"; }
+          for f in r4-tokenizer r4-engine; do same "$RUNNER_TEMP/given/$f.wasm.records"; done
+          # And that the comparison can fail: one state changed in both windows that name it.
+          mkdir "$RUNNER_TEMP/lie"; lie="$RUNNER_TEMP/lie/r4-engine.wasm.records"
+          state=$(sed -n '2s/^[0-9a-f]* [0-9a-f]* \([0-9.]*\) .*/\1/p' "$RUNNER_TEMP/given/r4-engine.wasm.records")
+          [ -n "$state" ] || { echo "no second window to lie about"; exit 1; }
+          sed "s/ $state/ 9$state/" "$RUNNER_TEMP/given/r4-engine.wasm.records" > "$lie"
+          if same "$lie"; then echo "a false record was taken for the true one"; exit 1; fi
 
   tiny-e2e:
     # The drop-in end to end, nothing downloaded: a tiny Qwen3-shaped model with seeded weights on 127.0.0.1.
