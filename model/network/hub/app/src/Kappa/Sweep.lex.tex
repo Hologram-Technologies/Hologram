@@ -1,0 +1,96 @@
+\begin{lexlean}{Kappa.Sweep}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+structure{name: Link, type_parameters: [], parameters: [], fields: [{name: source, type: Nat}, {name: target, type: Nat}]}
+
+definition{name: found, parameters: [x : Nat, xs : (List Nat)], result: Nat, body: (match xs | List.nil => 0 | List.cons y more => (if (x =? y) then 1 else (found x more))), recursive_argument: xs}
+
+definition{name: shut, parameters: [links : (List Link), ks : (List Nat)], result: Nat, body: (match links | List.nil => 1 | List.cons l more => (if ((found (project l source) ks) =? 1) then (if ((found (project l target) ks) =? 1) then (shut more ks) else 0) else (shut more ks))), recursive_argument: links}
+
+definition{name: allFound, parameters: [roots : (List Nat), ks : (List Nat)], result: Nat, body: (match roots | List.nil => 1 | List.cons r more => (if ((found r ks) =? 1) then (allFound more ks) else 0)), recursive_argument: roots}
+
+definition{name: covered, parameters: [spaces : (List (List Nat)), ks : (List Nat)], result: Nat, body: (match spaces | List.nil => 1 | List.cons s more => (if ((allFound s ks) =? 1) then (covered more ks) else 0)), recursive_argument: spaces}
+
+definition{name: deletes, parameters: [x : Nat, spaces : (List (List Nat)), links : (List Link), ks : (List Nat)], result: Nat, body: (if ((shut links ks) =? 1) then (if ((covered spaces ks) =? 1) then (if ((found x ks) =? 1) then 0 else 1) else 0) else 0)}
+
+structure{name: NameLink, type_parameters: [], parameters: [], fields: [{name: source, type: Bytes}, {name: target, type: Bytes}]}
+
+definition{name: byteAt, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat)), axioms: [Quot.sound, propext]}
+
+definition{name: agree, parameters: [a : Bytes, b : Bytes, w : Nat], result: Nat, body: (match w | Nat.zero => 1 | Nat.succ rest => (if ((byteAt a rest) =? (byteAt b rest)) then (agree a b rest) else 0)), recursive_argument: w, axioms: [Quot.sound, propext]}
+
+definition{name: place, parameters: [x : Bytes, names : (List Bytes), w : Nat], result: Nat, body: (match names | List.nil => 0 | List.cons n more => (if ((agree x n w) =? 1) then 0 else (1 + (place x more w)))), recursive_argument: names, axioms: [Quot.sound, propext]}
+
+definition{name: places, parameters: [xs : (List Bytes), names : (List Bytes), w : Nat], result: (List Nat), body: (match xs | List.nil => (nil Nat) | List.cons x more => (cons (place x names w) (places more names w))), recursive_argument: xs, axioms: [Quot.sound, propext]}
+
+definition{name: spacePlaces, parameters: [spaces : (List (List Bytes)), names : (List Bytes), w : Nat], result: (List (List Nat)), body: (match spaces | List.nil => (nil (List Nat)) | List.cons s more => (cons (places s names w) (spacePlaces more names w))), recursive_argument: spaces, axioms: [Quot.sound, propext]}
+
+definition{name: linkPlaces, parameters: [links : (List NameLink), names : (List Bytes), w : Nat], result: (List Link), body: (match links | List.nil => (nil Link) | List.cons l more => (cons (record Link {source := (place (project l source) names w), target := (place (project l target) names w)}) (linkPlaces more names w))), recursive_argument: links, axioms: [Quot.sound, propext]}
+
+definition{name: foundK, parameters: [x : Bytes, xs : (List Bytes), w : Nat], result: Nat, body: (match xs | List.nil => 0 | List.cons y more => (if ((agree x y w) =? 1) then 1 else (foundK x more w))), recursive_argument: xs, axioms: [Quot.sound, propext]}
+
+definition{name: namedK, parameters: [x : Bytes, spaces : (List (List Bytes)), w : Nat], result: Nat, body: (match spaces | List.nil => 0 | List.cons s more => (if ((foundK x s w) =? 1) then 1 else (namedK x more w))), recursive_argument: spaces, axioms: [Quot.sound, propext]}
+
+definition{name: linkedK, parameters: [a : Bytes, y : Bytes, links : (List NameLink), w : Nat], result: Nat, body: (match links | List.nil => 0 | List.cons l more => (if ((agree a (project l source) w) =? 1) then (if ((agree y (project l target) w) =? 1) then 1 else (linkedK a y more w)) else (linkedK a y more w))), recursive_argument: links, axioms: [Quot.sound, propext]}
+
+definition{name: tipK, parameters: [root : Bytes, path : (List Bytes)], result: Bytes, body: (match path | List.nil => root | List.cons y more => y)}
+
+definition{name: walkK, parameters: [root : Bytes, path : (List Bytes), links : (List NameLink), w : Nat], result: Nat, body: (match path | List.nil => 1 | List.cons y more => (if ((linkedK (tipK root more) y links w) =? 1) then (walkK root more links w) else 0)), recursive_argument: path, axioms: [Quot.sound, propext]}
+
+definition{name: harm, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List NameLink), w : Nat, verdict : Nat], result: Nat, body: (if ((namedK root spaces w) =? 1) then (if ((walkK root path links w) =? 1) then verdict else 0) else 0), axioms: [Quot.sound, propext]}
+
+definition{name: deletesKappa, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes), w : Nat, spacesWhole : Bool, linksWhole : Bool], result: Nat, body: (if spacesWhole then (if linksWhole then (deletes (place x names w) (spacePlaces spaces names w) (linkPlaces links names w) (places ks names w)) else 0) else 0), axioms: [Quot.sound, propext]}
+
+definition{name: mayDelete, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes), spacesWhole : Bool, linksWhole : Bool], result: Nat, body: (deletesKappa x spaces links ks names 32 spacesWhole linksWhole), axioms: [Quot.sound, propext]}
+
+definition{name: harmOf, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List NameLink), verdict : Nat], result: Nat, body: (harm root path spaces links 32 verdict), axioms: [Quot.sound, propext]}
+
+definition{name: reaches, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List NameLink)], result: Nat, body: (harmOf root path spaces links 1), axioms: [Quot.sound, propext]}
+
+definition{name: carelessDelete, parameters: [x : Bytes, ks : (List Bytes)], result: Nat, body: (if ((foundK x ks 32) =? 1) then 0 else 1), axioms: [Quot.sound, propext]}
+
+definition{name: oA, parameters: [], result: Bytes, body: 0x1111111111111111111111111111111111111111111111111111111111111111}
+
+definition{name: oB, parameters: [], result: Bytes, body: 0x2222222222222222222222222222222222222222222222222222222222222222}
+
+definition{name: oC, parameters: [], result: Bytes, body: 0x3333333333333333333333333333333333333333333333333333333333333333}
+
+definition{name: oD, parameters: [], result: Bytes, body: 0x4444444444444444444444444444444444444444444444444444444444444444}
+
+definition{name: oDLast, parameters: [], result: Bytes, body: 0x4444444444444444444444444444444444444444444444444444444444444445}
+
+definition{name: twoSpaces, parameters: [], result: (List (List Bytes)), body: (cons (cons (oA) (nil Bytes)) (cons (cons (oB) (nil Bytes)) (nil (List Bytes))))}
+
+definition{name: twoLinks, parameters: [], result: (List NameLink), body: (cons (record NameLink {source := (oB), target := (oC)}) (cons (record NameLink {source := (oC), target := (oD)}) (nil NameLink)))}
+
+definition{name: stored, parameters: [], result: (List Bytes), body: (cons (oA) (cons (oB) (cons (oC) (cons (oD) (cons (oDLast) (nil Bytes))))))}
+
+definition{name: keepAll, parameters: [], result: (List Bytes), body: (cons (oA) (cons (oB) (cons (oC) (cons (oD) (nil Bytes)))))}
+
+definition{name: keepFirst, parameters: [], result: (List Bytes), body: (cons (oA) (nil Bytes))}
+
+definition{name: farPath, parameters: [], result: (List Bytes), body: (cons (oD) (cons (oC) (nil Bytes)))}
+
+theorem{name: KN_42_an_object_two_links_from_a_root_is_reached, parameters: [], statement: ((reaches (oB) (farPath) (twoSpaces) (twoLinks)) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_and_is_kept, parameters: [], statement: ((mayDelete (oD) (twoSpaces) (twoLinks) (keepAll) (stored) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_an_orphan_that_differs_from_it_in_the_last_byte_is_deleted, parameters: [], statement: ((mayDelete (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) true true) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_a_careless_rule_with_a_list_from_one_namespace_does_harm, parameters: [], statement: ((harmOf (oB) (farPath) (twoSpaces) (twoLinks) (carelessDelete (oD) (keepFirst))) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_this_rule_with_the_same_list_does_none, parameters: [], statement: ((harmOf (oB) (farPath) (twoSpaces) (twoLinks) (mayDelete (oD) (twoSpaces) (twoLinks) (keepFirst) (stored) true true)) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_the_orphan_stays_when_the_namespaces_are_not_read_whole, parameters: [], statement: ((mayDelete (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) false true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_the_orphan_stays_when_the_links_are_not_read_whole, parameters: [], statement: ((mayDelete (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) true false) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_namespaces_not_read_whole_delete_nothing, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes), linksWhole : Bool], statement: ((mayDelete x spaces links ks names false linksWhole) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_links_not_read_whole_delete_nothing_namespaces_read, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes)], statement: ((mayDelete x spaces links ks names true false) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_42_links_not_read_whole_delete_nothing_namespaces_not_read, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes)], statement: ((mayDelete x spaces links ks names false false) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}
