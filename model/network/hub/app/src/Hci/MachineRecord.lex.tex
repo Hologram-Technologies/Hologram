@@ -12,7 +12,7 @@ structure{
   name: MachineRecord,
   type_parameters: [],
   parameters: [],
-  fields: [{name: manifest, type: Bytes}, {name: config, type: Bytes}, {name: initrd, type: Bytes}, {name: tape, type: Bytes}, {name: seed, type: Bytes}, {name: guest, type: Nat}, {name: internet, type: Nat}]
+  fields: [{name: manifest, type: Bytes}, {name: config, type: Bytes}, {name: initrd, type: Bytes}, {name: tape, type: Bytes}, {name: seed, type: Bytes}, {name: guest, type: Nat}, {name: internet, type: Nat}, {name: boot, type: Bytes}]
 }
 
 definition{name: guestDevices, parameters: [], result: Nat, body: 1}
@@ -25,7 +25,15 @@ definition{name: internetOf, parameters: [asked : Nat, key : Nat, sign : Nat, an
 
 definition{name: reaches, parameters: [internet : Nat], result: Bool, body: (internet =? 1)}
 
-definition{name: recordOf, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], result: MachineRecord, body: (record MachineRecord {manifest := manifest, config := config, initrd := initrd, tape := tape, seed := seed, guest := guest, internet := (internetOf asked key sign answerer actsFor agent)})}
+definition{name: none, parameters: [], result: Bytes, body: (Foundation.Text::empty)}
+
+definition{name: recordOf, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], result: MachineRecord, body: (record MachineRecord {manifest := manifest, config := config, initrd := initrd, tape := tape, seed := seed, guest := guest, internet := (internetOf asked key sign answerer actsFor agent), boot := (none)})}
+
+definition{name: withBoot, parameters: [r : MachineRecord, boot : Bytes], result: MachineRecord, body: (record MachineRecord {manifest := (project r manifest), config := (project r config), initrd := (project r initrd), tape := (project r tape), seed := (project r seed), guest := (project r guest), internet := (project r internet), boot := boot})}
+
+definition{name: isNone, parameters: [name : Bytes], result: Bool, body: ((Foundation.Text::len name) =? 0)}
+
+definition{name: recordHolds, parameters: [r : MachineRecord], result: Bool, body: (not (((isNone (project r manifest)) && (isNone (project r config))) && (isNone (project r boot))))}
 
 definition{name: guestMismatch, parameters: [], result: Nat, body: 203}
 
@@ -33,7 +41,9 @@ definition{name: guestRefusal, parameters: [saved : Nat, now : Nat], result: Nat
 
 definition{name: number, parameters: [n : Nat], result: Bytes, body: (Foundation.Text::digitText n)}
 
-definition{name: recordBytes, parameters: [r : MachineRecord], result: Bytes, body: (Hci.Machine::object (cons (Hci.Machine::pair (prim utf8_encode "config" : Bytes) (Hci.Machine::quoted (project r config))) (cons (Hci.Machine::pair (prim utf8_encode "guest" : Bytes) (number (project r guest))) (cons (Hci.Machine::pair (prim utf8_encode "initrd" : Bytes) (Hci.Machine::quoted (project r initrd))) (cons (Hci.Machine::pair (prim utf8_encode "internet" : Bytes) (number (project r internet))) (cons (Hci.Machine::pair (prim utf8_encode "manifest" : Bytes) (Hci.Machine::quoted (project r manifest))) (cons (Hci.Machine::pair (prim utf8_encode "seed" : Bytes) (Hci.Machine::quoted (project r seed))) (cons (Hci.Machine::pair (prim utf8_encode "tape" : Bytes) (Hci.Machine::quoted (project r tape))) (nil Bytes)))))))))}
+definition{name: recordParts, parameters: [r : MachineRecord], result: (List Bytes), body: (cons (Hci.Machine::pair (prim utf8_encode "config" : Bytes) (Hci.Machine::quoted (project r config))) (cons (Hci.Machine::pair (prim utf8_encode "guest" : Bytes) (number (project r guest))) (cons (Hci.Machine::pair (prim utf8_encode "initrd" : Bytes) (Hci.Machine::quoted (project r initrd))) (cons (Hci.Machine::pair (prim utf8_encode "internet" : Bytes) (number (project r internet))) (cons (Hci.Machine::pair (prim utf8_encode "manifest" : Bytes) (Hci.Machine::quoted (project r manifest))) (cons (Hci.Machine::pair (prim utf8_encode "seed" : Bytes) (Hci.Machine::quoted (project r seed))) (cons (Hci.Machine::pair (prim utf8_encode "tape" : Bytes) (Hci.Machine::quoted (project r tape))) (nil Bytes))))))))}
+
+definition{name: recordBytes, parameters: [r : MachineRecord], result: Bytes, body: (Hci.Machine::object (if (isNone (project r boot)) then (recordParts r) else (cons (Hci.Machine::pair (prim utf8_encode "boot" : Bytes) (Hci.Machine::quoted (project r boot))) (recordParts r))))}
 
 definition{name: exampleRecord, parameters: [], result: MachineRecord, body: (recordOf (Foundation.Text::empty) (Foundation.Text::empty) (Foundation.Text::empty) (Foundation.Text::empty) (Foundation.Text::empty) 1 0 0 0 0 0 0)}
 
@@ -51,6 +61,11 @@ theorem{name: HCI_111_a_missing_guest_kind_does_not_hold, parameters: [], statem
 theorem{name: HCI_111_a_machine_with_devices_holds, parameters: [], statement: ((guestHolds 1) = true), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_111_the_engines_own_kernel_holds, parameters: [], statement: ((guestHolds 2) = true), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_111_an_unknown_guest_kind_does_not_hold, parameters: [], statement: ((guestHolds 3) = false), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_115_the_record_names_its_boot, parameters: [r : MachineRecord, boot : Bytes], statement: ((project (withBoot r boot) boot) = boot), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_115_a_record_made_without_a_boot_names_none, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) boot) = (none)), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_115_none_in_both_with_a_boot_is_whole, parameters: [], statement: ((recordHolds (withBoot (recordOf (none) (none) (Kappa.Record::kA) (none) (none) 1 0 0 0 0 0 0) (Kappa.Record::kB))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_115_none_in_both_with_no_boot_is_refused, parameters: [], statement: ((recordHolds (recordOf (none) (none) (Kappa.Record::kA) (none) (none) 1 0 0 0 0 0 0)) = false), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_115_a_described_machine_with_no_boot_is_whole, parameters: [], statement: ((recordHolds (recordOf (Kappa.Record::kC) (none) (Kappa.Record::kA) (none) (none) 1 0 0 0 0 0 0)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_113_the_persons_own_yes_opens_the_internet, parameters: [], statement: ((internetOf 1 1 1 7 7 9) = 1), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_113_another_persons_click_leaves_it_off, parameters: [], statement: ((internetOf 1 1 1 8 7 9) = 2), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_113_an_agents_answer_leaves_it_off, parameters: [], statement: ((internetOf 1 2 0 9 7 9) = 2), proof: reflexivity{}, axioms: []}
