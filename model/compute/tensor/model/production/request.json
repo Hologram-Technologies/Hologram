@@ -1,8 +1,8 @@
 {
   "expect": {
-    "lock_kappa": "blake3:e9efdcffdbd4fe5e5139e0024e91b1eb01ec612f6e5afdac3d8ce271ef6acb03",
-    "semantic_id": "blake3:7026e5a727195f91d2f726ad92481d7e39e4df26b151ec18ef89b4203526fe0b",
-    "source_id": "blake3:e1cf28961259d6873701a828836906de25ab2666cb57be8b56292e3e8313036e"
+    "lock_kappa": "blake3:64fe14c298c8e7d27f55cc29c62d3cec8396656f13547b4fa17124d2499f1640",
+    "semantic_id": "blake3:d386dcbf1408618263e8d0016a1ac81f5cd0e4e3be37e8868b2d5455cfabeb61",
+    "source_id": "blake3:792752d2993083b4e27d07b0db512eec8904223f2c709220e971db30d8e568bd"
   },
   "roots": [
     {
@@ -116,114 +116,6 @@
     },
     {
       "package": {
-        "name": "hologram_compute_dot_bytes",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Kernel.DotBytes.dotFrom",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_dot_i8",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Kernel.DotI8.dotI8",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_matvec_bf16",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Kernel.MatVec.matVecBf16",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_rms_norm",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Kernel.Norm.rmsNorm",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_softmax",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Kernel.Softmax.softmax",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_bf16",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Number.Bf16.fixedAt",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_f16",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Number.F16.fixedAt",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_f32",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Number.F32.fixedAt",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_f8e4m3",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.Number.F8e4m3.fixedAt",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
         "name": "hologram_compute_capability",
         "version": "0.1.0"
       },
@@ -240,18 +132,6 @@
         "version": "0.1.0"
       },
       "root": "HologramCompute.Space.Lifecycle.step",
-      "targets": [
-        {
-          "id": "rust-std"
-        }
-      ]
-    },
-    {
-      "package": {
-        "name": "hologram_compute_kv_bytes",
-        "version": "0.1.0"
-      },
-      "root": "HologramCompute.State.Bytes.littleEndian",
       "targets": [
         {
           "id": "rust-std"
