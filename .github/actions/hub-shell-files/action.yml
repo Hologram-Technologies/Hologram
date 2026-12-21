@@ -56,6 +56,7 @@ runs:
         file hosts/web/kappa-rules/kappa-storage.holo services/holohub/web/kappa/storage/kappa-rules/kappa-storage.holo
         file hosts/web/vendor/prism-code/LICENSE services/holohub/web/kappa/storage/vendor/prism-code/LICENSE
         dir hosts/web/vendor/prism-code/src services/holohub/web/kappa/storage/vendor/prism-code/src
+        dir hosts/web/frame/source/frame/backdrops services/holohub/frame/backdrops
         ROWS
         )
         # A LICENSE is never refused: it is licence text, not behaviour, and the same MIT text wherever a package is

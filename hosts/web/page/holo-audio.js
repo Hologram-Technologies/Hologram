@@ -1,7 +1,8 @@
 // engine.js: the Holo Audio Engine, ported unchanged from Hologram OS (_shared/holo-audio.js in
 // Hologram-Technologies/hologram-technologies.github.io). Only this header was added. It holds no rule of the
 // app: whether an item is routed here is the model's answer (App.route).
-// Licence: AGPL-3.0, as the rest of Hologram (LICENSING.md). The original is published as GPL-3.0-or-later.
+// Licence: Apache-2.0, as all of Hologram's own code (LICENSING.md).
+// Copyright (c) 2026 Hologram Technologies.
 
 // holo-audio.js — the Holo Audio Engine: an OS-wide, high-quality Web Audio output
 // chain that any hologram-native audio surface routes its SAME-ORIGIN audio through.
