@@ -1,7 +1,7 @@
 Feature: kappa-module
 
   A module's interface and a release, each a Node of Kappa.Record with its type named by the BLAKE3 of the type's name.
-  The host hands in each interface Node's bytes by its address and each holo's children and layers; the model decides on them and does not read a holo.
+  The host hands in, in the release's order, each interface Node's bytes, their address and the places of the modules it imports; the model checks each place and does not search for it.
 
   @KN-38 @build
   Scenario: an interface in its form is read
@@ -136,9 +136,9 @@ Feature: kappa-module
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
-  Scenario: a child with a contract the holo does not name is refused
+  Scenario: an import with a contract the module does not name is refused
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_child_with_a_contract_the_holo_does_not_name_is_refused
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_an_import_with_a_contract_the_module_does_not_name_is_refused
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
@@ -154,15 +154,9 @@ Feature: kappa-module
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
-  Scenario: a layer is walked as a leaf outside the releases modules
+  Scenario: a module whose stated need no import offers is refused
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_modules
-    Then prism-code build replays the hub vectors
-
-  @KN-39 @build
-  Scenario: a holo whose stated need no child offers is refused
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_holo_whose_stated_need_no_child_offers_is_refused
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_module_whose_stated_need_no_import_offers_is_refused
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
@@ -172,9 +166,9 @@ Feature: kappa-module
     Then prism-code build replays the hub vectors
 
   @KN-39 @build
-  Scenario: a child whose interface changed but not its contract still fits
+  Scenario: an import whose interface changed but not its contract still fits
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_a_child_whose_interface_changed_but_not_its_contract_still_fits
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_39_an_import_whose_interface_changed_but_not_its_contract_still_fits
     Then prism-code build replays the hub vectors
 
   @KN-39 @build

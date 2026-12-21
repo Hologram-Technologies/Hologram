@@ -49,37 +49,27 @@ definition{name: modulesOf, parameters: [s : Bytes], result: (List Bytes), body:
 
 definition{name: releaseRefusal, parameters: [s : Bytes], result: Nat, body: (if (not (isNode s)) then 1 else (if (not (Foundation.Text::sameBytes (typeOf s) (typeRelease))) then 2 else (if ((childCount s) =? 0) then 6 else (if (not ((prim remainder (childCount s) 2 0 : Nat) =? 0)) then 10 else (if (not ((blockOf s) =? 0)) then 4 else (if (ascending (modulesOf s)) then 0 else 5))))))}
 
-definition{name: interfaceFrom, parameters: [m : Bytes, s : Bytes, k : Nat, n : Nat], result: Bytes, body: (match n | Nat.zero => (Foundation.Text::empty) | Nat.succ r => (if (Foundation.Text::sameBytes (moduleAt s k) m) then (interfaceAt s k) else (interfaceFrom m s (k + 1) r))), recursive_argument: n}
+structure{name: Entry, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: bytes, type: Bytes}, {name: imports, type: (List Nat)}]}
 
-definition{name: interfaceOf, parameters: [m : Bytes, s : Bytes], result: Bytes, body: (interfaceFrom m s 0 (pairCount s))}
+definition{name: entryCount, parameters: [es : (List Entry)], result: Nat, body: (match es | List.nil => 0 | List.cons e more => ((entryCount more) + 1)), recursive_argument: es}
 
-structure{name: Found, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: bytes, type: Bytes}]}
+definition{name: unreadFrom, parameters: [es : (List Entry), s : Bytes, k : Nat], result: Nat, body: (match es | List.nil => 0 | List.cons e more => (if (Foundation.Text::sameBytes (project e kappa) (interfaceAt s k)) then (if ((interfaceRefusal (project e bytes)) =? 0) then (unreadFrom more s (k + 1)) else 11) else 11)), recursive_argument: es}
 
-definition{name: bytesOf, parameters: [k : Bytes, founds : (List Found)], result: Bytes, body: (match founds | List.nil => (Foundation.Text::empty) | List.cons f more => (if (Foundation.Text::sameBytes (project f kappa) k) then (project f bytes) else (bytesOf k more))), recursive_argument: founds}
+definition{name: contractsOf, parameters: [es : (List Entry)], result: Bytes, body: (match es | List.nil => (Foundation.Text::empty) | List.cons e more => (Foundation.Text::cat (contractOf (project e bytes)) (contractsOf more))), recursive_argument: es}
 
-definition{name: interfaceBytes, parameters: [m : Bytes, s : Bytes, founds : (List Found)], result: Bytes, body: (bytesOf (interfaceOf m s) founds)}
+definition{name: contractAt, parameters: [table : Bytes, k : Nat], result: Bytes, body: (Foundation.Text::cut table (prim multiply 32 k : Nat) 32)}
 
-structure{name: Holo, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: children, type: (List Bytes)}, {name: layers, type: (List Bytes)}]}
+definition{name: importsRefusal, parameters: [is : (List Nat), wants : (List Bytes), table : Bytes, n : Nat], result: Nat, body: (match is | List.nil => 0 | List.cons i more => (if (i <? n) then (if (Kappa.Record::occursIn (contractAt table i) wants) then (importsRefusal more wants table n) else 8) else 7)), recursive_argument: is}
 
-definition{name: childrenOf, parameters: [m : Bytes, holos : (List Holo)], result: (List Bytes), body: (match holos | List.nil => (nil Bytes) | List.cons h more => (if (Foundation.Text::sameBytes (project h kappa) m) then (project h children) else (childrenOf m more))), recursive_argument: holos}
+definition{name: offeredBy, parameters: [w : Bytes, is : (List Nat), table : Bytes], result: Bool, body: (match is | List.nil => false | List.cons i more => ((Foundation.Text::sameBytes (contractAt table i) w) || (offeredBy w more table))), recursive_argument: is}
 
-definition{name: unreadFrom, parameters: [ms : (List Bytes), s : Bytes, founds : (List Found)], result: Nat, body: (match ms | List.nil => 0 | List.cons m more => (if ((interfaceRefusal (interfaceBytes m s founds)) =? 0) then (unreadFrom more s founds) else 11)), recursive_argument: ms}
+definition{name: wantsRefusal, parameters: [ws : (List Bytes), is : (List Nat), table : Bytes], result: Nat, body: (match ws | List.nil => 0 | List.cons w more => (if (offeredBy w is table) then (wantsRefusal more is table) else 9)), recursive_argument: ws}
 
-definition{name: childRefusal, parameters: [c : Bytes, wants : (List Bytes), s : Bytes, founds : (List Found)], result: Nat, body: (if (not (Kappa.Record::occursIn c (modulesOf s))) then 7 else (if (Kappa.Record::occursIn (contractOf (interfaceBytes c s founds)) wants) then 0 else 8))}
+definition{name: entryRefusal, parameters: [e : Entry, table : Bytes, n : Nat], result: Nat, body: (if ((importsRefusal (project e imports) (needsOf (project e bytes)) table n) =? 0) then (wantsRefusal (needsOf (project e bytes)) (project e imports) table) else (importsRefusal (project e imports) (needsOf (project e bytes)) table n))}
 
-definition{name: childrenRefusal, parameters: [cs : (List Bytes), wants : (List Bytes), s : Bytes, founds : (List Found)], result: Nat, body: (match cs | List.nil => 0 | List.cons c more => (if ((childRefusal c wants s founds) =? 0) then (childrenRefusal more wants s founds) else (childRefusal c wants s founds))), recursive_argument: cs}
+definition{name: walkFrom, parameters: [es : (List Entry), table : Bytes, n : Nat], result: Nat, body: (match es | List.nil => 0 | List.cons e more => (if ((entryRefusal e table n) =? 0) then (walkFrom more table n) else (entryRefusal e table n))), recursive_argument: es}
 
-definition{name: offeredBy, parameters: [w : Bytes, cs : (List Bytes), s : Bytes, founds : (List Found)], result: Bool, body: (match cs | List.nil => false | List.cons c more => ((Foundation.Text::sameBytes (contractOf (interfaceBytes c s founds)) w) || (offeredBy w more s founds))), recursive_argument: cs}
-
-definition{name: wantsRefusal, parameters: [ws : (List Bytes), cs : (List Bytes), s : Bytes, founds : (List Found)], result: Nat, body: (match ws | List.nil => 0 | List.cons w more => (if (offeredBy w cs s founds) then (wantsRefusal more cs s founds) else 9)), recursive_argument: ws}
-
-definition{name: moduleRefusal, parameters: [m : Bytes, s : Bytes, founds : (List Found), holos : (List Holo)], result: Nat, body: (if ((childrenRefusal (childrenOf m holos) (needsOf (interfaceBytes m s founds)) s founds) =? 0) then (wantsRefusal (needsOf (interfaceBytes m s founds)) (childrenOf m holos) s founds) else (childrenRefusal (childrenOf m holos) (needsOf (interfaceBytes m s founds)) s founds))}
-
-definition{name: closureFrom, parameters: [rest : (List Bytes), s : Bytes, founds : (List Found), holos : (List Holo)], result: Nat, body: (match rest | List.nil => 0 | List.cons m more => (if ((moduleRefusal m s founds holos) =? 0) then (closureFrom more s founds holos) else (moduleRefusal m s founds holos))), recursive_argument: rest}
-
-definition{name: closureRefusal, parameters: [s : Bytes, founds : (List Found), holos : (List Holo)], result: Nat, body: (if (not ((releaseRefusal s) =? 0)) then (releaseRefusal s) else (if (not ((unreadFrom (modulesOf s) s founds) =? 0)) then 11 else (closureFrom (modulesOf s) s founds holos)))}
-
-definition{name: visits, parameters: [s : Bytes], result: Nat, body: (pairCount s)}
+definition{name: closureRefusal, parameters: [s : Bytes, es : (List Entry)], result: Nat, body: (if (not ((releaseRefusal s) =? 0)) then (releaseRefusal s) else (if (not ((entryCount es) =? (pairCount s))) then 11 else (if (not ((unreadFrom es s 0) =? 0)) then 11 else (walkFrom es (contractsOf es) (pairCount s)))))}
 
 definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "module.record" else (if (code =? 2) then "module.type" else (if (code =? 3) then "interface.shape" else (if (code =? 4) then "module.block" else (if (code =? 5) then "module.order" else (if (code =? 6) then "release.empty" else (if (code =? 7) then "release.missing" else (if (code =? 8) then "release.interface" else (if (code =? 9) then "release.unmet" else (if (code =? 10) then "release.pairs" else (if (code =? 11) then "release.unread" else "")))))))))))}
 
@@ -119,11 +109,7 @@ definition{name: relABE, parameters: [], result: Bytes, body: (encodeRelease 9 (
 
 definition{name: relABOther, parameters: [], result: Bytes, body: (encodeRelease 9 (cons (Kappa.Record::kA) (cons (iA) (cons (Kappa.Record::kB) (cons (iB2) (nil Bytes))))))}
 
-definition{name: foundsAB, parameters: [], result: (List Found), body: (cons (record Found {kappa := (iA), bytes := (ifaceA)}) (cons (record Found {kappa := (iB), bytes := (ifaceB)}) (nil Found)))}
-
-definition{name: holoA, parameters: [], result: Holo, body: (record Holo {kappa := (Kappa.Record::kA), children := (cons (Kappa.Record::kB) (nil Bytes)), layers := (cons (kD) (nil Bytes))})}
-
-definition{name: holoE, parameters: [], result: Holo, body: (record Holo {kappa := (kE), children := (cons (Kappa.Record::kB) (nil Bytes)), layers := (nil Bytes)})}
+definition{name: entriesAB, parameters: [], result: (List Entry), body: (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceB), imports := (nil Nat)}) (nil Entry)))}
 
 theorem{name: KN_38_an_interface_in_its_form_is_read, parameters: [], statement: ((interfaceRefusal (plainInterface)) = 0), proof: reflexivity{}, axioms: []}
 
@@ -165,24 +151,22 @@ theorem{name: KN_39_a_release_over_no_modules_is_refused, parameters: [], statem
 
 theorem{name: KN_39_an_interface_is_not_a_release, parameters: [], statement: ((refusalName (releaseRefusal (plainInterface))) = "module.type"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_a_release_holding_every_needed_module_is_walked, parameters: [], statement: ((closureRefusal (relAB) (foundsAB) (cons (holoA) (nil Holo))) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_a_release_holding_every_needed_module_is_walked, parameters: [], statement: ((closureRefusal (relAB) (entriesAB)) = 0), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_a_release_lacking_a_needed_module_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relA) (cons (record Found {kappa := (iA), bytes := (ifaceA)}) (nil Found)) (cons (holoA) (nil Holo)))) = "release.missing"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_a_release_lacking_a_needed_module_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relA) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (nil Entry)))) = "release.missing"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_a_child_with_a_contract_the_holo_does_not_name_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relAB) (cons (record Found {kappa := (iA), bytes := (ifaceAWrong)}) (cons (record Found {kappa := (iB), bytes := (ifaceB)}) (nil Found))) (cons (holoA) (nil Holo)))) = "release.interface"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_an_import_with_a_contract_the_module_does_not_name_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relAB) (cons (record Entry {kappa := (iA), bytes := (ifaceAWrong), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceB), imports := (nil Nat)}) (nil Entry))))) = "release.interface"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_a_module_whose_interface_is_not_found_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relAB) (cons (record Found {kappa := (iA), bytes := (ifaceA)}) (nil Found)) (cons (holoA) (nil Holo)))) = "release.unread"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_a_module_whose_interface_is_not_found_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relAB) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (nil Entry)))) = "release.unread"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_a_module_two_others_need_is_walked_once, parameters: [], statement: ((((closureRefusal (relABE) (foundsAB) (cons (holoA) (cons (holoE) (nil Holo)))) =? 0) && ((visits (relABE)) =? 3)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_a_module_two_others_need_is_walked_once, parameters: [], statement: ((((closureRefusal (relABE) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceB), imports := (nil Nat)}) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (nil Entry))))) =? 0) && ((entryCount (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceB), imports := (nil Nat)}) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (nil Entry))))) =? 3)) = true), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_modules, parameters: [], statement: ((((closureRefusal (relAB) (foundsAB) (cons (holoA) (nil Holo))) =? 0) && (not (Kappa.Record::occursIn (kD) (modulesOf (relAB))))) = true), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_a_module_whose_stated_need_no_import_offers_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relA) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (nil Nat)}) (nil Entry)))) = "release.unmet"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_a_holo_whose_stated_need_no_child_offers_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relA) (cons (record Found {kappa := (iA), bytes := (ifaceA)}) (nil Found)) (nil Holo))) = "release.unmet"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_and_one_of_two_stated_needs_left_unmet_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relAB) (cons (record Entry {kappa := (iA), bytes := (ifaceAHalf), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceB), imports := (nil Nat)}) (nil Entry))))) = "release.unmet"), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_and_one_of_two_stated_needs_left_unmet_is_refused, parameters: [], statement: ((refusalName (closureRefusal (relAB) (cons (record Found {kappa := (iA), bytes := (ifaceAHalf)}) (cons (record Found {kappa := (iB), bytes := (ifaceB)}) (nil Found))) (cons (holoA) (nil Holo)))) = "release.unmet"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_an_import_whose_interface_changed_but_not_its_contract_still_fits, parameters: [], statement: ((((closureRefusal (relABOther) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB2), bytes := (ifaceBOther), imports := (nil Nat)}) (nil Entry)))) =? 0) && (not (Foundation.Text::sameBytes (ifaceB) (ifaceBOther)))) = true), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_39_a_child_whose_interface_changed_but_not_its_contract_still_fits, parameters: [], statement: ((((closureRefusal (relABOther) (cons (record Found {kappa := (iA), bytes := (ifaceA)}) (cons (record Found {kappa := (iB2), bytes := (ifaceBOther)}) (nil Found))) (cons (holoA) (nil Holo))) =? 0) && (not (Foundation.Text::sameBytes (ifaceB) (ifaceBOther)))) = true), proof: reflexivity{}, axioms: []}
-
-theorem{name: KN_39_the_closure_of_bytes_that_are_no_release_is_refused, parameters: [], statement: ((refusalName (closureRefusal (ifaceB) (nil Found) (nil Holo))) = "module.type"), proof: reflexivity{}, axioms: []}
+theorem{name: KN_39_the_closure_of_bytes_that_are_no_release_is_refused, parameters: [], statement: ((refusalName (closureRefusal (ifaceB) (nil Entry))) = "module.type"), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}
