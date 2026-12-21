@@ -4389,16 +4389,23 @@ theorems = ["IntegerOnly.Walk.INT_09_no_pieces_leave_the_state_as_it_was", "Inte
 
 [[id]]
 id = "INT-10"
-level = "open"
+level = "build"
 suite = "int"
-statement = "Open: the bytes of each window are the bytes of the module whose kappa the request names, at that offset. The model asks for each window by offset and count but receives only bytes, so it cannot tell whether the caller read them from that file. The hub's rows only compare an address the host computed. Closing it means the model computing the address itself; a BLAKE3 in LexLean exists in model/compute/tensor/std/src/Blake3.lex.tex, and the hub does not use it"
-theorems = []
+statement = "The model computes the address of every window from the bytes it reads and the hashes beside them, and refuses the window unless that is the address the request names; it gives no verdict unless the same request held the file's last bytes. It asks for whole groups of 16384 bytes, at most three at a time. Proved: the plan of the tree, the root flag, the length and the refusal; and on an ideal hash, one that never gives two inputs one output, that the address fixes what lies one level below it, for any tree and sibling, on either side, and the window under one fixed path of ten levels. That this holds at every depth is an argument on paper, not a theorem. It says nothing about BLAKE3, which is tested by vectors and stands outside every theorem (INT-12), as does the code that joins the plan to the hash. The caller names the address: that it is the address of the file the engine then runs is the caller's to show. Two debts: BLAKE3 and Sha256 are taken by path, not by address, and the workflow cuts three theorems out of Sha256 before the build"
+theorems = ["IntegerOnly.Window.INT_10_a_window_starts_no_later_than_the_place_asked_for", "IntegerOnly.Window.INT_10_a_window_ends_after_the_place_asked_for", "IntegerOnly.Window.INT_10_a_window_ends_inside_the_file", "IntegerOnly.Window.INT_10_a_window_gives_enough_or_reaches_the_end", "IntegerOnly.Window.INT_10_a_sibling_lies_inside_its_level", "IntegerOnly.Window.INT_10_only_the_last_of_a_level_goes_up_alone", "IntegerOnly.Window.INT_10_a_parent_lies_inside_the_level_above", "IntegerOnly.Window.INT_10_each_level_is_smaller_than_the_one_below", "IntegerOnly.Window.INT_10_the_root_flag_is_only_for_two_nodes", "IntegerOnly.Window.INT_10_two_nodes_leave_one", "IntegerOnly.Window.INT_10_one_node_left_means_the_root_flag", "IntegerOnly.Window.INT_10_nothing_follows_from_a_window_whose_address_differs", "IntegerOnly.Window.INT_10_no_verdict_without_the_files_last_group", "IntegerOnly.Ideal.INT_10_opening_the_left_undoes_raising_on_the_left", "IntegerOnly.Ideal.INT_10_opening_the_right_undoes_raising_on_the_right", "IntegerOnly.Ideal.INT_10_three_levels_up_and_down_give_the_window_back", "IntegerOnly.Ideal.INT_10_ten_levels_up_and_down_give_the_window_back", "IntegerOnly.Ideal.INT_10_the_place_in_the_file_is_part_of_the_address", "IntegerOnly.Ideal.INT_10_the_top_carries_the_root_flag", "IntegerOnly.Ideal.INT_10_below_the_top_carries_no_root_flag", "IntegerOnly.Ideal.INT_10_opening_the_wrong_side_gives_the_sibling_not_the_window"]
 
 [[id]]
 id = "INT-11"
 level = "open"
 suite = "int"
-statement = "Open: the state sent back with a later window is the state the model gave for the one before. The model keeps nothing between requests, so a caller that sent back another state would be answered from that one, and could leave out a float already counted"
+statement = "Open: the state sent back with a later window is the state the model gave for the one before. The model keeps nothing between requests, so a caller that sent back another state would be answered from that one, and could leave out a float already counted. Shown: a made-up state that says the walk is finished, sent with the file's true last bytes, is answered pass. Until this closes, a verdict depends on the program that calls the check"
+theorems = []
+
+[[id]]
+id = "INT-12"
+level = "open"
+suite = "int"
+statement = "Open: that the hash INT-10 computes is BLAKE3, and that an accepted window holds the named file's bytes or shows a collision, proved by Lean's kernel. prism-code runs BLAKE3 but cannot yet prove anything about it: its kernel path has no function type, no pair type and no iterate. Until it has, BLAKE3 rests on its vectors and on answers equal to prism-code's own"
 theorems = []
 
 [[id]]

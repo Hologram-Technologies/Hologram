@@ -1,0 +1,151 @@
+\begin{lexlean}{IntegerOnly.Ideal}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+inductive{
+  name: Tree,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: absent, fields: []},
+    {name: leaf, fields: [Nat, Bytes]},
+    {name: node, fields: [Nat, Tree, Tree]}
+  ]
+}
+
+structure{
+  name: Step,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: side, type: Nat}, {name: sibling, type: Tree}]
+}
+
+definition{
+  name: raise,
+  parameters: [side : Nat, root : Nat, below : Tree, sibling : Tree],
+  result: Tree,
+  body: (if (side =? 0) then (ctor Tree.node root below sibling) else (ctor Tree.node root sibling below))
+}
+
+definition{
+  name: leftOf,
+  parameters: [tree : Tree],
+  result: Tree,
+  body: (match tree | Tree.absent => (ctor Tree.absent) | Tree.leaf index content => (ctor Tree.absent) | Tree.node root left right => left)
+}
+
+definition{
+  name: rightOf,
+  parameters: [tree : Tree],
+  result: Tree,
+  body: (match tree | Tree.absent => (ctor Tree.absent) | Tree.leaf index content => (ctor Tree.absent) | Tree.node root left right => right)
+}
+
+definition{
+  name: rootOf,
+  parameters: [tree : Tree],
+  result: Nat,
+  body: (match tree | Tree.absent => 0 | Tree.leaf index content => 0 | Tree.node root left right => root)
+}
+
+definition{
+  name: indexOf,
+  parameters: [tree : Tree],
+  result: Nat,
+  body: (match tree | Tree.absent => 0 | Tree.leaf index content => index | Tree.node root left right => 0)
+}
+
+definition{
+  name: lastOne,
+  parameters: [rest : (List Step)],
+  result: Nat,
+  body: (match rest | List.nil => 1 | List.cons step more => 0)
+}
+
+definition{
+  name: climb,
+  parameters: [path : (List Step), below : Tree],
+  result: Tree,
+  body: (match path
+    | List.nil => below
+    | List.cons step rest => (climb rest (raise (project step side) (lastOne rest) below (project step sibling)))),
+  recursive_argument: path
+}
+
+definition{
+  name: descend,
+  parameters: [sides : (List Nat), tree : Tree],
+  result: Tree,
+  body: (match sides
+    | List.nil => tree
+    | List.cons side rest => (descend rest (if (side =? 0) then (leftOf tree) else (rightOf tree)))),
+  recursive_argument: sides
+}
+
+theorem{
+  name: INT_10_opening_the_left_undoes_raising_on_the_left,
+  parameters: [root : Nat, below : Tree, sibling : Tree],
+  statement: ((leftOf (raise 0 root below sibling)) = below),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: INT_10_opening_the_right_undoes_raising_on_the_right,
+  parameters: [root : Nat, below : Tree, sibling : Tree],
+  statement: ((rightOf (raise 1 root below sibling)) = below),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: INT_10_three_levels_up_and_down_give_the_window_back,
+  parameters: [index : Nat, content : Bytes, s0 : Tree, s1 : Tree, s2 : Tree],
+  statement: ((descend (cons 1 (cons 0 (cons 1 (nil Nat)))) (climb (cons (record Step {side := 1, sibling := s0}) (cons (record Step {side := 0, sibling := s1}) (cons (record Step {side := 1, sibling := s2}) (nil Step)))) (ctor Tree.leaf index content))) = (ctor Tree.leaf index content)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: INT_10_ten_levels_up_and_down_give_the_window_back,
+  parameters: [index : Nat, content : Bytes, s0 : Tree, s1 : Tree, s2 : Tree, s3 : Tree, s4 : Tree, s5 : Tree, s6 : Tree, s7 : Tree, s8 : Tree, s9 : Tree],
+  statement: ((descend (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 1 (cons 0 (cons 1 (cons 0 (cons 1 (nil Nat))))))))))) (climb (cons (record Step {side := 1, sibling := s0}) (cons (record Step {side := 0, sibling := s1}) (cons (record Step {side := 1, sibling := s2}) (cons (record Step {side := 0, sibling := s3}) (cons (record Step {side := 1, sibling := s4}) (cons (record Step {side := 0, sibling := s5}) (cons (record Step {side := 1, sibling := s6}) (cons (record Step {side := 0, sibling := s7}) (cons (record Step {side := 0, sibling := s8}) (cons (record Step {side := 0, sibling := s9}) (nil Step))))))))))) (ctor Tree.leaf index content))) = (ctor Tree.leaf index content)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: INT_10_the_place_in_the_file_is_part_of_the_address,
+  parameters: [index : Nat, content : Bytes, s0 : Tree, s1 : Tree, s2 : Tree],
+  statement: ((indexOf (descend (cons 1 (cons 0 (cons 1 (nil Nat)))) (climb (cons (record Step {side := 1, sibling := s0}) (cons (record Step {side := 0, sibling := s1}) (cons (record Step {side := 1, sibling := s2}) (nil Step)))) (ctor Tree.leaf index content)))) = index),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: INT_10_the_top_carries_the_root_flag,
+  parameters: [index : Nat, content : Bytes, s0 : Tree, s1 : Tree, s2 : Tree],
+  statement: ((rootOf (climb (cons (record Step {side := 1, sibling := s0}) (cons (record Step {side := 0, sibling := s1}) (cons (record Step {side := 1, sibling := s2}) (nil Step)))) (ctor Tree.leaf index content))) = 1),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: INT_10_below_the_top_carries_no_root_flag,
+  parameters: [index : Nat, content : Bytes, s0 : Tree, s1 : Tree, s2 : Tree],
+  statement: ((rootOf (rightOf (climb (cons (record Step {side := 1, sibling := s0}) (cons (record Step {side := 0, sibling := s1}) (cons (record Step {side := 1, sibling := s2}) (nil Step)))) (ctor Tree.leaf index content)))) = 0),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: INT_10_opening_the_wrong_side_gives_the_sibling_not_the_window,
+  parameters: [root : Nat, below : Tree, sibling : Tree],
+  statement: ((leftOf (raise 1 root below sibling)) = sibling),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

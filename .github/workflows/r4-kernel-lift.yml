@@ -5,11 +5,11 @@ name: r4 kernel lift and engine (trial)
 on:
   push:
     branches: [ubuntu/r4-kernel-lift]
-    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex]
+    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex, model/compute/tensor/std/src/Blake3.lex.tex, model/compute/tensor/std/src/Sha256.lex.tex]
   # The engine's own check on a change to it: `shell test` runs the Node tests alone for such a pull request
   # (.github/ci-plan.sh), so this workflow is what answers for it.
   pull_request:
-    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex]
+    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex, model/compute/tensor/std/src/Blake3.lex.tex, model/compute/tensor/std/src/Sha256.lex.tex]
   workflow_dispatch:
 
 # One run per pull request: a newer head's run takes the place of the older one's. A push or a request keeps its run.
@@ -356,19 +356,48 @@ jobs:
           cp $h/IntegerOnly/*.lex.tex $p/src/IntegerOnly/
           cp $h/Foundation/Text.lex.tex $p/src/Foundation/
           cp $h/Foundation/View/Text/V1/Model.lex.tex $p/src/Foundation/View/Text/V1/
-          (cd $p && npx --yes prism-code@0.11.14 build --json | tee "$RUNNER_TEMP/integer-only-build.json")
+          # INT-10: the standard library's BLAKE3, and the Sha256 it imports without that file's three theorems. They compute a
+          # digest, which prism-code cannot prove, and it then refuses the whole project. The cut goes by line number, so the
+          # file is held to its BLAKE3 before the cut and after it: any other bytes stop here.
+          s=model/compute/tensor/std/src
+          b3() { node --input-type=module -e 'import { readFileSync } from "node:fs"; import { blake3 } from "./hosts/web/vendor/prism-code/src/blake3.mjs"; console.log(Buffer.from(blake3(readFileSync(process.argv[1]))).toString("hex"))' "$1"; }
+          cp $s/Blake3.lex.tex $p/src/
+          [ "$(b3 $s/Sha256.lex.tex)" = 2bac73b82f1a8db1954ab7cce35de9c19145e2a5470960f7603c1cf61ace3085 ] || { echo "Sha256.lex.tex is not the file this cut was made for"; exit 1; }
+          sed '320,326d;328,334d;336,342d' $s/Sha256.lex.tex > $p/src/Sha256.lex.tex
+          [ "$(b3 $p/src/Sha256.lex.tex)" = 0aaeb93e315bdcb601715b3eba92d3c7ccda810d8332f45f218d40c140951fec ] || { echo "the cut gave another file"; exit 1; }
+          # 0.11.15, because 0.11.14 builds no program that computes BLAKE3.
+          (cd $p && npx --yes prism-code@0.11.15 build --json | tee "$RUNNER_TEMP/integer-only-build.json")
           cp $p/.prism/build/integer-only.holo "$RUNNER_TEMP/integer-only.holo"
+
+      - name: The proofs of INT-10 can fail (a planted defect in each module is refused by name)
+        run: |
+          d="$RUNNER_TEMP/defect"; cp -r model/foundation/integer-only "$d"; cd "$d"
+          # The window claimed on the wrong side of its parent, and the root flag set under a node that is not the top.
+          sed -i 's/(if (side =? 0) then (ctor Tree.node root below sibling)/(if (side =? 1) then (ctor Tree.node root below sibling)/' src/IntegerOnly/Ideal.lex.tex
+          sed -i '/name: rootFlag,/,/^}/s/(count =? 2)/(count =? 3)/' src/IntegerOnly/Window.lex.tex
+          for f in Ideal Window; do ! cmp -s src/IntegerOnly/$f.lex.tex "$GITHUB_WORKSPACE/model/network/hub/app/src/IntegerOnly/$f.lex.tex" || { echo "no defect was planted in $f"; exit 1; }; done
+          if npx --yes prism-code@0.11.15 check --json > "$RUNNER_TEMP/defect.json"; then echo "a planted defect was proved"; exit 1; fi
+          for name in INT_10_opening_the_left_undoes_raising_on_the_left INT_10_the_root_flag_is_only_for_two_nodes; do
+            grep -q "$name: not proved" "$RUNNER_TEMP/defect.json" || { echo "the defect was not refused at $name"; cat "$RUNNER_TEMP/defect.json"; exit 1; }
+          done
+
+      # The model's hashes of a file cost minutes and are kept by the file's BLAKE3. The gate computes that BLAKE3 from the bytes
+      # it holds, and builds the hashes when none are kept for it or when the rule below changed. A kept hash is not trusted: a
+      # wrong one is refused as "refused address".
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/int-tree
+          key: int-tree-${{ hashFiles('model/foundation/integer-only/src/*.lex.tex', 'model/network/hub/app/src/IntegerOnly/*.lex.tex', 'model/compute/tensor/std/src/Blake3.lex.tex') }}-${{ github.run_id }}
+          restore-keys: int-tree-${{ hashFiles('model/foundation/integer-only/src/*.lex.tex', 'model/network/hub/app/src/IntegerOnly/*.lex.tex', 'model/compute/tensor/std/src/Blake3.lex.tex') }}-
 
       - name: Keep only the engine's exports, then remove what nothing calls
         working-directory: tools/engine-harness
         run: |
           raw=r4-engine/target/wasm32-unknown-unknown/release/r4_engine.wasm
-          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$raw" || echo "(before cutting: floats above come from code the engine does not export)"
           tok=r4-tokenizer/target/wasm32-unknown-unknown/release/r4_tokenizer.wasm
           node tools/keep-exports.mjs "$tok" "$RUNNER_TEMP/tok-kept.wasm" alloc,release,convert,out_ptr
           wasm-opt -all -Oz --remove-unused-module-elements "$RUNNER_TEMP/tok-kept.wasm" -o "$RUNNER_TEMP/r4-tokenizer.wasm"
           ls -l "$RUNNER_TEMP/r4-tokenizer.wasm"
-          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/r4-tokenizer.wasm"
           node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos,save_state,load_state,kappa
           wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/opt.wasm"
           # JSON and float printing the engine cannot reach (it parses no JSON and makes no float), kept only by
@@ -395,11 +424,20 @@ jobs:
       - name: Float audit of the whole module (exit 1 on any float)
         working-directory: tools/engine-harness
         run: |
+          gate() { node tools/float-free.mjs "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/int-tree" "$1"; }
           # First, that this gate can fail: a module importing one float global must be refused, by name and by exit code.
           printf '\0asm\1\0\0\0\2\10\1\1a\1b\3\175\0' > "$RUNNER_TEMP/planted.wasm"
-          if said=$(node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/planted.wasm"); then echo "a planted float passed: $said"; exit 1; fi
+          if said=$(gate "$RUNNER_TEMP/planted.wasm"); then echo "a planted float passed: $said"; exit 1; fi
           [ "${said% *}" = "refused 1.125.1 $RUNNER_TEMP/planted.wasm" ] || { echo "a planted float was answered: $said"; exit 1; }
-          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/r4-engine.wasm"
+          # The converter and the engine side by side: with no hashes kept, each takes minutes on one core.
+          gate "$RUNNER_TEMP/r4-tokenizer.wasm" & converter=$!
+          gate "$RUNNER_TEMP/r4-engine.wasm" & engine=$!
+          wait "$converter"; wait "$engine"
+          # And that a wrong hash is refused (INT-10): the kept hashes with one digit changed in the second, which the first window's path uses.
+          mkdir "$RUNNER_TEMP/wrong-tree"
+          for f in "$RUNNER_TEMP"/int-tree/*; do sed '2{s/^0/f/;t;s/^./0/}' "$f" > "$RUNNER_TEMP/wrong-tree/${f##*/}"; done
+          if said=$(node tools/float-free.mjs "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/wrong-tree" "$RUNNER_TEMP/r4-engine.wasm"); then echo "a wrong hash passed: $said"; exit 1; fi
+          case "$said" in "refused address 0 "*) ;; *) echo "a wrong hash was answered: $said"; exit 1 ;; esac
 
       - name: Keep the engine
         if: always()
