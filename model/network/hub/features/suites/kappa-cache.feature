@@ -66,9 +66,12 @@ Feature: kappa-cache
     And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_nobody_is_struck_without_both_signatures_checked
     And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_two_signers_who_differ_strike_nobody_by_that_alone
     And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_one_result_said_twice_strikes_nobody
-    And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_an_admitted_entry_falls_only_to_two_families_and_two_signers
+    And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_a_conflict_alone_unadmits_only_with_two_families_and_two_signers
     And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_a_conflicting_result_with_two_families_and_two_signers_unadmits
     And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_a_conflicting_result_with_one_signer_does_not_unadmit
+    And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_a_strike_that_leaves_two_standing_signers_unadmits
+    And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_a_strike_that_leaves_three_standing_signers_does_not_unadmit
+    And prism-code check has Lean's kernel prove Kappa.Cache.SPC_22_a_signer_that_no_longer_stands_leaves_the_entry_unadmitted
     Then prism-code build replays the hub vectors
 
   @SPC-23 @build
