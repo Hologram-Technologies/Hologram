@@ -29,3 +29,15 @@ hosts/web/test/.models/*
 .env
 .env.*
 .live/
+
+# The word list prism.arch, placed by tools/place.mjs from the one in model/network/hub/app.
+/model/foundation/brand/app/language/
+/model/foundation/entry/app/language/
+/model/foundation/home/app/language/
+/model/foundation/legal/app/language/
+/model/foundation/onboarding/app/language/
+/model/foundation/skill/app/language/
+/model/foundation/strings/app/language/
+/model/network/browser/app/language/
+/model/network/hub/site/app/language/
+/model/storage/content-store/language/
