@@ -4693,7 +4693,7 @@ id = "SPC-21"
 level = "build"
 suite = "kappa-cache"
 statement = "An entry that is not admitted is only a hint; by the cache's word alone an admitted one is translated and never more (KRC-06). Rule only: nothing publishes, serves or switches this on. Limits: a reader who counts the evidence itself may reach a higher label by KRC-06; this row is what the cache's answer alone gives"
-theorems = ["Kappa.Cache.SPC_21_an_entry_not_admitted_is_only_a_hint", "Kappa.Cache.SPC_21_an_admitted_entry_is_translated", "Kappa.Cache.SPC_21_an_entry_never_admitted_is_never_kept", "Kappa.Cache.SPC_21_two_signers_entry_is_a_hint"]
+theorems = ["Kappa.Cache.SPC_21_an_admitted_entry_is_translated_and_any_other_is_only_a_hint", "Kappa.Cache.SPC_21_an_admitted_entry_is_translated", "Kappa.Cache.SPC_21_an_entry_never_admitted_is_never_kept", "Kappa.Cache.SPC_21_two_signers_entry_is_a_hint"]
 
 [[id]]
 id = "SPC-22"

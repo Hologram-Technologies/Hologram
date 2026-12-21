@@ -105,9 +105,7 @@ definition{name: entryFor, parameters: [claim : Bytes, otherClaim : Bytes, xs : 
 
 definition{name: entryLabel, parameters: [kept : Nat], result: Nat, body: (Kappa.Record::labelOf false 0 0 false (kept =? 1))}
 
-definition{name: breaks_an_entry_not_admitted_is_only_a_hint, parameters: [kept : Nat], result: Bool, body: ((1 <=? (entryLabel kept)) && (not (kept =? 1)))}
-
-theorem{name: SPC_21_an_entry_not_admitted_is_only_a_hint, parameters: [kept : Nat], statement: ((breaks_an_entry_not_admitted_is_only_a_hint kept) = false), proof: linear_arithmetic{definitions: [Kappa.Record::labelOf, breaks_an_entry_not_admitted_is_only_a_hint, entryLabel]}, axioms: [Quot.sound, propext]}
+theorem{name: SPC_21_an_admitted_entry_is_translated_and_any_other_is_only_a_hint, parameters: [kept : Nat], statement: ((entryLabel kept) = (if (kept =? 1) then 1 else 0)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: SPC_21_an_admitted_entry_is_translated, parameters: [], statement: ((entryLabel 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 

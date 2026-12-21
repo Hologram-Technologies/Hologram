@@ -53,7 +53,7 @@ Feature: kappa-cache
   @SPC-21 @build
   Scenario: An entry that is not admitted is only a hint
     Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Cache.SPC_21_an_entry_not_admitted_is_only_a_hint
+    When prism-code check has Lean's kernel prove Kappa.Cache.SPC_21_an_admitted_entry_is_translated_and_any_other_is_only_a_hint
     And prism-code check has Lean's kernel prove Kappa.Cache.SPC_21_an_admitted_entry_is_translated
     And prism-code check has Lean's kernel prove Kappa.Cache.SPC_21_an_entry_never_admitted_is_never_kept
     And prism-code check has Lean's kernel prove Kappa.Cache.SPC_21_two_signers_entry_is_a_hint
