@@ -29,8 +29,8 @@ sorting or byte comparison, so claims that rest on those are tested and never ca
 | The `.holo` frame: header, section table, payloads, BLAKE3 footer | `Holo/Frame` | Frame bytes pinned to what hologram-compute's writer emits; version and kind ranges proved; seal tested | `hologram-archive/src/writer.rs`, `format.rs` |
 | Lifecycle: provisioned, running, suspended, terminated | `Space/Lifecycle` | Proved: termination is final, only boot or resume runs a container, only suspend suspends one | `hologram-runtime/src/lifecycle.rs` |
 | Capabilities: a delegated grant only narrows, with 0 meaning unbounded | `Space/Capability` | Proved: reflexive, transitive, never widens a bounded budget, priority cannot be amplified, store quota holds | `hologram-space/src/substrate.rs` `Capabilities::admits` |
-| Kernels: int8, int4 and byte dot products, bf16 matrix-vector, RMS norm, softmax | `Kernel/*` | Carried over from `tools/engine-harness/lexlean-dot`, with its proofs | `hologram-compute/src/cpu/` |
-| Number formats: bf16, f16, f32, f8e4m3 | `Number/*` | Carried over, with its proofs | `hologram-types`, `cpu/lut.rs` |
+| Kernels: int8, int4 and byte dot products, bf16 matrix-vector, RMS norm, softmax | `Kernel/*` in `model/compute/engine/app/src` | Held once, in the engine project, with its proofs | `hologram-compute/src/cpu/` |
+| Number formats: bf16, f16, f32, f8e4m3 | `Number/*` in `model/compute/engine/app/src` | Held once, in the engine project, with its proofs | `hologram-types`, `cpu/lut.rs` |
 
 Still to model:
 
