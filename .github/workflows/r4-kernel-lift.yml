@@ -368,7 +368,7 @@ jobs:
           node tools/keep-exports.mjs "$tok" "$RUNNER_TEMP/tok-kept.wasm" alloc,release,convert,out_ptr
           wasm-opt -all -Oz --remove-unused-module-elements "$RUNNER_TEMP/tok-kept.wasm" -o "$RUNNER_TEMP/r4-tokenizer.wasm"
           ls -l "$RUNNER_TEMP/r4-tokenizer.wasm"
-          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/r4-tokenizer.wasm" || echo "(converter: report only; it runs once per model, not in the engine)"
+          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/r4-tokenizer.wasm"
           node tools/keep-exports.mjs "$raw" "$RUNNER_TEMP/kept.wasm" alloc,release,begin,tensor,finish,encode,decode,out_ptr,reset,prefill,step,eos,save_state,load_state,kappa
           wasm-opt -all -O3 -g --remove-unused-module-elements "$RUNNER_TEMP/kept.wasm" -o "$RUNNER_TEMP/opt.wasm"
           # JSON and float printing the engine cannot reach (it parses no JSON and makes no float), kept only by
@@ -395,7 +395,10 @@ jobs:
       - name: Float audit of the whole module (exit 1 on any float)
         working-directory: tools/engine-harness
         run: |
-          node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" --self-test
+          # First, that this gate can fail: a module importing one float global must be refused, by name and by exit code.
+          printf '\0asm\1\0\0\0\2\10\1\1a\1b\3\175\0' > "$RUNNER_TEMP/planted.wasm"
+          if said=$(node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/planted.wasm"); then echo "a planted float passed: $said"; exit 1; fi
+          [ "${said% *}" = "refused 1.125.1 $RUNNER_TEMP/planted.wasm" ] || { echo "a planted float was answered: $said"; exit 1; }
           node tools/float-free.mjs --hub "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/r4-engine.wasm"
 
       - name: Keep the engine

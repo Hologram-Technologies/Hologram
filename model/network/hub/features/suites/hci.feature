@@ -620,6 +620,12 @@ Feature: hci
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_114_the_same_guest_resumes, Hci.MachineRecord.HCI_114_the_engines_own_kernel_resumes_as_itself, Hci.MachineRecord.HCI_114_another_guest_is_refused, Hci.MachineRecord.HCI_114_a_missing_guest_never_permits
     Then prism-code build replays the hub vectors
 
+  @HCI-115 @build
+  Scenario: A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_115_the_record_names_its_boot, Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none, Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole, Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused, Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole
+    Then prism-code build replays the hub vectors
+
   @HCI-98 @build
   Scenario: A machine starts from its description only on the platform the description names (amd64 or arm64, the architecture names KubeVirt uses), and its boot disk's image counts as the release's head only when Kappa.Object's one address check finds both the same 32 bytes; anything else is refused as machine.platform-mismatch, and on its platform the start answers as the machine rules do. Left out: whether the platform handed in for this host or engine is true, and the description's sealed setup data, which a later row adds
     Given the model in app/src/Hci/

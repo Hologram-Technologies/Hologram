@@ -9,12 +9,40 @@
 \begin{semanticmodule}
 
 structure{
+  name: Seen,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: total, type: Nat},
+    {name: kind, type: Nat},
+    {name: op, type: Nat},
+    {name: count, type: Nat}
+  ]
+}
+
+structure{
   name: Walked,
   type_parameters: [],
   parameters: [],
   fields: [
     {name: pos, type: Nat},
-    {name: seen, type: Bytes}
+    {name: seen, type: Seen}
+  ]
+}
+
+structure{
+  name: State,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: mode, type: Nat},
+    {name: pos, type: Nat},
+    {name: left, type: Nat},
+    {name: finish, type: Nat},
+    {name: stop, type: Nat},
+    {name: core, type: Nat},
+    {name: layered, type: Nat},
+    {name: seen, type: Seen}
   ]
 }
 
@@ -31,20 +59,6 @@ definition{
     | Nat.succ more => (if (n <? 10) then (digit n) else (Foundation.Text::cat (decimal (prim quotient n 10 0 : Nat) more) (digit n)))),
   recursive_argument: fuel
 }
-
-definition{name: entryText, parameters: [k : Nat, o : Nat, n : Nat], result: Bytes, body: (Foundation.Text::cat (decimal k 40) (Foundation.Text::cat 0x2e (Foundation.Text::cat (decimal o 40) (Foundation.Text::cat 0x2e (Foundation.Text::cat (decimal n 40) 0x2c)))))}
-
-definition{
-  name: bump,
-  parameters: [t : Bytes, k : Nat, o : Nat, fuel : Nat],
-  result: Bytes,
-  body: (match fuel
-    | Nat.zero => t
-    | Nat.succ more => (if (Foundation.Text::isEmpty t) then (entryText k o 1) else (let e : Bytes := (Foundation.Text::field t 44 0); (let ek : Nat := (Foundation.Text::natOf (Foundation.Text::field e 46 0)); (let eo : Nat := (Foundation.Text::natOf (Foundation.Text::field e 46 1)); (let rest : Bytes := (Foundation.Text::from t ((Foundation.Text::len e) + 1)); (if ((ek =? k) && (eo =? o)) then (Foundation.Text::cat (entryText k o ((Foundation.Text::natOf (Foundation.Text::field e 46 2)) + 1)) rest) else (if ((k <? ek) || ((ek =? k) && (o <? eo))) then (Foundation.Text::cat (entryText k o 1) t) else (Foundation.Text::cat (Foundation.Text::cat e 0x2c) (bump rest k o more)))))))))),
-  recursive_argument: fuel
-}
-
-definition{name: add, parameters: [t : Bytes, k : Nat, o : Nat], result: Bytes, body: (bump t k o ((Foundation.Text::len t) + 2))}
 
 definition{
   name: ulebValue,
@@ -72,21 +86,36 @@ definition{name: after, parameters: [b : Bytes, p : Nat], result: Nat, body: (ul
 
 definition{name: memargAfter, parameters: [b : Bytes, p : Nat], result: Nat, body: (if ((prim remainder (prim quotient (u b p) 64 0 : Nat) 2 0 : Nat) =? 1) then (after b (after b (after b p))) else (after b (after b p)))}
 
-definition{name: unknown, parameters: [b : Bytes, t : Bytes, o : Nat], result: Walked, body: (record Walked {pos := ((Foundation.Text::len b) + 1), seen := (add t 7 o)})}
+definition{
+  name: noted,
+  parameters: [s : Seen, k : Nat, o : Nat],
+  result: Seen,
+  body: (if ((((project s total) =? 0) || (k <? (project s kind))) || ((k =? (project s kind)) && (o <? (project s op)))) then (record Seen {total := ((project s total) + 1), kind := k, op := o, count := 1}) else (if ((k =? (project s kind)) && (o =? (project s op))) then (record Seen {total := ((project s total) + 1), kind := k, op := o, count := ((project s count) + 1)}) else (record Seen {total := ((project s total) + 1), kind := (project s kind), op := (project s op), count := (project s count)})))
+}
 
-definition{name: valtype, parameters: [b : Bytes, p : Nat, t : Bytes], result: Walked, body: (record Walked {pos := (if (((byte b p) =? 99) || ((byte b p) =? 100)) then (after b (p + 1)) else (p + 1)), seen := (add t 1 (byte b p))})}
+definition{
+  name: valtype,
+  parameters: [b : Bytes, p : Nat, s : Seen],
+  result: Walked,
+  body: (record Walked {pos := (if (((byte b p) =? 99) || ((byte b p) =? 100)) then (after b (p + 1)) else (p + 1)), seen := (if (IntegerOnly.Exempt::floatType (byte b p)) then (noted s 1 (byte b p)) else s)})
+}
 
 definition{
   name: valtypes,
-  parameters: [b : Bytes, p : Nat, t : Bytes, n : Nat],
+  parameters: [b : Bytes, p : Nat, s : Seen, n : Nat],
   result: Walked,
   body: (match n
-    | Nat.zero => (record Walked {pos := p, seen := t})
-    | Nat.succ more => (let w : Walked := (valtype b p t); (valtypes b (project w pos) (project w seen) more))),
+    | Nat.zero => (record Walked {pos := p, seen := s})
+    | Nat.succ more => (if ((Foundation.Text::len b) <? p) then (record Walked {pos := p, seen := s}) else (let w : Walked := (valtype b p s); (valtypes b (project w pos) (project w seen) more)))),
   recursive_argument: n
 }
 
-definition{name: blocktype, parameters: [b : Bytes, p : Nat, t : Bytes], result: Walked, body: (if ((byte b p) =? 64) then (record Walked {pos := (p + 1), seen := t}) else (if (((111 <=? (byte b p)) || ((byte b p) =? 99)) || ((byte b p) =? 100)) then (valtype b p t) else (record Walked {pos := (after b p), seen := t})))}
+definition{
+  name: blocktype,
+  parameters: [b : Bytes, p : Nat, s : Seen],
+  result: Walked,
+  body: (if ((byte b p) =? 64) then (record Walked {pos := (p + 1), seen := s}) else (if (((111 <=? (byte b p)) || ((byte b p) =? 99)) || ((byte b p) =? 100)) then (valtype b p s) else (record Walked {pos := (after b p), seen := s})))
+}
 
 definition{
   name: skipUlebs,
@@ -94,7 +123,7 @@ definition{
   result: Nat,
   body: (match n
     | Nat.zero => p
-    | Nat.succ more => (skipUlebs b (after b p) more)),
+    | Nat.succ more => (if ((Foundation.Text::len b) <? p) then p else (skipUlebs b (after b p) more))),
   recursive_argument: n
 }
 
@@ -102,97 +131,406 @@ definition{name: oneUleb, parameters: [op : Nat], result: Bool, body: (((((((((o
 
 definition{name: unknownPlain, parameters: [op : Nat], result: Bool, body: ((((IntegerOnly.Exempt::inSet op 29 31) || (op =? 251)) || (IntegerOnly.Exempt::inSet op 197 207)) || (214 <? op))}
 
-definition{name: prefixFC, parameters: [b : Bytes, p : Nat, t : Bytes], result: Walked, body: (let s : Nat := (u b p); (let q : Nat := (after b p); (if (17 <? s) then (unknown b t 252) else (record Walked {pos := (if ((((s =? 8) || (s =? 10)) || (s =? 12)) || (s =? 14)) then (after b (after b q)) else (if (((s =? 9) || (s =? 11)) || ((s =? 13) || (IntegerOnly.Exempt::inSet s 15 17))) then (after b q) else q)), seen := (add t 252 s)}))))}
+definition{
+  name: plainForm,
+  parameters: [op : Nat],
+  result: Nat,
+  body: (if (op =? 252) then 9 else (if (op =? 253) then 10 else (if (op =? 254) then 11 else (if (unknownPlain op) then 0 else (if (op =? 67) then 4 else (if (op =? 68) then 5 else (if ((((op =? 2) || (op =? 3)) || (op =? 4)) || (op =? 6)) then 6 else (if ((oneUleb op) || (((op =? 65) || (op =? 66)) || (op =? 208))) then 1 else (if (op =? 14) then 7 else (if ((op =? 17) || (op =? 19)) then 2 else (if (op =? 28) then 8 else (if (IntegerOnly.Exempt::inSet op 40 62) then 3 else 15))))))))))))
+}
 
-definition{name: prefixFE, parameters: [b : Bytes, p : Nat, t : Bytes], result: Walked, body: (let s : Nat := (u b p); (let q : Nat := (after b p); (record Walked {pos := (if (s =? 3) then (q + 1) else (memargAfter b q)), seen := (add t 254 s)})))}
+definition{
+  name: laneForm,
+  parameters: [op : Nat],
+  result: Nat,
+  body: (if (275 <? op) then 0 else (if ((op <=? 11) || ((op =? 92) || (op =? 93))) then 3 else (if ((op =? 12) || (op =? 13)) then 12 else (if (IntegerOnly.Exempt::inSet op 21 34) then 13 else (if (IntegerOnly.Exempt::inSet op 84 91) then 14 else 15)))))
+}
 
-definition{name: prefixFD, parameters: [b : Bytes, p : Nat, t : Bytes], result: Walked, body: (let s : Nat := (u b p); (let q : Nat := (after b p); (record Walked {pos := (if (((s <=? 11) || (s =? 92)) || (s =? 93)) then (memargAfter b q) else (if ((s =? 12) || (s =? 13)) then (q + 16) else (if (IntegerOnly.Exempt::inSet s 21 34) then (q + 1) else (if (IntegerOnly.Exempt::inSet s 84 91) then ((memargAfter b q) + 1) else q)))), seen := (add t 253 s)})))}
+definition{
+  name: plainRule,
+  parameters: [op : Nat],
+  result: Nat,
+  body: ((plainForm op) + (if (IntegerOnly.Exempt::floatPlain op) then 16 else 0))
+}
 
-definition{name: plain, parameters: [b : Bytes, p : Nat, op : Nat, t : Bytes], result: Walked, body: (if (unknownPlain op) then (unknown b t op) else (let s : Bytes := (add t 0 op); (if (op =? 67) then (record Walked {pos := (p + 4), seen := s}) else (if (op =? 68) then (record Walked {pos := (p + 8), seen := s}) else (if ((((op =? 2) || (op =? 3)) || (op =? 4)) || (op =? 6)) then (blocktype b p s) else (if (oneUleb op) then (record Walked {pos := (after b p), seen := s}) else (if (op =? 14) then (record Walked {pos := (skipUlebs b (after b p) ((u b p) + 1)), seen := s}) else (if ((op =? 17) || (op =? 19)) then (record Walked {pos := (after b (after b p)), seen := s}) else (if (op =? 28) then (valtypes b (after b p) s (u b p)) else (if (IntegerOnly.Exempt::inSet op 40 62) then (record Walked {pos := (memargAfter b p), seen := s}) else (if (((op =? 65) || (op =? 66)) || (op =? 208)) then (record Walked {pos := (after b p), seen := s}) else (record Walked {pos := p, seen := s}))))))))))))}
+definition{
+  name: laneRule,
+  parameters: [op : Nat],
+  result: Nat,
+  body: ((laneForm op) + (if ((IntegerOnly.Exempt::floatLane op) || (IntegerOnly.Exempt::relaxed op)) then 16 else 0))
+}
 
-definition{name: instruction, parameters: [b : Bytes, p : Nat, t : Bytes], result: Walked, body: (if ((byte b p) =? 252) then (prefixFC b (p + 1) t) else (if ((byte b p) =? 254) then (prefixFE b (p + 1) t) else (if ((byte b p) =? 253) then (prefixFD b (p + 1) t) else (plain b (p + 1) (byte b p) t))))}
+definition{
+  name: plainTable,
+  parameters: [],
+  result: Bytes,
+  body: 0x0f0f0606060f060101010f0f0101070f0102010201010f0f010f0f0f08000000010101010101010f03031313030303030303030303030303131303030303030101010114150f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f1f1f1f1f1f1f1f1f1f1f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f0f1f1f1f1f0f0f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f0f0f0f0f0f0000000000000000000000010f010f0f010100000000000000000000000000000000000000000000000000000000000000000000000000090a0b00
+}
+
+definition{
+  name: laneTable,
+  parameters: [],
+  result: Bytes,
+  body: 0x0303030303030303030303030c0c0f0f0f0f0f1f1f0d0d0d0d0d0d0d0d0d0d1d1d1d1d0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f1f1f1f1f1f1f1f1f1f1f1f0f0f0f0f0f0f0f0e0e0e0e0e0e0e0e03031f1f0f0f0f0f0f0f0f1f1f1f1f0f0f0f0f0f0f0f0f0f1f1f0f0f0f0f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f0f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f1f
+}
+
+definition{
+  name: plainEntry,
+  parameters: [op : Nat],
+  result: Nat,
+  body: (byte (plainTable) op)
+}
+
+definition{
+  name: laneEntry,
+  parameters: [op : Nat],
+  result: Nat,
+  body: (byte (laneTable) op)
+}
+
+definition{
+  name: plainAgrees,
+  parameters: [low : Nat, n : Nat],
+  result: Bool,
+  body: (match n
+    | Nat.zero => true
+    | Nat.succ more => (((byte (plainTable) (low + more)) =? (plainRule (low + more))) && (plainAgrees low more))),
+  recursive_argument: n
+}
+
+definition{
+  name: laneAgrees,
+  parameters: [low : Nat, n : Nat],
+  result: Bool,
+  body: (match n
+    | Nat.zero => true
+    | Nat.succ more => (((byte (laneTable) (low + more)) =? (laneRule (low + more))) && (laneAgrees low more))),
+  recursive_argument: n
+}
+
+definition{
+  name: unknown,
+  parameters: [s : Seen, op : Nat, stop : Nat],
+  result: Walked,
+  body: (record Walked {pos := stop, seen := (noted s 7 op)})
+}
+
+definition{
+  name: moved,
+  parameters: [b : Bytes, p : Nat, form : Nat, s : Seen],
+  result: Walked,
+  body: (if (form =? 15) then (record Walked {pos := p, seen := s}) else (if (form =? 1) then (record Walked {pos := (after b p), seen := s}) else (if (form =? 3) then (record Walked {pos := (memargAfter b p), seen := s}) else (if (form =? 6) then (blocktype b p s) else (if (form =? 2) then (record Walked {pos := (after b (after b p)), seen := s}) else (if (form =? 4) then (record Walked {pos := (p + 4), seen := s}) else (if (form =? 5) then (record Walked {pos := (p + 8), seen := s}) else (if (form =? 7) then (record Walked {pos := (skipUlebs b (after b p) ((u b p) + 1)), seen := s}) else (if (form =? 8) then (valtypes b (after b p) s (u b p)) else (if (form =? 12) then (record Walked {pos := (p + 16), seen := s}) else (if (form =? 13) then (record Walked {pos := (p + 1), seen := s}) else (record Walked {pos := ((memargAfter b p) + 1), seen := s}))))))))))))
+}
+
+definition{
+  name: prefixFC,
+  parameters: [b : Bytes, p : Nat, s : Seen, stop : Nat],
+  result: Walked,
+  body: (let op : Nat := (u b p); (if (17 <? op) then (unknown s 252 stop) else (moved b (after b p) (if ((((op =? 8) || (op =? 10)) || (op =? 12)) || (op =? 14)) then 2 else (if ((((op =? 9) || (op =? 11)) || (op =? 13)) || (IntegerOnly.Exempt::inSet op 15 17)) then 1 else 15)) (if (IntegerOnly.Exempt::floatSaturating op) then (noted s 252 op) else s))))
+}
+
+definition{
+  name: prefixFD,
+  parameters: [b : Bytes, p : Nat, s : Seen, stop : Nat],
+  result: Walked,
+  body: (let op : Nat := (u b p); (let e : Nat := (laneEntry op); (let form : Nat := (prim remainder e 16 0 : Nat); (if (form =? 0) then (unknown s 253 stop) else (moved b (after b p) form (if (15 <? e) then (noted s 253 op) else s))))))
+}
+
+definition{
+  name: prefixFE,
+  parameters: [b : Bytes, p : Nat, s : Seen, stop : Nat],
+  result: Walked,
+  body: (let op : Nat := (u b p); (if (op =? 3) then (moved b (after b p) 13 s) else (if ((op <=? 2) || (IntegerOnly.Exempt::inSet op 16 78)) then (moved b (after b p) 3 s) else (unknown s 254 stop))))
+}
+
+definition{
+  name: instruction,
+  parameters: [b : Bytes, p : Nat, s : Seen, stop : Nat],
+  result: Walked,
+  body: (let op : Nat := (byte b p); (let e : Nat := (plainEntry op); (let form : Nat := (prim remainder e 16 0 : Nat); (if (form =? 0) then (unknown s op stop) else (if (form =? 9) then (prefixFC b (p + 1) s stop) else (if (form =? 10) then (prefixFD b (p + 1) s stop) else (if (form =? 11) then (prefixFE b (p + 1) s stop) else (moved b (p + 1) form (if (15 <? e) then (noted s 0 op) else s)))))))))
+}
 
 definition{
   name: code,
-  parameters: [b : Bytes, p : Nat, finish : Nat, untilEnd : Bool, t : Bytes, fuel : Nat],
+  parameters: [b : Bytes, p : Nat, stop : Nat, untilEnd : Bool, s : Seen, edge : Nat, fuel : Nat],
   result: Walked,
   body: (match fuel
-    | Nat.zero => (record Walked {pos := p, seen := t})
-    | Nat.succ more => (if (finish <=? p) then (record Walked {pos := p, seen := t}) else (if (untilEnd && ((byte b p) =? 11)) then (record Walked {pos := (p + 1), seen := t}) else (let w : Walked := (instruction b p t); (code b (project w pos) finish untilEnd (project w seen) more))))),
+    | Nat.zero => (record Walked {pos := p, seen := s})
+    | Nat.succ more => (if ((stop <=? p) || (edge <=? p)) then (record Walked {pos := p, seen := s}) else (if (untilEnd && ((byte b p) =? 11)) then (record Walked {pos := (p + 1), seen := s}) else (let w : Walked := (instruction b p s stop); (if (edge <? (project w pos)) then (record Walked {pos := p, seen := s}) else (code b (project w pos) stop untilEnd (project w seen) edge more)))))),
   recursive_argument: fuel
 }
 
 definition{
-  name: funcTypes,
-  parameters: [b : Bytes, p : Nat, t : Bytes, n : Nat],
-  result: Bytes,
-  body: (match n
-    | Nat.zero => t
-    | Nat.succ more => (if ((byte b p) =? 96) then (let w1 : Walked := (valtypes b (after b (p + 1)) t (u b (p + 1))); (let w2 : Walked := (valtypes b (after b (project w1 pos)) (project w1 seen) (u b (project w1 pos))); (funcTypes b (project w2 pos) (project w2 seen) more))) else t)),
-  recursive_argument: n
+  name: beyond,
+  parameters: [],
+  result: Nat,
+  body: 1267650600228229401496703205376
 }
 
 definition{
-  name: globals,
-  parameters: [b : Bytes, p : Nat, finish : Nat, t : Bytes, n : Nat],
-  result: Bytes,
-  body: (match n
-    | Nat.zero => t
-    | Nat.succ more => (let w : Walked := (valtype b p t); (let c : Walked := (code b ((project w pos) + 1) finish true (project w seen) ((prim subtract finish (project w pos) : Nat) + 1)); (globals b (project c pos) finish (project c seen) more)))),
-  recursive_argument: n
+  name: bad,
+  parameters: [s : State, section : Nat],
+  result: State,
+  body: (record State {mode := 0, pos := (project s finish), left := (project s left), finish := (project s finish), stop := (project s stop), core := (project s core), layered := (project s layered), seen := (noted (project s seen) 8 section)})
 }
 
 definition{
-  name: locals,
-  parameters: [b : Bytes, p : Nat, t : Bytes, n : Nat],
+  name: shut,
+  parameters: [s : State, section : Nat],
+  result: State,
+  body: (if (((project s left) =? 0) && ((project s pos) =? (project s finish))) then (record State {mode := 0, pos := (project s finish), left := (project s left), finish := (project s finish), stop := (project s stop), core := (project s core), layered := (project s layered), seen := (project s seen)}) else (bad s section))
+}
+
+definition{
+  name: took,
+  parameters: [s : State, edge : Nat, w : Walked],
+  result: State,
+  body: (if (edge <? (project w pos)) then s else (record State {mode := (project s mode), pos := (project w pos), left := (prim subtract (project s left) 1 : Nat), finish := (project s finish), stop := (project s stop), core := (project s core), layered := (project s layered), seen := (project w seen)}))
+}
+
+definition{
+  name: constant,
+  parameters: [b : Bytes, p : Nat, s : Seen, stop : Nat],
+  result: Walked,
+  body: (code b p stop true s (beyond) ((Foundation.Text::len b) + 1))
+}
+
+definition{
+  name: constants,
+  parameters: [b : Bytes, p : Nat, s : Seen, stop : Nat, n : Nat],
   result: Walked,
   body: (match n
-    | Nat.zero => (record Walked {pos := p, seen := t})
-    | Nat.succ more => (let w : Walked := (valtype b (after b p) t); (locals b (project w pos) (project w seen) more))),
+    | Nat.zero => (record Walked {pos := p, seen := s})
+    | Nat.succ more => (if ((stop <=? p) || ((Foundation.Text::len b) <? p)) then (record Walked {pos := (p + 1), seen := s}) else (let w : Walked := (constant b p s stop); (constants b (project w pos) (project w seen) stop more)))),
   recursive_argument: n
 }
 
 definition{
-  name: bodies,
-  parameters: [b : Bytes, p : Nat, t : Bytes, n : Nat],
-  result: Bytes,
+  name: limits,
+  parameters: [b : Bytes, p : Nat, s : Seen, section : Nat],
+  result: Walked,
+  body: (if (7 <? (byte b p)) then (record Walked {pos := (p + 1), seen := (noted s 8 section)}) else (if ((prim remainder (byte b p) 2 0 : Nat) =? 1) then (record Walked {pos := (after b (after b (p + 1))), seen := s}) else (record Walked {pos := (after b (p + 1)), seen := s})))
+}
+
+definition{
+  name: startStep,
+  parameters: [b : Bytes, s : State],
+  result: State,
+  body: (record State {mode := 0, pos := 8, left := (project s left), finish := (project s finish), stop := (project s stop), core := (project s core), layered := (if ((byte b 6) =? 1) then 1 else 0), seen := (project s seen)})
+}
+
+definition{
+  name: headerStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (let c : Nat := (if ((project s core) <=? (project s pos)) then 0 else (project s core)); (let k : Nat := (byte b (project s pos)); (let q : Nat := (after b ((project s pos) + 1)); (let e : Nat := (q + (u b ((project s pos) + 1))); (if (edge <? q) then s else (if (((project s layered) =? 1) && (c =? 0)) then (if (k =? 1) then (record State {mode := (project s mode), pos := (q + 8), left := (project s left), finish := (project s finish), stop := (project s stop), core := e, layered := (project s layered), seen := (project s seen)}) else (if (k =? 4) then (record State {mode := (project s mode), pos := e, left := (project s left), finish := (project s finish), stop := (project s stop), core := 0, layered := (project s layered), seen := (noted (project s seen) 9 k)}) else (record State {mode := (project s mode), pos := e, left := (project s left), finish := (project s finish), stop := (project s stop), core := 0, layered := (project s layered), seen := (project s seen)}))) else (if (((((((k =? 0) || (k =? 3)) || (k =? 5)) || (k =? 7)) || (k =? 8)) || (k =? 12)) || (k =? 13)) then (record State {mode := (project s mode), pos := e, left := (project s left), finish := (project s finish), stop := (project s stop), core := c, layered := (project s layered), seen := (project s seen)}) else (if (((((((k =? 1) || (k =? 2)) || (k =? 4)) || (k =? 6)) || (k =? 9)) || (k =? 10)) || (k =? 11)) then (if (edge <? (after b q)) then s else (record State {mode := (if (k =? 1) then 1 else (if (k =? 2) then 6 else (if (k =? 4) then 7 else (if (k =? 6) then 2 else (if (k =? 9) then 8 else (if (k =? 10) then 3 else 9)))))), pos := (after b q), left := (u b q), finish := e, stop := (project s stop), core := c, layered := (project s layered), seen := (project s seen)})) else (record State {mode := (project s mode), pos := e, left := (project s left), finish := (project s finish), stop := (project s stop), core := c, layered := (project s layered), seen := (noted (project s seen) 8 k)})))))))))
+}
+
+definition{
+  name: typeStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if (((project s left) =? 0) || ((project s finish) <=? (project s pos))) then (shut s 1) else (if (not ((byte b (project s pos)) =? 96)) then (bad s 1) else (let w : Walked := (valtypes b (after b ((project s pos) + 1)) (project s seen) (u b ((project s pos) + 1))); (let v : Walked := (valtypes b (after b (project w pos)) (project w seen) (u b (project w pos))); (took s edge v)))))
+}
+
+definition{
+  name: globalStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if (((project s left) =? 0) || ((project s finish) <=? (project s pos))) then (shut s 6) else (let w : Walked := (valtype b (project s pos) (project s seen)); (took s edge (constant b ((project w pos) + 1) (project w seen) (project s finish)))))
+}
+
+definition{
+  name: importStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if (((project s left) =? 0) || ((project s finish) <=? (project s pos))) then (shut s 2) else (let m : Nat := ((after b (project s pos)) + (u b (project s pos))); (let q : Nat := ((after b m) + (u b m)); (let k : Nat := (byte b q); (if (edge <=? q) then s else (if (k =? 0) then (took s edge (record Walked {pos := (after b (q + 1)), seen := (project s seen)})) else (if (k =? 1) then (let w : Walked := (valtype b (q + 1) (project s seen)); (took s edge (limits b (project w pos) (project w seen) 2))) else (if (k =? 2) then (took s edge (limits b (q + 1) (project s seen) 2)) else (if (k =? 3) then (let w : Walked := (valtype b (q + 1) (project s seen)); (took s edge (record Walked {pos := ((project w pos) + 1), seen := (project w seen)}))) else (if (k =? 4) then (took s edge (record Walked {pos := (after b (q + 2)), seen := (project s seen)})) else (bad s 2)))))))))))
+}
+
+definition{
+  name: tableStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if (((project s left) =? 0) || ((project s finish) <=? (project s pos))) then (shut s 4) else (let own : Bool := ((byte b (project s pos)) =? 64); (let w : Walked := (valtype b (if own then ((project s pos) + 2) else (project s pos)) (project s seen)); (let v : Walked := (limits b (project w pos) (project w seen) 4); (took s edge (if own then (constant b (project v pos) (project v seen) (project s finish)) else v))))))
+}
+
+definition{
+  name: elementStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if (((project s left) =? 0) || ((project s finish) <=? (project s pos))) then (shut s 9) else (let f : Nat := (u b (project s pos)); (let q : Nat := (after b (project s pos)); (if (edge <? q) then s else (if (7 <? f) then (bad s 9) else (let m : Nat := (if ((f =? 2) || (f =? 6)) then (after b q) else q); (let w : Walked := (if ((prim remainder f 2 0 : Nat) =? 0) then (constant b m (project s seen) (project s finish)) else (record Walked {pos := m, seen := (project s seen)})); (let v : Walked := (if ((f =? 0) || (f =? 4)) then w else (if (f <? 4) then (record Walked {pos := ((project w pos) + 1), seen := (project w seen)}) else (valtype b (project w pos) (project w seen)))); (let n : Nat := (u b (project v pos)); (let r : Nat := (after b (project v pos)); (took s edge (if (f <? 4) then (record Walked {pos := (skipUlebs b r n), seen := (project v seen)}) else (constants b r (project v seen) (project s finish) n)))))))))))))
+}
+
+definition{
+  name: dataStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if (((project s left) =? 0) || ((project s finish) <=? (project s pos))) then (shut s 11) else (let f : Nat := (u b (project s pos)); (let q : Nat := (after b (project s pos)); (if (edge <? q) then s else (if (2 <? f) then (bad s 11) else (let w : Walked := (if (f =? 1) then (record Walked {pos := q, seen := (project s seen)}) else (constant b (if (f =? 2) then (after b q) else q) (project s seen) (project s finish))); (let r : Nat := (after b (project w pos)); (if (edge <? r) then s else (record State {mode := (project s mode), pos := (r + (u b (project w pos))), left := (prim subtract (project s left) 1 : Nat), finish := (project s finish), stop := (project s stop), core := (project s core), layered := (project s layered), seen := (project w seen)})))))))))
+}
+
+definition{
+  name: localGroups,
+  parameters: [b : Bytes, p : Nat, s : Seen, n : Nat],
+  result: Walked,
   body: (match n
-    | Nat.zero => t
-    | Nat.succ more => (let q : Nat := (after b p); (let fend : Nat := (q + (u b p)); (let l : Walked := (locals b (after b q) t (u b q)); (let c : Walked := (code b (project l pos) (prim subtract fend 1 : Nat) false (project l seen) ((prim subtract fend (project l pos) : Nat) + 1)); (bodies b fend (project c seen) more)))))),
+    | Nat.zero => (record Walked {pos := p, seen := s})
+    | Nat.succ more => (if ((Foundation.Text::len b) <? p) then (record Walked {pos := p, seen := s}) else (let w : Walked := (valtype b (after b p) s); (localGroups b (project w pos) (project w seen) more)))),
   recursive_argument: n
 }
 
-definition{name: section, parameters: [b : Bytes, kind : Nat, p : Nat, finish : Nat, t : Bytes], result: Bytes, body: (if (kind =? 1) then (funcTypes b (after b p) t (u b p)) else (if (kind =? 6) then (globals b (after b p) finish t (u b p)) else (if (kind =? 10) then (bodies b (after b p) t (u b p)) else t)))}
+definition{
+  name: bodyStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if ((project s left) =? 0) then (shut s 10) else (let q : Nat := (after b (project s pos)); (let w : Walked := (localGroups b (after b q) (project s seen) (u b q)); (if (edge <? (project w pos)) then s else (record State {mode := 4, pos := (project w pos), left := (project s left), finish := (project s finish), stop := (q + (u b (project s pos))), core := (project s core), layered := (project s layered), seen := (project w seen)})))))
+}
 
 definition{
-  name: sections,
-  parameters: [b : Bytes, p : Nat, t : Bytes, fuel : Nat],
-  result: Bytes,
+  name: codeStep,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if ((prim subtract (project s stop) 1 : Nat) <=? (project s pos)) then (record State {mode := 3, pos := (project s stop), left := (prim subtract (project s left) 1 : Nat), finish := (project s finish), stop := (project s stop), core := (project s core), layered := (project s layered), seen := (project s seen)}) else (let w : Walked := (code b (project s pos) (prim subtract (project s stop) 1 : Nat) false (project s seen) edge ((Foundation.Text::len b) + 1)); (record State {mode := (project s mode), pos := (project w pos), left := (project s left), finish := (project s finish), stop := (project s stop), core := (project s core), layered := (project s layered), seen := (project w seen)})))
+}
+
+definition{
+  name: step,
+  parameters: [b : Bytes, s : State, edge : Nat],
+  result: State,
+  body: (if ((project s mode) =? 4) then (codeStep b s edge) else (if ((edge <=? (project s pos)) && (not (((0 <? (project s mode)) && (not ((project s mode) =? 5))) && ((project s left) =? 0)))) then s else (if ((project s mode) =? 3) then (bodyStep b s edge) else (if ((project s mode) =? 0) then (headerStep b s edge) else (if ((project s mode) =? 1) then (typeStep b s edge) else (if ((project s mode) =? 2) then (globalStep b s edge) else (if ((project s mode) =? 6) then (importStep b s edge) else (if ((project s mode) =? 7) then (tableStep b s edge) else (if ((project s mode) =? 8) then (elementStep b s edge) else (if ((project s mode) =? 9) then (dataStep b s edge) else (if (((project s mode) =? 5) && (8 <=? (Foundation.Text::len b))) then (startStep b s) else s)))))))))))
+}
+
+definition{
+  name: run,
+  parameters: [b : Bytes, s : State, edge : Nat, length : Nat, fuel : Nat],
+  result: State,
   body: (match fuel
-    | Nat.zero => t
-    | Nat.succ more => (if ((Foundation.Text::len b) <=? p) then t else (let e : Nat := ((after b (p + 1)) + (u b (p + 1))); (sections b e (section b (byte b p) (after b (p + 1)) e t) more)))),
+    | Nat.zero => s
+    | Nat.succ more => (if (((project s mode) =? 0) && (length <=? (project s pos))) then s else (let n : State := (step b s edge); (if (((project n mode) =? (project s mode)) && ((project n pos) =? (project s pos))) then s else (run b n edge length more))))),
   recursive_argument: fuel
 }
 
-definition{name: coreTally, parameters: [b : Bytes, t : Bytes], result: Bytes, body: (sections b 8 t ((Foundation.Text::len b) + 1))}
-
 definition{
-  name: components,
-  parameters: [b : Bytes, p : Nat, t : Bytes, fuel : Nat],
-  result: Bytes,
-  body: (match fuel
-    | Nat.zero => t
-    | Nat.succ more => (if ((Foundation.Text::len b) <=? p) then t else (let s : Nat := (after b (p + 1)); (components b (s + (u b (p + 1))) (if ((byte b p) =? 1) then (coreTally (Foundation.Text::cut b s (u b (p + 1))) t) else t) more)))),
-  recursive_argument: fuel
+  name: fromHere,
+  parameters: [s : State, at : Nat],
+  result: State,
+  body: (record State {mode := (project s mode), pos := (prim subtract (project s pos) at : Nat), left := (project s left), finish := (prim subtract (project s finish) at : Nat), stop := (prim subtract (project s stop) at : Nat), core := (prim subtract (project s core) at : Nat), layered := (project s layered), seen := (project s seen)})
 }
 
-definition{name: tally, parameters: [b : Bytes], result: Bytes, body: (if ((byte b 6) =? 1) then (components b 8 (Foundation.Text::empty) ((Foundation.Text::len b) + 1)) else (coreTally b (Foundation.Text::empty)))}
+definition{
+  name: fromStart,
+  parameters: [s : State, at : Nat],
+  result: State,
+  body: (record State {mode := (project s mode), pos := ((project s pos) + at), left := (project s left), finish := ((project s finish) + at), stop := ((project s stop) + at), core := (if ((project s core) =? 0) then 0 else ((project s core) + at)), layered := (project s layered), seen := (project s seen)})
+}
+
+definition{
+  name: piece,
+  parameters: [s : State, length : Nat, b : Bytes],
+  result: State,
+  body: (fromStart (run b (fromHere s (project s pos)) (if (length <=? ((project s pos) + (Foundation.Text::len b))) then (beyond) else (Foundation.Text::len b)) (prim subtract length (project s pos) : Nat) ((prim multiply 4 (Foundation.Text::len b) : Nat) + 64)) (project s pos))
+}
+
+definition{
+  name: pieces,
+  parameters: [bs : (List Bytes), s : State, length : Nat],
+  result: State,
+  body: (match bs
+    | List.nil => s
+    | List.cons b more => (pieces more (piece s length b) length)),
+  recursive_argument: bs
+}
+
+definition{
+  name: opened,
+  parameters: [],
+  result: State,
+  body: (record State {mode := 5, pos := 0, left := 0, finish := 0, stop := 0, core := 0, layered := 0, seen := (record Seen {total := 0, kind := 0, op := 0, count := 0})})
+}
+
+definition{
+  name: numbered,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (Foundation.Text::cat (decimal n 40) 0x2e)
+}
+
+definition{
+  name: stateText,
+  parameters: [s : State],
+  result: Bytes,
+  body: (Foundation.Text::cat (numbered (project s mode)) (Foundation.Text::cat (numbered (project s pos)) (Foundation.Text::cat (numbered (project s left)) (Foundation.Text::cat (numbered (project s finish)) (Foundation.Text::cat (numbered (project s stop)) (Foundation.Text::cat (numbered (project s core)) (Foundation.Text::cat (numbered (project s layered)) (Foundation.Text::cat (numbered (project (project s seen) total)) (Foundation.Text::cat (numbered (project (project s seen) kind)) (Foundation.Text::cat (numbered (project (project s seen) op)) (numbered (project (project s seen) count))))))))))))
+}
+
+definition{
+  name: readField,
+  parameters: [t : Bytes, k : Nat],
+  result: Nat,
+  body: (Foundation.Text::natOf (Foundation.Text::field t 46 k))
+}
+
+definition{
+  name: stateOf,
+  parameters: [t : Bytes],
+  result: State,
+  body: (record State {mode := (readField t 0), pos := (readField t 1), left := (readField t 2), finish := (readField t 3), stop := (readField t 4), core := (readField t 5), layered := (readField t 6), seen := (record Seen {total := (readField t 7), kind := (readField t 8), op := (readField t 9), count := (readField t 10)})})
+}
+
+definition{
+  name: entries,
+  parameters: [s : Seen],
+  result: Bytes,
+  body: (if ((project s total) =? 0) then (Foundation.Text::empty) else (Foundation.Text::cat (numbered (project s kind)) (Foundation.Text::cat (numbered (project s op)) (Foundation.Text::cat (decimal (project s count) 40) (Foundation.Text::cat 0x2c (Foundation.Text::cat (numbered (project s kind)) (Foundation.Text::cat (numbered (project s op)) (Foundation.Text::cat (decimal (prim subtract (project s total) (project s count) : Nat) 40) 0x2c))))))))
+}
+
+definition{
+  name: asked,
+  parameters: [s : State, length : Nat],
+  result: Bytes,
+  body: (Foundation.Text::cat 0x7265616420 (Foundation.Text::cat (decimal (project s pos) 40) (Foundation.Text::cat 0x20 (Foundation.Text::cat (decimal (if ((prim subtract length (project s pos) : Nat) <=? 60000) then (prim subtract length (project s pos) : Nat) else 60000) 40) (Foundation.Text::cat 0x20 (Foundation.Text::cat (stateText s) 0x0a))))))
+}
+
+definition{
+  name: answer,
+  parameters: [kappa : Bytes, s : State, n : State, length : Nat],
+  result: Bytes,
+  body: (if (((project n mode) =? 0) && ((8 <=? length) && (length <=? (project n pos)))) then (IntegerOnly.Exempt::verdictAnswer kappa (entries (project n seen))) else (if (((project n mode) =? (project s mode)) && ((project n pos) =? (project s pos))) then (Foundation.Text::cat 0x7265667573656420756e7265616420 (Foundation.Text::cat (decimal (project n pos) 40) 0x0a)) else (asked n length)))
+}
+
+definition{
+  name: walked,
+  parameters: [kappa : Bytes, s : State, length : Nat, b : Bytes],
+  result: Bytes,
+  body: (answer kappa s (piece s length b) length)
+}
 
 definition{name: noKappa, parameters: [], result: Bytes, body: 0x30303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030}
 
-definition{name: dispatch, parameters: [request : Bytes], result: Bytes, body: (if (Foundation.Text::sameFrom request 0x2f696e742f77616c6b2f 10) then (IntegerOnly.Exempt::verdictAnswer (noKappa) (tally (Foundation.Text::from request 10))) else (if (Foundation.Text::sameFrom request 0x2f696e742f74616c6c792f 11) then (Foundation.Text::cat (tally (Foundation.Text::from request 11)) 0x0a) else (IntegerOnly.Exempt::dispatch request)))}
+definition{
+  name: openAnswer,
+  parameters: [length : Nat],
+  result: Bytes,
+  body: (if (length <? 8) then 0x7265667573656420756e7265616420300a else (asked (opened) length))
+}
 
-definition{name: vectors, parameters: [], result: (List Foundation.View.Text.V1.Model::AcceptanceVector), body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a06010401017d0b, response := 0x7265667573656420312e3132352e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a06010401017f0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0a01080041002a02001a0b, response := 0x7265667573656420302e34322e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0a01080041002802001a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0b010900410042003903000b, response := 0x7265667573656420302e35372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0b010900410042003703000b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0e010c004400000000000000001a0b, response := 0x7265667573656420302e36382e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0701050042001a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0a010800410041005b1a0b, response := 0x7265667573656420302e39312e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0a010800410041005a1a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0801060041008b1a0b, response := 0x7265667573656420302e3133392e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0801060041008a1a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100a61a0b, response := 0x7265667573656420302e3136362e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100a71a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100b71a0b, response := 0x7265667573656420302e3138332e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100ac1a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100bc1a0b, response := 0x7265667573656420302e3138382e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100c01a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a090107004100fc001a0b, response := 0x72656675736564203235322e302e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0e010c00410041004100fc0a00000b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a2c012a00fd0c00000000000000000000000000000000fd0c00000000000000000000000000000000fde4011a0b, response := 0x72656675736564203235332e3232382e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a2c012a00fd0c00000000000000000000000000000000fd0c00000000000000000000000000000000fdae011a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a1a011800fd0c00000000000000000000000000000000fd1f001a0b, response := 0x72656675736564203235332e33312e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a1a011800fd0c00000000000000000000000000000000fd1b001a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a2c012a00fd0c00000000000000000000000000000000fd0c00000000000000000000000000000000fd80021a0b, response := 0x72656675736564203235332e3235362e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a2b012900fd0c00000000000000000000000000000000fd0c00000000000000000000000000000000fd0e1a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a05010300c50b, response := 0x7265667573656420372e3139372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100c41a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0b0109004100fe1002001a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f74616c6c792f0061736d01000000010401600000030201000a0a01080041002a02001a0b, response := 0x302e32362e312c302e34322e312c302e36352e312c0a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f74616c6c792f0061736d01000000010401600000030201000a0e010c00410041004100fc0a00000b, response := 0x302e36352e332c3235322e31302e312c0a}) (IntegerOnly.Exempt::vectors))))))))))))))))))))))))))))))))}
+definition{
+  name: walkOneWindow,
+  parameters: [kappa : Bytes, t : Bytes],
+  result: Bytes,
+  body: (let length : Bytes := (Foundation.Text::field t 47 0); (let s : Bytes := (Foundation.Text::field t 47 1); (walked kappa (stateOf s) (Foundation.Text::natOf length) (Foundation.Text::from t (((Foundation.Text::len length) + (Foundation.Text::len s)) + 2)))))
+}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (Foundation.Text::sameFrom request 0x2f696e742f77616c6b2f 10) then (walked (noKappa) (opened) (Foundation.Text::len (Foundation.Text::from request 10)) (Foundation.Text::from request 10)) else (if (Foundation.Text::sameFrom request 0x2f696e742f737465702f 10) then (walkOneWindow (Foundation.Text::cut request 10 64) (Foundation.Text::from request 75)) else (if (Foundation.Text::sameFrom request 0x2f696e742f6f70656e2f 10) then (openAnswer (Foundation.Text::natOf (Foundation.Text::from request 10))) else (IntegerOnly.Exempt::dispatch request))))
+}
+
+definition{
+  name: vectors,
+  parameters: [],
+  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
+  body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a06010401017d0b, response := 0x7265667573656420312e3132352e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a06010401017f0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0a01080041002a02001a0b, response := 0x7265667573656420302e34322e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0a01080041002802001a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0b010900410042003903000b, response := 0x7265667573656420302e35372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0b010900410042003703000b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0e010c004400000000000000001a0b, response := 0x7265667573656420302e36382e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0701050042001a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0a010800410041005b1a0b, response := 0x7265667573656420302e39312e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0a010800410041005a1a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0801060041008b1a0b, response := 0x7265667573656420302e3133392e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0801060041008a1a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100a61a0b, response := 0x7265667573656420302e3136362e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100a71a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100b71a0b, response := 0x7265667573656420302e3138332e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100ac1a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100bc1a0b, response := 0x7265667573656420302e3138382e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100c01a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a090107004100fc001a0b, response := 0x72656675736564203235322e302e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0e010c00410041004100fc0a00000b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a2c012a00fd0c00000000000000000000000000000000fd0c00000000000000000000000000000000fde4011a0b, response := 0x72656675736564203235332e3232382e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a2c012a00fd0c00000000000000000000000000000000fd0c00000000000000000000000000000000fdae011a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a1a011800fd0c00000000000000000000000000000000fd1f001a0b, response := 0x72656675736564203235332e33312e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a1a011800fd0c00000000000000000000000000000000fd1b001a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a2c012a00fd0c00000000000000000000000000000000fd0c00000000000000000000000000000000fd80021a0b, response := 0x72656675736564203235332e3235362e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a2b012900fd0c00000000000000000000000000000000fd0c00000000000000000000000000000000fd0e1a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a05010300c50b, response := 0x7265667573656420372e3139372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100c41a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0b0109004100fe1002001a0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a07010500fd94020b, response := 0x7265667573656420372e3235332e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a06010400fe4f0b, response := 0x7265667573656420372e3235342e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d0100000002080101610162037d00, response := 0x7265667573656420312e3132352e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d0100000002080101610162037f00, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000040c0140006f000143000000000b, response := 0x7265667573656420302e36372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d0100000004090140006f0001d06f0b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000090d01057002d2000b43000000000b, response := 0x7265667573656420302e36372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000090a01057002d2000bd2000b, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d010000000b0a010043000000000b0143, response := 0x7265667573656420302e36372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d010000000b07010041000b0143, response := 0x706173730a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d010000000108025f017d00600000, response := 0x7265667573656420382e312e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000090801056e01fb00000b, response := 0x7265667573656420372e3235312e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d01000000020701016101620500, response := 0x7265667573656420382e322e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d0100000009020108, response := 0x7265667573656420382e392e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d010000000b03010300, response := 0x7265667573656420382e31312e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d010000000e0100, response := 0x7265667573656420382e31342e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d010000000105016000007d, response := 0x7265667573656420382e312e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f77616c6b2f0061736d0d00010004080061736d0d000100, response := 0x7265667573656420392e342e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f6f70656e2f3337, response := 0x72656164203020333720352e302e302e302e302e302e302e302e302e302e302e0a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f352e302e302e302e302e302e302e302e302e302e302e2f0061736d0100000001040160000003030200000a1002050041001a0b0800430000, response := 0x72656164203330203720342e33302e312e33372e33372e302e302e302e302e302e302e0a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f342e33302e312e33372e33372e302e302e302e302e302e302e2f43000000001a0b, response := 0x7265667573656420302e36372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f352e302e302e302e302e302e302e302e302e302e302e2f0061736d0100000001040160000003030200000a1002050041001a0b, response := 0x72656164203238203920332e32382e312e33372e32382e302e302e302e302e302e302e0a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f332e32382e312e33372e32382e302e302e302e302e302e302e2f080043000000001a0b, response := 0x7265667573656420302e36372e310a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f342e33302e312e33372e33372e302e302e302e302e302e302e2f430000, response := 0x7265667573656420756e726561642033300a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f3130303032322f352e302e302e302e302e302e302e302e302e302e302e2f0061736d0100000000a08d06, response := 0x726561642031303030313220313020302e3130303031322e302e302e302e302e302e302e302e302e302e0a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f3130303032372f352e302e302e302e302e302e302e302e302e302e302e2f0061736d010000000ba58d060101a08d06, response := 0x726561642031303030313720313020302e3130303031372e302e3130303031372e302e302e302e302e302e302e302e0a}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x2f696e742f6f70656e2f37, response := 0x7265667573656420756e7265616420300a}) (IntegerOnly.Exempt::vectors)))))))))))))))))))))))))))))))))))))))))))))))))))))))))
+}
 
 theorem{name: INT_08_the_value_type_float_twin_is_refused_naming_it, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a06010401017d0b) = 0x7265667573656420312e3132352e310a), proof: reflexivity{}, axioms: []}
 
@@ -251,6 +589,98 @@ theorem{name: INT_08_the_unknown_opcode_float_twin_is_refused_naming_it, paramet
 theorem{name: INT_08_the_unknown_opcode_whole_number_twin_passes, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a080106004100c41a0b) = 0x706173730a), proof: reflexivity{}, axioms: []}
 
 theorem{name: INT_08_the_atomic_whole_number_twin_passes, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a0b0109004100fe1002001a0b) = 0x706173730a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_operation_above_the_list_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a07010500fd94020b) = 0x7265667573656420372e3235332e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_atomic_operation_outside_the_list_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000010401600000030201000a06010400fe4f0b) = 0x7265667573656420372e3235342e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_imported_global_float_twin_is_refused_naming_it, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d0100000002080101610162037d00) = 0x7265667573656420312e3132352e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_imported_global_whole_number_twin_passes, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d0100000002080101610162037f00) = 0x706173730a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_table_starting_value_float_twin_is_refused_naming_it, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000040c0140006f000143000000000b) = 0x7265667573656420302e36372e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_table_starting_value_whole_number_twin_passes, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d0100000004090140006f0001d06f0b) = 0x706173730a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_element_expression_float_twin_is_refused_naming_it, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000090d01057002d2000b43000000000b) = 0x7265667573656420302e36372e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_element_expression_whole_number_twin_passes, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000090a01057002d2000bd2000b) = 0x706173730a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_data_place_float_twin_is_refused_naming_it, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d010000000b0a010043000000000b0143) = 0x7265667573656420302e36372e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_data_place_whole_number_twin_passes, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d010000000b07010041000b0143) = 0x706173730a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_type_entry_that_is_not_a_plain_function_type_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d010000000108025f017d00600000) = 0x7265667573656420382e312e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_expression_with_an_instruction_the_walk_does_not_read_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000090801056e01fb00000b) = 0x7265667573656420372e3235312e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_import_of_an_unlisted_kind_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d01000000020701016101620500) = 0x7265667573656420382e322e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_element_segment_of_an_unlisted_form_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d0100000009020108) = 0x7265667573656420382e392e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_data_segment_of_an_unlisted_form_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d010000000b03010300) = 0x7265667573656420382e31312e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_section_with_an_unlisted_number_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d010000000e0100) = 0x7265667573656420382e31342e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_section_longer_than_its_entries_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d010000000105016000007d) = 0x7265667573656420382e312e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_component_inside_a_component_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f77616c6b2f0061736d0d00010004080061736d0d000100) = 0x7265667573656420392e342e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_instruction_table_is_the_rules_from_0_to_31, parameters: [], statement: ((plainAgrees 0 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_instruction_table_is_the_rules_from_32_to_63, parameters: [], statement: ((plainAgrees 32 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_instruction_table_is_the_rules_from_64_to_95, parameters: [], statement: ((plainAgrees 64 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_instruction_table_is_the_rules_from_96_to_127, parameters: [], statement: ((plainAgrees 96 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_instruction_table_is_the_rules_from_128_to_159, parameters: [], statement: ((plainAgrees 128 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_instruction_table_is_the_rules_from_160_to_191, parameters: [], statement: ((plainAgrees 160 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_instruction_table_is_the_rules_from_192_to_223, parameters: [], statement: ((plainAgrees 192 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_instruction_table_is_the_rules_from_224_to_255, parameters: [], statement: ((plainAgrees 224 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_0_to_31, parameters: [], statement: ((laneAgrees 0 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_32_to_63, parameters: [], statement: ((laneAgrees 32 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_64_to_95, parameters: [], statement: ((laneAgrees 64 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_96_to_127, parameters: [], statement: ((laneAgrees 96 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_128_to_159, parameters: [], statement: ((laneAgrees 128 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_160_to_191, parameters: [], statement: ((laneAgrees 160 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_192_to_223, parameters: [], statement: ((laneAgrees 192 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_224_to_255, parameters: [], statement: ((laneAgrees 224 32) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_08_the_vector_table_is_the_rules_from_256_to_275, parameters: [], statement: ((laneAgrees 256 20) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_no_pieces_leave_the_state_as_it_was, parameters: [s : State, length : Nat], statement: ((pieces (nil Bytes) s length) = s), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_a_piece_and_then_the_rest_is_the_rest_from_its_state, parameters: [b : Bytes, more : (List Bytes), s : State, length : Nat], statement: ((pieces (cons b more) s length) = (pieces more (piece s length b) length)), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_a_walk_opens_at_the_first_byte, parameters: [], statement: ((dispatch 0x2f696e742f6f70656e2f3337) = 0x72656164203020333720352e302e302e302e302e302e302e302e302e302e302e0a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_a_cut_inside_an_instruction_asks_again_from_that_instruction, parameters: [], statement: ((dispatch 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f352e302e302e302e302e302e302e302e302e302e302e2f0061736d0100000001040160000003030200000a1002050041001a0b0800430000) = 0x72656164203330203720342e33302e312e33372e33372e302e302e302e302e302e302e0a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_the_next_piece_finds_the_float_the_cut_went_through, parameters: [], statement: ((dispatch 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f342e33302e312e33372e33372e302e302e302e302e302e302e2f43000000001a0b) = 0x7265667573656420302e36372e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_a_cut_between_functions_asks_from_the_next_function, parameters: [], statement: ((dispatch 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f352e302e302e302e302e302e302e302e302e302e302e2f0061736d0100000001040160000003030200000a1002050041001a0b) = 0x72656164203238203920332e32382e312e33372e32382e302e302e302e302e302e302e0a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_the_next_function_is_judged_from_there, parameters: [], statement: ((dispatch 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f332e32382e312e33372e32382e302e302e302e302e302e302e2f080043000000001a0b) = 0x7265667573656420302e36372e310a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_an_instruction_that_does_not_fit_is_refused_never_skipped, parameters: [], statement: ((dispatch 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f33372f342e33302e312e33372e33372e302e302e302e302e302e302e2f430000) = 0x7265667573656420756e726561642033300a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_a_section_it_does_not_judge_is_passed_over, parameters: [], statement: ((dispatch 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f3130303032322f352e302e302e302e302e302e302e302e302e302e302e2f0061736d0100000000a08d06) = 0x726561642031303030313220313020302e3130303031322e302e302e302e302e302e302e302e302e302e0a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_the_contents_of_a_data_segment_are_passed_over, parameters: [], statement: ((dispatch 0x2f696e742f737465702f303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030302f3130303032372f352e302e302e302e302e302e302e302e302e302e302e2f0061736d010000000ba58d060101a08d06) = 0x726561642031303030313720313020302e3130303031372e302e3130303031372e302e302e302e302e302e302e302e0a), proof: reflexivity{}, axioms: []}
+
+theorem{name: INT_09_a_file_too_short_to_be_a_module_is_refused, parameters: [], statement: ((dispatch 0x2f696e742f6f70656e2f37) = 0x7265667573656420756e7265616420300a), proof: reflexivity{}, axioms: []}
 
 \end{semanticmodule}
 \end{lexlean}
