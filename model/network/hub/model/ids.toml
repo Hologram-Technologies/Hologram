@@ -2603,6 +2603,13 @@ statement = "A release is one Node of type release, unblocked, whose children ar
 theorems = ["Kappa.Module.KN_39_a_release_pairing_two_modules_with_their_interfaces_is_read", "Kappa.Module.KN_39_and_is_182_bytes", "Kappa.Module.KN_39_the_interfaces_themselves_need_no_order", "Kappa.Module.KN_39_modules_out_of_order_are_refused", "Kappa.Module.KN_39_a_module_listed_twice_is_refused", "Kappa.Module.KN_39_a_module_without_its_interface_is_refused", "Kappa.Module.KN_39_a_release_over_no_modules_is_refused", "Kappa.Module.KN_39_an_interface_is_not_a_release", "Kappa.Module.KN_39_a_release_holding_every_needed_module_is_walked", "Kappa.Module.KN_39_a_release_lacking_a_needed_module_is_refused", "Kappa.Module.KN_39_an_import_with_a_contract_the_module_does_not_name_is_refused", "Kappa.Module.KN_39_a_module_whose_interface_is_not_found_is_refused", "Kappa.Module.KN_39_a_module_two_others_need_is_walked_once", "Kappa.Module.KN_39_a_module_whose_stated_need_no_import_offers_is_refused", "Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused", "Kappa.Module.KN_39_an_import_whose_interface_changed_but_not_its_contract_still_fits", "Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused"]
 
 [[id]]
+id = "KN-42"
+level = "build"
+suite = "kappa-sweep"
+statement = "An object may be deleted only when the list of kept objects holds every object a namespace names and, for each kept object, every object it links to, and only when both the namespaces and the links were read whole; otherwise nothing is deleted. Harm is 1 exactly when a namespace names a root, a path of links leads from it to an object, and the verdict on that object is delete; this rule is made so that harm is 0 for every list of namespaces, links, kept objects and stored objects. Kappas are compared over all 32 bytes. What it does not cover: whether the lists were read whole is told to the model, which trusts it; an object stored while the check runs must be held first; it says nothing about the code of any registry; nothing in the hub deletes objects yet. This build shows the rule on these objects and that nothing is deleted when either list was not read whole. That harm is 0 for lists of any length is a theorem of model/storage/keep-proofs, checked by Lean in the kappa sweep proofs workflow; it uses Lean's standard axioms, Classical.choice among them"
+theorems = ["Kappa.Sweep.KN_42_an_object_two_links_from_a_root_is_reached", "Kappa.Sweep.KN_42_and_is_kept", "Kappa.Sweep.KN_42_an_orphan_that_differs_from_it_in_the_last_byte_is_deleted", "Kappa.Sweep.KN_42_a_careless_rule_with_a_list_from_one_namespace_does_harm", "Kappa.Sweep.KN_42_this_rule_with_the_same_list_does_none", "Kappa.Sweep.KN_42_the_orphan_stays_when_the_namespaces_are_not_read_whole", "Kappa.Sweep.KN_42_the_orphan_stays_when_the_links_are_not_read_whole", "Kappa.Sweep.KN_42_namespaces_not_read_whole_delete_nothing", "Kappa.Sweep.KN_42_links_not_read_whole_delete_nothing_namespaces_read", "Kappa.Sweep.KN_42_links_not_read_whole_delete_nothing_namespaces_not_read"]
+
+[[id]]
 id = "KU-01"
 level = "build"
 suite = "kappa-run"
@@ -4396,10 +4403,10 @@ theorems = ["IntegerOnly.Window.INT_10_a_window_starts_no_later_than_the_place_a
 
 [[id]]
 id = "INT-11"
-level = "open"
+level = "build"
 suite = "int"
-statement = "Open: the state sent back with a later window is the state the model gave for the one before. The model keeps nothing between requests, so a caller that sent back another state would be answered from that one, and could leave out a float already counted. Shown: a made-up state that says the walk is finished, sent with the file's true last bytes, is answered pass. Until this closes, a verdict depends on the program that calls the check"
-theorems = []
+statement = "The verdict that counts comes from a chain of windows that starts at the model's own opening state, starts each window from the state the one before left, and ends in a verdict; any other chain is refused. Proved, for one link: a window that does not start where the last ended is refused, a verdict ends the chain, and a chain goes on only from a request for bytes. That this holds for a chain of any length is not a theorem. Each window leaves a Key and a Claim in the hub's own form, KRC-04 and KRC-05, each named by its address, so anyone with the file and the model can run it again and compare. A made-up state is found by that second run, not prevented: a chain with a false state can still join up. A second CI job does the run, from the model it builds, the file, and kept hashes that INT-10 checks, and fails unless its records are the very ones the first job left; the file alone would give it the verdict. The program that does the second run stays trusted until someone else runs it again. One debt: the workflow cuts the 104 theorems of Kappa.Object (19) and Kappa.Record (85) out of its own copy of those two modules; they are proved in the hub's build"
+theorems = ["IntegerOnly.Chain.INT_11_a_window_that_does_not_start_where_the_last_ended_is_refused", "IntegerOnly.Chain.INT_11_a_verdict_ends_the_chain", "IntegerOnly.Chain.INT_11_a_chain_goes_on_only_from_an_ask"]
 
 [[id]]
 id = "INT-12"
