@@ -87,7 +87,7 @@ The locale's region (from `navigator.languages`) is used only to write numbers a
 - **Formatting is the reader's own.** Counts in their own short form, never rounded up (3.2M, 3,2 M, 325万), decimals, dates, relative times, language names, money. A row may carry one form per plural category, each judged by the kernel on its own; the figure filled in picks the form.
 - **HTML-safe rows.** A translation must keep `<`, `>` as often as the English and write every `&` as a well-formed entity (Dashboard text is escaped HTML).
 - **Haitian Creole (ht)** added: 184 site rows.
-- **Dashboard:** 473 English rows from `dashboard/app/src/Words.lex.tex`, drafted in 13 languages, admitted by the kernel, written as one LexLean module each (`model/foundation/strings/dashboard/lexlean/Words<Lang>.lex.tex`): `say_<key>`, `from_<key>` (BLAKE3 of the English it came from), and lookups `said0`, `madeFrom0`. All 13 compile. Refused rows are names and code fragments (Prism ID, UTC, `height: 100%`), which stay English by design.
+- **Dashboard:** 473 English rows from `dashboard/app/src/Words.lex.tex`, drafted in 13 languages (`model/foundation/strings/dashboard/drafts/`), admitted by the kernel. `model/foundation/strings/tools/admit-dashboard.mjs` writes one LexLean module per language from them: `say_<key>`, `from_<key>` (BLAKE3 of the English it came from), and lookups `said0`, `madeFrom0`; these modules are generated and not kept in the repository. All 13 compiled when first written. Refused rows are names and code fragments (Prism ID, UTC, `height: 100%`), which stay English by design.
 - **Q's panel** follows only once Q redraws on `words:lang` from its own table: Q's session owns that.
 
 ## The language choice is the model's (2026-12-13)
