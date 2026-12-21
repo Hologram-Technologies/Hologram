@@ -1506,7 +1506,7 @@ theorems = ["Hci.Sockets.HCI_53_there_are_seven_sockets_and_no_eighth", "Hci.Soc
 id = "HCI-54"
 level = "build"
 suite = "hci"
-statement = "The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off"
+statement = "The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off; whether the bytes match is told to the rule, not proved"
 theorems = ["Hci.Sockets.HCI_54_a_digest_outside_the_pinned_set_is_refused", "Hci.Sockets.HCI_54_a_blob_that_is_not_its_kappa_is_refused", "Hci.Sockets.HCI_54_a_blob_that_is_not_its_digest_is_refused", "Hci.Sockets.HCI_54_a_pinned_blob_that_is_both_is_served", "Hci.Sockets.HCI_54_supply_is_not_guaranteed_while_fallback_is_on"]
 
 [[id]]
@@ -1961,14 +1961,14 @@ theorems = ["Hci.Registry.HCI_82_a_request_that_writes_is_never_served"]
 id = "HCI-83"
 level = "build"
 suite = "hci"
-statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned"
+statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned; the digest is computed by the model's evaluator, not proved"
 theorems = ["Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served", "Hci.Registry.HCI_83_bytes_that_do_not_match_their_digest_are_never_served"]
 
 [[id]]
 id = "HCI-84"
 level = "build"
 suite = "hci"
-statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 is tested by examples, the four AWS publishes for S3 among them, not proved"
+statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 and that its SHA-256 is right are tested by examples, the four AWS publishes for S3 among them, not proved"
 theorems = ["Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature"]
 
 [[id]]
@@ -2599,8 +2599,8 @@ theorems = ["Kappa.Module.KN_38_an_interface_in_its_form_is_read", "Kappa.Module
 id = "KN-39"
 level = "build"
 suite = "kappa-module"
-statement = "A release is one Node of type release, unblocked, whose children are pairs, a module's kappa then the kappa of that module's interface, in strictly ascending order of module kappa, at least one pair; so a module's interface is found through the release and no holo states it. A holo is a leaf for its own parts; the closure walk follows the kappas a holo states it needs, which are its children and its layers, and visits each module once. A child is a module: it must be a module of the release, and its contract must be one the holo's interface names; a need is matched by contract, so a child whose interface changes but whose contract does not still fits. A layer is walked as a leaf. A release with an odd number of children, with a module out of order or listed twice, with a module whose interface is not found in its form, that lacks a needed module, whose child has a contract the holo does not name, or in which a holo's interface names a contract none of its children offers, is refused by name. Shown for these releases"
-theorems = ["Kappa.Module.KN_39_a_release_pairing_two_modules_with_their_interfaces_is_read", "Kappa.Module.KN_39_and_is_182_bytes", "Kappa.Module.KN_39_the_interfaces_themselves_need_no_order", "Kappa.Module.KN_39_modules_out_of_order_are_refused", "Kappa.Module.KN_39_a_module_listed_twice_is_refused", "Kappa.Module.KN_39_a_module_without_its_interface_is_refused", "Kappa.Module.KN_39_a_release_over_no_modules_is_refused", "Kappa.Module.KN_39_an_interface_is_not_a_release", "Kappa.Module.KN_39_a_release_holding_every_needed_module_is_walked", "Kappa.Module.KN_39_a_release_lacking_a_needed_module_is_refused", "Kappa.Module.KN_39_a_child_with_a_contract_the_holo_does_not_name_is_refused", "Kappa.Module.KN_39_a_module_whose_interface_is_not_found_is_refused", "Kappa.Module.KN_39_a_module_two_others_need_is_walked_once", "Kappa.Module.KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_modules", "Kappa.Module.KN_39_a_holo_whose_stated_need_no_child_offers_is_refused", "Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused", "Kappa.Module.KN_39_a_child_whose_interface_changed_but_not_its_contract_still_fits", "Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused"]
+statement = "A release is one Node of type release, unblocked, whose children are pairs, a module's kappa then the kappa of that module's interface, in strictly ascending order of module kappa, at least one pair; so a module's interface is found through the release. The closure walk takes one entry per module in the release's order: its interface, and the place in the release of each module it imports. A place is checked, not trusted: it must be inside the release, and the contract found there must be one the module's interface names; a need is matched by contract, so an import whose interface changes but whose contract does not still fits. A release with an odd number of children, with a module out of order or listed twice, with a module whose interface is not found in its form, that lacks a needed module, with an import whose contract the module does not name, or in which an interface names a contract none of its imports offers, is refused by name. Shown for these releases"
+theorems = ["Kappa.Module.KN_39_a_release_pairing_two_modules_with_their_interfaces_is_read", "Kappa.Module.KN_39_and_is_182_bytes", "Kappa.Module.KN_39_the_interfaces_themselves_need_no_order", "Kappa.Module.KN_39_modules_out_of_order_are_refused", "Kappa.Module.KN_39_a_module_listed_twice_is_refused", "Kappa.Module.KN_39_a_module_without_its_interface_is_refused", "Kappa.Module.KN_39_a_release_over_no_modules_is_refused", "Kappa.Module.KN_39_an_interface_is_not_a_release", "Kappa.Module.KN_39_a_release_holding_every_needed_module_is_walked", "Kappa.Module.KN_39_a_release_lacking_a_needed_module_is_refused", "Kappa.Module.KN_39_an_import_with_a_contract_the_module_does_not_name_is_refused", "Kappa.Module.KN_39_a_module_whose_interface_is_not_found_is_refused", "Kappa.Module.KN_39_a_module_two_others_need_is_walked_once", "Kappa.Module.KN_39_a_module_whose_stated_need_no_import_offers_is_refused", "Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused", "Kappa.Module.KN_39_an_import_whose_interface_changed_but_not_its_contract_still_fits", "Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused"]
 
 [[id]]
 id = "KU-01"
@@ -3460,7 +3460,7 @@ theorems = ["Oci.Image.OCI_02_a_manifest_that_is_not_well_formed_is_refused"]
 id = "OCI-03"
 level = "build"
 suite = "oci"
-statement = "A manifest whose bytes are not its digest is refused"
+statement = "A manifest whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
@@ -3474,7 +3474,7 @@ theorems = ["Oci.Image.OCI_04_an_image_with_no_build_the_machine_runs_is_refused
 id = "OCI-05"
 level = "build"
 suite = "oci"
-statement = "A config whose bytes are not its digest is refused"
+statement = "A config whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
@@ -3502,7 +3502,7 @@ theorems = ["Oci.Image.OCI_08_a_layer_of_the_wrong_size_is_refused"]
 id = "OCI-09"
 level = "build"
 suite = "oci"
-statement = "A layer whose bytes are not its digest is refused"
+statement = "A layer whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_09_a_layer_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
