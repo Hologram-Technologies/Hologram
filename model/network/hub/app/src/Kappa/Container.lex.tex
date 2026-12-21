@@ -19,13 +19,13 @@ definition{name: linkRefusal, parameters: [isItsKappa : Bool, isTheEntry : Bool,
 
 definition{name: entryCount, parameters: [entries : (List Bytes)], result: Nat, body: (match entries | List.nil => 0 | List.cons e more => ((entryCount more) + 1)), recursive_argument: entries}
 
-definition{name: blockRefusal, parameters: [b : Block, entry : Bytes, size : Nat, k : Nat], result: Nat, body: (linkRefusal (project b isItsKappa) (Foundation.Text::sameBytes (project b kappa) entry) ((project b size) =? (payloadAt size k)))}
+definition{name: blockRefusal, parameters: [b : Block, entry : Bytes, size : Nat, k : Nat], result: Nat, body: (linkRefusal (project b isItsKappa) (Foundation.Text::sameBytes (project b kappa) entry) ((project b size) =? (payloadAt size k))), axioms: [Quot.sound, propext]}
 
-definition{name: walk, parameters: [blocks : (List Block), entries : (List Bytes), size : Nat, k : Nat], result: Nat, body: (match blocks | List.nil => (if ((entryCount entries) =? 0) then 0 else 6) | List.cons b more => (match entries | List.nil => 6 | List.cons e rest => (if ((blockRefusal b e size k) =? 0) then (walk more rest size (k + 1)) else (blockRefusal b e size k)))), recursive_argument: blocks}
+definition{name: walk, parameters: [blocks : (List Block), entries : (List Bytes), size : Nat, k : Nat], result: Nat, body: (match blocks | List.nil => (if ((entryCount entries) =? 0) then 0 else 6) | List.cons b more => (match entries | List.nil => 6 | List.cons e rest => (if ((blockRefusal b e size k) =? 0) then (walk more rest size (k + 1)) else (blockRefusal b e size k)))), recursive_argument: blocks, axioms: [Quot.sound, propext]}
 
 structure{name: Node, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: isItsKappa, type: Bool}, {name: size, type: Nat}, {name: children, type: (List Bytes)}]}
 
-definition{name: nodeRefusal, parameters: [head : Bytes, n : Node, blocks : (List Block)], result: Nat, body: (if (not (project n isItsKappa)) then 1 else (if (not (Foundation.Text::sameBytes (project n kappa) head)) then 7 else (if (not ((entryCount (project n children)) =? (Kappa.Object::blocksFor (project n size)))) then 6 else (walk blocks (project n children) (project n size) 0))))}
+definition{name: nodeRefusal, parameters: [head : Bytes, n : Node, blocks : (List Block)], result: Nat, body: (if (not (project n isItsKappa)) then 1 else (if (not (Foundation.Text::sameBytes (project n kappa) head)) then 7 else (if (not ((entryCount (project n children)) =? (Kappa.Object::blocksFor (project n size)))) then 6 else (walk blocks (project n children) (project n size) 0)))), axioms: [Quot.sound, propext]}
 
 definition{name: formRefusal, parameters: [form : Nat], result: Nat, body: (if (form =? 1) then 0 else 26)}
 
@@ -47,21 +47,21 @@ definition{name: keyExecutable, parameters: [], result: Bytes, body: 0x657865637
 
 definition{name: memberFields, parameters: [ms : (List Member)], result: (List Kappa.Object::Field), body: (match ms | List.nil => (nil Kappa.Object::Field) | List.cons m more => (cons (record Kappa.Object::Field {key := (project m name), item := (Kappa.Object::linkItem (project m target))}) (memberFields more))), recursive_argument: ms}
 
-definition{name: revisionFields, parameters: [r : Revision], result: (List Kappa.Object::Field), body: (cons (record Kappa.Object::Field {key := (keyKind), item := (Kappa.Object::textItem (project r kind))}) (cons (record Kappa.Object::Field {key := (keyManifest), item := (Kappa.Object::linkItem (project r manifest))}) (cons (record Kappa.Object::Field {key := (keyMembers), item := (Kappa.Object::mapItem (memberFields (project r members)))}) (cons (record Kappa.Object::Field {key := (keyExecutable), item := (Kappa.Object::linkItem (project r executable))}) (nil Kappa.Object::Field)))))}
+definition{name: revisionFields, parameters: [r : Revision], result: (List Kappa.Object::Field), body: (cons (record Kappa.Object::Field {key := (keyKind), item := (Kappa.Object::textItem (project r kind))}) (cons (record Kappa.Object::Field {key := (keyManifest), item := (Kappa.Object::linkItem (project r manifest))}) (cons (record Kappa.Object::Field {key := (keyMembers), item := (Kappa.Object::mapItem (memberFields (project r members)))}) (cons (record Kappa.Object::Field {key := (keyExecutable), item := (Kappa.Object::linkItem (project r executable))}) (nil Kappa.Object::Field))))), axioms: [Quot.sound, propext]}
 
-definition{name: hasField, parameters: [fs : (List Kappa.Object::Field), name : Bytes], result: Bool, body: (match fs | List.nil => false | List.cons f more => (if (Foundation.Text::sameBytes (project f key) name) then true else (hasField more name))), recursive_argument: fs}
+definition{name: hasField, parameters: [fs : (List Kappa.Object::Field), name : Bytes], result: Bool, body: (match fs | List.nil => false | List.cons f more => (if (Foundation.Text::sameBytes (project f key) name) then true else (hasField more name))), recursive_argument: fs, axioms: [Quot.sound, propext]}
 
-definition{name: fieldsRefusal, parameters: [fs : (List Kappa.Object::Field)], result: Nat, body: (if (((Kappa.Object::fieldCount fs) =? 4) && (((hasField fs (keyKind)) && (hasField fs (keyManifest))) && ((hasField fs (keyMembers)) && (hasField fs (keyExecutable))))) then 0 else 8)}
+definition{name: fieldsRefusal, parameters: [fs : (List Kappa.Object::Field)], result: Nat, body: (if (((Kappa.Object::fieldCount fs) =? 4) && (((hasField fs (keyKind)) && (hasField fs (keyManifest))) && ((hasField fs (keyMembers)) && (hasField fs (keyExecutable))))) then 0 else 8), axioms: [Quot.sound, propext]}
 
-definition{name: holds, parameters: [ms : (List Member), m : Member], result: Bool, body: (match ms | List.nil => false | List.cons g more => (if ((Foundation.Text::sameBytes (project g name) (project m name)) && (Foundation.Text::sameBytes (project g target) (project m target))) then true else (holds more m))), recursive_argument: ms}
+definition{name: holds, parameters: [ms : (List Member), m : Member], result: Bool, body: (match ms | List.nil => false | List.cons g more => (if ((Foundation.Text::sameBytes (project g name) (project m name)) && (Foundation.Text::sameBytes (project g target) (project m target))) then true else (holds more m))), recursive_argument: ms, axioms: [Quot.sound, propext]}
 
-definition{name: allHeld, parameters: [ms : (List Member), by : (List Member)], result: Bool, body: (match ms | List.nil => true | List.cons m more => (if (holds by m) then (allHeld more by) else false)), recursive_argument: ms}
+definition{name: allHeld, parameters: [ms : (List Member), by : (List Member)], result: Bool, body: (match ms | List.nil => true | List.cons m more => (if (holds by m) then (allHeld more by) else false)), recursive_argument: ms, axioms: [Quot.sound, propext]}
 
-definition{name: hasName, parameters: [ms : (List Member), name : Bytes], result: Bool, body: (match ms | List.nil => false | List.cons m more => (if (Foundation.Text::sameBytes (project m name) name) then true else (hasName more name))), recursive_argument: ms}
+definition{name: hasName, parameters: [ms : (List Member), name : Bytes], result: Bool, body: (match ms | List.nil => false | List.cons m more => (if (Foundation.Text::sameBytes (project m name) name) then true else (hasName more name))), recursive_argument: ms, axioms: [Quot.sound, propext]}
 
-definition{name: namesDiffer, parameters: [ms : (List Member)], result: Bool, body: (match ms | List.nil => true | List.cons m more => (if (hasName more (project m name)) then false else (namesDiffer more))), recursive_argument: ms}
+definition{name: namesDiffer, parameters: [ms : (List Member)], result: Bool, body: (match ms | List.nil => true | List.cons m more => (if (hasName more (project m name)) then false else (namesDiffer more))), recursive_argument: ms, axioms: [Quot.sound, propext]}
 
-definition{name: membersRefusal, parameters: [declared : (List Member), found : (List Member)], result: Nat, body: (if (not ((namesDiffer declared) && (namesDiffer found))) then 9 else (if (allHeld declared found) then (if (allHeld found declared) then 0 else 11) else 10))}
+definition{name: membersRefusal, parameters: [declared : (List Member), found : (List Member)], result: Nat, body: (if (not ((namesDiffer declared) && (namesDiffer found))) then 9 else (if (allHeld declared found) then (if (allHeld found declared) then 0 else 11) else 10)), axioms: [Quot.sound, propext]}
 
 definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "blocks.kappa" else (if (code =? 2) then "container.entry" else (if (code =? 3) then "container.size" else (if (code =? 4) then "container.next" else (if (code =? 5) then "container.range" else (if (code =? 6) then "container.count" else (if (code =? 7) then "container.head" else (if (code =? 8) then "container.fields" else (if (code =? 9) then "container.member-repeated" else (if (code =? 10) then "container.member-missing" else (if (code =? 11) then "container.member-extra" else (if (code =? 12) then "container.plan-repeat" else (if (code =? 13) then "container.window" else (if (code =? 14) then "container.own-records" else (if (code =? 15) then "container.second-holder-early" else (if (code =? 16) then "container.class-unknown" else (if (code =? 17) then "container.range-not-served" else (if (code =? 18) then "container.over-cap" else (if (code =? 19) then "container.not-kept-yet" else (if (code =? 20) then "container.child-unsigned" else (if (code =? 21) then "container.table-not-folding" else (if (code =? 22) then "container.place" else (if (code =? 23) then "container.memory-size" else (if (code =? 24) then "container.memory-block" else (if (code =? 25) then "container.memory-count" else (if (code =? 26) then "container.chained" else ""))))))))))))))))))))))))))}
 
@@ -199,17 +199,17 @@ structure{name: Hand, type_parameters: [], parameters: [], fields: [{name: place
 
 definition{name: atPlace, parameters: [l : (List Bytes), i : Nat], result: Bytes, body: (match l | List.nil => (Foundation.Text::empty) | List.cons a more => (if (i =? 1) then a else (atPlace more (prim subtract i 1 : Nat)))), recursive_argument: l}
 
-definition{name: handRefusal, parameters: [l : (List Bytes), h : Hand], result: Nat, body: (if (((project h place) =? 0) || ((entryCount l) <? (project h place))) then 22 else (if (not ((project h fact) =? 1)) then 1 else (if (Foundation.Text::sameBytes (project h kappa) (atPlace l (project h place))) then 0 else 2)))}
+definition{name: handRefusal, parameters: [l : (List Bytes), h : Hand], result: Nat, body: (if (((project h place) =? 0) || ((entryCount l) <? (project h place))) then 22 else (if (not ((project h fact) =? 1)) then 1 else (if (Foundation.Text::sameBytes (project h kappa) (atPlace l (project h place))) then 0 else 2))), axioms: [Quot.sound, propext]}
 
-definition{name: handsRefusal, parameters: [l : (List Bytes), hs : (List Hand)], result: Nat, body: (match hs | List.nil => 0 | List.cons h more => (if ((handRefusal l h) =? 0) then (handsRefusal l more) else (handRefusal l h))), recursive_argument: hs}
+definition{name: handsRefusal, parameters: [l : (List Bytes), hs : (List Hand)], result: Nat, body: (match hs | List.nil => 0 | List.cons h more => (if ((handRefusal l h) =? 0) then (handsRefusal l more) else (handRefusal l h))), recursive_argument: hs, axioms: [Quot.sound, propext]}
 
-definition{name: heldPlaces, parameters: [l : (List Bytes), hs : (List Hand)], result: (List Nat), body: (match hs | List.nil => (nil Nat) | List.cons h more => (if ((handRefusal l h) =? 0) then (cons (project h place) (heldPlaces l more)) else (heldPlaces l more))), recursive_argument: hs}
+definition{name: heldPlaces, parameters: [l : (List Bytes), hs : (List Hand)], result: (List Nat), body: (match hs | List.nil => (nil Nat) | List.cons h more => (if ((handRefusal l h) =? 0) then (cons (project h place) (heldPlaces l more)) else (heldPlaces l more))), recursive_argument: hs, axioms: [Quot.sound, propext]}
 
 definition{name: placesOf, parameters: [l : (List Bytes), i : Nat], result: (List Nat), body: (match l | List.nil => (nil Nat) | List.cons a more => (cons i (placesOf more (i + 1)))), recursive_argument: l}
 
-definition{name: missing, parameters: [l : (List Bytes), hs : (List Hand), window : Nat], result: (List Nat), body: (next (placesOf l 1) (heldPlaces l hs) window)}
+definition{name: missing, parameters: [l : (List Bytes), hs : (List Hand), window : Nat], result: (List Nat), body: (next (placesOf l 1) (heldPlaces l hs) window), axioms: [Quot.sound, propext]}
 
-definition{name: isWhole, parameters: [l : (List Bytes), hs : (List Hand)], result: Bool, body: (if ((0 <? (entryCount l)) && ((handsRefusal l hs) =? 0)) then (match (missing l hs 1) | List.nil => true | List.cons a more => false) else false)}
+definition{name: isWhole, parameters: [l : (List Bytes), hs : (List Hand)], result: Bool, body: (if ((0 <? (entryCount l)) && ((handsRefusal l hs) =? 0)) then (match (missing l hs 1) | List.nil => true | List.cons a more => false) else false), axioms: [Quot.sound, propext]}
 
 definition{name: threeList, parameters: [], result: (List Bytes), body: (cons 0x0a (cons 0x0b (cons 0x0c (nil Bytes))))}
 

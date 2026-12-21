@@ -12,7 +12,7 @@ definition{name: cat3, parameters: [a : Bytes, b : Bytes, c : Bytes], result: By
 
 definition{name: len, parameters: [s : Bytes], result: Nat, body: (prim length s : Nat)}
 
-definition{name: at, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat))}
+definition{name: at, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat)), axioms: [Quot.sound, propext]}
 
 definition{name: cut, parameters: [s : Bytes, start : Nat, count : Nat], result: Bytes, body: (match (prim slice s start (if ((start + count) <=? (len s)) then count else (prim subtract (len s) start : Nat)) : (Option Bytes)) | Option.none => (empty) | Option.some b => b)}
 
@@ -20,9 +20,9 @@ definition{name: from, parameters: [s : Bytes, start : Nat], result: Bytes, body
 
 definition{name: same, parameters: [a : Bytes, b : Bytes], result: Bool, body: (prim equal a b : Bool)}
 
-definition{name: sameFrom, parameters: [a : Bytes, b : Bytes, count : Nat], result: Bool, body: (match count | Nat.zero => true | Nat.succ rest => (((at a rest) =? (at b rest)) && (sameFrom a b rest))), recursive_argument: count}
+definition{name: sameFrom, parameters: [a : Bytes, b : Bytes, count : Nat], result: Bool, body: (match count | Nat.zero => true | Nat.succ rest => (((at a rest) =? (at b rest)) && (sameFrom a b rest))), recursive_argument: count, axioms: [Quot.sound, propext]}
 
-definition{name: sameBytes, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((len a) =? (len b)) && (sameFrom a b (len a)))}
+definition{name: sameBytes, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((len a) =? (len b)) && (sameFrom a b (len a))), axioms: [Quot.sound, propext]}
 
 definition{name: isEmpty, parameters: [s : Bytes], result: Bool, body: ((len s) =? 0)}
 
@@ -33,10 +33,11 @@ definition{
   body: (match fuel
     | Nat.zero => (len s)
     | Nat.succ more => (if ((len s) <=? i) then (len s) else (if ((at s i) =? b) then i else (findByte s b (i + 1) more)))),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
-definition{name: indexOfByte, parameters: [s : Bytes, b : Nat, i : Nat], result: Nat, body: (findByte s b i ((len s) + 1))}
+definition{name: indexOfByte, parameters: [s : Bytes, b : Nat, i : Nat], result: Nat, body: (findByte s b i ((len s) + 1)), axioms: [Quot.sound, propext]}
 
 definition{
   name: findText,
@@ -45,16 +46,17 @@ definition{
   body: (match fuel
     | Nat.zero => (len s)
     | Nat.succ more => (if ((len s) <? (i + (len p))) then (len s) else (if (same (cut s i (len p)) p) then i else (findText s p (indexOfByte s (at p 0) (i + 1)) more)))),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
-definition{name: indexOfText, parameters: [s : Bytes, p : Bytes, i : Nat], result: Nat, body: (findText s p (indexOfByte s (at p 0) i) ((len s) + 1))}
+definition{name: indexOfText, parameters: [s : Bytes, p : Bytes, i : Nat], result: Nat, body: (findText s p (indexOfByte s (at p 0) i) ((len s) + 1)), axioms: [Quot.sound, propext]}
 
-definition{name: contains, parameters: [s : Bytes, p : Bytes], result: Bool, body: ((indexOfText s p 0) <? (len s))}
+definition{name: contains, parameters: [s : Bytes, p : Bytes], result: Bool, body: ((indexOfText s p 0) <? (len s)), axioms: [Quot.sound, propext]}
 
-definition{name: upTo, parameters: [s : Bytes, b : Nat, i : Nat], result: Bytes, body: (cut s i (prim subtract (indexOfByte s b i) i : Nat))}
+definition{name: upTo, parameters: [s : Bytes, b : Nat, i : Nat], result: Bytes, body: (cut s i (prim subtract (indexOfByte s b i) i : Nat)), axioms: [Quot.sound, propext]}
 
-definition{name: afterByte, parameters: [s : Bytes, b : Nat, i : Nat], result: Nat, body: ((indexOfByte s b i) + 1)}
+definition{name: afterByte, parameters: [s : Bytes, b : Nat, i : Nat], result: Nat, body: ((indexOfByte s b i) + 1), axioms: [Quot.sound, propext]}
 
 definition{
   name: skipFields,
@@ -63,10 +65,11 @@ definition{
   body: (match fuel
     | Nat.zero => (len s)
     | Nat.succ more => (if (k =? 0) then i else (skipFields s b (afterByte s b i) (prim subtract k 1 : Nat) more))),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
-definition{name: field, parameters: [s : Bytes, b : Nat, k : Nat], result: Bytes, body: (upTo s b (skipFields s b 0 k (k + 1)))}
+definition{name: field, parameters: [s : Bytes, b : Nat, k : Nat], result: Bytes, body: (upTo s b (skipFields s b 0 k (k + 1))), axioms: [Quot.sound, propext]}
 
 definition{name: digitText, parameters: [d : Nat], result: Bytes, body: (cut (prim utf8_encode "0123456789" : Bytes) (prim remainder d 10 0 : Nat) 1)}
 
@@ -107,10 +110,11 @@ definition{
   body: (match fuel
     | Nat.zero => acc
     | Nat.succ more => (if (isDigit (at s i)) then (readDigits s (i + 1) ((prim multiply acc 10 : Nat) + (prim subtract (at s i) 48 : Nat)) more) else acc)),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
-definition{name: natOf, parameters: [s : Bytes], result: Nat, body: (readDigits s 0 0 ((len s) + 1))}
+definition{name: natOf, parameters: [s : Bytes], result: Nat, body: (readDigits s 0 0 ((len s) + 1)), axioms: [Quot.sound, propext]}
 
 definition{
   name: countDigits,
@@ -119,12 +123,13 @@ definition{
   body: (match fuel
     | Nat.zero => 0
     | Nat.succ more => (if (isDigit (at s i)) then ((countDigits s (i + 1) more) + 1) else 0)),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
 definition{name: scale6, parameters: [d : Nat], result: Nat, body: (if (d =? 0) then 1000000 else (if (d =? 1) then 100000 else (if (d =? 2) then 10000 else (if (d =? 3) then 1000 else (if (d =? 4) then 100 else (if (d =? 5) then 10 else 1))))))}
 
-definition{name: microOf, parameters: [s : Bytes], result: Nat, body: ((prim multiply (natOf s) 1000000 : Nat) + (if ((at s (indexOfByte s 46 0)) =? 46) then (prim multiply (readDigits (cut (from s ((indexOfByte s 46 0) + 1)) 0 6) 0 0 7) (scale6 (countDigits (cut (from s ((indexOfByte s 46 0) + 1)) 0 6) 0 7)) : Nat) else 0))}
+definition{name: microOf, parameters: [s : Bytes], result: Nat, body: ((prim multiply (natOf s) 1000000 : Nat) + (if ((at s (indexOfByte s 46 0)) =? 46) then (prim multiply (readDigits (cut (from s ((indexOfByte s 46 0) + 1)) 0 6) 0 0 7) (scale6 (countDigits (cut (from s ((indexOfByte s 46 0) + 1)) 0 6) 0 7)) : Nat) else 0)), axioms: [Quot.sound, propext]}
 
 definition{name: entity, parameters: [c : Nat], result: Bytes, body: (if (c =? 60) then (prim utf8_encode "&lt;" : Bytes) else (if (c =? 62) then (prim utf8_encode "&gt;" : Bytes) else (if (c =? 38) then (prim utf8_encode "&amp;" : Bytes) else (if (c =? 34) then (prim utf8_encode "&quot;" : Bytes) else (prim utf8_encode "&#39;" : Bytes)))))}
 
@@ -137,10 +142,11 @@ definition{
   body: (match fuel
     | Nat.zero => (empty)
     | Nat.succ more => (if ((len s) <=? i) then (cut s start (prim subtract i start : Nat)) else (if (special (at s i)) then (cat3 (cut s start (prim subtract i start : Nat)) (entity (at s i)) (escapeFrom s (i + 1) (i + 1) more)) else (if ((at s i) <? 32) then (cat (cut s start (prim subtract i start : Nat)) (escapeFrom s (i + 1) (i + 1) more)) else (escapeFrom s (i + 1) start more))))),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
-definition{name: esc, parameters: [s : Bytes], result: Bytes, body: (escapeFrom s 0 0 ((len s) + 1))}
+definition{name: esc, parameters: [s : Bytes], result: Bytes, body: (escapeFrom s 0 0 ((len s) + 1)), axioms: [Quot.sound, propext]}
 
 definition{name: marker, parameters: [c : Nat], result: Bool, body: ((c =? 1) || ((c =? 2) || (c =? 31)))}
 
@@ -151,10 +157,11 @@ definition{
   body: (match fuel
     | Nat.zero => (empty)
     | Nat.succ more => (if ((len s) <=? i) then (cut s start (prim subtract i start : Nat)) else (if (special (at s i)) then (cat3 (cut s start (prim subtract i start : Nat)) (entity (at s i)) (escapeMarkedFrom s (i + 1) (i + 1) more)) else (if (((at s i) <? 32) && (not (marker (at s i)))) then (cat (cut s start (prim subtract i start : Nat)) (escapeMarkedFrom s (i + 1) (i + 1) more)) else (escapeMarkedFrom s (i + 1) start more))))),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
-definition{name: escMarked, parameters: [s : Bytes], result: Bytes, body: (escapeMarkedFrom s 0 0 ((len s) + 1))}
+definition{name: escMarked, parameters: [s : Bytes], result: Bytes, body: (escapeMarkedFrom s 0 0 ((len s) + 1)), axioms: [Quot.sound, propext]}
 
 definition{
   name: jsonSafeFrom,
@@ -163,23 +170,24 @@ definition{
   body: (match fuel
     | Nat.zero => (empty)
     | Nat.succ more => (if ((len s) <=? i) then (cut s start (prim subtract i start : Nat)) else (if (((at s i) =? 34) || ((at s i) =? 92)) then (cat3 (cut s start (prim subtract i start : Nat)) (cat 0x5c (cut s i 1)) (jsonSafeFrom s (i + 1) (i + 1) more)) else (if ((at s i) <? 32) then (cat (cut s start (prim subtract i start : Nat)) (jsonSafeFrom s (i + 1) (i + 1) more)) else (jsonSafeFrom s (i + 1) start more))))),
-  recursive_argument: fuel
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
 }
 
-definition{name: jsonSafe, parameters: [s : Bytes], result: Bytes, body: (jsonSafeFrom s 0 0 (prim multiply ((len s) + 1) 2 : Nat))}
+definition{name: jsonSafe, parameters: [s : Bytes], result: Bytes, body: (jsonSafeFrom s 0 0 (prim multiply ((len s) + 1) 2 : Nat)), axioms: [Quot.sound, propext]}
 
 definition{name: keyPattern, parameters: [key : Bytes], result: Bytes, body: (cat3 0x22 key 0x223a)}
 
-definition{name: valueStart, parameters: [line : Bytes, key : Bytes], result: Nat, body: ((indexOfText line (keyPattern key) 0) + (len (keyPattern key)))}
+definition{name: valueStart, parameters: [line : Bytes, key : Bytes], result: Nat, body: ((indexOfText line (keyPattern key) 0) + (len (keyPattern key))), axioms: [Quot.sound, propext]}
 
-definition{name: hasKey, parameters: [line : Bytes, key : Bytes], result: Bool, body: ((indexOfText line (keyPattern key) 0) <? (len line))}
+definition{name: hasKey, parameters: [line : Bytes, key : Bytes], result: Bool, body: ((indexOfText line (keyPattern key) 0) <? (len line)), axioms: [Quot.sound, propext]}
 
-definition{name: jstr, parameters: [line : Bytes, key : Bytes], result: Bytes, body: (if (not (hasKey line key)) then (empty) else (if ((at line (valueStart line key)) =? 34) then (upTo line 34 ((valueStart line key) + 1)) else (cut line (valueStart line key) (prim subtract (if ((indexOfByte line 44 (valueStart line key)) <? (indexOfByte line 125 (valueStart line key))) then (indexOfByte line 44 (valueStart line key)) else (indexOfByte line 125 (valueStart line key))) (valueStart line key) : Nat))))}
+definition{name: jstr, parameters: [line : Bytes, key : Bytes], result: Bytes, body: (if (not (hasKey line key)) then (empty) else (if ((at line (valueStart line key)) =? 34) then (upTo line 34 ((valueStart line key) + 1)) else (cut line (valueStart line key) (prim subtract (if ((indexOfByte line 44 (valueStart line key)) <? (indexOfByte line 125 (valueStart line key))) then (indexOfByte line 44 (valueStart line key)) else (indexOfByte line 125 (valueStart line key))) (valueStart line key) : Nat)))), axioms: [Quot.sound, propext]}
 
-definition{name: jnum, parameters: [line : Bytes, key : Bytes], result: Nat, body: (natOf (jstr line key))}
+definition{name: jnum, parameters: [line : Bytes, key : Bytes], result: Nat, body: (natOf (jstr line key)), axioms: [Quot.sound, propext]}
 
-definition{name: formAt, parameters: [form : Bytes, name : Bytes], result: Nat, body: (indexOfText (cat 0x0a form) (cat3 0x0a name 0x3d) 0)}
+definition{name: formAt, parameters: [form : Bytes, name : Bytes], result: Nat, body: (indexOfText (cat 0x0a form) (cat3 0x0a name 0x3d) 0), axioms: [Quot.sound, propext]}
 
-definition{name: formValue, parameters: [form : Bytes, name : Bytes], result: Bytes, body: (if ((formAt form name) <? ((len form) + 1)) then (upTo (cat form 0x0a) 10 ((formAt form name) + ((len name) + 1))) else (empty))}
+definition{name: formValue, parameters: [form : Bytes, name : Bytes], result: Bytes, body: (if ((formAt form name) <? ((len form) + 1)) then (upTo (cat form 0x0a) 10 ((formAt form name) + ((len name) + 1))) else (empty)), axioms: [Quot.sound, propext]}
 \end{semanticmodule}
 \end{lexlean}
