@@ -192,12 +192,12 @@ What the invite is and is not: it is the authority. Anyone it is passed to can u
 
 The fifth word of the net kernel, 10 theorems; the kernel is now 48 theorems, 81 vectors, 1,501,758 bytes (111,132 gzipped). Planted defect: "when host is ungranted then refuse" made to answer `exit`; refused, `reachInv001Holds` to `003` and `010`; restored.
 
-`hosts/web/net-reach.mjs` gathers its five facts for a connection and acts: the container itself and the pinned mirror are answered here; `<name>.device.holospace` is carried as a stream to a port that device shared; any public host is refused with one registered sentence. The module names no exit, and a test reads its source to hold it to that. It is not yet wired into the Linux machine's network card (`machine-net.mjs`) or a container's sockets (`network.mjs`): what exists is the decision and the stream, tested with a listener behind a shared port.
+`hosts/web/net-reach.mjs` gathered its five facts for a connection and acted: the container itself and the pinned mirror are answered here; `<name>.device.holospace` is carried as a stream to a port that device shared; any public host is refused with one registered sentence. The module names no exit, and a test reads its source to hold it to that. It was never wired into the Linux machine's network card (`machine-net.mjs`) or a container's sockets (`network.mjs`): what exists is the decision and the stream, tested with a listener behind a shared port. It was removed on 2026-12-21, still unconnected, so that a fix elsewhere did not add to the hand-written decisions the hosts gate counts; the word and its proofs stay in the kernel, and the host side is to be written again, or generated, when the network card is wired to it.
 
 ### Tests
 
 - `test/share-link.test.mjs`, 8: the invite's one form and the four fields that would steer; a guest opening it with one file fetched of thirty-one and the relay seeing only sealed text; nothing outside the tree, and a push refused; a second holder refused; a private or local holospace making no link and an expired link contacting no one; revoke; a change followed; the relayed path.
-- `test/net-reach.test.mjs`, 4: a listener on another device reached by name; an unshared port and an absent device refused; itself and the mirror answered here; a public host refused with the registered words and no frame sent.
+- `test/net-reach.test.mjs`, 4 (removed with the module on 2026-12-21): a listener on another device reached by name; an unshared port and an absent device refused; itself and the mirror answered here; a public host refused with the registered words and no frame sent.
 - `test/share.browser.test.mjs`, three engines, passing: two pages, the relay a BroadcastChannel between them carrying only sealed text, the direct path the engine's own WebRTC on loopback (none in Playwright's WebKit, which shows "relayed").
 
 | One run, loopback, both pages on one machine | Chromium | Firefox | WebKit | Target |
