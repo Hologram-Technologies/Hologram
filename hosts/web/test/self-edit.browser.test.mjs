@@ -674,6 +674,55 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 
+  // The panel draws its thread again whenever the page tells it something: at the end of a run, twice, just as a person
+  // reaches for Keep all. A press that is down while that happens is still that press, and what came meanwhile is drawn after it.
+  test(`${name}: a press on Keep all, Undo all or Undo is not lost when the chat is drawn again before it is released`, { timeout: 300_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      const page = await context.newPage();
+      await page.goto(`${url}agents.html`);
+      await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
+      const chat = page.frameLocator("#chat");
+      // A conversation with something in it, so the thread is shown: no model is chosen, so nothing is sent or begun.
+      await chat.locator("textarea").fill("Rename the Agents heading.");
+      await chat.locator("textarea").press("Enter");
+      await chat.locator(".thread .error").getByText(/No model is chosen yet/).waitFor({ timeout: 120_000 });
+      await page.evaluate(() => {
+        globalThis.__asked = [];
+        window.addEventListener("message", (event) => { if (event.data?.holospacePanel === 1) globalThis.__asked.push(event.data.message?.type); });
+      });
+      /** Told to the panel as the page tells it; back once the panel has heard it. */
+      const told = (message) => page.evaluate((m) => new Promise((done) => {
+        const to = document.getElementById("chat").contentWindow;
+        to.addEventListener("message", () => done(), { once: true }); // after the panel's own listener, which was there first
+        to.postMessage(m, location.origin);
+      }), message);
+      const changed = (n) => ({ type: "review", files: Array.from({ length: n }, (_, i) => ({ path: `src/File${i}.lex.tex`, added: 1, removed: 1, hunks: 1 })) });
+      const lost = [];
+      for (const [label, says, before, during, after] of [
+        ["Keep all", "keepAll", [changed(1)], changed(2), "2 files"],
+        ["Undo all", "undoAll", [changed(1)], changed(3), "3 files"],
+        ["Undo", "undoKeep", [changed(0), { type: "kept", undo: true }], changed(4), "4 files"],
+      ]) {
+        for (const message of before) await told(message);
+        const box = await chat.locator(".changes").getByRole("button", { name: label, exact: true }).boundingBox();
+        await page.evaluate(() => { globalThis.__asked.length = 0; });
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await told(during);
+        await page.mouse.up();
+        // What the page told it during the press is on the screen after it, so nothing of either is lost.
+        await chat.locator(".changes .count").getByText(after, { exact: true }).waitFor({ timeout: 10_000 });
+        const heard = () => globalThis.__asked.filter((type) => /^(keepAll|undoAll|undoKeep)$/.test(type)).length > 0;
+        await page.waitForFunction(heard, null, { timeout: 5_000 }).catch(() => {}); // none in that time is said below
+        const asked = await page.evaluate(() => globalThis.__asked.filter((type) => /^(keepAll|undoAll|undoKeep)$/.test(type)));
+        if (asked.join() !== says) lost.push(`${label}: the page heard ${asked.join() || "nothing"}`);
+      }
+      assert.deepEqual(lost, [], "each press was heard once, as itself");
+    } finally { await browser.close(); }
+  });
+
   // The planted defect for the site's own index: one file's bytes are not the label the index names.
   test(`${name}: a file of Hologram's model whose bytes are not its label is refused, and no project is made`, { timeout: 300_000 }, async () => {
     const browser = await playwright[name].launch();
