@@ -1506,7 +1506,7 @@ theorems = ["Hci.Sockets.HCI_53_there_are_seven_sockets_and_no_eighth", "Hci.Soc
 id = "HCI-54"
 level = "build"
 suite = "hci"
-statement = "The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off"
+statement = "The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off; whether the bytes match is told to the rule, not proved"
 theorems = ["Hci.Sockets.HCI_54_a_digest_outside_the_pinned_set_is_refused", "Hci.Sockets.HCI_54_a_blob_that_is_not_its_kappa_is_refused", "Hci.Sockets.HCI_54_a_blob_that_is_not_its_digest_is_refused", "Hci.Sockets.HCI_54_a_pinned_blob_that_is_both_is_served", "Hci.Sockets.HCI_54_supply_is_not_guaranteed_while_fallback_is_on"]
 
 [[id]]
@@ -1961,14 +1961,14 @@ theorems = ["Hci.Registry.HCI_82_a_request_that_writes_is_never_served"]
 id = "HCI-83"
 level = "build"
 suite = "hci"
-statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned"
+statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned; the digest is computed by the model's evaluator, not proved"
 theorems = ["Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served", "Hci.Registry.HCI_83_bytes_that_do_not_match_their_digest_are_never_served"]
 
 [[id]]
 id = "HCI-84"
 level = "build"
 suite = "hci"
-statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 is tested by examples, the four AWS publishes for S3 among them, not proved"
+statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 and that its SHA-256 is right are tested by examples, the four AWS publishes for S3 among them, not proved"
 theorems = ["Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature"]
 
 [[id]]
@@ -2599,8 +2599,8 @@ theorems = ["Kappa.Module.KN_38_an_interface_in_its_form_is_read", "Kappa.Module
 id = "KN-39"
 level = "build"
 suite = "kappa-module"
-statement = "A release is one Node of type release, unblocked, whose children are pairs, a module's kappa then the kappa of that module's interface, in strictly ascending order of module kappa, at least one pair; so a module's interface is found through the release and no holo states it. A holo is a leaf for its own parts; the closure walk follows the kappas a holo states it needs, which are its children and its layers, and visits each module once. A child is a module: it must be a module of the release, and its contract must be one the holo's interface names; a need is matched by contract, so a child whose interface changes but whose contract does not still fits. A layer is walked as a leaf. A release with an odd number of children, with a module out of order or listed twice, with a module whose interface is not found in its form, that lacks a needed module, whose child has a contract the holo does not name, or in which a holo's interface names a contract none of its children offers, is refused by name. Shown for these releases"
-theorems = ["Kappa.Module.KN_39_a_release_pairing_two_modules_with_their_interfaces_is_read", "Kappa.Module.KN_39_and_is_182_bytes", "Kappa.Module.KN_39_the_interfaces_themselves_need_no_order", "Kappa.Module.KN_39_modules_out_of_order_are_refused", "Kappa.Module.KN_39_a_module_listed_twice_is_refused", "Kappa.Module.KN_39_a_module_without_its_interface_is_refused", "Kappa.Module.KN_39_a_release_over_no_modules_is_refused", "Kappa.Module.KN_39_an_interface_is_not_a_release", "Kappa.Module.KN_39_a_release_holding_every_needed_module_is_walked", "Kappa.Module.KN_39_a_release_lacking_a_needed_module_is_refused", "Kappa.Module.KN_39_a_child_with_a_contract_the_holo_does_not_name_is_refused", "Kappa.Module.KN_39_a_module_whose_interface_is_not_found_is_refused", "Kappa.Module.KN_39_a_module_two_others_need_is_walked_once", "Kappa.Module.KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_modules", "Kappa.Module.KN_39_a_holo_whose_stated_need_no_child_offers_is_refused", "Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused", "Kappa.Module.KN_39_a_child_whose_interface_changed_but_not_its_contract_still_fits", "Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused"]
+statement = "A release is one Node of type release, unblocked, whose children are pairs, a module's kappa then the kappa of that module's interface, in strictly ascending order of module kappa, at least one pair; so a module's interface is found through the release. The closure walk takes one entry per module in the release's order: its interface, and the place in the release of each module it imports. A place is checked, not trusted: it must be inside the release, and the contract found there must be one the module's interface names; a need is matched by contract, so an import whose interface changes but whose contract does not still fits. A release with an odd number of children, with a module out of order or listed twice, with a module whose interface is not found in its form, that lacks a needed module, with an import whose contract the module does not name, or in which an interface names a contract none of its imports offers, is refused by name. Shown for these releases"
+theorems = ["Kappa.Module.KN_39_a_release_pairing_two_modules_with_their_interfaces_is_read", "Kappa.Module.KN_39_and_is_182_bytes", "Kappa.Module.KN_39_the_interfaces_themselves_need_no_order", "Kappa.Module.KN_39_modules_out_of_order_are_refused", "Kappa.Module.KN_39_a_module_listed_twice_is_refused", "Kappa.Module.KN_39_a_module_without_its_interface_is_refused", "Kappa.Module.KN_39_a_release_over_no_modules_is_refused", "Kappa.Module.KN_39_an_interface_is_not_a_release", "Kappa.Module.KN_39_a_release_holding_every_needed_module_is_walked", "Kappa.Module.KN_39_a_release_lacking_a_needed_module_is_refused", "Kappa.Module.KN_39_an_import_with_a_contract_the_module_does_not_name_is_refused", "Kappa.Module.KN_39_a_module_whose_interface_is_not_found_is_refused", "Kappa.Module.KN_39_a_module_two_others_need_is_walked_once", "Kappa.Module.KN_39_a_module_whose_stated_need_no_import_offers_is_refused", "Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused", "Kappa.Module.KN_39_an_import_whose_interface_changed_but_not_its_contract_still_fits", "Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused"]
 
 [[id]]
 id = "KU-01"
@@ -3460,7 +3460,7 @@ theorems = ["Oci.Image.OCI_02_a_manifest_that_is_not_well_formed_is_refused"]
 id = "OCI-03"
 level = "build"
 suite = "oci"
-statement = "A manifest whose bytes are not its digest is refused"
+statement = "A manifest whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
@@ -3474,7 +3474,7 @@ theorems = ["Oci.Image.OCI_04_an_image_with_no_build_the_machine_runs_is_refused
 id = "OCI-05"
 level = "build"
 suite = "oci"
-statement = "A config whose bytes are not its digest is refused"
+statement = "A config whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
@@ -3502,7 +3502,7 @@ theorems = ["Oci.Image.OCI_08_a_layer_of_the_wrong_size_is_refused"]
 id = "OCI-09"
 level = "build"
 suite = "oci"
-statement = "A layer whose bytes are not its digest is refused"
+statement = "A layer whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_09_a_layer_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
@@ -4666,3 +4666,52 @@ level = "build"
 suite = "kappa-space"
 statement = "Asking for a granted result is a cache ask under the reader's own preset (SPC-10): a reader on This device asks nobody, Private cloud asks no outside holder, and Hybrid cloud asks one only for the sealed result. The holder asked sees which address is asked for and when (SPC-10); nothing in this row hides that"
 theorems = ["Kappa.Space.SPC_16_asking_for_a_granted_result_is_a_cache_ask", "Kappa.Space.SPC_16_a_reader_on_this_device_asks_nobody", "Kappa.Space.SPC_16_a_reader_under_private_cloud_asks_no_outside_holder", "Kappa.Space.SPC_16_a_reader_under_hybrid_cloud_asks_an_outside_holder_for_the_sealed_result", "Kappa.Space.SPC_16_a_reader_never_asks_an_outside_holder_for_it_unsealed"]
+
+[[id]]
+id = "SPC-17"
+level = "build"
+suite = "kappa-cache"
+statement = "Publishing to a public cache is off until the person's one recorded yes, counted as SPC-01 counts a yes; a missing or uncounted yes publishes nothing. Rule only: nothing publishes, serves or switches this on. Left out: checking the signature on the yes, which the host does"
+theorems = ["Kappa.Cache.SPC_17_nothing_is_published_without_the_persons_counted_yes", "Kappa.Cache.SPC_17_a_missing_yes_publishes_nothing", "Kappa.Cache.SPC_17_a_record_without_the_yes_publishes_nothing", "Kappa.Cache.SPC_17_the_yes_counts_only_as_kappa_space_counts_it", "Kappa.Cache.SPC_17_a_counted_yes_lets_a_public_result_be_published"]
+
+[[id]]
+id = "SPC-18"
+level = "build"
+suite = "kappa-cache"
+statement = "Only a Step whose rule and inputs are all public is published; one private or unknown part keeps it private (SPC-09), and a grant never makes it public (SPC-15). Rule only: nothing publishes, serves or switches this on. Limits: the computed public flag is shown for a private rule and for a private or unknown first input, whatever follows, and for one all-public Step; whether a part is public is a fact from the host"
+theorems = ["Kappa.Cache.SPC_18_only_a_public_step_is_published", "Kappa.Cache.SPC_18_a_private_rule_makes_the_step_private", "Kappa.Cache.SPC_18_a_private_input_makes_the_step_private", "Kappa.Cache.SPC_18_an_input_not_known_to_be_public_makes_the_step_private", "Kappa.Cache.SPC_18_a_public_rule_over_public_inputs_is_public", "Kappa.Cache.SPC_18_a_step_with_a_private_input_is_never_published", "Kappa.Cache.SPC_18_a_grant_never_makes_a_step_public"]
+
+[[id]]
+id = "SPC-19"
+level = "build"
+suite = "kappa-cache"
+statement = "An entry is published by the cache's signer, never by the person's own key. Rule only: nothing publishes, serves or switches this on. Limits: this keeps the person's key off the entry a reader sees; the cache's signer still learns who asked it to publish"
+theorems = ["Kappa.Cache.SPC_19_an_entry_is_published_only_by_the_caches_signer", "Kappa.Cache.SPC_19_the_persons_own_key_never_publishes_an_entry", "Kappa.Cache.SPC_19_an_unknown_signer_publishes_nothing", "Kappa.Cache.SPC_19_the_caches_signer_publishes_a_public_entry"]
+
+[[id]]
+id = "SPC-20"
+level = "build"
+suite = "kappa-cache"
+statement = "An entry is admitted only with three signers, two implementation families and two hosts; each is counted once, and only from attestations of that same claim whose signature was checked and whose signer is on the roster, stands and is not struck. Admission is recomputed from today's evidence, never stored. Rule only: nothing publishes, serves or switches this on. With only two trusted signers no entry can be admitted, so until a third is on the roster this rule admits nothing. Limits: the three thresholds hold for every count; counting is shown for the stated lists only. Left out: who is on the roster, and whether an attestation tells the truth about its family and host"
+theorems = ["Kappa.Cache.SPC_20_fewer_than_three_signers_admit_nothing", "Kappa.Cache.SPC_20_one_implementation_family_admits_nothing", "Kappa.Cache.SPC_20_one_host_admits_nothing", "Kappa.Cache.SPC_20_three_signers_two_families_and_two_hosts_admit", "Kappa.Cache.SPC_20_one_signer_twice_counts_once", "Kappa.Cache.SPC_20_an_attestation_of_another_claim_does_not_count", "Kappa.Cache.SPC_20_an_attestation_whose_signature_was_not_checked_does_not_count", "Kappa.Cache.SPC_20_a_signer_off_the_roster_does_not_count", "Kappa.Cache.SPC_20_a_signer_that_does_not_stand_does_not_count", "Kappa.Cache.SPC_20_a_struck_signer_does_not_count"]
+
+[[id]]
+id = "SPC-21"
+level = "build"
+suite = "kappa-cache"
+statement = "An entry that is not admitted is only a hint; by the cache's word alone an admitted one is translated and never more (KRC-06). Rule only: nothing publishes, serves or switches this on. Limits: a reader who counts the evidence itself may reach a higher label by KRC-06; this row is what the cache's answer alone gives"
+theorems = ["Kappa.Cache.SPC_21_an_admitted_entry_is_translated_and_any_other_is_only_a_hint", "Kappa.Cache.SPC_21_an_admitted_entry_is_translated", "Kappa.Cache.SPC_21_an_entry_never_admitted_is_never_kept", "Kappa.Cache.SPC_21_two_signers_entry_is_a_hint"]
+
+[[id]]
+id = "SPC-22"
+level = "build"
+suite = "kappa-cache"
+statement = "Two results under one key by one signer strike that signer, once both signatures are checked; a struck signer counts for nothing, so an entry it leaves with fewer than three standing signers, two families or two hosts falls back to a hint. A conflict alone un-admits an entry only when the conflicting result has two implementation families and two signers. Rule only: nothing publishes, serves or switches this on. Limits: a signer who admitted an entry can take it back to a hint by being struck, which loses nothing that cannot be recomputed; the strikes and the recounts are shown for the stated cases only"
+theorems = ["Kappa.Cache.SPC_22_two_results_under_one_key_strike_their_signer", "Kappa.Cache.SPC_22_nobody_is_struck_without_both_signatures_checked", "Kappa.Cache.SPC_22_two_signers_who_differ_strike_nobody_by_that_alone", "Kappa.Cache.SPC_22_one_result_said_twice_strikes_nobody", "Kappa.Cache.SPC_22_a_conflict_alone_unadmits_only_with_two_families_and_two_signers", "Kappa.Cache.SPC_22_a_conflicting_result_with_two_families_and_two_signers_unadmits", "Kappa.Cache.SPC_22_a_conflicting_result_with_one_signer_does_not_unadmit", "Kappa.Cache.SPC_22_a_strike_that_leaves_two_standing_signers_unadmits", "Kappa.Cache.SPC_22_a_strike_that_leaves_three_standing_signers_does_not_unadmit", "Kappa.Cache.SPC_22_a_signer_that_no_longer_stands_leaves_the_entry_unadmitted"]
+
+[[id]]
+id = "SPC-23"
+level = "build"
+suite = "kappa-cache"
+statement = "Once publishing is withdrawn nothing new is published, and in a union of two tapes the withdrawal wins. Rule only: nothing publishes, serves or switches this on. Limits: withdrawing recalls nothing already published, since others may hold it; a device that has not yet seen the withdrawal cannot apply it"
+theorems = ["Kappa.Cache.SPC_23_once_withdrawn_nothing_new_is_published", "Kappa.Cache.SPC_23_in_a_union_of_two_tapes_the_withdrawal_wins", "Kappa.Cache.SPC_23_withdrawing_recalls_nothing_already_published"]

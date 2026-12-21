@@ -9,9 +9,9 @@
 
 <h2>Your sovereign intelligence</h2>
 
-<h3>Next-generation virtual infrastructure for sovereign intelligence.</h3>
+<h3>Next-generation open virtual infrastructure for self-verifying intelligence.</h3>
 
-<p><em>Runs in a browser tab; nothing to install.</em></p>
+<p><em>Seamlessly run content-addressable Linux VMs, from edge to cloud.</em></p>
 
 </div>
 

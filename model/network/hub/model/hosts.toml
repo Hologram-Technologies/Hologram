@@ -538,8 +538,8 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 130
-lines = 345
+branches = 128
+lines = 339
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches. Outside code is moved, not new, when its bytes were at the base and no base path still holds them: a rename passes, a second copy does not."

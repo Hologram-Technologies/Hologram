@@ -321,7 +321,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-54 @build
-  Scenario: The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off
+  Scenario: The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off; whether the bytes match is told to the rule, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Sockets.HCI_54_a_digest_outside_the_pinned_set_is_refused
     Then prism-code build replays the hub vectors
@@ -495,13 +495,13 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-83 @build
-  Scenario: An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned
+  Scenario: An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned; the digest is computed by the model's evaluator, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served
     Then prism-code build replays the hub vectors
 
   @HCI-84 @build
-  Scenario: An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 is tested by examples, the four AWS publishes for S3 among them, not proved
+  Scenario: An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 and that its SHA-256 is right are tested by examples, the four AWS publishes for S3 among them, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature
     Then prism-code build replays the hub vectors
