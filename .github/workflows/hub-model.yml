@@ -88,7 +88,7 @@ jobs:
           node -e '
             const d = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), s = d.summary ?? {};
             console.log(JSON.stringify({ ok: d.ok, theorems: [s.theoremsVerified, s.theoremsDeclared], vectors: [s.vectorsPassed, s.vectorsTotal], ids: s.idsRegistered }));
-            if (!d.ok || s.theoremsVerified !== s.theoremsDeclared || s.vectorsPassed !== s.vectorsTotal || !s.vectorsTotal) process.exit(1);
+            if (!d.ok || !s.theoremsDeclared || s.theoremsVerified !== s.theoremsDeclared || s.vectorsPassed !== s.vectorsTotal || !s.vectorsTotal) process.exit(1);
           ' "$RUNNER_TEMP/build.json"
       - name: CONFORMANCE.md is the one this build wrote
         run: git diff --exit-code -- model/network/hub/CONFORMANCE.md
