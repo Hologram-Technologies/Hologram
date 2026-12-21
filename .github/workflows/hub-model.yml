@@ -14,11 +14,22 @@ on:
       - "tools/place.mjs"
       - "hosts/web/kappa-blocks.mjs"
       - "hosts/web/kappa-cid.mjs"
+      - "hosts/web/hash.mjs"
+      - "hosts/web/hash/**"
       - "hosts/web/vendor/prism-code/**"
+      - "hosts/web/toolchain/listing.json"
   push:
     branches: [main]
     paths:
       - "model/network/hub/**"
+      - ".github/workflows/hub-model.yml"
+      - "tools/place.mjs"
+      - "hosts/web/kappa-blocks.mjs"
+      - "hosts/web/kappa-cid.mjs"
+      - "hosts/web/hash.mjs"
+      - "hosts/web/hash/**"
+      - "hosts/web/vendor/prism-code/**"
+      - "hosts/web/toolchain/listing.json"
 
 concurrency:
   group: hub-model-${{ github.ref }}
@@ -32,7 +43,32 @@ env:
   PRISM_TELEMETRY: "0"
 
 jobs:
+  # Inputs (the paths the pull_request filter above names, everything the jobs below read) that a run of this workflow
+  # already passed whole: nothing is proved again, on a pull request or a push to main (.github/actions/kappa-pass). A
+  # request always runs.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/hub-model.yml
+          scope: hub-model
+
   build:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     steps:
@@ -83,6 +119,8 @@ jobs:
   # The application holohub.io runs: the hub's own rules from the same model files, as a small app of its own.
   site:
     name: the application holohub.io runs, from the same model
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     steps:
@@ -131,3 +169,20 @@ jobs:
             ${{ runner.temp }}/build.json
             model/network/hub/site/app/.prism/build/*.holo
           include-hidden-files: true
+
+  # The mark of a whole pass on these inputs, both jobs: a later run on the same inputs finds it (plan) and proves nothing
+  # again.
+  mark:
+    name: mark the whole pass
+    needs: [plan, build, site]
+    if: ${{ needs.build.result == 'success' && needs.site.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}

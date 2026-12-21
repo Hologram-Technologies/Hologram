@@ -103,7 +103,7 @@ Gate 3: every row at its target or beside a recorded decision, and the README sa
 - **A Cursor project opened unchanged** (`test/cursor-switch.test.mjs`). Its rules, AGENTS.md and glob-matched rules reach the agent. Its commands appear in the / menu. Its skills and custom agents load once trusted. Its hooks are listed and never run. Its `.cursorignore` keeps a folder from the model. Its `.cursor/mcp.json` servers are added on trust with nothing granted (they were parsed and never carried over before). No file of the project is written.
 - **Cursor's keys one by one:** `ide-extension.test.mjs`.
 - **The three-engine browser suite on a second machine:** CI's Linux runners.
-- **Safari itself:** `safari.mac.test.mjs` in CI's macOS job (#78).
+- **Safari itself:** tested in CI's macOS job (#78) until 2026-12-21, when the owner took macOS out of CI for now.
 - **Offline:** a returning visit runs a program, and the local Tab model completes code, with the network off.
 
 Left: the agent's own run with the network off, which needs an agent model running in the tab; today the agent's model is a provider the person grants. | M |
