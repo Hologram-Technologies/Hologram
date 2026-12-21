@@ -15,7 +15,7 @@ Feature: oci
     Then prism-code build replays the hub vectors
 
   @OCI-03 @build
-  Scenario: A manifest whose bytes are not its digest is refused
+  Scenario: A manifest whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved
     Given the model in app/src/Oci/
     When prism-code check has Lean's kernel prove Oci.Image.OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refused
     Then prism-code build replays the hub vectors
@@ -30,7 +30,7 @@ Feature: oci
     Then prism-code build replays the hub vectors
 
   @OCI-05 @build
-  Scenario: A config whose bytes are not its digest is refused
+  Scenario: A config whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved
     Given the model in app/src/Oci/
     When prism-code check has Lean's kernel prove Oci.Image.OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused
     Then prism-code build replays the hub vectors
@@ -55,7 +55,7 @@ Feature: oci
     Then prism-code build replays the hub vectors
 
   @OCI-09 @build
-  Scenario: A layer whose bytes are not its digest is refused
+  Scenario: A layer whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved
     Given the model in app/src/Oci/
     When prism-code check has Lean's kernel prove Oci.Image.OCI_09_a_layer_whose_bytes_are_not_its_digest_is_refused
     Then prism-code build replays the hub vectors
