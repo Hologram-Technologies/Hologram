@@ -27,7 +27,6 @@ These keep the licence they came with, and Apache-2.0 does not replace it:
 - The frame that every Prism app opens in, from [UOR-Foundation/template](https://github.com/UOR-Foundation/template): MIT or Apache-2.0, by its own authors. It is in `hosts/web/frame`, and in `bootstrap`, `frame`, `identity`, `site` and `lighthouserc.json` under `holohub`. An app you make with Hologram carries this frame
 - `vendor` folders, `hosts/web/lean-kernel` and `hosts/web/messenger`: the licences named beside them
 - `hosts/web/page/games`: Hologram's own code there stays under MIT or Apache-2.0, at your option, because it runs together with game engines under GPL-2.0, and code under Apache-2.0 alone cannot be joined with code under GPL-2.0 in one program. The seven GPL-2.0 engines are in `hosts/web/page/games/kappa`, and `NOTICES.txt` names them and their sources. They run in a worker of their own, and the rest of Hologram only exchanges messages with it
-- `hosts/web/page/holo-audio.js`: MIT, as the project it comes from is published
 - `services/holohub/spaces`: example apps whose built files carry code by others, under MIT and the other licences stated in them
 - Fonts in `hosts/web/media`, `services/holohub/web/fonts` and `services/holohub/site/fonts`: the SIL Open Font License, beside them
 - Style sheets copied from the Hologram brand kit, such as `hosts/web/brand/hologram-warm.css`: MPL-2.0
