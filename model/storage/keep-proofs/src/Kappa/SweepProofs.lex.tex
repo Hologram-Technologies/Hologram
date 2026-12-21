@@ -1,0 +1,183 @@
+\begin{lexlean}{Kappa.SweepProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Kappa.Sweep}
+\title{addition}
+\begin{semanticmodule}
+definition{name: over, parameters: [a : Nat, ks : (List Nat)], result: Nat, body: (prim subtract (Kappa.Sweep::found a ks) 1 : Nat)}
+
+theorem{name: found_is_at_most_one, parameters: [a : Nat, ks : (List Nat)], statement: ((over a ks) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::found, over]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::found, over]}, binders: [k, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: ks}, axioms: [Quot.sound, propext]}
+
+definition{name: apart, parameters: [a : Nat, b : Nat, ks : (List Nat)], result: Nat, body: ((prim subtract (Kappa.Sweep::found a ks) 1 : Nat) + ((prim subtract (Kappa.Sweep::found b ks) 1 : Nat) + (prim subtract (Kappa.Sweep::found a ks) ((Kappa.Sweep::found b ks) + ((prim subtract a b : Nat) + (prim subtract b a : Nat))) : Nat)))}
+
+theorem{name: equal_names_are_found_alike, parameters: [a : Nat, b : Nat, ks : (List Nat)], statement: ((apart a b ks) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::found, apart]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::found, apart]}, binders: [k, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: ks}, axioms: [Quot.sound, propext]}
+
+definition{name: shutOver, parameters: [links : (List Kappa.Sweep::Link), ks : (List Nat)], result: Nat, body: (prim subtract (Kappa.Sweep::shut links ks) 1 : Nat)}
+
+theorem{name: shut_is_at_most_one, parameters: [links : (List Kappa.Sweep::Link), ks : (List Nat)], statement: ((shutOver links ks) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::shut, shutOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::shut, shutOver]}, binders: [l, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: links}, axioms: [Quot.sound, propext]}
+
+definition{name: linked, parameters: [a : Nat, y : Nat, links : (List Kappa.Sweep::Link)], result: Nat, body: (match links | List.nil => 0 | List.cons l more => (if (a =? (project l source)) then (if (y =? (project l target)) then 1 else (linked a y more)) else (linked a y more))), recursive_argument: links}
+
+definition{name: linkSlack, parameters: [a : Nat, y : Nat, links : (List Kappa.Sweep::Link), ks : (List Nat)], result: Nat, body: (match links | List.nil => (over a ks) | List.cons l more => ((apart a (project l source) ks) + ((apart (project l target) y ks) + ((shutOver more ks) + (linkSlack a y more ks))))), recursive_argument: links}
+
+theorem{name: link_slack_is_zero, parameters: [a : Nat, y : Nat, links : (List Kappa.Sweep::Link), ks : (List Nat)], statement: ((linkSlack a y links ks) = 0), proof: induction{branches: [{proof: simplify{definitions: [found_is_at_most_one, linkSlack]}, binders: [], constructor: nil}, {proof: simplify{definitions: [equal_names_are_found_alike, hypothesis, linkSlack, shut_is_at_most_one]}, binders: [l, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: links}, axioms: [Quot.sound, propext]}
+
+definition{name: linkGap, parameters: [a : Nat, y : Nat, links : (List Kappa.Sweep::Link), ks : (List Nat)], result: Nat, body: (prim subtract ((linked a y links) + ((Kappa.Sweep::shut links ks) + (Kappa.Sweep::found a ks))) (2 + (Kappa.Sweep::found y ks)) : Nat)}
+
+theorem{name: a_link_keeps_its_target_when_nothing_slips, parameters: [a : Nat, y : Nat, links : (List Kappa.Sweep::Link), ks : (List Nat)], statement: (((linkSlack a y links ks) = 0) -> ((linkGap a y links ks) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::shut, linkGap, linkSlack, linked, over]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::shut, apart, linkGap, linkSlack, linked, shutOver]}, binders: [l, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: links}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_kept_object_keeps_what_it_links_to, parameters: [a : Nat, y : Nat, links : (List Kappa.Sweep::Link), ks : (List Nat)], statement: ((linkGap a y links ks) = 0), proof: simplify{definitions: [a_link_keeps_its_target_when_nothing_slips, link_slack_is_zero]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: tip, parameters: [root : Nat, path : (List Nat)], result: Nat, body: (match path | List.nil => root | List.cons y more => y)}
+
+definition{name: tipSlack, parameters: [root : Nat, y : Nat, more : (List Nat), ks : (List Nat)], result: Nat, body: (prim subtract (Kappa.Sweep::found y ks) (Kappa.Sweep::found (tip root (cons y more)) ks) : Nat)}
+
+theorem{name: the_end_of_a_chain_is_its_last_object, parameters: [root : Nat, y : Nat, more : (List Nat), ks : (List Nat)], statement: ((tipSlack root y more ks) = 0), proof: linear_arithmetic{definitions: [tip, tipSlack]}, axioms: [Quot.sound, propext]}
+
+definition{name: walk, parameters: [root : Nat, path : (List Nat), links : (List Kappa.Sweep::Link)], result: Nat, body: (match path | List.nil => 1 | List.cons y more => (if ((linked (tip root more) y links) =? 1) then (walk root more links) else 0)), recursive_argument: path}
+
+definition{name: walkOver, parameters: [root : Nat, path : (List Nat), links : (List Kappa.Sweep::Link)], result: Nat, body: (prim subtract (walk root path links) 1 : Nat)}
+
+theorem{name: walk_is_at_most_one, parameters: [root : Nat, path : (List Nat), links : (List Kappa.Sweep::Link)], statement: ((walkOver root path links) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [walk, walkOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [walk, walkOver]}, binders: [y, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: path}, axioms: [Quot.sound, propext]}
+
+definition{name: chainSlack, parameters: [root : Nat, path : (List Nat), links : (List Kappa.Sweep::Link), ks : (List Nat)], result: Nat, body: (match path | List.nil => (shutOver links ks) | List.cons y more => ((tipSlack root y more ks) + ((linkGap (tip root more) y links ks) + ((shutOver links ks) + ((over root ks) + ((walkOver root more links) + (chainSlack root more links ks))))))), recursive_argument: path}
+
+theorem{name: chain_slack_is_zero, parameters: [root : Nat, path : (List Nat), links : (List Kappa.Sweep::Link), ks : (List Nat)], statement: ((chainSlack root path links ks) = 0), proof: induction{branches: [{proof: simplify{definitions: [chainSlack, shut_is_at_most_one]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_kept_object_keeps_what_it_links_to, chainSlack, found_is_at_most_one, hypothesis, shut_is_at_most_one, the_end_of_a_chain_is_its_last_object, walk_is_at_most_one]}, binders: [y, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: path}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: chainGap, parameters: [root : Nat, path : (List Nat), links : (List Kappa.Sweep::Link), ks : (List Nat)], result: Nat, body: (prim subtract ((walk root path links) + ((Kappa.Sweep::shut links ks) + (Kappa.Sweep::found root ks))) (2 + (Kappa.Sweep::found (tip root path) ks)) : Nat)}
+
+theorem{name: a_chain_keeps_its_end_when_nothing_slips, parameters: [root : Nat, path : (List Nat), links : (List Kappa.Sweep::Link), ks : (List Nat)], statement: (((chainSlack root path links ks) = 0) -> ((chainGap root path links ks) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [chainGap, chainSlack, shutOver, tip, walk]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [chainGap, chainSlack, linkGap, over, shutOver, tipSlack, walk, walkOver]}, binders: [y, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: path}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_kept_root_keeps_every_chain_from_it, parameters: [root : Nat, path : (List Nat), links : (List Kappa.Sweep::Link), ks : (List Nat)], statement: ((chainGap root path links ks) = 0), proof: simplify{definitions: [a_chain_keeps_its_end_when_nothing_slips, chain_slack_is_zero]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: allOver, parameters: [roots : (List Nat), ks : (List Nat)], result: Nat, body: (prim subtract (Kappa.Sweep::allFound roots ks) 1 : Nat)}
+
+theorem{name: all_found_is_at_most_one, parameters: [roots : (List Nat), ks : (List Nat)], statement: ((allOver roots ks) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::allFound, allOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::allFound, allOver]}, binders: [r, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: roots}, axioms: [Quot.sound, propext]}
+
+definition{name: spaceSlack, parameters: [root : Nat, roots : (List Nat), ks : (List Nat)], result: Nat, body: (match roots | List.nil => 0 | List.cons r more => ((apart r root ks) + ((allOver more ks) + ((over root more) + (spaceSlack root more ks))))), recursive_argument: roots}
+
+theorem{name: space_slack_is_zero, parameters: [root : Nat, roots : (List Nat), ks : (List Nat)], statement: ((spaceSlack root roots ks) = 0), proof: induction{branches: [{proof: simplify{definitions: [spaceSlack]}, binders: [], constructor: nil}, {proof: simplify{definitions: [all_found_is_at_most_one, equal_names_are_found_alike, found_is_at_most_one, hypothesis, spaceSlack]}, binders: [r, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: roots}, axioms: [Quot.sound, propext]}
+
+definition{name: spaceGap, parameters: [root : Nat, roots : (List Nat), ks : (List Nat)], result: Nat, body: (prim subtract ((Kappa.Sweep::found root roots) + (Kappa.Sweep::allFound roots ks)) (1 + (Kappa.Sweep::found root ks)) : Nat)}
+
+theorem{name: a_covered_space_keeps_its_roots_when_nothing_slips, parameters: [root : Nat, roots : (List Nat), ks : (List Nat)], statement: (((spaceSlack root roots ks) = 0) -> ((spaceGap root roots ks) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::allFound, Kappa.Sweep::found, spaceGap, spaceSlack]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::allFound, Kappa.Sweep::found, allOver, apart, over, spaceGap, spaceSlack]}, binders: [r, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: roots}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_covered_space_keeps_its_roots, parameters: [root : Nat, roots : (List Nat), ks : (List Nat)], statement: ((spaceGap root roots ks) = 0), proof: simplify{definitions: [a_covered_space_keeps_its_roots_when_nothing_slips, space_slack_is_zero]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: named, parameters: [root : Nat, spaces : (List (List Nat))], result: Nat, body: (match spaces | List.nil => 0 | List.cons s more => (if ((Kappa.Sweep::found root s) =? 1) then 1 else (named root more))), recursive_argument: spaces}
+
+definition{name: namedOver, parameters: [root : Nat, spaces : (List (List Nat))], result: Nat, body: (prim subtract (named root spaces) 1 : Nat)}
+
+theorem{name: named_is_at_most_one, parameters: [root : Nat, spaces : (List (List Nat))], statement: ((namedOver root spaces) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [named, namedOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [named, namedOver]}, binders: [s, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: spaces}, axioms: [Quot.sound, propext]}
+
+definition{name: coveredOver, parameters: [spaces : (List (List Nat)), ks : (List Nat)], result: Nat, body: (prim subtract (Kappa.Sweep::covered spaces ks) 1 : Nat)}
+
+theorem{name: covered_is_at_most_one, parameters: [spaces : (List (List Nat)), ks : (List Nat)], statement: ((coveredOver spaces ks) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::covered, coveredOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::covered, coveredOver]}, binders: [s, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: spaces}, axioms: [Quot.sound, propext]}
+
+definition{name: coverSlack, parameters: [root : Nat, spaces : (List (List Nat)), ks : (List Nat)], result: Nat, body: (match spaces | List.nil => 0 | List.cons s more => ((spaceGap root s ks) + ((coveredOver more ks) + ((namedOver root more) + (coverSlack root more ks))))), recursive_argument: spaces}
+
+theorem{name: cover_slack_is_zero, parameters: [root : Nat, spaces : (List (List Nat)), ks : (List Nat)], statement: ((coverSlack root spaces ks) = 0), proof: induction{branches: [{proof: simplify{definitions: [coverSlack]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_covered_space_keeps_its_roots, coverSlack, covered_is_at_most_one, hypothesis, named_is_at_most_one]}, binders: [s, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: spaces}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: coverGap, parameters: [root : Nat, spaces : (List (List Nat)), ks : (List Nat)], result: Nat, body: (prim subtract ((named root spaces) + (Kappa.Sweep::covered spaces ks)) (1 + (Kappa.Sweep::found root ks)) : Nat)}
+
+theorem{name: covered_spaces_keep_their_roots_when_nothing_slips, parameters: [root : Nat, spaces : (List (List Nat)), ks : (List Nat)], statement: (((coverSlack root spaces ks) = 0) -> ((coverGap root spaces ks) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::covered, coverGap, coverSlack, named]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::covered, coverGap, coverSlack, coveredOver, named, namedOver, spaceGap]}, binders: [s, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: spaces}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: covered_spaces_keep_their_roots, parameters: [root : Nat, spaces : (List (List Nat)), ks : (List Nat)], statement: ((coverGap root spaces ks) = 0), proof: simplify{definitions: [cover_slack_is_zero, covered_spaces_keep_their_roots_when_nothing_slips]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: linkedOver, parameters: [a : Nat, y : Nat, links : (List Kappa.Sweep::Link)], result: Nat, body: (prim subtract (linked a y links) 1 : Nat)}
+
+theorem{name: linked_is_at_most_one, parameters: [a : Nat, y : Nat, links : (List Kappa.Sweep::Link)], statement: ((linkedOver a y links) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [linked, linkedOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [linked, linkedOver]}, binders: [l, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: links}, axioms: [Quot.sound, propext]}
+
+definition{name: agreeOver, parameters: [a : Bytes, b : Bytes, w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::agree a b w) 1 : Nat), axioms: [Quot.sound, propext]}
+
+theorem{name: agree_is_at_most_one, parameters: [a : Bytes, b : Bytes, w : Nat], statement: ((agreeOver a b w) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::agree, agreeOver]}, binders: [], constructor: zero}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::agree, agreeOver]}, binders: [rest, hypothesis], constructor: succ}], generalizing: [], scrutinee: w}, axioms: [Quot.sound, propext]}
+
+definition{name: triple, parameters: [x : Bytes, y : Bytes, n : Bytes, w : Nat], result: Nat, body: ((prim subtract (Kappa.Sweep::agree x y w) 1 : Nat) + ((prim subtract (Kappa.Sweep::agree x n w) 1 : Nat) + ((prim subtract (Kappa.Sweep::agree y n w) 1 : Nat) + ((prim subtract ((Kappa.Sweep::agree x y w) + (Kappa.Sweep::agree x n w)) (1 + (Kappa.Sweep::agree y n w)) : Nat) + (prim subtract ((Kappa.Sweep::agree x y w) + (Kappa.Sweep::agree y n w)) (1 + (Kappa.Sweep::agree x n w)) : Nat))))), axioms: [Quot.sound, propext]}
+
+theorem{name: kappas_that_agree_agree_with_the_same_kappas, parameters: [x : Bytes, y : Bytes, n : Bytes, w : Nat], statement: ((triple x y n w) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::agree, triple]}, binders: [], constructor: zero}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::agree, triple]}, binders: [rest, hypothesis], constructor: succ}], generalizing: [], scrutinee: w}, axioms: [Quot.sound, propext]}
+
+definition{name: differ, parameters: [p : Nat, q : Nat], result: Nat, body: (prim subtract 1 (prim subtract 1 ((prim subtract p q : Nat) + (prim subtract q p : Nat)) : Nat) : Nat)}
+
+definition{name: meet, parameters: [x : Bytes, y : Bytes, names : (List Bytes), w : Nat], result: Nat, body: (prim subtract ((Kappa.Sweep::agree x y w) + (differ (Kappa.Sweep::place x names w) (Kappa.Sweep::place y names w))) 1 : Nat), axioms: [Quot.sound, propext]}
+
+definition{name: meetSlack, parameters: [x : Bytes, y : Bytes, names : (List Bytes), w : Nat], result: Nat, body: (match names | List.nil => (agreeOver x y w) | List.cons n more => ((triple x y n w) + (meetSlack x y more w))), recursive_argument: names, axioms: [Quot.sound, propext]}
+
+theorem{name: meet_slack_is_zero, parameters: [x : Bytes, y : Bytes, names : (List Bytes), w : Nat], statement: ((meetSlack x y names w) = 0), proof: induction{branches: [{proof: simplify{definitions: [agree_is_at_most_one, meetSlack]}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, kappas_that_agree_agree_with_the_same_kappas, meetSlack]}, binders: [n, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: names}, axioms: [Quot.sound, propext]}
+
+theorem{name: equal_kappas_share_a_place_when_nothing_slips, parameters: [x : Bytes, y : Bytes, names : (List Bytes), w : Nat], statement: (((meetSlack x y names w) = 0) -> ((meet x y names w) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::place, agreeOver, differ, meet, meetSlack]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::place, differ, meet, meetSlack, triple]}, binders: [n, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: names}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: equal_kappas_share_a_place, parameters: [x : Bytes, y : Bytes, names : (List Bytes), w : Nat], statement: ((meet x y names w) = 0), proof: simplify{definitions: [equal_kappas_share_a_place_when_nothing_slips, meet_slack_is_zero]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: foundKOver, parameters: [x : Bytes, xs : (List Bytes), w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::foundK x xs w) 1 : Nat), axioms: [Quot.sound, propext]}
+
+theorem{name: found_kappa_is_at_most_one, parameters: [x : Bytes, xs : (List Bytes), w : Nat], statement: ((foundKOver x xs w) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::foundK, foundKOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::foundK, foundKOver]}, binders: [y, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: xs}, axioms: [Quot.sound, propext]}
+
+definition{name: foundLow, parameters: [x : Bytes, xs : (List Bytes), names : (List Bytes), w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::foundK x xs w) (Kappa.Sweep::found (Kappa.Sweep::place x names w) (Kappa.Sweep::places xs names w)) : Nat), axioms: [Quot.sound, propext]}
+
+definition{name: foundSlack, parameters: [x : Bytes, xs : (List Bytes), names : (List Bytes), w : Nat], result: Nat, body: (match xs | List.nil => 0 | List.cons y more => ((meet x y names w) + ((foundKOver x more w) + (foundSlack x more names w)))), recursive_argument: xs, axioms: [Quot.sound, propext]}
+
+theorem{name: found_slack_is_zero, parameters: [x : Bytes, xs : (List Bytes), names : (List Bytes), w : Nat], statement: ((foundSlack x xs names w) = 0), proof: induction{branches: [{proof: simplify{definitions: [foundSlack]}, binders: [], constructor: nil}, {proof: simplify{definitions: [equal_kappas_share_a_place, foundSlack, found_kappa_is_at_most_one, hypothesis]}, binders: [y, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: xs}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_listed_kappa_has_a_listed_place_when_nothing_slips, parameters: [x : Bytes, xs : (List Bytes), names : (List Bytes), w : Nat], statement: (((foundSlack x xs names w) = 0) -> ((foundLow x xs names w) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::found, Kappa.Sweep::foundK, Kappa.Sweep::places, foundLow, foundSlack]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::found, Kappa.Sweep::foundK, Kappa.Sweep::places, differ, foundKOver, foundLow, foundSlack, meet]}, binders: [y, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: xs}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_listed_kappa_has_a_listed_place, parameters: [x : Bytes, xs : (List Bytes), names : (List Bytes), w : Nat], statement: ((foundLow x xs names w) = 0), proof: simplify{definitions: [a_listed_kappa_has_a_listed_place_when_nothing_slips, found_slack_is_zero]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: namedKOver, parameters: [x : Bytes, spaces : (List (List Bytes)), w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::namedK x spaces w) 1 : Nat), axioms: [Quot.sound, propext]}
+
+theorem{name: named_kappa_is_at_most_one, parameters: [x : Bytes, spaces : (List (List Bytes)), w : Nat], statement: ((namedKOver x spaces w) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::namedK, namedKOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::namedK, namedKOver]}, binders: [s, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: spaces}, axioms: [Quot.sound, propext]}
+
+definition{name: namedLow, parameters: [x : Bytes, spaces : (List (List Bytes)), names : (List Bytes), w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::namedK x spaces w) (named (Kappa.Sweep::place x names w) (Kappa.Sweep::spacePlaces spaces names w)) : Nat), axioms: [Quot.sound, propext]}
+
+definition{name: namedSlack, parameters: [x : Bytes, spaces : (List (List Bytes)), names : (List Bytes), w : Nat], result: Nat, body: (match spaces | List.nil => 0 | List.cons s more => ((foundLow x s names w) + ((over (Kappa.Sweep::place x names w) (Kappa.Sweep::places s names w)) + ((namedKOver x more w) + (namedSlack x more names w))))), recursive_argument: spaces, axioms: [Quot.sound, propext]}
+
+theorem{name: named_slack_is_zero, parameters: [x : Bytes, spaces : (List (List Bytes)), names : (List Bytes), w : Nat], statement: ((namedSlack x spaces names w) = 0), proof: induction{branches: [{proof: simplify{definitions: [namedSlack]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_listed_kappa_has_a_listed_place, found_is_at_most_one, hypothesis, namedSlack, named_kappa_is_at_most_one]}, binders: [s, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: spaces}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_named_kappa_has_a_named_place_when_nothing_slips, parameters: [x : Bytes, spaces : (List (List Bytes)), names : (List Bytes), w : Nat], statement: (((namedSlack x spaces names w) = 0) -> ((namedLow x spaces names w) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::namedK, Kappa.Sweep::spacePlaces, named, namedLow, namedSlack]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::namedK, Kappa.Sweep::spacePlaces, foundLow, named, namedKOver, namedLow, namedSlack, over]}, binders: [s, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: spaces}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_named_kappa_has_a_named_place, parameters: [x : Bytes, spaces : (List (List Bytes)), names : (List Bytes), w : Nat], statement: ((namedLow x spaces names w) = 0), proof: simplify{definitions: [a_named_kappa_has_a_named_place_when_nothing_slips, named_slack_is_zero]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: linkedKOver, parameters: [a : Bytes, y : Bytes, links : (List Kappa.Sweep::NameLink), w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::linkedK a y links w) 1 : Nat), axioms: [Quot.sound, propext]}
+
+theorem{name: linked_kappa_is_at_most_one, parameters: [a : Bytes, y : Bytes, links : (List Kappa.Sweep::NameLink), w : Nat], statement: ((linkedKOver a y links w) = 0), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::linkedK, linkedKOver]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::linkedK, linkedKOver]}, binders: [l, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: links}, axioms: [Quot.sound, propext]}
+
+definition{name: linkedLow, parameters: [a : Bytes, y : Bytes, links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::linkedK a y links w) (linked (Kappa.Sweep::place a names w) (Kappa.Sweep::place y names w) (Kappa.Sweep::linkPlaces links names w)) : Nat), axioms: [Quot.sound, propext]}
+
+definition{name: linkedSlack, parameters: [a : Bytes, y : Bytes, links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], result: Nat, body: (match links | List.nil => 0 | List.cons l more => ((meet a (project l source) names w) + ((meet y (project l target) names w) + ((linkedKOver a y more w) + (linkedSlack a y more names w))))), recursive_argument: links, axioms: [Quot.sound, propext]}
+
+theorem{name: linked_slack_is_zero, parameters: [a : Bytes, y : Bytes, links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], statement: ((linkedSlack a y links names w) = 0), proof: induction{branches: [{proof: simplify{definitions: [linkedSlack]}, binders: [], constructor: nil}, {proof: simplify{definitions: [equal_kappas_share_a_place, hypothesis, linkedSlack, linked_kappa_is_at_most_one]}, binders: [l, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: links}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: linked_kappas_have_linked_places_when_nothing_slips, parameters: [a : Bytes, y : Bytes, links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], statement: (((linkedSlack a y links names w) = 0) -> ((linkedLow a y links names w) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::linkPlaces, Kappa.Sweep::linkedK, linked, linkedLow, linkedSlack]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::linkPlaces, Kappa.Sweep::linkedK, differ, linked, linkedKOver, linkedLow, linkedSlack, meet]}, binders: [l, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: links}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: linked_kappas_have_linked_places, parameters: [a : Bytes, y : Bytes, links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], statement: ((linkedLow a y links names w) = 0), proof: simplify{definitions: [linked_kappas_have_linked_places_when_nothing_slips, linked_slack_is_zero]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: stepLow, parameters: [root : Bytes, y : Bytes, more : (List Bytes), links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::linkedK (Kappa.Sweep::tipK root more) y links w) (linked (tip (Kappa.Sweep::place root names w) (Kappa.Sweep::places more names w)) (Kappa.Sweep::place y names w) (Kappa.Sweep::linkPlaces links names w)) : Nat), axioms: [Quot.sound, propext]}
+
+theorem{name: a_step_by_kappa_is_a_step_by_place, parameters: [root : Bytes, y : Bytes, more : (List Bytes), links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], statement: ((stepLow root y more links names w) = 0), proof: cases{branches: [{proof: apply{arguments: [root, y, links, names, w], theorem: linked_kappas_have_linked_places}, binders: [], constructor: nil}, {proof: apply{arguments: [z, y, links, names, w], theorem: linked_kappas_have_linked_places}, binders: [z, rest], constructor: cons}], scrutinee: more}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: walkLow, parameters: [root : Bytes, path : (List Bytes), links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], result: Nat, body: (prim subtract (Kappa.Sweep::walkK root path links w) (walk (Kappa.Sweep::place root names w) (Kappa.Sweep::places path names w) (Kappa.Sweep::linkPlaces links names w)) : Nat), axioms: [Quot.sound, propext]}
+
+definition{name: walkSlack, parameters: [root : Bytes, path : (List Bytes), links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], result: Nat, body: (match path | List.nil => 0 | List.cons y more => ((stepLow root y more links names w) + ((linkedOver (tip (Kappa.Sweep::place root names w) (Kappa.Sweep::places more names w)) (Kappa.Sweep::place y names w) (Kappa.Sweep::linkPlaces links names w)) + (walkSlack root more links names w)))), recursive_argument: path, axioms: [Quot.sound, propext]}
+
+theorem{name: walk_slack_is_zero, parameters: [root : Bytes, path : (List Bytes), links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], statement: ((walkSlack root path links names w) = 0), proof: induction{branches: [{proof: simplify{definitions: [walkSlack]}, binders: [], constructor: nil}, {proof: simplify{definitions: [a_step_by_kappa_is_a_step_by_place, hypothesis, linked_is_at_most_one, walkSlack]}, binders: [y, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: path}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_chain_by_kappa_is_a_chain_by_place_when_nothing_slips, parameters: [root : Bytes, path : (List Bytes), links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], statement: (((walkSlack root path links names w) = 0) -> ((walkLow root path links names w) = 0)), proof: induction{branches: [{proof: linear_arithmetic{definitions: [Kappa.Sweep::places, Kappa.Sweep::walkK, walk, walkLow, walkSlack]}, binders: [], constructor: nil}, {proof: linear_arithmetic{definitions: [Kappa.Sweep::places, Kappa.Sweep::walkK, linkedOver, stepLow, walk, walkLow, walkSlack]}, binders: [y, rest, hypothesis], constructor: cons}], generalizing: [], scrutinee: path}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: a_chain_by_kappa_is_a_chain_by_place, parameters: [root : Bytes, path : (List Bytes), links : (List Kappa.Sweep::NameLink), names : (List Bytes), w : Nat], statement: ((walkLow root path links names w) = 0), proof: simplify{definitions: [a_chain_by_kappa_is_a_chain_by_place_when_nothing_slips, walk_slack_is_zero]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: harmAt, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List Kappa.Sweep::NameLink), ks : (List Bytes), names : (List Bytes), w : Nat], result: Nat, body: (Kappa.Sweep::harm root path spaces links w (Kappa.Sweep::deletes (tip (Kappa.Sweep::place root names w) (Kappa.Sweep::places path names w)) (Kappa.Sweep::spacePlaces spaces names w) (Kappa.Sweep::linkPlaces links names w) (Kappa.Sweep::places ks names w))), axioms: [Quot.sound, propext]}
+
+theorem{name: no_harm_by_kappa_when_nothing_slips, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List Kappa.Sweep::NameLink), ks : (List Bytes), names : (List Bytes), w : Nat], statement: (((chainGap (Kappa.Sweep::place root names w) (Kappa.Sweep::places path names w) (Kappa.Sweep::linkPlaces links names w) (Kappa.Sweep::places ks names w)) = 0) -> (((coverGap (Kappa.Sweep::place root names w) (Kappa.Sweep::spacePlaces spaces names w) (Kappa.Sweep::places ks names w)) = 0) -> (((over (tip (Kappa.Sweep::place root names w) (Kappa.Sweep::places path names w)) (Kappa.Sweep::places ks names w)) = 0) -> (((namedLow root spaces names w) = 0) -> (((walkLow root path links names w) = 0) -> ((harmAt root path spaces links ks names w) = 0)))))), proof: linear_arithmetic{definitions: [Kappa.Sweep::deletes, Kappa.Sweep::harm, chainGap, coverGap, harmAt, namedLow, over, walkLow]}, axioms: [Quot.sound, propext]}
+
+theorem{name: no_harm_at_a_place, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List Kappa.Sweep::NameLink), ks : (List Bytes), names : (List Bytes), w : Nat], statement: ((harmAt root path spaces links ks names w) = 0), proof: simplify{definitions: [a_chain_by_kappa_is_a_chain_by_place, a_kept_root_keeps_every_chain_from_it, a_named_kappa_has_a_named_place, covered_spaces_keep_their_roots, found_is_at_most_one, no_harm_by_kappa_when_nothing_slips]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: namespaces_not_read_whole_delete_nothing, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List Kappa.Sweep::NameLink), ks : (List Bytes), names : (List Bytes), w : Nat, linksWhole : Bool], statement: ((Kappa.Sweep::deletesKappa x spaces links ks names w false linksWhole) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: links_not_read_whole_delete_nothing, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List Kappa.Sweep::NameLink), ks : (List Bytes), names : (List Bytes), w : Nat, spacesWhole : Bool], statement: ((Kappa.Sweep::deletesKappa x spaces links ks names w spacesWhole false) = 0), proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: "false"}, {proof: reflexivity{}, binders: [], constructor: "true"}], scrutinee: spacesWhole}, axioms: [Quot.sound, propext]}
+
+theorem{name: no_harm_when_nothing_is_deleted, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List Kappa.Sweep::NameLink), w : Nat, verdict : Nat], statement: ((verdict = 0) -> ((Kappa.Sweep::harm root path spaces links w verdict) = 0)), proof: linear_arithmetic{definitions: [Kappa.Sweep::harm]}, axioms: [Quot.sound, propext]}
+
+theorem{name: no_harm_at_any_width, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List Kappa.Sweep::NameLink), ks : (List Bytes), names : (List Bytes), w : Nat, spacesWhole : Bool, linksWhole : Bool], statement: ((Kappa.Sweep::harm root path spaces links w (Kappa.Sweep::deletesKappa (Kappa.Sweep::tipK root path) spaces links ks names w spacesWhole linksWhole)) = 0), proof: cases{branches: [{proof: simplify{definitions: [namespaces_not_read_whole_delete_nothing, no_harm_when_nothing_is_deleted]}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: simplify{definitions: [links_not_read_whole_delete_nothing, no_harm_when_nothing_is_deleted]}, binders: [], constructor: "false"}, {proof: cases{branches: [{proof: apply{arguments: [root, (nil Bytes), spaces, links, ks, names, w], theorem: no_harm_at_a_place}, binders: [], constructor: nil}, {proof: apply{arguments: [root, (cons y rest), spaces, links, ks, names, w], theorem: no_harm_at_a_place}, binders: [y, rest], constructor: cons}], scrutinee: path}, binders: [], constructor: "true"}], scrutinee: linksWhole}, binders: [], constructor: "true"}], scrutinee: spacesWhole}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: nothing_a_namespace_reaches_by_kappa_is_deleted, parameters: [root : Bytes, path : (List Bytes), spaces : (List (List Bytes)), links : (List Kappa.Sweep::NameLink), ks : (List Bytes), names : (List Bytes), spacesWhole : Bool, linksWhole : Bool], statement: ((Kappa.Sweep::harmOf root path spaces links (Kappa.Sweep::mayDelete (Kappa.Sweep::tipK root path) spaces links ks names spacesWhole linksWhole)) = 0), proof: apply{arguments: [root, path, spaces, links, ks, names, 32, spacesWhole, linksWhole], theorem: no_harm_at_any_width}, axioms: [Classical.choice, Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}

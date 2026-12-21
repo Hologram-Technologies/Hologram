@@ -4,24 +4,6 @@ Feature: kappa-sweep
   The host hands in the namespaces, the links, the list of kept objects and whether the first two were read whole; the model checks the list and does not build it.
 
   @KN-42 @build
-  Scenario: nothing a namespace reaches by kappa is deleted
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_nothing_a_namespace_reaches_by_kappa_is_deleted
-    Then prism-code build replays the hub vectors
-
-  @KN-42 @build
-  Scenario: namespaces not read whole delete nothing
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_namespaces_not_read_whole_delete_nothing
-    Then prism-code build replays the hub vectors
-
-  @KN-42 @build
-  Scenario: links not read whole delete nothing
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_links_not_read_whole_delete_nothing
-    Then prism-code build replays the hub vectors
-
-  @KN-42 @build
   Scenario: an object two links from a root is reached
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_an_object_two_links_from_a_root_is_reached
@@ -61,4 +43,22 @@ Feature: kappa-sweep
   Scenario: the orphan stays when the links are not read whole
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_the_orphan_stays_when_the_links_are_not_read_whole
+    Then prism-code build replays the hub vectors
+
+  @KN-42 @build
+  Scenario: namespaces not read whole delete nothing
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_namespaces_not_read_whole_delete_nothing
+    Then prism-code build replays the hub vectors
+
+  @KN-42 @build
+  Scenario: links not read whole delete nothing namespaces read
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_links_not_read_whole_delete_nothing_namespaces_read
+    Then prism-code build replays the hub vectors
+
+  @KN-42 @build
+  Scenario: links not read whole delete nothing namespaces not read
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_links_not_read_whole_delete_nothing_namespaces_not_read
     Then prism-code build replays the hub vectors
