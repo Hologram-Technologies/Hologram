@@ -2,6 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
+\importmodule{Hci.Address}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: extentsFor, parameters: [size : Nat], result: Nat, body: (prim quotient (size + 262143) 262144 0 : Nat), executable: true}
@@ -10,7 +11,6 @@ definition{name: sizeRefusal, parameters: [size : Nat], result: Nat, body: (if (
 definition{name: sizeRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "disk.size" else (if (code =? 2) then "disk.size" else (if (code =? 3) then "disk.size" else ""))), executable: true}
 definition{name: extentOf, parameters: [offset : Nat], result: Nat, body: (prim quotient offset 262144 0 : Nat), executable: true}
 definition{name: slotAt, parameters: [extent : Nat, level : Nat], result: Nat, body: (if (level =? 0) then (prim remainder extent 4096 0 : Nat) else (if (level =? 1) then (prim remainder (prim quotient extent 4096 0 : Nat) 4096 0 : Nat) else (if (level =? 2) then (prim remainder (prim quotient extent 16777216 0 : Nat) 4096 0 : Nat) else 0))), executable: true}
-definition{name: rangeRefusal, parameters: [size : Nat, offset : Nat, length : Nat], result: Nat, body: (if (length =? 0) then 1 else (if ((offset + length) <=? size) then 0 else 2)), executable: true}
 definition{name: rangeExtents, parameters: [offset : Nat, length : Nat], result: Nat, body: (if (length =? 0) then 0 else ((prim subtract (extentOf (prim subtract (offset + length) 1 : Nat)) (extentOf offset) : Nat) + 1)), executable: true}
 definition{name: readByte, parameters: [extentPresent : Bool, stored : Nat], result: Nat, body: (if extentPresent then stored else 0), executable: true}
 definition{name: blockRefusal, parameters: [isItsKappa : Bool, kindKnown : Bool, shapeHolds : Bool], result: Nat, body: (if isItsKappa then (if kindKnown then (if shapeHolds then 0 else 3) else 2) else 1), executable: true}
@@ -32,7 +32,7 @@ theorem{name: HCI_43_a_size_that_is_no_multiple_of_4096_is_refused, parameters: 
 theorem{name: HCI_43_a_disk_past_three_levels_is_refused, parameters: [], statement: ((((sizeRefusal 18014398509481984) =? 0) && ((sizeRefusal 18014398509486080) =? 3)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_44_an_offset_finds_its_extent_and_its_slot_at_each_level, parameters: [], statement: (((((extentOf 262143) =? 0) && ((extentOf 262144) =? 1)) && ((((slotAt 4097 0) =? 1) && ((slotAt 4097 1) =? 1)) && (((slotAt 16777216 2) =? 1) && ((slotAt 16777216 0) =? 0)))) = true), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_44_a_read_fetches_only_the_extents_its_range_covers, parameters: [], statement: (((((rangeExtents 0 1) =? 1) && ((rangeExtents 262143 2) =? 2)) && (((rangeExtents 0 262144) =? 1) && ((rangeExtents 100 1048576) =? 5))) = true), proof: reflexivity{}, axioms: []}
-theorem{name: HCI_44_a_read_past_the_end_or_of_nothing_is_refused, parameters: [n : Nat], statement: (((((rangeRefusal 8192 n 0) =? 1) && ((rangeRefusal 8192 4096 4097) =? 2)) && ((rangeRefusal 8192 4096 4096) =? 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_44_a_read_past_the_end_or_of_nothing_is_refused, parameters: [n : Nat], statement: (((((Hci.Address::rangeRefusal 8192 n 0) =? 1) && ((Hci.Address::rangeRefusal 8192 4096 4097) =? 2)) && ((Hci.Address::rangeRefusal 8192 4096 4096) =? 0)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_44_an_extent_never_written_reads_as_zero, parameters: [b : Nat], statement: ((readByte false b) = 0), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_44_a_written_extent_reads_as_stored, parameters: [], statement: ((readByte true 171) = 171), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_45_a_block_that_is_not_its_address_is_refused_first, parameters: [a : Bool, b : Bool], statement: ((blockRefusalName (blockRefusal false a b)) = "disk.block"), proof: reflexivity{}, axioms: []}
