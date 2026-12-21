@@ -23,7 +23,7 @@ const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".css": "text/css" };
 /** The holo `npx prism-code@<pinned> init app && build` writes (parity.test.mjs). */
-const TEMPLATE_HOLO = "blake3:6119a0221bd112b443dc0d33eb881a2364a4155a805cedc115e7c5a46a352377";
+const TEMPLATE_HOLO = "blake3:8170237bde6075d5547e12a0f2511395ea89b0058786618d2560570fe29dcb87";
 
 // Every file a job takes, in the mirror, from Node first.
 const scratch = await mkdtemp(join(tmpdir(), "toolchain-"));

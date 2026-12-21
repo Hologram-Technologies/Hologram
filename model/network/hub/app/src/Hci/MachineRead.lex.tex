@@ -79,7 +79,7 @@ definition{name: tagsAt, parameters: [labels : Bytes, p : Nat, fuel : Nat], resu
 
 definition{name: tags, parameters: [labels : Bytes], result: (List Hci.Machine::Pair), body: (tagsAt labels (Hci.Json::firstMember labels) (most))}
 
-definition{name: nicWith, parameters: [nets : Bytes, leases : Bytes, i : Bytes, name : Bytes], result: Hci.Machine::Nic, body: (record Hci.Machine::Nic {name := name, model := (str i (prim utf8_encode "model" : Bytes)), network := (str (Hci.Json::member (named nets name) (prim utf8_encode "multus" : Bytes)) (prim utf8_encode "networkName" : Bytes)), waitForLease := (listHas leases name)})}
+definition{name: nicWith, parameters: [nets : Bytes, leases : Bytes, i : Bytes, name : Bytes], result: Hci.Machine::Nic, body: (record Hci.Machine::Nic {name := name, model := (str i (prim utf8_encode "model" : Bytes)), network := (str (Hci.Json::member (named nets name) (prim utf8_encode "multus" : Bytes)) (prim utf8_encode "networkName" : Bytes)), waitForLease := (listHas leases name), vlan := 0})}
 
 definition{name: nicsAt, parameters: [nets : Bytes, leases : Bytes, items : Bytes, i : Nat, fuel : Nat], result: (List Hci.Machine::Nic), body: (match fuel | Nat.zero => (nil Hci.Machine::Nic) | Nat.succ more => (if (endAt items i) then (nil Hci.Machine::Nic) else (cons (nicWith nets leases (Hci.Json::value items i) (str (Hci.Json::value items i) (prim utf8_encode "name" : Bytes))) (nicsAt nets leases items (Hci.Json::afterItem items i) more)))), recursive_argument: fuel}
 
@@ -120,5 +120,51 @@ theorem{name: HCI_105_a_machine_with_no_name_is_refused_as_machine_name, paramet
 theorem{name: HCI_105_a_refused_read_writes_nothing, parameters: [r : Nat, b : Bytes], statement: ((writtenAfter (r + 1) b) = (Foundation.Text::empty)), proof: reflexivity{}, axioms: []}
 
 theorem{name: HCI_105_a_whole_read_writes_its_description, parameters: [b : Bytes], statement: ((writtenAfter 0 b) = b), proof: reflexivity{}, axioms: []}
+structure{name: Change, type_parameters: [], parameters: [], fields: [{name: kind, type: Nat}, {name: place, type: Nat}]}
+
+definition{name: sataBus, parameters: [], result: Bytes, body: 0x73617461}
+
+definition{name: virtioBus, parameters: [], result: Bytes, body: 0x76697274696f}
+
+definition{name: usbBus, parameters: [], result: Bytes, body: 0x757362}
+
+definition{name: tabletType, parameters: [], result: Bytes, body: 0x7461626c6574}
+
+definition{name: busAfter, parameters: [bus : Bytes], result: Bytes, body: (if (Foundation.Text::sameBytes bus (sataBus)) then (virtioBus) else bus)}
+
+definition{name: keepsInput, parameters: [type : Bytes, bus : Bytes], result: Bool, body: (not ((Foundation.Text::sameBytes type (tabletType)) && (Foundation.Text::sameBytes bus (usbBus))))}
+
+definition{name: diskAfter, parameters: [d : Hci.Machine::Disk], result: Hci.Machine::Disk, body: (record Hci.Machine::Disk {name := (project d name), bus := (busAfter (project d bus)), cdrom := (project d cdrom), bootOrder := (project d bootOrder), source := (project d source), claim := (project d claim), size := (project d size), image := (project d image), storageClass := (project d storageClass), autoDelete := (project d autoDelete), hotPlug := (project d hotPlug)})}
+
+definition{name: disksAfter, parameters: [items : (List Hci.Machine::Disk)], result: (List Hci.Machine::Disk), body: (match items | List.nil => (nil Hci.Machine::Disk) | List.cons item rest => (cons (diskAfter item) (disksAfter rest))), recursive_argument: items}
+
+definition{name: inputsAfter, parameters: [items : (List Hci.Machine::Input)], result: (List Hci.Machine::Input), body: (match items | List.nil => (nil Hci.Machine::Input) | List.cons item rest => (if (keepsInput (project item type) (project item bus)) then (cons item (inputsAfter rest)) else (inputsAfter rest))), recursive_argument: items}
+
+definition{name: converted, parameters: [m : Hci.Machine::Machine], result: Hci.Machine::Machine, body: (record Hci.Machine::Machine {name := (project m name), namespace := (project m namespace), creator := (project m creator), description := (project m description), tags := (project m tags), cpu := (project m cpu), memory := (project m memory), efi := (project m efi), secureBoot := (project m secureBoot), runStrategy := (project m runStrategy), hostname := (project m hostname), reservedMemory := (project m reservedMemory), machineType := (project m machineType), sshKeys := (project m sshKeys), nics := (project m nics), disks := (disksAfter (project m disks)), inputs := (inputsAfter (project m inputs)), userDataSecret := (project m userDataSecret), networkDataSecret := (project m networkDataSecret)})}
+
+definition{name: diskChanges, parameters: [items : (List Hci.Machine::Disk), place : Nat], result: (List Change), body: (match items | List.nil => (nil Change) | List.cons item rest => (if (Foundation.Text::sameBytes (project item bus) (sataBus)) then (cons (record Change {kind := 1, place := place}) (diskChanges rest (place + 1))) else (diskChanges rest (place + 1)))), recursive_argument: items}
+
+definition{name: inputChanges, parameters: [items : (List Hci.Machine::Input), place : Nat], result: (List Change), body: (match items | List.nil => (nil Change) | List.cons item rest => (if (keepsInput (project item type) (project item bus)) then (inputChanges rest (place + 1)) else (cons (record Change {kind := 2, place := place}) (inputChanges rest (place + 1))))), recursive_argument: items}
+
+definition{name: joinChanges, parameters: [a : (List Change), b : (List Change)], result: (List Change), body: (match a | List.nil => b | List.cons c rest => (cons c (joinChanges rest b))), recursive_argument: a}
+
+definition{name: changesOf, parameters: [m : Hci.Machine::Machine], result: (List Change), body: (joinChanges (diskChanges (project m disks) 1) (inputChanges (project m inputs) 1))}
+
+definition{name: changeCount, parameters: [cs : (List Change)], result: Nat, body: (match cs | List.nil => 0 | List.cons c rest => ((changeCount rest) + 1)), recursive_argument: cs}
+
+definition{name: toConvert, parameters: [], result: Hci.Machine::Machine, body: (record Hci.Machine::Machine {name := 0x6d, namespace := (Foundation.Text::empty), creator := (Foundation.Text::empty), description := (Foundation.Text::empty), tags := (nil Hci.Machine::Pair), cpu := 1, memory := (Foundation.Text::empty), efi := false, secureBoot := false, runStrategy := (Foundation.Text::empty), hostname := (Foundation.Text::empty), reservedMemory := (Foundation.Text::empty), machineType := (Foundation.Text::empty), sshKeys := (nil Bytes), nics := (nil Hci.Machine::Nic), disks := (cons (record Hci.Machine::Disk {name := 0x61, bus := (sataBus), cdrom := false, bootOrder := 1, source := 0, claim := (Foundation.Text::empty), size := (Foundation.Text::empty), image := (Foundation.Text::empty), storageClass := (Foundation.Text::empty), autoDelete := false, hotPlug := false}) (cons (record Hci.Machine::Disk {name := 0x62, bus := (virtioBus), cdrom := false, bootOrder := 1, source := 0, claim := (Foundation.Text::empty), size := (Foundation.Text::empty), image := (Foundation.Text::empty), storageClass := (Foundation.Text::empty), autoDelete := false, hotPlug := false}) (nil Hci.Machine::Disk))), inputs := (cons (record Hci.Machine::Input {name := 0x74, type := (tabletType), bus := (usbBus)}) (nil Hci.Machine::Input)), userDataSecret := (Foundation.Text::empty), networkDataSecret := (Foundation.Text::empty)})}
+
+theorem{name: HCI_106_a_sata_bus_becomes_virtio, parameters: [], statement: ((busAfter (sataBus)) = (virtioBus)), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_106_a_virtio_bus_stays_as_it_is, parameters: [], statement: ((busAfter (virtioBus)) = (virtioBus)), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_106_a_usb_tablet_is_removed, parameters: [], statement: ((keepsInput (tabletType) (usbBus)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_106_a_tablet_on_another_bus_is_kept, parameters: [], statement: ((keepsInput (tabletType) (virtioBus)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_106_a_sata_disk_and_a_usb_tablet_are_two_changes_listed_in_order, parameters: [], statement: ((changeCount (changesOf (toConvert))) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: HCI_106_a_converted_machine_has_nothing_left_to_change, parameters: [], statement: ((changeCount (changesOf (converted (toConvert)))) = 0), proof: reflexivity{}, axioms: []}
+
 \end{semanticmodule}
 \end{lexlean}

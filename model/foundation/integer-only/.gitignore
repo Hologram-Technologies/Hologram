@@ -1,0 +1,8 @@
+/.lexlean/
+/.lake/
+**/session.json
+/src/IntegerOnly/
+/src/Foundation/
+/src/Blake3.lex.tex
+/src/Sha256.lex.tex
+/src/Kappa/

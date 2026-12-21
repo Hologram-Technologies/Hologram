@@ -185,9 +185,19 @@ Feature: kappa-machine
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_198_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_199_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_200_has_its_name
-    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_201_has_no_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_203_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_204_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_205_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_206_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_207_has_no_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_201_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_202_has_no_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_219_has_its_name
-    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_220_has_no_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_220_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_221_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_222_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_223_has_its_name
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_224_has_no_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_171_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_172_has_its_name
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_11_refusal_173_has_its_name
@@ -295,3 +305,12 @@ Feature: kappa-machine
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_fresh_boot_starts_only_the_image_the_release_takes
     And prism-code check has Lean's kernel prove Kappa.Machine.KMA_17_a_description_naming_another_image_is_named
     Then prism-code build replays the hub vectors
+
+  @KMA-20 @build
+  Scenario: A start on the κ engine path, where the run claims an end κ, goes on only with one core; more are refused as machine.one-core-only (204). A start on the KVM hardware path makes no end-κ claim and is not refused by this rule, only by HCI-104's limit. The rule is lifted on the engine path by ABT-21 (multi-core quanta) when it lands
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Machine.KMA_20_more_than_one_core_on_the_engine_path_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_20_one_core_on_the_engine_path_answers_as_its_rules_do
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_20_the_hardware_path_is_never_refused_by_this_rule
+    And prism-code check has Lean's kernel prove Kappa.Machine.KMA_20_a_two_core_start_on_the_engine_path_is_refused
+    And prism-code check has Lean's kernel prove Hci.MachineStart.KMA_20_the_same_two_core_start_on_the_hardware_path_meets_only_the_host_limit

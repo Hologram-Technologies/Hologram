@@ -1,0 +1,615 @@
+\begin{lexlean}{Kappa.Standing}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Object}
+\importmodule{Kappa.Module}
+\importmodule{Kappa.Record}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: standingAnswer,
+  parameters: [headOk : Nat, named : Nat, removed : Nat, now : Nat, until : Nat],
+  result: Nat,
+  body: (if (((1 <=? headOk) && (headOk <=? 2)) && (((1 <=? named) && (named <=? 2)) && ((1 <=? removed) && (removed <=? 2)))) then (if (not (headOk =? 1)) then 5 else (if (removed =? 1) then 2 else (if (not (named =? 1)) then 4 else (if (until <? now) then 3 else 1)))) else 6),
+  executable: true
+}
+
+definition{
+  name: breaks_a_device_the_held_chain_removes_never_stands,
+  parameters: [headOk : Nat, named : Nat, removed : Nat, now : Nat, until : Nat],
+  result: Bool,
+  body: (((standingAnswer headOk named removed now until) =? 1) && (removed =? 1))
+}
+
+theorem{
+  name: a_device_the_held_chain_removes_never_stands,
+  parameters: [headOk : Nat, named : Nat, removed : Nat, now : Nat, until : Nat],
+  statement: ((breaks_a_device_the_held_chain_removes_never_stands headOk named removed now until) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_device_the_held_chain_removes_never_stands, standingAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_standing_never_outlives_its_signed_statement,
+  parameters: [headOk : Nat, named : Nat, removed : Nat, now : Nat, until : Nat],
+  result: Bool,
+  body: (((standingAnswer headOk named removed now until) =? 1) && (until <? now))
+}
+
+theorem{
+  name: standing_never_outlives_its_signed_statement,
+  parameters: [headOk : Nat, named : Nat, removed : Nat, now : Nat, until : Nat],
+  statement: ((breaks_standing_never_outlives_its_signed_statement headOk named removed now until) = false),
+  proof: linear_arithmetic{definitions: [breaks_standing_never_outlives_its_signed_statement, standingAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_device_stands_only_under_a_checked_head_that_names_it,
+  parameters: [headOk : Nat, named : Nat, removed : Nat, now : Nat, until : Nat],
+  result: Bool,
+  body: (((standingAnswer headOk named removed now until) =? 1) && (not ((headOk =? 1) && ((named =? 1) && (removed =? 2)))))
+}
+
+theorem{
+  name: a_device_stands_only_under_a_checked_head_that_names_it,
+  parameters: [headOk : Nat, named : Nat, removed : Nat, now : Nat, until : Nat],
+  statement: ((breaks_a_device_stands_only_under_a_checked_head_that_names_it headOk named removed now until) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_device_stands_only_under_a_checked_head_that_names_it, standingAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sealAnswer,
+  parameters: [keyStep : Nat, lastRemoval : Nat, removedDevice : Nat],
+  result: Nat,
+  body: (if ((1 <=? removedDevice) && (removedDevice <=? 2)) then (if ((removedDevice =? 1) && (lastRemoval <=? keyStep)) then 2 else 1) else 3),
+  executable: true
+}
+
+definition{
+  name: breaks_nothing_sealed_after_a_removal_opens_for_the_removed_device,
+  parameters: [keyStep : Nat, lastRemoval : Nat, removedDevice : Nat],
+  result: Bool,
+  body: (((sealAnswer keyStep lastRemoval removedDevice) =? 1) && ((removedDevice =? 1) && (lastRemoval <=? keyStep)))
+}
+
+theorem{
+  name: nothing_sealed_after_a_removal_opens_for_the_removed_device,
+  parameters: [keyStep : Nat, lastRemoval : Nat, removedDevice : Nat],
+  statement: ((breaks_nothing_sealed_after_a_removal_opens_for_the_removed_device keyStep lastRemoval removedDevice) = false),
+  proof: linear_arithmetic{definitions: [breaks_nothing_sealed_after_a_removal_opens_for_the_removed_device, sealAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: keyAnswer,
+  parameters: [kind : Nat, keyStep : Nat, lastRemoval : Nat],
+  result: Nat,
+  body: (if ((1 <=? kind) && (kind <=? 3)) then (if (lastRemoval <? keyStep) then 1 else 2) else 3),
+  executable: true
+}
+
+definition{
+  name: breaks_every_key_that_seals_new_data_is_made_after_the_last_removal,
+  parameters: [kind : Nat, keyStep : Nat, lastRemoval : Nat],
+  result: Bool,
+  body: (((keyAnswer kind keyStep lastRemoval) =? 1) && (keyStep <=? lastRemoval))
+}
+
+theorem{
+  name: every_key_that_seals_new_data_is_made_after_the_last_removal,
+  parameters: [kind : Nat, keyStep : Nat, lastRemoval : Nat],
+  statement: ((breaks_every_key_that_seals_new_data_is_made_after_the_last_removal kind keyStep lastRemoval) = false),
+  proof: linear_arithmetic{definitions: [breaks_every_key_that_seals_new_data_is_made_after_the_last_removal, keyAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_sealing_key_may_seal_only_when_made_after_the_last_removal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  result: Bool,
+  body: (((keyAnswer 1 keyStep lastRemoval) =? 1) && (not (lastRemoval <? keyStep)))
+}
+
+theorem{
+  name: a_sealing_key_may_seal_only_when_made_after_the_last_removal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  statement: ((breaks_a_sealing_key_may_seal_only_when_made_after_the_last_removal keyStep lastRemoval) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_sealing_key_may_seal_only_when_made_after_the_last_removal, keyAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_sealing_key_made_after_the_last_removal_may_seal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  result: Bool,
+  body: ((lastRemoval <? keyStep) && (not ((keyAnswer 1 keyStep lastRemoval) =? 1)))
+}
+
+theorem{
+  name: a_sealing_key_made_after_the_last_removal_may_seal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  statement: ((breaks_a_sealing_key_made_after_the_last_removal_may_seal keyStep lastRemoval) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_sealing_key_made_after_the_last_removal_may_seal, keyAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_bucket_key_may_seal_only_when_made_after_the_last_removal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  result: Bool,
+  body: (((keyAnswer 2 keyStep lastRemoval) =? 1) && (not (lastRemoval <? keyStep)))
+}
+
+theorem{
+  name: a_bucket_key_may_seal_only_when_made_after_the_last_removal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  statement: ((breaks_a_bucket_key_may_seal_only_when_made_after_the_last_removal keyStep lastRemoval) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_bucket_key_may_seal_only_when_made_after_the_last_removal, keyAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_bucket_key_made_after_the_last_removal_may_seal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  result: Bool,
+  body: ((lastRemoval <? keyStep) && (not ((keyAnswer 2 keyStep lastRemoval) =? 1)))
+}
+
+theorem{
+  name: a_bucket_key_made_after_the_last_removal_may_seal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  statement: ((breaks_a_bucket_key_made_after_the_last_removal_may_seal keyStep lastRemoval) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_bucket_key_made_after_the_last_removal_may_seal, keyAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_workspace_key_may_seal_only_when_made_after_the_last_removal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  result: Bool,
+  body: (((keyAnswer 3 keyStep lastRemoval) =? 1) && (not (lastRemoval <? keyStep)))
+}
+
+theorem{
+  name: a_workspace_key_may_seal_only_when_made_after_the_last_removal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  statement: ((breaks_a_workspace_key_may_seal_only_when_made_after_the_last_removal keyStep lastRemoval) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_workspace_key_may_seal_only_when_made_after_the_last_removal, keyAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_workspace_key_made_after_the_last_removal_may_seal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  result: Bool,
+  body: ((lastRemoval <? keyStep) && (not ((keyAnswer 3 keyStep lastRemoval) =? 1)))
+}
+
+theorem{
+  name: a_workspace_key_made_after_the_last_removal_may_seal,
+  parameters: [keyStep : Nat, lastRemoval : Nat],
+  statement: ((breaks_a_workspace_key_made_after_the_last_removal_may_seal keyStep lastRemoval) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_workspace_key_made_after_the_last_removal_may_seal, keyAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: yesAnswer,
+  parameters: [signed : Nat, byPerson : Nat, sameMachine : Nat, sameAct : Nat, unused : Nat, now : Nat, opens : Nat, closes : Nat],
+  result: Nat,
+  body: (if (((1 <=? signed) && (signed <=? 2)) && (((1 <=? byPerson) && (byPerson <=? 2)) && (((1 <=? sameMachine) && (sameMachine <=? 2)) && (((1 <=? sameAct) && (sameAct <=? 2)) && ((1 <=? unused) && (unused <=? 2)))))) then (if (not (signed =? 1)) then 2 else (if (not (byPerson =? 1)) then 3 else (if ((sameMachine =? 1) && (sameAct =? 1)) then (if ((opens <=? now) && (now <=? closes)) then (if (not (unused =? 1)) then 6 else 1) else 5) else 4))) else 7),
+  executable: true
+}
+
+definition{
+  name: breaks_a_yes_counts_only_signed_by_the_person_over_this_request_in_its_window_once,
+  parameters: [signed : Nat, byPerson : Nat, sameMachine : Nat, sameAct : Nat, unused : Nat, now : Nat, opens : Nat, closes : Nat],
+  result: Bool,
+  body: (((yesAnswer signed byPerson sameMachine sameAct unused now opens closes) =? 1) && (not ((signed =? 1) && ((byPerson =? 1) && ((sameMachine =? 1) && ((sameAct =? 1) && ((unused =? 1) && ((opens <=? now) && (now <=? closes)))))))))
+}
+
+theorem{
+  name: a_yes_counts_only_signed_by_the_person_over_this_request_in_its_window_once,
+  parameters: [signed : Nat, byPerson : Nat, sameMachine : Nat, sameAct : Nat, unused : Nat, now : Nat, opens : Nat, closes : Nat],
+  statement: ((breaks_a_yes_counts_only_signed_by_the_person_over_this_request_in_its_window_once signed byPerson sameMachine sameAct unused now opens closes) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_yes_counts_only_signed_by_the_person_over_this_request_in_its_window_once, yesAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: callerAnswer,
+  parameters: [recordOk : Nat, stands : Nat, isQ : Nat, kept : Nat],
+  result: Nat,
+  body: (if (((1 <=? recordOk) && (recordOk <=? 2)) && (((1 <=? isQ) && (isQ <=? 2)) && ((1 <=? kept) && (kept <=? 2)))) then (if (not (recordOk =? 1)) then 3 else (if (not (stands =? 1)) then 4 else (if (isQ =? 2) then 1 else (if (kept =? 1) then 2 else 3)))) else 5),
+  executable: true
+}
+
+definition{
+  name: breaks_q_never_asks_as_the_person,
+  parameters: [recordOk : Nat, stands : Nat, isQ : Nat, kept : Nat],
+  result: Bool,
+  body: (((callerAnswer recordOk stands isQ kept) =? 1) && (isQ =? 1))
+}
+
+theorem{
+  name: q_never_asks_as_the_person,
+  parameters: [recordOk : Nat, stands : Nat, isQ : Nat, kept : Nat],
+  statement: ((breaks_q_never_asks_as_the_person recordOk stands isQ kept) = false),
+  proof: linear_arithmetic{definitions: [breaks_q_never_asks_as_the_person, callerAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_q_asks_only_with_a_kept_skill,
+  parameters: [recordOk : Nat, stands : Nat, isQ : Nat, kept : Nat],
+  result: Bool,
+  body: (((callerAnswer recordOk stands isQ kept) =? 2) && (not (kept =? 1)))
+}
+
+theorem{
+  name: q_asks_only_with_a_kept_skill,
+  parameters: [recordOk : Nat, stands : Nat, isQ : Nat, kept : Nat],
+  statement: ((breaks_q_asks_only_with_a_kept_skill recordOk stands isQ kept) = false),
+  proof: linear_arithmetic{definitions: [breaks_q_asks_only_with_a_kept_skill, callerAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_caller_whose_device_does_not_stand_never_asks,
+  parameters: [recordOk : Nat, stands : Nat, isQ : Nat, kept : Nat],
+  result: Bool,
+  body: (((callerAnswer recordOk stands isQ kept) <=? 2) && (not (stands =? 1)))
+}
+
+theorem{
+  name: a_caller_whose_device_does_not_stand_never_asks,
+  parameters: [recordOk : Nat, stands : Nat, isQ : Nat, kept : Nat],
+  statement: ((breaks_a_caller_whose_device_does_not_stand_never_asks recordOk stands isQ kept) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_caller_whose_device_does_not_stand_never_asks, callerAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: anchorAnswer,
+  parameters: [recordAddressOk : Nat, idMatches : Nat],
+  result: Nat,
+  body: (if (((1 <=? recordAddressOk) && (recordAddressOk <=? 2)) && ((1 <=? idMatches) && (idMatches <=? 2))) then (if ((recordAddressOk =? 1) && (idMatches =? 1)) then 1 else 2) else 3),
+  executable: true
+}
+
+definition{
+  name: breaks_an_id_anchors_only_when_its_record_and_its_name_both_check,
+  parameters: [recordAddressOk : Nat, idMatches : Nat],
+  result: Bool,
+  body: (((anchorAnswer recordAddressOk idMatches) =? 1) && (not ((recordAddressOk =? 1) && (idMatches =? 1))))
+}
+
+theorem{
+  name: an_id_anchors_only_when_its_record_and_its_name_both_check,
+  parameters: [recordAddressOk : Nat, idMatches : Nat],
+  statement: ((breaks_an_id_anchors_only_when_its_record_and_its_name_both_check recordAddressOk idMatches) = false),
+  proof: linear_arithmetic{definitions: [anchorAnswer, breaks_an_id_anchors_only_when_its_record_and_its_name_both_check]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: holderRequestAnswer,
+  parameters: [namesTheId : Nat],
+  result: Nat,
+  body: (if (namesTheId =? 2) then 1 else 2),
+  executable: true
+}
+
+definition{
+  name: breaks_no_request_to_a_holder_names_the_id,
+  parameters: [namesTheId : Nat],
+  result: Bool,
+  body: (((holderRequestAnswer namesTheId) =? 1) && (not (namesTheId =? 2)))
+}
+
+theorem{
+  name: no_request_to_a_holder_names_the_id,
+  parameters: [namesTheId : Nat],
+  statement: ((breaks_no_request_to_a_holder_names_the_id namesTheId) = false),
+  proof: linear_arithmetic{definitions: [breaks_no_request_to_a_holder_names_the_id, holderRequestAnswer]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{name: example_a_named_device_under_a_checked_head_stands_in_date, parameters: [], statement: ((standingAnswer 1 1 2 100 100) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_removed_device_is_refused_even_in_date, parameters: [], statement: ((standingAnswer 1 1 1 100 900) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_statement_one_past_its_end_has_lapsed, parameters: [], statement: ((standingAnswer 1 1 2 101 100) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_device_the_head_does_not_name_is_refused, parameters: [], statement: ((standingAnswer 1 2 2 1 9) = 4), proof: reflexivity{}, axioms: []}
+theorem{name: example_an_unchecked_head_is_refused, parameters: [], statement: ((standingAnswer 2 1 2 1 9) = 5), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_removal_not_told_is_missing, parameters: [], statement: ((standingAnswer 1 1 0 1 9) = 6), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_key_made_at_the_removal_step_is_closed_to_the_removed_device, parameters: [], statement: ((sealAnswer 7 7 1) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_key_from_before_the_removal_still_opens_what_it_sealed, parameters: [], statement: ((sealAnswer 6 7 1) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_key_one_step_after_the_removal_may_seal, parameters: [], statement: ((keyAnswer 2 8 7) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_workspace_key_from_the_removal_step_may_not_seal, parameters: [], statement: ((keyAnswer 3 7 7) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_key_of_no_known_kind_is_refused, parameters: [], statement: ((keyAnswer 4 8 7) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: example_the_persons_yes_at_the_window_edge_counts, parameters: [], statement: ((yesAnswer 1 1 1 1 1 60 0 60) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_yes_one_after_its_window_is_refused, parameters: [], statement: ((yesAnswer 1 1 1 1 1 61 0 60) = 5), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_yes_signed_by_q_is_refused, parameters: [], statement: ((yesAnswer 1 2 1 1 1 5 0 60) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_yes_for_another_machine_is_refused, parameters: [], statement: ((yesAnswer 1 1 2 1 1 5 0 60) = 4), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_yes_used_before_is_refused, parameters: [], statement: ((yesAnswer 1 1 1 1 2 5 0 60) = 6), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_yes_handed_in_as_a_bare_fact_is_missing, parameters: [], statement: ((yesAnswer 0 1 1 1 1 5 0 60) = 7), proof: reflexivity{}, axioms: []}
+theorem{name: example_q_with_a_kept_skill_asks_as_q, parameters: [], statement: ((callerAnswer 1 1 1 1) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: example_q_with_a_skill_not_kept_is_refused, parameters: [], statement: ((callerAnswer 1 1 1 2) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: example_the_person_on_a_standing_device_asks_as_the_person, parameters: [], statement: ((callerAnswer 1 1 2 2) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_caller_on_a_removed_device_is_refused, parameters: [], statement: ((callerAnswer 1 2 2 2) = 4), proof: reflexivity{}, axioms: []}
+theorem{name: example_an_id_whose_name_does_not_match_its_record_does_not_anchor, parameters: [], statement: ((anchorAnswer 1 2) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: example_a_request_naming_the_id_is_refused, parameters: [], statement: ((holderRequestAnswer 1) = 2), proof: reflexivity{}, axioms: []}
+definition{
+  name: identityCode,
+  parameters: [row : Nat, ans : Nat],
+  result: Nat,
+  body: (if (row =? 1) then (if (ans =? 1) then 1 else (if (ans =? 2) then 282 else (if (ans =? 3) then 283 else (if (ans =? 4) then 284 else (if (ans =? 5) then 285 else (if (ans =? 6) then 280 else 281)))))) else (if (row =? 2) then (if (ans =? 1) then 2 else (if (ans =? 2) then 286 else (if (ans =? 3) then 280 else 281))) else (if (row =? 3) then (if (ans =? 1) then 3 else (if (ans =? 2) then 287 else (if (ans =? 3) then 288 else 281))) else (if (row =? 4) then (if (ans =? 1) then 4 else (if (ans =? 2) then 289 else (if (ans =? 3) then 290 else (if (ans =? 4) then 291 else (if (ans =? 5) then 292 else (if (ans =? 6) then 293 else (if (ans =? 7) then 280 else 281))))))) else (if (row =? 5) then (if (ans =? 1) then 5 else (if (ans =? 2) then 6 else (if (ans =? 3) then 294 else (if (ans =? 4) then 295 else (if (ans =? 5) then 280 else 281))))) else (if (row =? 6) then (if (ans =? 1) then 7 else (if (ans =? 2) then 296 else (if (ans =? 3) then 280 else 281))) else (if (row =? 7) then (if (ans =? 1) then 8 else (if (ans =? 2) then 297 else 281)) else 281))))))),
+  executable: true
+}
+
+definition{
+  name: identityAnswer,
+  parameters: [row : Nat, a : Nat, b : Nat, c : Nat, d : Nat, e : Nat, w1 : Nat, w2 : Nat, w3 : Nat],
+  result: Nat,
+  body: (identityCode row (if (row =? 1) then (standingAnswer a b c w1 w2) else (if (row =? 2) then (sealAnswer w1 w2 a) else (if (row =? 3) then (keyAnswer a w1 w2) else (if (row =? 4) then (yesAnswer a b c d e w1 w2 w3) else (if (row =? 5) then (callerAnswer a b c d) else (if (row =? 6) then (anchorAnswer a b) else (if (row =? 7) then (holderRequestAnswer a) else 0)))))))),
+  executable: true
+}
+
+definition{
+  name: identityName,
+  parameters: [code : Nat],
+  result: String,
+  body: (if (code =? 1) then "identity.stands" else (if (code =? 2) then "identity.seal-opens" else (if (code =? 3) then "identity.key-may-seal" else (if (code =? 4) then "identity.yes-counts" else (if (code =? 5) then "identity.caller-person" else (if (code =? 6) then "identity.caller-q" else (if (code =? 7) then "identity.anchored" else (if (code =? 8) then "identity.holder-request-send" else (if (code =? 280) then "identity.missing" else (if (code =? 281) then "identity.unknown-row" else (if (code =? 282) then "identity.standing-removed" else (if (code =? 283) then "identity.standing-ended" else (if (code =? 284) then "identity.standing-not-named" else (if (code =? 285) then "identity.standing-head-not-checked" else (if (code =? 286) then "identity.seal-closed" else (if (code =? 287) then "identity.key-replace-first" else (if (code =? 288) then "identity.key-unknown-kind" else (if (code =? 289) then "identity.yes-not-signed" else (if (code =? 290) then "identity.yes-not-the-persons-key" else (if (code =? 291) then "identity.yes-another-request" else (if (code =? 292) then "identity.yes-outside-window" else (if (code =? 293) then "identity.yes-already-used" else (if (code =? 294) then "identity.caller-refused" else (if (code =? 295) then "identity.caller-not-standing" else (if (code =? 296) then "identity.anchor-refused" else (if (code =? 297) then "identity.holder-request-names-the-id" else "identity.unknown-code")))))))))))))))))))))))))),
+  executable: true
+}
+
+theorem{
+  name: the_identity_answer_for_a_yes_is_the_yes_rules_answer,
+  parameters: [a : Nat, b : Nat, c : Nat, d : Nat, e : Nat, w1 : Nat, w2 : Nat, w3 : Nat],
+  statement: ((identityAnswer 4 a b c d e w1 w2 w3) = (identityCode 4 (yesAnswer a b c d e w1 w2 w3))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{name: example_identity_a_standing_device_reads_stands, parameters: [], statement: ((identityName (identityAnswer 1 1 1 2 0 0 100 100 0)) = "identity.stands"), proof: reflexivity{}, axioms: []}
+theorem{name: example_identity_a_yes_outside_its_window_is_named, parameters: [], statement: ((identityName (identityAnswer 4 1 1 1 1 1 50 60 90)) = "identity.yes-outside-window"), proof: reflexivity{}, axioms: []}
+theorem{name: example_identity_a_fact_not_told_is_missing, parameters: [], statement: ((identityName (identityAnswer 6 0 1 0 0 0 0 0 0)) = "identity.missing"), proof: reflexivity{}, axioms: []}
+theorem{name: example_identity_an_unknown_row_is_named, parameters: [], statement: ((identityName (identityAnswer 9 0 0 0 0 0 0 0 0)) = "identity.unknown-row"), proof: reflexivity{}, axioms: []}
+
+
+definition{name: linkAnswer, parameters: [addr : Nat, approver : Nat, presence : Nat], result: Nat, body: (if (addr =? 1) then (if (approver =? 1) then (if (presence =? 1) then 1 else 302) else 301) else (if (addr =? 2) then 300 else 309))}
+
+definition{name: linkAnswerFor, parameters: [scanned : Bytes, got : Bytes, approver : Nat, presence : Nat], result: Nat, body: (linkAnswer (Kappa.Object::addressFact scanned got) approver presence)}
+
+theorem{name: KST_07_the_link_check_is_the_one_address_check, parameters: [s : Bytes, r : Bytes, a : Nat, p : Nat], statement: ((linkAnswerFor s r a p) = (linkAnswer (Kappa.Object::addressFact s r) a p)), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_07_a_record_that_is_the_scanned_address_binds_when_the_approver_stands_and_is_present, parameters: [], statement: ((linkAnswer 1 1 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_07_a_record_that_is_not_the_scanned_address_never_binds, parameters: [a : Nat, p : Nat], statement: ((linkAnswer 2 a p) = 300), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_07_a_missing_address_answer_never_binds, parameters: [a : Nat, p : Nat], statement: ((linkAnswer 0 a p) = 309), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_07_nor_any_other_answer, parameters: [f : Nat, a : Nat, p : Nat], statement: ((linkAnswer (f + 3) a p) = 309), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_07_an_approver_that_does_not_stand_binds_nothing, parameters: [a : Nat, p : Nat], statement: ((linkAnswer 1 (a + 2) p) = 301), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_07_nor_one_whose_standing_is_missing, parameters: [p : Nat], statement: ((linkAnswer 1 0 p) = 301), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_07_an_approver_not_present_binds_nothing, parameters: [p : Nat], statement: ((linkAnswer 1 1 (p + 2)) = 302), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_07_nor_one_whose_presence_is_missing, parameters: [], statement: ((linkAnswer 1 1 0) = 302), proof: reflexivity{}, axioms: []}
+
+definition{name: matchAnswer, parameters: [committedFirst : Nat, gotFact : Nat], result: Nat, body: (if (committedFirst =? 1) then (if (gotFact =? 1) then 1 else (if (gotFact =? 2) then 304 else 309)) else (if (committedFirst =? 2) then 303 else 309))}
+
+definition{name: matchAnswerFor, parameters: [committedFirst : Nat, committed : Bytes, got : Bytes], result: Nat, body: (matchAnswer committedFirst (Kappa.Object::addressFact committed got))}
+
+definition{name: pairByte, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 0 | Option.some b => (prim to_nat b : Nat)), axioms: [Quot.sound, propext]}
+
+definition{name: pairNumber, parameters: [pair : Bytes], result: Nat, body: ((prim multiply (pairByte pair 0) 65536 : Nat) + ((prim multiply (pairByte pair 1) 256 : Nat) + (pairByte pair 2))), axioms: [Quot.sound, propext]}
+
+definition{name: matchDigits, parameters: [pair : Bytes], result: Nat, body: (prim remainder (pairNumber pair) 1000000 0 : Nat), axioms: [Quot.sound, propext]}
+
+theorem{name: KST_08_the_match_check_is_the_one_address_check, parameters: [o : Nat, c : Bytes, r : Bytes], statement: ((matchAnswerFor o c r) = (matchAnswer o (Kappa.Object::addressFact c r))), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_08_digits_are_shown_only_when_the_phone_committed_before_the_reveal_and_sent_the_committed_record, parameters: [], statement: ((matchAnswer 1 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_08_a_reveal_before_the_commitment_shows_no_digits, parameters: [r : Nat], statement: ((matchAnswer 2 r) = 303), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_08_a_record_that_is_not_the_committed_one_shows_no_digits, parameters: [], statement: ((matchAnswer 1 2) = 304), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_08_a_missing_order_shows_no_digits, parameters: [r : Nat], statement: ((matchAnswer 0 r) = 309), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_08_nor_a_missing_record_answer, parameters: [], statement: ((matchAnswer 1 0) = 309), proof: reflexivity{}, axioms: []}
+
+definition{name: headAnswer, parameters: [signed : Nat, walks : Nat, theirsHasOurs : Nat, oursHasTheirs : Nat], result: Nat, body: (if (signed =? 1) then (if (walks =? 1) then (if (theirsHasOurs =? 1) then (if (oursHasTheirs =? 1) then 2 else (if (oursHasTheirs =? 2) then 1 else 309)) else (if (theirsHasOurs =? 2) then (if (oursHasTheirs =? 1) then 2 else (if (oursHasTheirs =? 2) then 3 else 309)) else 309)) else (if (walks =? 2) then 306 else 309)) else (if (signed =? 2) then 305 else 309))}
+
+theorem{name: KST_09_a_head_that_holds_all_of_ours_and_more_is_newer_and_taken, parameters: [], statement: ((headAnswer 1 1 1 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_the_same_set_is_the_same_head_and_ours_is_kept, parameters: [], statement: ((headAnswer 1 1 1 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_an_older_head_is_not_taken, parameters: [], statement: ((headAnswer 1 1 2 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_two_heads_neither_holding_the_other_merge, parameters: [], statement: ((headAnswer 1 1 2 2) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_a_head_with_a_signature_that_fails_is_refused, parameters: [w : Nat, a : Nat, b : Nat], statement: ((headAnswer 2 w a b) = 305), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_a_head_whose_signatures_are_unchecked_is_refused, parameters: [w : Nat, a : Nat, b : Nat], statement: ((headAnswer 0 w a b) = 309), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_a_head_that_does_not_walk_back_to_the_first_block_is_refused, parameters: [a : Nat, b : Nat], statement: ((headAnswer 1 2 a b) = 306), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_nor_one_whose_walk_is_missing, parameters: [a : Nat, b : Nat], statement: ((headAnswer 1 0 a b) = 309), proof: reflexivity{}, axioms: []}
+
+structure{name: ChainStep, type_parameters: [], parameters: [], fields: [{name: kappa, type: Bytes}, {name: names, type: (List Bytes)}]}
+
+definition{name: holdsStep, parameters: [ks : (List ChainStep), k : Bytes], result: Bool, body: (match ks | List.nil => false | List.cons s more => (if (Foundation.Text::sameBytes (project s kappa) k) then true else (holdsStep more k))), recursive_argument: ks, axioms: [Quot.sound, propext]}
+
+definition{name: allNamedHeld, parameters: [ns : (List Bytes), ks : (List ChainStep)], result: Bool, body: (match ns | List.nil => true | List.cons n more => (if (holdsStep ks n) then (allNamedHeld more ks) else false)), recursive_argument: ns, axioms: [Quot.sound, propext]}
+
+definition{name: namesSome, parameters: [ns : (List Bytes)], result: Bool, body: (match ns | List.nil => false | List.cons n more => true)}
+
+definition{name: stepWalks, parameters: [s : ChainStep, ks : (List ChainStep), root : Bytes], result: Bool, body: (if (Foundation.Text::sameBytes (project s kappa) root) then true else ((namesSome (project s names)) && (allNamedHeld (project s names) ks))), axioms: [Quot.sound, propext]}
+
+definition{name: allWalk, parameters: [rest : (List ChainStep), ks : (List ChainStep), root : Bytes], result: Bool, body: (match rest | List.nil => true | List.cons s more => (if (stepWalks s ks root) then (allWalk more ks root) else false)), recursive_argument: rest, axioms: [Quot.sound, propext]}
+
+definition{name: walkAnswer, parameters: [ks : (List ChainStep), root : Bytes], result: Nat, body: (match ks | List.nil => 0 | List.cons s more => (if ((holdsStep ks root) && (allWalk ks ks root)) then 1 else 2)), axioms: [Quot.sound, propext]}
+
+definition{name: headAnswerFor, parameters: [signed : Nat, ks : (List ChainStep), root : Bytes, theirsHasOurs : Nat, oursHasTheirs : Nat], result: Nat, body: (headAnswer signed (walkAnswer ks root) theirsHasOurs oursHasTheirs)}
+
+theorem{name: KST_09_the_walk_is_computed_by_the_rule_not_told_by_the_host, parameters: [s : Nat, ks : (List ChainStep), f : Bytes, a : Nat, b : Nat], statement: ((headAnswerFor s ks f a b) = (headAnswer s (walkAnswer ks f) a b)), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_a_chain_of_the_first_step_alone_walks, parameters: [], statement: ((walkAnswer (cons (record ChainStep {kappa := 0x01, names := (nil Bytes)}) (nil ChainStep)) 0x01) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_steps_naming_back_to_the_first_walk, parameters: [], statement: ((walkAnswer (cons (record ChainStep {kappa := 0x01, names := (nil Bytes)}) (cons (record ChainStep {kappa := 0x02, names := (cons 0x01 (nil Bytes))}) (cons (record ChainStep {kappa := 0x03, names := (cons 0x02 (cons 0x01 (nil Bytes)))}) (nil ChainStep)))) 0x01) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_step_naming_a_step_not_held_does_not_walk, parameters: [], statement: ((walkAnswer (cons (record ChainStep {kappa := 0x01, names := (nil Bytes)}) (cons (record ChainStep {kappa := 0x02, names := (cons 0x09 (nil Bytes))}) (nil ChainStep))) 0x01) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_second_root_that_names_nothing_does_not_walk, parameters: [], statement: ((walkAnswer (cons (record ChainStep {kappa := 0x01, names := (nil Bytes)}) (cons (record ChainStep {kappa := 0x05, names := (nil Bytes)}) (nil ChainStep))) 0x01) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_chain_without_its_first_step_does_not_walk, parameters: [], statement: ((walkAnswer (cons (record ChainStep {kappa := 0x02, names := (cons 0x01 (nil Bytes))}) (nil ChainStep)) 0x01) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_an_empty_chain_is_missing, parameters: [f : Bytes], statement: ((walkAnswer (nil ChainStep) f) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_a_head_whose_steps_do_not_walk_is_refused_with_306, parameters: [], statement: ((headAnswerFor 1 (cons (record ChainStep {kappa := 0x01, names := (nil Bytes)}) (cons (record ChainStep {kappa := 0x05, names := (nil Bytes)}) (nil ChainStep))) 0x01 1 2) = 306), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_newer_head_that_walks_is_taken, parameters: [], statement: ((headAnswerFor 1 (cons (record ChainStep {kappa := 0x01, names := (nil Bytes)}) (cons (record ChainStep {kappa := 0x02, names := (cons 0x01 (nil Bytes))}) (nil ChainStep))) 0x01 1 2) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: stepCounts, parameters: [signerStood : Nat], result: Nat, body: (if (signerStood =? 1) then 1 else 0)}
+
+theorem{name: KST_09_a_step_counts_when_its_signer_stood_in_the_steps_it_names, parameters: [], statement: ((stepCounts 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_a_removed_signers_later_step_never_counts, parameters: [s : Nat], statement: ((stepCounts (s + 2)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_nor_a_step_whose_signer_is_unknown, parameters: [], statement: ((stepCounts 0) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: deviceInUnion, parameters: [anyRemoves : Nat, bound : Nat], result: Nat, body: (if (anyRemoves =? 2) then (if (bound =? 1) then 1 else 0) else 2)}
+
+theorem{name: KST_09_removal_wins_over_anything_else_in_the_union, parameters: [b : Nat], statement: ((deviceInUnion 1 b) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_and_a_missing_removal_answer_counts_as_removed, parameters: [b : Nat], statement: ((deviceInUnion 0 b) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_09_a_bound_device_no_step_removes_stays, parameters: [], statement: ((deviceInUnion 2 1) = 1), proof: reflexivity{}, axioms: []}
+
+definition{name: renewalDays, parameters: [], result: Nat, body: 30}
+
+definition{name: renewAnswer, parameters: [now : Nat, renewed : Nat, members : Nat], result: Nat, body: (if (2 <=? members) then (if (now <=? (renewed + (prim multiply (renewalDays) 86400 : Nat))) then 1 else 307) else (if (members =? 1) then 1 else 309))}
+
+theorem{name: KST_10_a_device_renewed_at_the_stated_time_stands_then, parameters: [], statement: ((renewAnswer 1000000 1000000 3) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_10_on_the_last_second_of_the_period_it_still_stands, parameters: [], statement: ((renewAnswer 2592000 0 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_10_a_persons_only_device_never_lapses, parameters: [n : Nat, r : Nat], statement: ((renewAnswer n r 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_10_a_missing_member_count_stands_nothing, parameters: [n : Nat, r : Nat], statement: ((renewAnswer n r 0) = 309), proof: reflexivity{}, axioms: []}
+
+definition{name: presenceRenews, parameters: [assertion : Nat], result: Nat, body: (if (assertion =? 1) then 1 else 0)}
+
+theorem{name: KST_10_a_presence_step_whose_passkey_assertion_checks_renews, parameters: [], statement: ((presenceRenews 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_10_a_presence_step_whose_assertion_fails_renews_nothing, parameters: [a : Nat], statement: ((presenceRenews (a + 2)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_10_a_presence_step_with_a_missing_assertion_renews_nothing, parameters: [], statement: ((presenceRenews 0) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: renewStepDue, parameters: [now : Nat, lastStep : Nat], result: Nat, body: (if ((lastStep + 86401) <=? now) then 1 else 2)}
+
+theorem{name: KST_10_an_unlock_writes_a_renewal_step_only_when_the_last_is_more_than_a_day_old, parameters: [], statement: ((renewStepDue 86401 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_10_an_unlock_within_a_day_of_the_last_step_writes_none, parameters: [], statement: ((renewStepDue 86400 0) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_10_nor_an_unlock_at_the_stated_moment_of_its_last_step, parameters: [], statement: ((renewStepDue 5000000 5000000) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_10_one_second_later_it_has_lapsed_by_itself, parameters: [], statement: ((renewAnswer 2592001 0 2) = 307), proof: reflexivity{}, axioms: []}
+
+definition{name: removeAnswer, parameters: [now : Nat, removerAddedAt : Nat, removerIsFirst : Nat, leaving : Nat, members : Nat], result: Nat, body: (if (leaving =? 1) then (if (2 <=? members) then 1 else 310) else (if (leaving =? 2) then (if (removerIsFirst =? 1) then 1 else (if (removerIsFirst =? 2) then (if ((removerAddedAt + 86400) <=? now) then 1 else 308) else 309)) else 309))}
+
+theorem{name: KST_11_an_older_member_removes_a_newly_linked_device_at_once, parameters: [], statement: ((removeAnswer 86400 0 2 2 3) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_11_the_first_blocks_device_is_never_held_by_the_24_hours, parameters: [n : Nat, a : Nat, m : Nat], statement: ((removeAnswer n a 1 2 m) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_11_a_missing_first_block_answer_removes_nothing, parameters: [n : Nat, a : Nat, m : Nat], statement: ((removeAnswer n a 0 2 m) = 309), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_11_a_device_under_24_hours_old_removes_nobody, parameters: [], statement: ((removeAnswer 86399 0 2 2 3) = 308), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_11_a_device_may_sign_itself_out_while_another_member_remains, parameters: [n : Nat, a : Nat, f : Nat, m : Nat], statement: ((removeAnswer n a f 1 (m + 2)) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_11_but_not_as_the_last_member, parameters: [n : Nat, a : Nat, f : Nat], statement: ((removeAnswer n a f 1 1) = 310), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_11_a_missing_answer_removes_nothing, parameters: [n : Nat, a : Nat, f : Nat, m : Nat], statement: ((removeAnswer n a f 0 m) = 309), proof: reflexivity{}, axioms: []}
+
+definition{name: linkName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "link.go" else (if (code =? 300) then "link.not-the-scanned-device" else (if (code =? 301) then "link.approver-not-standing" else (if (code =? 302) then "link.no-presence" else (if (code =? 303) then "link.revealed-before-commit" else (if (code =? 304) then "link.not-the-committed-record" else (if (code =? 305) then "link.signature-fails" else (if (code =? 306) then "link.not-from-the-first-block" else (if (code =? 307) then "link.lapsed" else (if (code =? 308) then "link.too-new-to-remove" else (if (code =? 309) then "link.missing" else (if (code =? 310) then "link.last-member" else ""))))))))))))}
+
+theorem{name: KST_12_answer_300_is_named_not_the_scanned_device, parameters: [], statement: ((linkName 300) = "link.not-the-scanned-device"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_301_is_named_approver_not_standing, parameters: [], statement: ((linkName 301) = "link.approver-not-standing"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_302_is_named_no_presence, parameters: [], statement: ((linkName 302) = "link.no-presence"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_303_is_named_revealed_before_commit, parameters: [], statement: ((linkName 303) = "link.revealed-before-commit"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_304_is_named_not_the_committed_record, parameters: [], statement: ((linkName 304) = "link.not-the-committed-record"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_305_is_named_signature_fails, parameters: [], statement: ((linkName 305) = "link.signature-fails"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_306_is_named_not_from_the_first_block, parameters: [], statement: ((linkName 306) = "link.not-from-the-first-block"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_307_is_named_lapsed, parameters: [], statement: ((linkName 307) = "link.lapsed"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_308_is_named_too_new_to_remove, parameters: [], statement: ((linkName 308) = "link.too-new-to-remove"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_309_is_named_missing, parameters: [], statement: ((linkName 309) = "link.missing"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KST_12_answer_310_is_named_last_member, parameters: [], statement: ((linkName 310) = "link.last-member"), proof: reflexivity{}, axioms: []}
+definition{name: typeMatch, parameters: [], result: Bytes, body: 0x1dfb99d5b9728b2f2b6ebef1f3643af7b2d3160bda99339dc0b7ccc40921d20a}
+
+definition{name: matchPair, parameters: [size : Nat, commit : Bytes, reveal : Bytes], result: Bytes, body: (Kappa.Record::encodeNode (typeMatch) size 0 (cons commit (cons reveal (nil Bytes))))}
+
+definition{name: matchHolds, parameters: [s : Bytes], result: Bool, body: ((Kappa.Module::isNode s) && ((Foundation.Text::sameBytes (Kappa.Module::typeOf s) (typeMatch)) && ((Kappa.Module::childCount s) =? 2)))}
+
+theorem{name: KST_08_the_pair_is_a_node_of_type_match_with_two_children, parameters: [], statement: ((matchHolds (matchPair 9 (Kappa.Record::kA) (Kappa.Record::kB))) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_08_a_step_record_is_not_a_pair, parameters: [], statement: ((matchHolds (Kappa.Record::oneStep)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_08_a_node_of_another_type_is_not_a_pair, parameters: [], statement: ((matchHolds (Kappa.Record::encodeNode (Kappa.Record::kC) 9 0 (cons (Kappa.Record::kA) (cons (Kappa.Record::kB) (nil Bytes))))) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_08_a_node_of_three_children_is_not_a_pair, parameters: [], statement: ((matchHolds (Kappa.Record::encodeNode (typeMatch) 9 0 (cons (Kappa.Record::kA) (cons (Kappa.Record::kB) (cons (Kappa.Record::kC) (nil Bytes)))))) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_08_the_digits_are_the_first_three_bytes_mod_a_million, parameters: [], statement: ((matchDigits 0x0f4241ff) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: typeStanding, parameters: [], result: Bytes, body: 0xe2867d2c00823696a7cb8275e5cc8dd3f6b8cc1ac645af8efdaade8640b627ff}
+
+definition{name: standingTape, parameters: [size : Nat, steps : (List Bytes)], result: Bytes, body: (Kappa.Record::encodeNode (typeStanding) size 0 steps)}
+
+definition{name: tapeAnswer, parameters: [tape : Bytes], result: Nat, body: (if ((Kappa.Record::formOf tape) =? (Kappa.Record::kindNode)) then (if (Foundation.Text::sameBytes (Kappa.Module::typeOf tape) (typeStanding)) then 1 else 306) else (if ((Kappa.Record::recordRefusal tape) =? 0) then 306 else (Kappa.Record::recordRefusal tape)))}
+
+definition{name: kappasOf, parameters: [ks : (List ChainStep)], result: (List Bytes), body: (match ks | List.nil => (nil Bytes) | List.cons s more => (cons (project s kappa) (kappasOf more))), recursive_argument: ks, axioms: [Quot.sound, propext]}
+
+definition{name: sameList, parameters: [a : (List Bytes), b : (List Bytes)], result: Bool, body: (match a | List.nil => (match b | List.nil => true | List.cons y ys => false) | List.cons x xs => (match b | List.nil => false | List.cons y ys => ((Foundation.Text::sameBytes x y) && (sameList xs ys)))), recursive_argument: a, axioms: [Quot.sound, propext]}
+
+definition{name: tapeSteps, parameters: [tape : Bytes], result: (List Bytes), body: (Kappa.Module::childrenFrom tape 0 (Kappa.Module::childCount tape))}
+
+definition{name: headAnswerOnTape, parameters: [signed : Nat, tape : Bytes, ks : (List ChainStep), root : Bytes, theirsHasOurs : Nat, oursHasTheirs : Nat], result: Nat, body: (if ((tapeAnswer tape) =? 1) then (if (sameList (kappasOf ks) (tapeSteps tape)) then (headAnswerFor signed ks root theirsHasOurs oursHasTheirs) else 306) else (tapeAnswer tape))}
+
+definition{name: stepA, parameters: [], result: ChainStep, body: (record ChainStep {kappa := (Kappa.Record::kA), names := (nil Bytes)})}
+
+definition{name: stepB, parameters: [], result: ChainStep, body: (record ChainStep {kappa := (Kappa.Record::kB), names := (cons (Kappa.Record::kA) (nil Bytes))})}
+
+theorem{name: KST_09_the_chain_is_a_node_of_type_standing, parameters: [], statement: ((tapeAnswer (standingTape 9 (cons (Kappa.Record::kA) (cons (Kappa.Record::kB) (nil Bytes))))) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_step_record_is_not_a_chain, parameters: [], statement: ((tapeAnswer (Kappa.Record::oneStep)) = 306), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_node_of_another_type_is_not_a_chain, parameters: [], statement: ((tapeAnswer (Kappa.Record::encodeNode (Kappa.Record::kC) 9 0 (cons (Kappa.Record::kA) (nil Bytes)))) = 306), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_bytes_that_are_no_record_are_refused_as_the_record_rule_refuses_them, parameters: [], statement: ((tapeAnswer 0x01) = 207), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_chain_counting_past_the_node_limit_is_refused_record_length, parameters: [], statement: ((tapeAnswer (Foundation.Text::cat (Kappa.Record::head (Kappa.Record::kindNode)) (Foundation.Text::cat (typeStanding) (Foundation.Text::cat (Kappa.Record::be 0 8) (Foundation.Text::cat (Kappa.Record::be 0 4) (Kappa.Record::be 65536 4)))))) = 210), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_head_is_read_from_its_chain_and_walks, parameters: [], statement: ((headAnswerOnTape 1 (standingTape 9 (cons (Kappa.Record::kA) (cons (Kappa.Record::kB) (nil Bytes)))) (cons (stepA) (cons (stepB) (nil ChainStep))) (Kappa.Record::kA) 1 2) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_steps_that_are_not_the_chains_children_are_refused, parameters: [], statement: ((headAnswerOnTape 1 (standingTape 9 (cons (Kappa.Record::kA) (nil Bytes))) (cons (stepA) (cons (stepB) (nil ChainStep))) (Kappa.Record::kA) 1 2) = 306), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KST_09_a_head_on_bytes_that_are_no_chain_is_refused_by_the_chain_check, parameters: [], statement: ((headAnswerOnTape 1 (Kappa.Record::oneStep) (cons (stepA) (nil ChainStep)) (Kappa.Record::kA) 1 2) = 306), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+\end{semanticmodule}
+\end{lexlean}

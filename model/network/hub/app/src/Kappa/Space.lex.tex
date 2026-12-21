@@ -4,6 +4,9 @@
 \useglossary{prism.arch@1.0.0}
 \importmodule{Kappa.Session}
 \importmodule{Kappa.Made}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Record}
+\importmodule{Kappa.Standing}
 \title{Text application model}
 \begin{semanticmodule}
 definition{
@@ -356,5 +359,213 @@ theorem{name: SPC_07_sealed_private_bytes_reach_a_named_provider_under_hybrid_cl
 theorem{name: SPC_07_unsealed_private_bytes_never_reach_the_persons_other_device, parameters: [], statement: ((placeFor 2 2 1 2 2 2) = 2), proof: reflexivity{}, axioms: []}
 
 theorem{name: SPC_07_a_public_update_reaches_a_private_cloud_device_from_a_public_holder, parameters: [], statement: ((placeFor 2 4 0 2 2 1) = 1), proof: reflexivity{}, axioms: []}
+definition{name: internetAnswer, parameters: [personPreset : Nat, machinePreset : Nat, yes : Nat], result: Nat, body: (if (not (((1 <=? personPreset) && (personPreset <=? 4)) && ((1 <=? machinePreset) && (machinePreset <=? 4)))) then 2 else (if ((personPreset =? 1) || (machinePreset =? 1)) then 2 else (if (yes =? (yesCounts)) then 1 else 2)))}
+
+definition{name: internetAnswerFor, parameters: [personPreset : Nat, machinePreset : Nat, recorded : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], result: Nat, body: (internetAnswer personPreset machinePreset (if (recorded =? 1) then (yesAnswer key sign answerer actsFor agent) else 0))}
+
+definition{name: breaks_this_device_never_reaches_the_open_internet, parameters: [p : Nat, m : Nat, yes : Nat], result: Bool, body: (((p =? 1) || (m =? 1)) && ((internetAnswer p m yes) =? 1))}
+
+theorem{name: SPC_08_this_device_never_reaches_the_open_internet, parameters: [p : Nat, m : Nat, yes : Nat], statement: ((breaks_this_device_never_reaches_the_open_internet p m yes) = false), proof: linear_arithmetic{definitions: [breaks_this_device_never_reaches_the_open_internet, internetAnswer, yesCounts]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_without_a_counted_yes_no_machine_reaches_the_open_internet, parameters: [p : Nat, m : Nat, yes : Nat], result: Bool, body: ((not (yes =? 1)) && ((internetAnswer p m yes) =? 1))}
+
+theorem{name: SPC_08_without_a_counted_yes_no_machine_reaches_the_open_internet, parameters: [p : Nat, m : Nat, yes : Nat], statement: ((breaks_without_a_counted_yes_no_machine_reaches_the_open_internet p m yes) = false), proof: linear_arithmetic{definitions: [breaks_without_a_counted_yes_no_machine_reaches_the_open_internet, internetAnswer, yesCounts]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_08_a_missing_yes_is_off, parameters: [], statement: ((internetAnswer 2 2 0) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_08_a_counted_yes_turns_it_on_under_private_cloud, parameters: [], statement: ((internetAnswer 2 2 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_08_a_counted_yes_turns_it_on_under_hybrid_cloud, parameters: [], statement: ((internetAnswer 4 4 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_08_a_machine_on_this_device_stays_off_whatever_the_person_said, parameters: [], statement: ((internetAnswer 4 1 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_08_the_machine_record_without_the_yes_is_off, parameters: [k : Nat, s : Nat, a : Nat, f : Nat, g : Nat], statement: ((internetAnswerFor 2 2 2 k s a f g) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_08_the_yes_counts_only_as_kappa_session_counts_it, parameters: [p : Nat, m : Nat, k : Nat, s : Nat, a : Nat, f : Nat, g : Nat], statement: ((internetAnswerFor p m 1 k s a f g) = (internetAnswer p m (yesAnswer k s a f g))), proof: reflexivity{}, axioms: []}
+
+definition{name: allPublic, parameters: [inputs : (List Nat)], result: Bool, body: (match inputs | List.nil => true | List.cons x more => ((x =? 1) && (allPublic more))), recursive_argument: inputs}
+
+definition{name: resultPublic, parameters: [inputs : (List Nat)], result: Nat, body: (match inputs | List.nil => 2 | List.cons x more => (if (allPublic inputs) then 1 else 2))}
+
+definition{name: cacheAsk, parameters: [personPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, inputs : (List Nat), sealed : Nat], result: Nat, body: (policyAnswer personPreset machinePreset place named (resultPublic inputs) sealed)}
+
+theorem{name: SPC_09_a_result_of_public_inputs_is_public, parameters: [], statement: ((resultPublic (cons 1 (cons 1 (cons 1 (nil Nat))))) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_09_a_result_with_a_private_first_input_is_private, parameters: [more : (List Nat)], statement: ((resultPublic (cons 2 more)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_09_a_private_input_anywhere_makes_it_private, parameters: [], statement: ((resultPublic (cons 1 (cons 1 (cons 2 (nil Nat))))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_09_an_input_of_unknown_kind_makes_it_private, parameters: [], statement: ((resultPublic (cons 1 (cons 0 (nil Nat)))) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_09_a_result_of_no_known_input_is_private, parameters: [], statement: ((resultPublic (nil Nat)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_a_cache_ask_is_a_placement_ask, parameters: [p : Nat, m : Nat, place : Nat, named : Nat, inputs : (List Nat), sealed : Nat], statement: ((cacheAsk p m place named inputs sealed) = (policyAnswer p m place named (resultPublic inputs) sealed)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_this_device_asks_no_cache_beyond_the_device, parameters: [], statement: ((cacheAsk 1 1 4 2 (cons 1 (cons 1 (nil Nat))) 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_this_device_asks_none_of_the_persons_other_devices, parameters: [], statement: ((cacheAsk 1 1 2 2 (cons 2 (nil Nat)) 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_private_cloud_asks_the_persons_own_cache, parameters: [], statement: ((cacheAsk 2 2 2 2 (cons 2 (nil Nat)) 2) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_private_cloud_asks_a_public_cache_for_a_public_result, parameters: [], statement: ((cacheAsk 2 2 4 2 (cons 1 (cons 1 (nil Nat))) 2) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_a_private_result_never_goes_to_a_public_cache_unsealed, parameters: [], statement: ((cacheAsk 4 4 4 2 (cons 1 (cons 2 (nil Nat))) 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_10_a_sealed_private_result_reaches_a_public_holder_only_under_hybrid_cloud, parameters: [], statement: ((cacheAsk 4 4 4 2 (cons 2 (nil Nat)) 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: typeGrant, parameters: [], result: Bytes, body: 0xcbb08b728c720429cf978d72d4197591a2bef45ef147c75ee9a5b86944389e32}
+
+definition{name: typeRevoke, parameters: [], result: Bytes, body: 0xcfa841c381bfc0a797760cebcda07d5f9afc794ed27802a841923a43b2b5b909}
+
+definition{name: windowBytes, parameters: [start : Nat, until : Nat], result: Bytes, body: (Foundation.Text::cat (Kappa.Record::be start 8) (Kappa.Record::be until 8))}
+
+definition{name: grantStep, parameters: [result : Bytes, reader : Bytes, window : Bytes, state : Bytes, attestation : Bytes, signer : Bytes, scheme : Nat, sig : Bytes], result: Bytes, body: (Kappa.Record::encodeStep (typeGrant) (cons result (cons reader (cons window (nil Bytes)))) 0 result state attestation signer scheme sig)}
+
+definition{name: isGrant, parameters: [s : Bytes], result: Bool, body: (((Kappa.Record::formOf s) =? (Kappa.Record::kindStep)) && ((Foundation.Text::sameBytes (Foundation.Text::cut s 6 32) (typeGrant)) && ((Kappa.Record::readBE s 38 4) =? 3)))}
+
+definition{name: grantResult, parameters: [s : Bytes], result: Bytes, body: (Foundation.Text::cut s 42 32)}
+
+definition{name: grantReader, parameters: [s : Bytes], result: Bytes, body: (Foundation.Text::cut s 74 32)}
+
+definition{name: grantWindow, parameters: [s : Bytes], result: Bytes, body: (Foundation.Text::cut s 106 32)}
+
+definition{name: grantAnswer, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], result: Nat, body: (if (((1 <=? owns) && (owns <=? 2)) && (((1 <=? signed) && (signed <=? 2)) && (((1 <=? standing) && (standing <=? 5)) && ((1 <=? revoked) && (revoked <=? 2))))) then (if (((owns =? 1) && (signed =? 1)) && ((standing =? 1) && ((revoked =? 2) && ((1 <=? start) && ((start <=? now) && (now <=? until)))))) then 1 else 2) else 0)}
+
+definition{name: grantFor, parameters: [s : Bytes, asked : Bytes, reader : Bytes, window : Bytes, windowKappa : Bytes, owns : Nat, signed : Nat, standing : Nat, revoked : Nat, now : Nat], result: Nat, body: (if ((isGrant s) && ((Foundation.Text::sameBytes (grantResult s) asked) && ((Foundation.Text::sameBytes (grantReader s) reader) && ((Foundation.Text::sameBytes (grantWindow s) windowKappa) && ((Foundation.Text::len window) =? 16))))) then (grantAnswer owns signed standing revoked (Kappa.Record::readBE window 0 8) (Kappa.Record::readBE window 8 8) now) else 2)}
+
+definition{name: revokeStep, parameters: [grant : Bytes, state : Bytes, attestation : Bytes, signer : Bytes, scheme : Nat, sig : Bytes], result: Bytes, body: (Kappa.Record::encodeStep (typeRevoke) (cons grant (nil Bytes)) 0 grant state attestation signer scheme sig)}
+
+definition{name: isRevocationOf, parameters: [s : Bytes, grant : Bytes], result: Bool, body: (((Kappa.Record::formOf s) =? (Kappa.Record::kindStep)) && ((Foundation.Text::sameBytes (Foundation.Text::cut s 6 32) (typeRevoke)) && (((Kappa.Record::readBE s 38 4) =? 1) && (Foundation.Text::sameBytes (Foundation.Text::cut s 42 32) grant))))}
+
+definition{name: revokeAnswer, parameters: [owns : Nat, signed : Nat, standing : Nat], result: Nat, body: (if (((1 <=? owns) && (owns <=? 2)) && (((1 <=? signed) && (signed <=? 2)) && ((1 <=? standing) && (standing <=? 5)))) then (if ((owns =? 1) && ((signed =? 1) && (standing =? 1))) then 1 else 2) else 0)}
+
+definition{name: revokedFact, parameters: [s : Bytes, grant : Bytes, owns : Nat, signed : Nat, standing : Nat], result: Nat, body: (if (isRevocationOf s grant) then (revokeAnswer owns signed standing) else 2)}
+
+definition{name: revokedInUnion, parameters: [ours : Nat, theirs : Nat], result: Nat, body: (if ((ours =? 1) || (theirs =? 1)) then 1 else (if ((ours =? 2) && (theirs =? 2)) then 2 else 0))}
+
+definition{name: grantedPublic, parameters: [granted : Nat, inputs : (List Nat)], result: Nat, body: (resultPublic inputs)}
+
+definition{name: grantedLeaves, parameters: [preset : Nat, place : Nat, sealed : Nat, named : Nat], result: Nat, body: (placeFor preset place 1 sealed named 2)}
+
+definition{name: grantAsk, parameters: [readerPreset : Nat, machinePreset : Nat, place : Nat, named : Nat, inputs : (List Nat), sealed : Nat], result: Nat, body: (cacheAsk readerPreset machinePreset place named inputs sealed)}
+
+definition{name: oneGrant, parameters: [], result: Bytes, body: (grantStep (Kappa.Record::kA) (Kappa.Record::kB) (Kappa.Record::kC) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kC) 1 (Kappa.Record::sig64))}
+
+definition{name: oneRevocation, parameters: [], result: Bytes, body: (revokeStep (Kappa.Record::kA) (Kappa.Record::kC) (Kappa.Record::kA) (Kappa.Record::kC) 1 (Kappa.Record::sig64))}
+
+theorem{name: SPC_11_a_grant_is_a_step_record, parameters: [], statement: ((Kappa.Record::formOf (oneGrant)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_11_a_grant_is_read_as_a_grant, parameters: [], statement: ((isGrant (oneGrant)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_11_it_names_the_result, parameters: [], statement: ((Foundation.Text::sameBytes (grantResult (oneGrant)) (Kappa.Record::kA)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_11_it_names_the_reader, parameters: [], statement: ((Foundation.Text::sameBytes (grantReader (oneGrant)) (Kappa.Record::kB)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_11_it_names_the_window, parameters: [], statement: ((Foundation.Text::sameBytes (grantWindow (oneGrant)) (Kappa.Record::kC)) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_11_it_holds_addresses_only_so_its_length_is_fixed, parameters: [], statement: ((Foundation.Text::len (oneGrant)) = 341), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_11_a_step_of_another_rule_is_not_a_grant, parameters: [], statement: ((isGrant (Kappa.Record::oneStep)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_11_a_revocation_is_not_a_grant, parameters: [], statement: ((isGrant (oneRevocation)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_11_a_node_is_not_a_grant, parameters: [], statement: ((isGrant (Kappa.Record::oneNode)) = false), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_grant_opens_only_when_its_signer_owns_the_result, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], result: Bool, body: (((grantAnswer owns signed standing revoked start until now) =? 1) && (not (owns =? 1)))}
+
+theorem{name: SPC_12_a_grant_opens_only_when_its_signer_owns_the_result, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], statement: ((breaks_a_grant_opens_only_when_its_signer_owns_the_result owns signed standing revoked start until now) = false), proof: linear_arithmetic{definitions: [breaks_a_grant_opens_only_when_its_signer_owns_the_result, grantAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_grant_opens_only_when_its_signature_holds, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], result: Bool, body: (((grantAnswer owns signed standing revoked start until now) =? 1) && (not (signed =? 1)))}
+
+theorem{name: SPC_12_a_grant_opens_only_when_its_signature_holds, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], statement: ((breaks_a_grant_opens_only_when_its_signature_holds owns signed standing revoked start until now) = false), proof: linear_arithmetic{definitions: [breaks_a_grant_opens_only_when_its_signature_holds, grantAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_grant_opens_only_while_its_signing_device_stands, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], result: Bool, body: (((grantAnswer owns signed standing revoked start until now) =? 1) && (not (standing =? 1)))}
+
+theorem{name: SPC_12_a_grant_opens_only_while_its_signing_device_stands, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], statement: ((breaks_a_grant_opens_only_while_its_signing_device_stands owns signed standing revoked start until now) = false), proof: linear_arithmetic{definitions: [breaks_a_grant_opens_only_while_its_signing_device_stands, grantAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_grant_opens_only_inside_its_window, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], result: Bool, body: (((grantAnswer owns signed standing revoked start until now) =? 1) && (not ((start <=? now) && (now <=? until))))}
+
+theorem{name: SPC_12_a_grant_opens_only_inside_its_window, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], statement: ((breaks_a_grant_opens_only_inside_its_window owns signed standing revoked start until now) = false), proof: linear_arithmetic{definitions: [breaks_a_grant_opens_only_inside_its_window, grantAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_revoked_grant_never_opens, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], result: Bool, body: (((grantAnswer owns signed standing revoked start until now) =? 1) && (not (revoked =? 2)))}
+
+theorem{name: SPC_12_a_revoked_grant_never_opens, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], statement: ((breaks_a_revoked_grant_never_opens owns signed standing revoked start until now) = false), proof: linear_arithmetic{definitions: [breaks_a_revoked_grant_never_opens, grantAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_missing_clock_opens_nothing, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], result: Bool, body: (((grantAnswer owns signed standing revoked start until now) =? 1) && (not (1 <=? now)))}
+
+theorem{name: SPC_12_a_missing_clock_opens_nothing, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], statement: ((breaks_a_missing_clock_opens_nothing owns signed standing revoked start until now) = false), proof: linear_arithmetic{definitions: [breaks_a_missing_clock_opens_nothing, grantAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_missing_fact_opens_nothing, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], result: Bool, body: (((owns =? 0) || ((signed =? 0) || ((standing =? 0) || (revoked =? 0)))) && (not ((grantAnswer owns signed standing revoked start until now) =? 0)))}
+
+theorem{name: SPC_12_a_missing_fact_opens_nothing, parameters: [owns : Nat, signed : Nat, standing : Nat, revoked : Nat, start : Nat, until : Nat, now : Nat], statement: ((breaks_a_missing_fact_opens_nothing owns signed standing revoked start until now) = false), proof: linear_arithmetic{definitions: [breaks_a_missing_fact_opens_nothing, grantAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_12_a_standing_grant_opens_inside_its_window, parameters: [], statement: ((grantAnswer 1 1 1 2 10 20 15) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_12_a_grant_is_shut_one_moment_after_its_window, parameters: [], statement: ((grantAnswer 1 1 1 2 10 20 21) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_12_a_grant_is_shut_one_moment_before_its_window, parameters: [], statement: ((grantAnswer 1 1 1 2 10 20 9) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_12_a_removed_devices_grant_opens_nothing, parameters: [], statement: ((grantAnswer 1 1 (Kappa.Standing::standingAnswer 1 1 1 15 20) 2 10 20 15) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_12_a_standing_devices_grant_opens, parameters: [], statement: ((grantAnswer 1 1 (Kappa.Standing::standingAnswer 1 1 2 15 20) 2 10 20 15) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_13_a_grant_opens_the_result_it_names, parameters: [], statement: ((grantFor (oneGrant) (Kappa.Record::kA) (Kappa.Record::kB) (windowBytes 10 20) (Kappa.Record::kC) 1 1 1 2 15) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_13_it_never_opens_an_object_it_does_not_name, parameters: [o : Nat, g : Nat, st : Nat, r : Nat, now : Nat], statement: ((grantFor (oneGrant) (Kappa.Record::kB) (Kappa.Record::kB) (windowBytes 10 20) (Kappa.Record::kC) o g st r now) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_13_it_never_opens_for_another_reader, parameters: [o : Nat, g : Nat, st : Nat, r : Nat, now : Nat], statement: ((grantFor (oneGrant) (Kappa.Record::kA) (Kappa.Record::kA) (windowBytes 10 20) (Kappa.Record::kC) o g st r now) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_13_it_never_opens_on_another_window, parameters: [o : Nat, g : Nat, st : Nat, r : Nat, now : Nat], statement: ((grantFor (oneGrant) (Kappa.Record::kA) (Kappa.Record::kB) (windowBytes 10 20) (Kappa.Record::kA) o g st r now) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_13_window_bytes_of_another_length_open_nothing, parameters: [o : Nat, g : Nat, st : Nat, r : Nat, now : Nat], statement: ((grantFor (oneGrant) (Kappa.Record::kA) (Kappa.Record::kB) 0x01 (Kappa.Record::kC) o g st r now) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_13_a_step_that_is_no_grant_opens_nothing, parameters: [o : Nat, g : Nat, st : Nat, r : Nat, now : Nat], statement: ((grantFor (Kappa.Record::oneStep) (Kappa.Record::kB) (Kappa.Record::kB) (windowBytes 10 20) (Kappa.Record::kC) o g st r now) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_in_a_union_of_two_tapes_revocation_wins, parameters: [ours : Nat, theirs : Nat], result: Bool, body: (((ours =? 1) || (theirs =? 1)) && (not ((revokedInUnion ours theirs) =? 1)))}
+
+theorem{name: SPC_14_in_a_union_of_two_tapes_revocation_wins, parameters: [ours : Nat, theirs : Nat], statement: ((breaks_in_a_union_of_two_tapes_revocation_wins ours theirs) = false), proof: linear_arithmetic{definitions: [breaks_in_a_union_of_two_tapes_revocation_wins, revokedInUnion]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_grant_stands_in_a_union_only_when_neither_tape_revokes_it, parameters: [ours : Nat, theirs : Nat], result: Bool, body: (((revokedInUnion ours theirs) =? 2) && (not ((ours =? 2) && (theirs =? 2))))}
+
+theorem{name: SPC_14_a_grant_stands_in_a_union_only_when_neither_tape_revokes_it, parameters: [ours : Nat, theirs : Nat], statement: ((breaks_a_grant_stands_in_a_union_only_when_neither_tape_revokes_it ours theirs) = false), proof: linear_arithmetic{definitions: [breaks_a_grant_stands_in_a_union_only_when_neither_tape_revokes_it, revokedInUnion]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_the_person_who_owns_the_result_revokes, parameters: [owns : Nat, signed : Nat, standing : Nat], result: Bool, body: (((revokeAnswer owns signed standing) =? 1) && (not ((owns =? 1) && ((signed =? 1) && (standing =? 1)))))}
+
+theorem{name: SPC_14_only_the_person_who_owns_the_result_revokes, parameters: [owns : Nat, signed : Nat, standing : Nat], statement: ((breaks_only_the_person_who_owns_the_result_revokes owns signed standing) = false), proof: linear_arithmetic{definitions: [breaks_only_the_person_who_owns_the_result_revokes, revokeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_sealed_after_the_revocation_opens_for_the_reader, parameters: [keyStep : Nat, revokedAt : Nat], result: Bool, body: ((revokedAt <=? keyStep) && ((Kappa.Standing::sealAnswer keyStep revokedAt 1) =? 1))}
+
+theorem{name: SPC_14_nothing_sealed_after_the_revocation_opens_for_the_reader, parameters: [keyStep : Nat, revokedAt : Nat], statement: ((breaks_nothing_sealed_after_the_revocation_opens_for_the_reader keyStep revokedAt) = false), proof: linear_arithmetic{definitions: [Kappa.Standing::sealAnswer, breaks_nothing_sealed_after_the_revocation_opens_for_the_reader]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_14_a_revocation_names_its_grant, parameters: [], statement: ((revokedFact (oneRevocation) (Kappa.Record::kA) 1 1 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_14_a_revocation_of_another_grant_leaves_this_one, parameters: [], statement: ((revokedFact (oneRevocation) (Kappa.Record::kB) 1 1 1) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_14_a_grant_is_not_a_revocation, parameters: [], statement: ((revokedFact (oneGrant) (Kappa.Record::kA) 1 1 1) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_14_a_revocation_whose_signature_was_not_checked_leaves_the_fact_missing, parameters: [], statement: ((revokedFact (oneRevocation) (Kappa.Record::kA) 1 0 1) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_15_a_grant_never_makes_a_private_result_public, parameters: [granted : Nat, more : (List Nat)], statement: ((grantedPublic granted (cons 2 more)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_15_the_public_flag_is_the_one_of_the_inputs, parameters: [granted : Nat, inputs : (List Nat)], statement: ((grantedPublic granted inputs) = (resultPublic inputs)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_readers_copy_leaves_the_device_only_sealed, parameters: [preset : Nat, place : Nat, sealed : Nat, named : Nat], result: Bool, body: ((((grantedLeaves preset place sealed named) =? 1) && (not (place =? 1))) && (not (sealed =? 1)))}
+
+theorem{name: SPC_15_the_readers_copy_leaves_the_device_only_sealed, parameters: [preset : Nat, place : Nat, sealed : Nat, named : Nat], statement: ((breaks_the_readers_copy_leaves_the_device_only_sealed preset place sealed named) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_the_readers_copy_leaves_the_device_only_sealed, chainNames, grantedLeaves, leavesTo, narrow, placeAllowed, placeFor]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_public_holder_gets_the_readers_copy_only_sealed_and_only_under_hybrid_cloud, parameters: [preset : Nat, sealed : Nat, named : Nat], result: Bool, body: (((grantedLeaves preset 4 sealed named) =? 1) && (not ((sealed =? 1) && (preset =? 4))))}
+
+theorem{name: SPC_15_a_public_holder_gets_the_readers_copy_only_sealed_and_only_under_hybrid_cloud, parameters: [preset : Nat, sealed : Nat, named : Nat], statement: ((breaks_a_public_holder_gets_the_readers_copy_only_sealed_and_only_under_hybrid_cloud preset sealed named) = false), proof: linear_arithmetic{definitions: [Kappa.Made::leaveAnswer, breaks_a_public_holder_gets_the_readers_copy_only_sealed_and_only_under_hybrid_cloud, chainNames, grantedLeaves, leavesTo, narrow, placeAllowed, placeFor]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_16_asking_for_a_granted_result_is_a_cache_ask, parameters: [p : Nat, m : Nat, place : Nat, named : Nat, inputs : (List Nat), sealed : Nat], statement: ((grantAsk p m place named inputs sealed) = (cacheAsk p m place named inputs sealed)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_16_a_reader_on_this_device_asks_nobody, parameters: [], statement: ((grantAsk 1 1 4 2 (cons 2 (nil Nat)) 1) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_16_a_reader_under_private_cloud_asks_no_outside_holder, parameters: [], statement: ((grantAsk 2 2 4 2 (cons 2 (nil Nat)) 1) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_16_a_reader_under_hybrid_cloud_asks_an_outside_holder_for_the_sealed_result, parameters: [], statement: ((grantAsk 4 4 4 2 (cons 2 (nil Nat)) 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_16_a_reader_never_asks_an_outside_holder_for_it_unsealed, parameters: [], statement: ((grantAsk 4 4 4 2 (cons 2 (nil Nat)) 2) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
 \end{semanticmodule}
 \end{lexlean}

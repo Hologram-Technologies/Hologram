@@ -141,6 +141,26 @@ test("review: the panel's send runs the agent with a checkpoint first; Keep and 
   assert.equal(w.context.get("holospace.reviewing"), false, "nothing left to review");
 });
 
+test("Keep all and Keep file in the editor send what was shown: a save and a new look right after the comparison refuse it, and the review is drawn anew", async () => {
+  for (const id of ["keepAll", "holospace.keepFile"]) {
+    const w = await world([]);
+    const webview = { options: {}, cspSource: "x", asWebviewUri: (u) => ({ toString: () => u.path }), postMessage: () => {}, onDidReceiveMessage: (f) => { webview.receive = f; } };
+    w.providers.view.resolveWebviewView({ webview });
+    const MAIN = "/workspace/app/Main.lex.tex", text = () => dec.decode(w.live.fs.readFile(MAIN));
+    w.branch.vfs.fs.writeFile(MAIN, "const a = 10;\nconst b = 2;\nconst c = 3;\n");
+    await w.branch.judged("", async () => ({ status: 0 }));
+    await webview.receive({ type: "review" });
+    w.editor.document = { uri: { scheme: "holospace-branch", path: MAIN } };
+    // The person saves once the editor has compared, and something looks at the files again.
+    const set = w.context.set.bind(w.context); let once = false;
+    w.context.set = (...given) => { if (!once) { once = true; w.live.fs.writeFile(MAIN, "const a = 1;\nconst b = 2;\nconst c = 33;\n"); w.s.review.rebase(); } return set(...given); };
+    const press = id === "keepAll" ? webview.receive({ type: "keepAll" }) : w.commands.get(id)();
+    await Promise.resolve(press).catch(() => {});
+    assert.ok(once);
+    assert.equal(text(), "const a = 1;\nconst b = 2;\nconst c = 33;\n", id);
+  }
+});
+
 test("Ask mode answers without touching any file", async () => {
   const w = await world([text("It sets a, b and c.")]);
   const posted = [];

@@ -42,7 +42,7 @@ const parentOf = (path) => (path.includes("/") ? path.slice(0, path.lastIndexOf(
  *   readDirectory(path)         [{ name, dir, size }] in name order
  *   readFile(path)              Uint8Array
  *   writeFile(path, bytes, { create = true, overwrite = true })   parents are made as needed
- *   writeFiles({ path: bytes }) many files as one change
+ *   writeFiles({ path: bytes }, { expect, gone })   many files as one change; `gone`, paths of files that go
  *   createDirectory(path)
  *   delete(path)                a file, or a folder with everything in it
  *   rename(from, to, { overwrite = false })
@@ -94,16 +94,22 @@ export function workspaceProvider(call) {
     /**
      * Many files in one change: { path: bytes }, or [[path, bytes]]. Parents are made and files that
      * exist are replaced. Where the folder can (a stored workspace), it is one saved version, all or
-     * nothing; a machine's folder takes them one after another.
+     * nothing; a machine's folder takes them one after another. With `expect`, the label of the version the change was
+     * made from, a stored workspace that is at another by then is refused whole (fs.conflict), and a folder that has
+     * no such label refuses the request. `gone`: files that go in the same change; where the folder takes no version,
+     * one after another after the writes. Gives the label of the version the folder is at after it, where it has one.
+     * Without `expect` nothing is compared: a folder with no version of its own has nothing to compare (an open gap).
      */
-    async writeFiles(files) {
+    async writeFiles(files, { expect, gone = [] } = {}) {
       const entries = (files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {})).map(([path, bytes]) => {
         const at = checkPath(path);
         if (at === "") refuse("fs.path", "the workspace itself is not a file");
         if (!isBytes(bytes)) refuse("fs.content", "a file's content is bytes");
         return [at, bytes];
       });
-      if (entries.length === 0) return;
+      if (entries.length + gone.length === 0) return expect; // nothing changes: still the version it was
+      // A change to a version is one request, which the folder takes whole (a stored workspace) or refuses.
+      if (expect !== undefined) return (await ask("writeAll", { files: entries, gone: gone.map(checkPath), expect }))?.label;
       try {
         await ask("writeAll", { files: entries });
       } catch (error) {
@@ -113,6 +119,13 @@ export function workspaceProvider(call) {
           await ask("write", { path: at, data: bytes });
         }
       }
+      // Then each file that goes, never a folder that now stands under its name.
+      for (const path of gone) {
+        const there = await statOrNull(checkPath(path));
+        if (there?.dir) refuse("fs.is-folder", `${path} is a folder`);
+        if (there) await ask("delete", { path: checkPath(path) });
+      }
+      return undefined;
     },
     async createDirectory(path) {
       const at = checkPath(path);
@@ -151,10 +164,10 @@ export function gatedProvider(provider, ask) {
   };
   const gated = {
     // Every path is asked about before any file is written.
-    async writeFiles(files) {
+    async writeFiles(files, { expect, gone = [] } = {}) {
       const entries = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {});
-      for (const [path] of entries) await pass("write", path);
-      return provider.writeFiles(entries);
+      for (const path of [...entries.map(([path]) => path), ...gone]) await pass("write", path);
+      return provider.writeFiles(entries, { expect, gone });
     },
   };
   // A whole folder's tree in one request (walk), asked about as a read of that folder, where the folder answers so.
@@ -181,8 +194,9 @@ export function quotaProvider(provider, { quota, limit = 100000 } = {}) {
   const most = BigInt(quota);
   const sizes = async () => new Map((await walk(provider, { limit })).filter((entry) => !entry.dir).map((entry) => [entry.path, entry.size]));
   const used = async () => { let sum = 0n; for (const size of (await sizes()).values()) sum += BigInt(size); return sum; };
-  const room = async (entries) => {
+  const room = async (entries, gone = []) => {
     const held = await sizes();
+    for (const path of gone) held.delete(checkPath(path));
     for (const [path, bytes] of entries) held.set(checkPath(path), bytes.length);
     let would = 0n;
     for (const size of held.values()) would += BigInt(size);
@@ -191,10 +205,11 @@ export function quotaProvider(provider, { quota, limit = 100000 } = {}) {
   return Object.freeze({
     ...provider,
     async writeFile(path, bytes, options) { if (isBytes(bytes)) await room([[path, bytes]]); return provider.writeFile(path, bytes, options); },
-    async writeFiles(files) {
+    async writeFiles(files, { expect, gone = [] } = {}) {
       const entries = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {});
-      if (entries.every(([, bytes]) => isBytes(bytes))) await room(entries);
-      return provider.writeFiles(entries);
+      // Only what is added needs room: a full folder can always be emptied.
+      if (entries.length && entries.every(([, bytes]) => isBytes(bytes))) await room(entries, gone);
+      return provider.writeFiles(entries, { expect, gone });
     },
     used,
     quota: most,

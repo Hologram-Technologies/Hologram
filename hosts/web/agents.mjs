@@ -42,7 +42,7 @@ import { openPairs } from "./agent-pairs.mjs";
 import { finder } from "./agents-find.mjs";
 import { editorCheck, editorSnapshot } from "./agent-lexlean.mjs";
 import { surfacesOf } from "./projection.mjs";
-import { filesOf } from "./agent-branch.mjs";
+import { filesOf, standingOf } from "./agent-branch.mjs";
 import { isSurface } from "./surface.mjs";
 import { decideDoor } from "./door.mjs";
 import { SELF, readSelf, selfKeep } from "./self-source.mjs";
@@ -482,8 +482,6 @@ const note = (message) => { post({ type: "answer", id: null, result: { answer: m
  * is checked here and now, and the person told how that went: nothing is kept by itself, so they press Keep again. A
  * check that did not run or broke off says nothing of the change, and is said so.
  */
-/** Files of the person's project as they stand, in one line to compare: the label of each, or that it is gone. */
-const standing = async (project, paths) => JSON.stringify(await Promise.all(paths.map((path) => project.space.workspace.readFile(path).then(labelOf, () => "gone"))));
 let checking = null; // the check a press of Keep all began: a second press waits for it, and starts no other
 async function unkept(error) {
   if (error?.code !== "build.not-checked") return tell(String(error?.message));
@@ -704,33 +702,31 @@ async function fromPanel(m) {
       post({ type: "files", files: entries.filter((e) => !e.dir && !e.path.split("/").some((part) => skip.has(part))).map((e) => e.path) });
     } else if (m.type === "review") await review();
     else if (m.type === "keepAll" || m.type === "undoAll") {
-      const files = await door("ai.review", {});
-      // Kept or undone is what was shown, and nothing else: the person, the editor or Q may have written since.
-      if (JSON.stringify(files) !== state.seen) { tell("Nothing was kept or undone: the files changed after this was shown. Look at the change again."); return review(); }
+      // Kept or undone is what was on the screen, and nothing else: the person, the editor or Q may have written since.
+      // It goes with the press and is compared where it is saved (agent-review.mjs file), once; held here, since a look
+      // meanwhile makes state.seen a newer one.
+      const shown = state.seen, files = JSON.parse(shown);
       // Keeping is a two-way door: the live files are kept by their label before the first is accepted, so Undo puts
       // back exactly what was there.
       const { undo: before } = await door("ai.snapshotLive", {});
       // All of them in one step: kept whole, only as their check passed on them (agent-branch.mjs keep). A refusal is
       // said with its reason, and nothing below it runs: the change stays to be repaired, checked or undone.
-      try { await door("ai.file", { path: "", action: { keepAll: "accept", undoAll: "reject" }[m.type] }); } catch (error) { await unkept(error); return; }
-      // What the person kept goes to their own stored project, where the editor behind the IDE link and the panel's
-      // File tab read it. Keeping a file puts it in the session's live tree (agent-review.mjs); the stored project is
-      // the person's, so it is written here, as the person, file by file: what is there now, or its removal.
+      // What was shown goes with the press, and is compared again in the step itself: the answer counts for nothing else.
+      const project = state.open, now = filesOf(project.ai.branch.vfs, "/workspace");
+      try { await door("ai.file", { path: "", shown, action: { keepAll: "accept", undoAll: "reject" }[m.type] }); } catch (error) { await unkept(error); if (error?.code === "agent.conflict") await review(); return; }
+      // What the person kept is in their own stored project by now (agent-host.mjs save), where the editor behind the
+      // IDE link and the panel's File tab read it.
       if (m.type === "keepAll") {
-        const project = state.open;
-        const now = filesOf(project.live, "/workspace");
         // Kept is what the review no longer names. A file the person changed meanwhile is a conflict: left, and named.
         const left = new Set((await door("ai.review", {})).map((f) => f.path));
         const kept = files.map((f) => f.path).filter((path) => !left.has(path));
         if (left.size) tell(`Not kept, because you changed it meanwhile: ${[...left].join(", ")}. Look at the change again.`);
         if (kept.length === 0) return;
         const [there, gone] = [true, false].map((held) => kept.filter((path) => now.has(path) === held));
-        for (const path of there) await project.space.workspace.writeFile(path, now.get(path));
-        for (const path of gone) await project.space.workspace.delete(path).catch((error) => { if (error?.code !== "fs.absent") throw error; });
         // What was kept is listed in the project's Library (agent-library.mjs), and what was removed leaves it.
         await project.library.keep(there);
         await project.library.drop(gone);
-        project.kept = { paths: kept, undo: before, as: await standing(project, kept) };
+        project.kept = { paths: kept, undo: before, as: standingOf(now, kept) };
         post({ type: "kept", undo: true });
         followSelf("fresh").catch(() => {});
       }
@@ -740,8 +736,7 @@ async function fromPanel(m) {
       // written in since is theirs: said, and nothing undone.
       const project = state.open;
       const { paths, undo, as } = project.kept;
-      if (await standing(project, paths) !== as) { post({ type: "kept", undo: true }); return tell("Not undone: you changed these files after keeping them, and Undo would lose that."); }
-      await door("ai.undoPromote", { undo, accept: true, only: paths });
+      try { await door("ai.undoPromote", { undo, accept: true, only: paths, as }); } catch (error) { post({ type: "kept", undo: true }); tell(String(error?.message)); await review(); return; }
       await project.library.drop(paths);
       project.kept = null;
       post({ type: "kept", undo: false });
@@ -886,6 +881,8 @@ const TICK = "M5 12.5l4.5 4.5L19 7.5", PLUS = "M12 5v14M5 12h14", FOLDER = "M4 7
 let picking = null;
 function closePick() {
   if (!picking) return;
+  // The focus goes first: hidden with the focus still in it, the picker kept the next keys for a moment in Firefox.
+  document.activeElement.blur();
   $("pick").hidden = true;
   $("pick-back").hidden = true;
   picking.setAttribute("aria-expanded", "false");
@@ -944,7 +941,7 @@ $("start-pick").addEventListener("click", () => openPick($("start-pick"), {
 $("run-pick").addEventListener("click", () => openPick($("run-pick"), { groups: () => [{ title: "Run on", options: [{ name: "This tab", icon: LAPTOP, chosen: true, pick: () => {} }] }] }));
 // Escape closes it. Focus is not held on the button: in Firefox a button of this page that keeps the focus stops the
 // next press on the chat's message box from focusing it, and the message box is where a person goes next.
-document.addEventListener("keydown", (event) => { if (event.key === "Escape" && picking) { event.preventDefault(); const was = picking; closePick(); was.blur(); } });
+document.addEventListener("keydown", (event) => { if (event.key === "Escape" && picking) { event.preventDefault(); closePick(); } });
 document.addEventListener("pointerdown", (event) => { if (picking && !event.target.closest("#pick, .picker")) closePick(); });
 $("pick-back").addEventListener("pointerdown", closePick);
 // What one direct call gave, as the chat shows it: the tool, and its result or the kernel's answer, in plain words.

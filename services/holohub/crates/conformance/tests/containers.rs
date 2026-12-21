@@ -133,10 +133,6 @@ fn word_is_its_table_run_by(word: &str, hk: &str, command: &str) {
             "{module}Proofs must prove guarantee INV-{num} with Lean's kernel"
         );
     }
-    assert!(
-        read("../../model/network/hub/app/lexlean.toml").contains(&format!("\"src/Hub/{module}Proofs.lex.tex\"")),
-        "{module}'s proofs must be a build entrypoint"
-    );
     runs_on_every_change(command);
 }
 

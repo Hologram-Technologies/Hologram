@@ -8,6 +8,8 @@
 // The field order is the wire format of HK-23 to HK-29, HK-34 to HK-39, HK-60 to HK-68, HK-71, HK-75, HK-76, HK-77, HK-79, HK-80, HK-92, HK-93, HK-94, HK-95, HK-96, HK-97 and HK-1033 (test/specs/<word>.json); the rules are only
 // in the kernel.
 
+import { labelOf } from "./store.mjs";
+
 export const FIELDS = Object.freeze({
   egress: ["host", "scheme", "cors", "relay", "pack"],
   secret: ["principal", "action", "host", "consent"],
@@ -65,6 +67,7 @@ export const FIELDS = Object.freeze({
 export const GO = Object.freeze({ egress: ["direct", "relay"], secret: ["allow"], model: ["call"], context: ["admit", "untrusted"], tool: ["ok"], bridge: ["admit"], apply: ["apply"], memo: ["reuse"], toolchain: ["run"], hunk: ["accepted", "rejected", "pending"], ghost: ["show"], instruct: ["include"], exec: ["run"], taint: ["clean", "tainted"], index: ["index"], claim: ["verified"], remember: ["save"], weights: ["run"], review: ["admit"], policy: ["apply"], delegate: ["send", "run", "keep"], ingest: ["ingest"], extract: ["extract"], ground: ["admit", "mark"], cite: ["grounded"], publish: ["push"], curate: ["apply"], source: ["write"], extend: ["load"], improve: ["keep"], repair: ["keep"], roster: ["allow"], hold: ["agent", "person"], budget: ["spend", "start", "finish"], door: ["go"], account: ["go"], arrive: ["pair"], project: ["projected", "intact", "bindings"], steer: ["start", "hold", "interrupt", "stop"], compact: ["summarise"], drive: ["do"], voice: ["allow"], turn: ["idle", "listening", "hearing", "transcribing", "thinking", "speaking", "stay"], relay: ["send", "speak"], place: ["gpu", "try"], hear: ["large"], speak: ["stream", "try"], end: ["end"], manner: ["lively", "gentle"], tongue: ["moonshine", "parakeet", "whisper"], utter: ["kokoro", "system"] });
 
 const WORD = /^[a-z]+$/;
+const enc = new TextEncoder();
 const refuse = (code, message, extra = {}) => { throw Object.assign(new Error(message), { code, ...extra }); };
 
 /** The request line for `word` from `facts` ({ field: value }). A missing or malformed fact makes a line the kernel refuses. */
@@ -82,6 +85,28 @@ export async function ask(kernels, word, facts) {
   return kernel.decide(lineOf(word, facts));
 }
 
+/**
+ * Whether what stands now is what an answer was given on: the apply model's standing word (HolospaceApply), asked
+ * with the κ of each side's text. Gives its answer word, "current", "stale" or "invalid": this module compares nothing.
+ */
+export async function standingWord(kernels, now, seen) {
+  const kernel = kernels?.standing ?? refuse("agent.kernel", "the agent kernel's standing word is not open");
+  const hex = (text) => `0x${labelOf(enc.encode(String(text))).slice("blake3:".length)}`;
+  return kernel.decide(`${hex(now)} ${hex(seen)}`);
+}
+
+/**
+ * Takes the model's answer as it is: gives it when it is one of `go`, and otherwise throws what `told[answer]` names
+ * ([code, message, extra]), or else what `otherwise(answer)` does. The one place an answer is read, so no caller
+ * branches on one.
+ */
+export async function settle(asked, go, otherwise, told = {}) {
+  const answer = await asked;
+  const [code, message, extra] = told[answer] ?? otherwise(answer);
+  if (!go.includes(answer)) refuse(code, message, { answer, ...extra });
+  return answer;
+}
+
 /** Asks many words at once (one turn's calls), answers in the same order: the kernel opens once and answers each. */
 export const askAll = (kernels, asks) => Promise.all(asks.map(([word, facts]) => ask(kernels, word, facts)));
 
@@ -90,7 +115,5 @@ export const askAll = (kernels, asks) => Promise.all(asks.map(([word, facts]) =>
  * `agent.<word>` with the kernel's answer as `answer` and the line asked as `line`.
  */
 export async function demand(kernels, word, facts, go = GO[word]) {
-  const answer = await ask(kernels, word, facts);
-  if (!go.includes(answer)) refuse(`agent.${word}`, `the agent kernel's ${word} word answered ${answer} for ${word} ${lineOf(word, facts)}`, { answer, line: `${word} ${lineOf(word, facts)}` });
-  return answer;
+  return settle(ask(kernels, word, facts), go, (answer) => [`agent.${word}`, `the agent kernel's ${word} word answered ${answer} for ${word} ${lineOf(word, facts)}`, { line: `${word} ${lineOf(word, facts)}` }]);
 }

@@ -1,0 +1,17 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{IntegerOnly.Ideal}
+\importmodule{Path}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "integer-only", cargoName := "prism-integer-only", cargoVersion := "0.1.0", cargoDescription := "Whether a program computes with whole numbers only, asked by the gates that read its instructions.", cargoRepository := "", cargoHomepage := "", libraryRoots := (cons "IntegerOnlyRules.Path.dispatch" (nil String)), acceptanceVectors := (Path::vectors), entryRoot := "IntegerOnlyRules.Path.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (65536 : UInt32), responseMaximum := (4096 : UInt32), guestAllocationMaximum := (4194304 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "integer-only", heading := "integer-only", inputLabel := "Request", submitLabel := "Send", outputLabel := "Response", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}

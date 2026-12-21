@@ -1,0 +1,95 @@
+\begin{lexlean}{HolospaceStanding}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: standingInvalid, parameters: [], result: Nat, body: 0}
+
+definition{name: standingCurrent, parameters: [], result: Nat, body: 1}
+
+definition{name: standingStale, parameters: [], result: Nat, body: 2}
+
+definition{
+  name: standingByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: standingSame,
+  parameters: [a : Bytes, i : Nat, b : Bytes, j : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (standingByteAt a i)
+      | Option.none => false
+      | Option.some x => (match (standingByteAt b j)
+        | Option.none => false
+        | Option.some y => (if (x =? y) then (standingSame a (i + 1) b (j + 1) rest) else false)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: standingHexDigits,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (standingByteAt s i)
+      | Option.none => false
+      | Option.some d => (if (((47 <? d) && (d <? 58)) || ((96 <? d) && (d <? 103))) then (standingHexDigits s (i + 1) rest) else false))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: standingIsSpace,
+  parameters: [s : Bytes, i : Nat],
+  result: Bool,
+  body: (match (standingByteAt s i)
+    | Option.none => false
+    | Option.some d => (d =? 32)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: standingLabelAt,
+  parameters: [s : Bytes, start : Nat],
+  result: Bool,
+  body: ((standingSame s start 0x3078 0 2) && (standingHexDigits s (start + 2) 64)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: standingJudge,
+  parameters: [s : Bytes],
+  result: Nat,
+  body: (if ((Foundation.Bytes::byteLength s) =? 133) then (if (((standingLabelAt s 0) && (standingLabelAt s 67)) && (standingIsSpace s 66)) then (if (standingSame s 2 s 69 64) then (standingCurrent) else (standingStale)) else (standingInvalid)) else (standingInvalid)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: standingDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (let code : Nat := (standingJudge value); (if (code =? (standingCurrent)) then 0x63757272656e74 else (if (code =? (standingStale)) then 0x7374616c65 else 0x696e76616c6964))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: standingIsStanding,
+  parameters: [value : Bytes],
+  result: Bool,
+  body: (((Foundation.Bytes::byteLength value) =? 142) && (standingSame value 0 0x7374616e64696e6720 0 9)),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

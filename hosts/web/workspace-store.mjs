@@ -53,28 +53,30 @@ export function storeFolder(store, name) {
     }
   }
   async function save() {
-    const empty = await store.putBlob(new Uint8Array());
-    const config = await store.putBlob(enc.encode("{}"));
-    const layers = [...nodes.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([path, node]) =>
-      node === null ? { mediaType: FOLDER_TYPE, digest: empty.label, size: 0, annotations: { [TITLE]: path } } : { mediaType: FILE_TYPE, digest: node.label, size: node.size, annotations: { [TITLE]: path } });
-    const manifest = enc.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: WORKSPACE_TYPE, config: { mediaType: CONFIG_TYPE, digest: config.label, size: 2 }, layers }));
-    const { label } = await store.putBlob(manifest);
     try {
+      const empty = await store.putBlob(new Uint8Array());
+      const config = await store.putBlob(enc.encode("{}"));
+      const layers = [...nodes.entries()].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([path, node]) =>
+        node === null ? { mediaType: FOLDER_TYPE, digest: empty.label, size: 0, annotations: { [TITLE]: path } } : { mediaType: FILE_TYPE, digest: node.label, size: node.size, annotations: { [TITLE]: path } });
+      const manifest = enc.encode(JSON.stringify({ schemaVersion: 2, mediaType: MANIFEST_TYPE, artifactType: WORKSPACE_TYPE, config: { mediaType: CONFIG_TYPE, digest: config.label, size: 2 }, layers }));
+      const { label } = await store.putBlob(manifest);
       await store.setTag(repository, "current", label, { expect: at });
+      at = label;
     } catch (error) {
-      nodes = null; // what this tab believed is stale; the next request reads the folder again
+      nodes = null; // what this tab believed was not saved, or is stale; the next request reads the folder again
       if (error?.code === "store.conflict") refuse("fs.conflict", "the workspace was changed elsewhere since it was read; nothing was saved");
       throw error;
     }
-    at = label;
   }
   const isFolder = (path) => path === "" || nodes.get(path) === null || [...nodes.keys()].some((key) => key.startsWith(`${path}/`));
   const under = (path) => [...nodes.keys()].filter((key) => key === path || key.startsWith(`${path}/`));
   const parents = (path) => path.split("/").slice(0, -1).map((_, i, parts) => parts.slice(0, i + 1).join("/"));
 
-  const call = (kind, { op, path, to, data, files }) => inTurn(async () => {
+  const call = (kind, { op, path, to, data, files, gone = [], expect }) => inTurn(async () => {
     if (kind !== "fs") refuse("fs.request", `unknown request ${kind}`);
     await load();
+    // A change made from one version is saved over that one only: the tag was read just now, in this request's own turn, and moves only from there.
+    if (expect !== undefined && at !== expect) refuse("fs.conflict", "the workspace was changed since it was read; nothing was saved");
     if (op === "stat") return nodes.get(path) ? { dir: false, size: nodes.get(path).size, label: nodes.get(path).label } : isFolder(path) ? { dir: true, size: 0 } : null;
     if (op === "readAll") {
       // Many files in one request: the tag is read once for all of them, where a read of each alone reads it each
@@ -141,6 +143,11 @@ export function storeFolder(store, name) {
       // Many files, one manifest and one move of the tag: all of them are saved, or none is.
       const next = new Map(nodes);
       const pending = [];
+      // `gone`: files that go, never a folder that now stands under one's name. They go first, so that what was a file may become a folder.
+      for (const path of gone) {
+        if (!next.get(path) && isFolder(path)) refuse("fs.is-folder", `${path} is a folder`);
+        next.delete(path);
+      }
       for (const [at, content] of files) {
         for (const parent of parents(at)) if (next.get(parent)) refuse("fs.exists", `${parent} is a file`);
         if ([...next.keys()].some((key) => key.startsWith(`${at}/`))) refuse("fs.is-folder", `${at} is a folder`);
@@ -171,7 +178,7 @@ export function storeFolder(store, name) {
     // A folder that holds something is implied by its contents and is not listed on its own.
     for (const key of [...nodes.keys()]) if (nodes.get(key) === null && [...nodes.keys()].some((other) => other.startsWith(`${key}/`))) nodes.delete(key);
     await save();
-    return true;
+    return { label: at }; // the version the folder is at now
   });
   call.label = async () => { await inTurn(load); return at; };
   return call;

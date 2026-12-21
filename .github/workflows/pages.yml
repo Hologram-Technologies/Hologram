@@ -38,12 +38,9 @@ on:
       - ".github/actions/kernel-kappa/**"
       - "model/foundation/home/**"
       - "model/network/hub/app/src/Home/**"
-      - ".github/actions/home-model/**"
       - "model/network/hub/app/src/Skill/**"
-      - ".github/actions/skill-model/**"
       - "model/foundation/ui-kit/**"
       - "model/network/hub/app/src/SurfaceKit/**"
-      - ".github/actions/surface-kit-model/**"
   workflow_dispatch:
 
 permissions:
@@ -196,13 +193,15 @@ jobs:
         id: proofs
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ~/.prism/kappa
+          path: ~/.prism/kappa/proofs
           key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('model/foundation/sandbox/**', 'model/compute/workspace/**', 'model/compute/runtime/**', 'model/foundation/agent/**', 'model/foundation/voice/**', 'model/network/networking/**', 'model/network/fleet/**', 'model/network/names/**', 'model/foundation/skill/**', 'model/foundation/onboarding/**', 'model/network/browser/**', 'model/foundation/home/**') }}
           restore-keys: prism-proofs-${{ env.TOOLS }}-
-      # prism-code 0.11.14 counts a theorem proved when its verdict is in kappa/kernel-path, without asking Lean's kernel.
+      # Only proofs are carried. prism-code counts a theorem proved when its verdict is in kappa/kernel-path, without asking Lean's kernel.
       # Kept proofs are judged again; kept verdicts are not, so none is brought from an earlier run.
       - name: Bring no remembered verdicts
-        run: rm -rf ~/.prism/kappa/kernel-path
+        run: |
+          if [ -e ~/.prism/kappa/kernel-path ]; then echo "::warning::kept verdicts arrived with the proof store; deleted"; else echo "no kept verdict arrived"; fi
+          rm -rf ~/.prism/kappa/kernel-path
       # Each kernel's κ (tools/derive.mjs --kappa), taken before anything is built: the key its verified build is kept
       # under and fetched by (.github/actions/kernel-kappa).
       - name: Each kernel's κ
@@ -346,19 +345,9 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The skill kernel, in skill/ (made by npx prism-code init): whether a skill record is admitted (SKILL-01 to
       # SKILL-04). Opened when a record is checked, never at frame start. The same gates, there.
-      - name: The skill kernel's kept builds, by their BLAKE3 names
-        id: kernel-skill
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            model/foundation/skill/app/.prism
-            model/foundation/skill/app/session.json
-          key: kernel-skill-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/skill/**', 'model/network/hub/app/src/Skill/**') }}
-          restore-keys: kernel-skill-cold-1-${{ env.TOOLS }}-
       # The skill kernel's QSkill is the one model's Skill folder (model/network/hub/app/src/Skill), placed here for the build.
-      - name: Bring no remembered build records for skill
-        run: rm -rf model/foundation/skill/app/.prism/cache
-      - uses: ./.github/actions/skill-model
+      # So are the word list and the one model's folders of every project below.
+      - run: node tools/place.mjs
       - name: Build the skill kernel
         working-directory: model/foundation/skill
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -367,17 +356,6 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The way kernel, in model/foundation/onboarding/ (made by npx prism-code init): which ticket of a map is takeable, who may settle it, and
       # whether a package may be used (WAY-01 to WAY-05). Opened on demand, never at frame start. The same gates, there.
-      - name: The way kernel's kept builds, by their BLAKE3 names
-        id: kernel-way
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            model/foundation/onboarding/app/.prism
-            model/foundation/onboarding/app/session.json
-          key: kernel-way-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/onboarding/**') }}
-          restore-keys: kernel-way-cold-1-${{ env.TOOLS }}-
-      - name: Bring no remembered build records for onboarding
-        run: rm -rf model/foundation/onboarding/app/.prism/cache
       - name: Build the way kernel
         working-directory: model/foundation/onboarding
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -414,17 +392,6 @@ jobs:
           done
       # Hologram's Browser, in browser/: one set of actions on any web page for people and agents (BROWSER-01 to -09).
       # The same gates, there.
-      - name: The Browser kernel's kept builds, by their BLAKE3 names
-        id: kernel-browser
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            model/network/browser/app/.prism
-            model/network/browser/app/session.json
-          key: kernel-browser-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/network/browser/**') }}
-          restore-keys: kernel-browser-cold-1-${{ env.TOOLS }}-
-      - name: Bring no remembered build records for browser
-        run: rm -rf model/network/browser/app/.prism/cache
       - name: Build the Browser
         working-directory: model/network/browser
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -432,19 +399,7 @@ jobs:
         working-directory: model/network/browser
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The homepage's boot, in home/: the splash step and when the greeter appears (HOME-01 to HOME-04). The same gates, there.
-      - name: The boot app's kept builds, by their BLAKE3 names
-        id: kernel-home
-        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            model/foundation/home/app/.prism
-            model/foundation/home/app/session.json
-          key: kernel-home-cold-1-${{ env.TOOLS }}-${{ hashFiles('model/foundation/home/**', 'model/network/hub/app/src/Home/**') }}
-          restore-keys: kernel-home-cold-1-${{ env.TOOLS }}-
       # The boot app's model is the one model's Home folder (model/network/hub/app/src/Home), placed here for the build.
-      - name: Bring no remembered build records for home
-        run: rm -rf model/foundation/home/app/.prism/cache
-      - uses: ./.github/actions/home-model
       - name: Build the boot app
         working-directory: model/foundation/home
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -469,7 +424,6 @@ jobs:
       # Q's first plugin, in model/foundation/ui-kit/ (made by npx prism-code init): its manifest and tools are its model's
       # answers (docs/Q-HARNESS.md). The shell ships its holo in hosts/web/plugins/; installing it verifies it again.
       # Its tools are model/network/hub/app/src/SurfaceKit, part of the one model, placed here before the build.
-      - uses: ./.github/actions/surface-kit-model
       - name: Build the surface-kit plugin
         working-directory: model/foundation/ui-kit
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -568,43 +522,11 @@ jobs:
           kernel: names
           kappa: ${{ steps.kappa.outputs.names }}
           keep: true
-      - name: Keep the skill kernel's build for the next run with these inputs
-        if: steps.kernel-skill.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            model/foundation/skill/app/.prism
-            model/foundation/skill/app/session.json
-          key: ${{ steps.kernel-skill.outputs.cache-primary-key }}
-      - name: Keep the way kernel's build for the next run with these inputs
-        if: steps.kernel-way.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            model/foundation/onboarding/app/.prism
-            model/foundation/onboarding/app/session.json
-          key: ${{ steps.kernel-way.outputs.cache-primary-key }}
-      - name: Keep the Browser kernel's build for the next run with these inputs
-        if: steps.kernel-browser.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            model/network/browser/app/.prism
-            model/network/browser/app/session.json
-          key: ${{ steps.kernel-browser.outputs.cache-primary-key }}
-      - name: Keep the boot app's build for the next run with these inputs
-        if: steps.kernel-home.outputs.cache-hit != 'true'
-        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
-        with:
-          path: |
-            model/foundation/home/app/.prism
-            model/foundation/home/app/session.json
-          key: ${{ steps.kernel-home.outputs.cache-primary-key }}
       - name: Keep prism-code's proof store
         if: steps.proofs.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ~/.prism/kappa
+          path: ~/.prism/kappa/proofs
           key: ${{ steps.proofs.outputs.cache-primary-key }}
       # Where the site is published: the custom domain when the repository has one (gethologram.ai), else its github.io
       # address. The frame and kernel.html name it absolutely, and github.io's redirect to a custom domain carries no CORS

@@ -8,11 +8,11 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate", "source", "door", "extend", "improve", "repair", "roster", "hold", "budget", "account", "arrive", "project", "steer", "compact", "drive"]
+WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate", "source", "door", "extend", "improve", "repair", "roster", "hold", "budget", "account", "arrive", "project", "steer", "compact", "drive", "standing"]
 # Words written by hand, because their guarantee is about a sequence of acts and not one request (an invariant: one
 # theorem for the initial state and one per action). Their modules in model/foundation/agent/app/src are the source and are never
 # rendered; hosts/web/test/specs/<word>.json (holospace/kernel-machine/1) lists their theorems and examples.
-HAND = ["hold", "budget"]
+HAND = ["hold", "budget", "standing"]
 PREFIX = "PrismHolospaceAgentKernel"
 # The gap table's rows (docs/CURSOR-PARITY.md section 5) at the level each has: open, measured and reported, never
 # asserted. Each names the tests that measure it (hosts/web/test/) and, where there is one, the number, with its engine.
@@ -61,7 +61,7 @@ class Hand:
     def theorems(self): return [f"{self.mod}Proofs.{t}" for t in self.s["theorems"]]
     def vectors(self):
         vec = [(self.p + (" " + v["request"] if v["request"] else ""), v["response"]) for v in self.s["vectors"]]
-        assert max(len(q) for q, _ in vec) <= 112 and max(len(a.encode()) for _, a in vec) <= 64
+        assert max(len(q) for q, _ in vec) <= self.s.get("requestMaximum", 112) and max(len(a.encode()) for _, a in vec) <= 64
         return vec
 
 def theorems_of(k):
@@ -93,12 +93,17 @@ def router(ks):
             "admitted, how an edit lands, whether a kept result is reused, and which toolchain runs, one request and one answer each. "
             "The other kernels decide the rest.")
     L = "(Foundation.Bytes::byteLength value)"
+    # Past the 112-byte bound go Q's requests and each hand-written word's own longer one (its spec's requestMaximum,
+    # recognised by the module's own definition `longer`), and nothing else.
+    longer = "(if (HolospaceQText::qIsQ value) then false else true)"
+    for k in [k for k in ks if isinstance(k, Hand) and "longer" in k.s]:
+        longer = f"(if ({k.mod}::{k.s['longer']} value) then false else {longer})"
     return (
         "\\begin{lexlean}{HolospaceAgent}\n\\useglossary{lexlean.std.bool@1.2.0}\n\\useglossary{lexlean.std.nat@1.2.0}\n"
         "\\useglossary{prism.arch@1.0.0}\n\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n"
         f"{imports}\\title{{Text application model}}\n\\begin{{semanticmodule}}\n"
         f"definition{{\n  name: route,\n  parameters: [word : Bytes, rest : Bytes],\n  result: Bytes,\n  body: {route},\n  axioms: [Quot.sound, propext]\n}}\n\n"
-        f"definition{{\n  name: dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ((112 <? {L}) && (if (HolospaceQText::qIsQ value) then false else true)) then {INVALID} else "
+        f"definition{{\n  name: dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if ((112 <? {L}) && {longer}) then {INVALID} else "
         f"(let e : Nat := ({first.mod}::{first.p}FieldEnd value 0 {L}); (if (e <? {L}) then (route ({first.mod}::{first.p}SliceOf value 0 e) "
         f"({first.mod}::{first.p}SliceOf value (e + 1) (prim subtract (prim subtract {L} e : Nat) 1 : Nat))) else {INVALID}))),\n"
         "  axioms: [Quot.sound, propext]\n}\n\n"

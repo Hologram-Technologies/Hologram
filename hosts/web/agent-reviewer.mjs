@@ -2,7 +2,7 @@
 // by an agent that can only read. Each finding is a comment, a κ object naming the reviewed tree by its κ, kept in the
 // store; a fix it proposes is a branch of its own, made from the reviewed one, which the person may promote or drop.
 // The branch under review is never changed by its review, and nothing reaches the live tree.
-import { ask } from "./agent-kernel.mjs";
+import { ask, settle } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { openBranch, filesOf, treeLabelOf } from "./agent-branch.mjs";
 
@@ -34,7 +34,7 @@ export async function reviewBranch({ kernels, store, branch, session, root = "/w
   const comments = [], fixes = [];
   for (const [i, finding] of findingsOf(out.answer).entries()) {
     const said = await ask(kernels, "review", { action: "comment", target: "comments", effect: "read" });
-    if (said !== "admit") refuse("review.refused", `the review word answered ${said}`, { answer: said });
+    await settle(said, ["admit"], () => ["review.refused", `the review word answered ${said}`, { answer: said }]);
     const { label } = await store.putBlob(enc.encode(canonical({ schema: COMMENT_SCHEMA, tree, path: finding.path, line: finding.line, severity: finding.severity, message: finding.message })));
     comments.push({ label, finding });
     if (finding.fix !== undefined) {

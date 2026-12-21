@@ -7,7 +7,7 @@ import { readFile } from "node:fs/promises";
 import { DOOR, CORE_PROJECTS, decideDoor, doorTable, isCore, projectName } from "../door.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { createVfs } from "../vfs.mjs";
-import { openBranch } from "../agent-branch.mjs";
+import { filesOf, openBranch, standingOf } from "../agent-branch.mjs";
 import { kernels } from "./helpers.mjs";
 
 const dec = new TextDecoder();
@@ -112,12 +112,15 @@ test("a promote is a two-way door: the person's Undo puts the live tree back exa
   assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/App.lex.tex")), "after\n");
   assert.equal(live.fs.exists("/workspace/app/src/Old.lex.tex"), false);
   // Undo is the person's own act (the panel's Undo), and itself a two-way door: it goes at once, with no second yes.
-  const undone = await branch.undoPromote(out.undo);
+  // It names the files as they were kept; without them nothing is undone, as nothing says what it would write over.
+  await assert.rejects(branch.undoPromote(out.undo), { code: "agent.conflict" });
+  const as = standingOf(filesOf(live, "/workspace"));
+  const undone = await branch.undoPromote(out.undo, { as });
   assert.equal(undone.answer, "apply");
   assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/App.lex.tex")), "before\n");
   assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/Old.lex.tex")), "old\n");
   assert.equal(live.fs.exists("/workspace/app/src/New.lex.tex"), false, "what the promote added is gone");
-  await assert.rejects(branch.undoPromote(out.undo.replace(/.$/, (c) => (c === "0" ? "1" : "0"))), (e) => e.code === "store.missing");
+  await assert.rejects(branch.undoPromote(out.undo.replace(/.$/, (c) => (c === "0" ? "1" : "0")), { as: standingOf(filesOf(live, "/workspace")) }), (e) => e.code === "store.missing");
   const { TOOLS } = await import("../agent-tools.mjs");
   assert.ok(!Object.keys(TOOLS).some((name) => /undo|promote/.test(name)), "no tool of Q's undoes or promotes: the person does");
 });
@@ -133,7 +136,7 @@ test("a Keep that accepts file by file is undone to the snapshot taken before it
   // As the review's Keep does: each accepted file lands in the live tree.
   live.fs.writeFile("/workspace/app/src/App.lex.tex", "kept\n");
   live.fs.writeFile("/workspace/app/src/Added.lex.tex", "added\n");
-  const undone = await branch.undoPromote(before);
+  const undone = await branch.undoPromote(before, { as: standingOf(filesOf(live, "/workspace")) });
   assert.equal(undone.answer, "apply");
   assert.equal(dec.decode(live.fs.readFile("/workspace/app/src/App.lex.tex")), "before\n");
   assert.equal(live.fs.exists("/workspace/app/src/Added.lex.tex"), false);

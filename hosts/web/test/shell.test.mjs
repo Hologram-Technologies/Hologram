@@ -186,6 +186,18 @@ test("a table's program whose bytes are not its κ is refused by the kernel, and
   assert.equal(await space.workspace.stat("before.txt").catch((error) => error.code), "fs.absent");
 });
 
+test("a toolchain command whose bytes could not be read is refused with the reason, and the next one is asked afresh", async () => {
+  let reads = 0;
+  const prism = { lookup: () => labelOf(probe), bytes: async () => { reads += 1; if (reads === 1) throw new TypeError("Load failed"); return probe; } };
+  const shell = createShell({ workspace: space.workspace, decide: kernels.command.decide, read, labelOf, prism, spawn: () => assert.fail("nothing is spawned") });
+  const failed = await line(shell, "init app");
+  assert.deepEqual([failed.status, failed.answers[0].line, failed.answers[0].answer], [126, "table no inside", "refuse"], "what was not read is not verified, and does not run");
+  assert.match(failed.err, /^prism-shell: init: refused, .* "table no inside" \(its bytes could not be read: TypeError: Load failed\) \(shell\.refused\)\n$/);
+  // A path outside is refused for the path alone: its bytes were read, so no reason of a read is given.
+  const outside = await line(shell, "check ../../x");
+  assert.deepEqual([outside.answers[0].line, outside.err.includes("could not be read")], ["table yes outside", false]);
+});
+
 test("the builtins work on the workspace, with redirections, && || ; and exit codes", async () => {
   const shell = space.shell({ env: { GREETING: "hi" } });
   const run = (text) => line(shell, text);

@@ -419,6 +419,13 @@ statement = "An agent drives only the app's View and this holospace's previews, 
 theorems = ["HolospaceDriveProofs.driveInv001Holds", "HolospaceDriveProofs.driveInv002Holds", "HolospaceDriveProofs.driveInv003Holds", "HolospaceDriveProofs.driveInv004Holds", "HolospaceDriveProofs.driveInv005Holds", "HolospaceDriveProofs.driveInv006Holds", "HolospaceDriveProofs.driveInv007Holds", "HolospaceDriveProofs.driveInv008Holds"]
 
 [[id]]
+id = "HK-1062"
+level = "build"
+suite = "holospace"
+statement = "An answer holds only while what it was given on still stands: two equal labels answer current, two different labels stale, and a request that is not exactly two lowercase labels invalid. Tested for these labels, not proved for every label"
+theorems = ["HolospaceStandingProofs.standingSameLabelsAreCurrent", "HolospaceStandingProofs.standingOtherLabelsAreStale", "HolospaceStandingProofs.standingWithOneLabelMissingIsInvalid", "HolospaceStandingProofs.standingWithNoLabelsIsInvalid", "HolospaceStandingProofs.standingWithLabelsNotLowerHexIsInvalid"]
+
+[[id]]
 id = "CP-C1"
 level = "open"
 suite = "holospace"

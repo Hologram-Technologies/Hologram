@@ -40,6 +40,7 @@ import { linkWorkspace } from "./machine-workspace.mjs";
 import { routerFetch } from "./router-extension.mjs";
 import { storedAuthority } from "./machine-ca.mjs";
 import { publisherOf } from "./prism-ipfs.mjs";
+import { settle } from "./agent-kernel.mjs";
 import { readSettings, trustSetter, writeSettings } from "./agent-grants.mjs";
 import { secrets as secretsOf } from "./agent-secrets.mjs";
 
@@ -1472,7 +1473,7 @@ async function beginFresh() {
   let setting = "shown";
   try { if (localStorage.getItem("holospace-welcome") === "off") setting = "hidden"; } catch { /* shown */ }
   const answer = await startWord("nothing", setting, "new");
-  if (answer !== "project") throw Object.assign(new Error(`a new project was asked for, and the kernel answered ${answer}`), { code: "space.start" });
+  await settle(answer, ["project"], () => ["space.start", `a new project was asked for, and the kernel answered ${answer}`]);
   const response = await fetch(STARTER);
   if (!response.ok) throw Object.assign(new Error(`${STARTER} answered ${response.status}`), { code: "space.starter" });
   handed = new Uint8Array(await response.arrayBuffer());

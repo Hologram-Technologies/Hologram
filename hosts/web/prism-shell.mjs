@@ -302,11 +302,13 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     let label = null;
     let bytes = null;
     let toolchain = false;
+    // Why its bytes could not be read, said beside the kernel's refusal: the kernel is told only that they are not verified.
+    let unread = "";
     // prism-code's own: the toolchain's κ, never a name of the holospace's table (which cannot hold these names).
     if (TOOLCHAIN_COMMANDS.includes(name) && (label = prism.lookup?.(name) ?? null) !== null) {
       found = "table";
       toolchain = true;
-      bytes = await Promise.resolve().then(() => prism.bytes(label)).catch(() => null);
+      bytes = await Promise.resolve().then(() => prism.bytes(label)).catch((error) => { unread = ` (its bytes could not be read: ${error})`; return null; });
       verified = bytes instanceof Uint8Array && labelOf(bytes) === label ? "yes" : "no";
     } else if (name === undefined || BUILTINS.includes(name)) { found = "builtin"; verified = "yes"; label = null; }
     else if (TOOLCHAIN_COMMANDS.includes(name)) label = null;
@@ -317,7 +319,7 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     }
     const line = `${found} ${verified} ${inside ? "inside" : "outside"}`;
     const answer = String(await decide(line)).trim();
-    return { name: name ?? "", line, answer, label, toolchain };
+    return { name: name ?? "", line, answer, label, toolchain, unread };
   }
 
   async function run(line, io = {}) {
@@ -359,7 +361,7 @@ export function createShell({ workspace, decide, read, commands, spawn, labelOf,
     }
     const refusedBy = answers.filter((said) => said.answer !== "builtin" && said.answer !== "run" && said.answer !== "notfound");
     if (refusedBy.length > 0) {
-      for (const said of refusedBy) err(`prism-shell: ${said.name}: refused, nothing on this line ran: the kernel answered ${said.answer} to "${said.line}"${said.line.endsWith("outside") ? " (a path is outside the workspace)" : ""} (shell.refused)\n`);
+      for (const said of refusedBy) err(`prism-shell: ${said.name}: refused, nothing on this line ran: the kernel answered ${said.answer} to "${said.line}"${said.line.endsWith("outside") ? " (a path is outside the workspace)" : ""}${said.unread} (shell.refused)\n`);
       state.status = STATUS.refused;
       return { status: STATUS.refused, refused: true, answers, error: "shell.refused" };
     }

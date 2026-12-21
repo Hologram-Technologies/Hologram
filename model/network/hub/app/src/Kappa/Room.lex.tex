@@ -408,5 +408,111 @@ theorem{name: KRO_12_answer_206_is_named_nothing, parameters: [], statement: ((a
 
 theorem{name: KRO_12_answer_208_is_named_nothing, parameters: [], statement: ((answerName 208) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
+definition{name: pathGate, parameters: [preset : Nat, named : Nat], result: Nat, body: (if (preset =? 1) then 250 else (if ((2 <=? preset) && (preset <=? 4)) then (if (not (named =? 1)) then 252 else 0) else 251))}
+
+definition{name: pathOpen, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Nat, body: (if (sameNet =? 1) then 1 else (if (direct =? 1) then 2 else (if (not (sealed =? 1)) then 253 else (if (ownRelay =? 1) then 3 else (if (turn =? 1) then 4 else (if (small =? 1) then 5 else 254))))))}
+
+definition{name: pathAnswer, parameters: [preset : Nat, named : Nat, sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Nat, body: (if ((pathGate preset named) =? 0) then (pathOpen sealed sameNet direct ownRelay turn small) else (pathGate preset named))}
+
+definition{name: breaksPath1, parameters: [preset : Nat, named : Nat], result: Bool, body: ((preset =? 1) && (not ((pathGate preset named) =? 250)))}
+
+theorem{name: KRO_14_nothing_leaves_the_device_under_disconnected, parameters: [preset : Nat, named : Nat], statement: ((breaksPath1 preset named) = false), proof: linear_arithmetic{definitions: [breaksPath1, pathGate]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath2, parameters: [preset : Nat, named : Nat], result: Bool, body: ((not ((1 <=? preset) && (preset <=? 4))) && (not ((pathGate preset named) =? 251)))}
+
+theorem{name: KRO_14_a_preset_not_told_opens_nothing, parameters: [preset : Nat, named : Nat], statement: ((breaksPath2 preset named) = false), proof: linear_arithmetic{definitions: [breaksPath2, pathGate]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath3, parameters: [preset : Nat, named : Nat], result: Bool, body: (((pathGate preset named) =? 0) && (not (named =? 1)))}
+
+theorem{name: KRO_14_a_path_opens_only_to_a_device_the_chain_names, parameters: [preset : Nat, named : Nat], statement: ((breaksPath3 preset named) = false), proof: linear_arithmetic{definitions: [breaksPath3, pathGate]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath4, parameters: [preset : Nat, named : Nat], result: Bool, body: ((((2 <=? preset) && (preset <=? 4)) && (named =? 1)) && (not ((pathGate preset named) =? 0)))}
+
+theorem{name: KRO_14_under_any_cloud_preset_a_named_device_passes_the_gate, parameters: [preset : Nat, named : Nat], statement: ((breaksPath4 preset named) = false), proof: linear_arithmetic{definitions: [breaksPath4, pathGate]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPathSealed3, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((pathOpen sealed sameNet direct ownRelay turn small) =? 3) && (not (sealed =? 1)))}
+
+theorem{name: KRO_14_the_persons_own_device_carries_only_sealed_bytes, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPathSealed3 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPathSealed3, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPathSealed4, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((pathOpen sealed sameNet direct ownRelay turn small) =? 4) && (not (sealed =? 1)))}
+
+theorem{name: KRO_14_a_named_relay_carries_only_sealed_bytes, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPathSealed4 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPathSealed4, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPathSealed5, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((pathOpen sealed sameNet direct ownRelay turn small) =? 5) && (not (sealed =? 1)))}
+
+theorem{name: KRO_14_the_meeting_relay_carries_only_sealed_bytes, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPathSealed5 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPathSealed5, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath6, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((pathOpen sealed sameNet direct ownRelay turn small) =? 5) && (not (small =? 1)))}
+
+theorem{name: KRO_14_the_meeting_relay_carries_only_what_fits_its_limit, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath6 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath6, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath7, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((pathOpen sealed sameNet direct ownRelay turn small) =? 1) && (not (sameNet =? 1)))}
+
+theorem{name: KRO_14_the_same_network_opens_only_when_told_yes, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath7 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath7, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath8, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((pathOpen sealed sameNet direct ownRelay turn small) =? 2) && (not (direct =? 1)))}
+
+theorem{name: KRO_14_a_direct_path_opens_only_when_told_yes, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath8 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath8, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath9, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((pathOpen sealed sameNet direct ownRelay turn small) =? 3) && (not (ownRelay =? 1)))}
+
+theorem{name: KRO_14_the_persons_own_device_carries_only_when_told_yes, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath9 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath9, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath10, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((pathOpen sealed sameNet direct ownRelay turn small) =? 4) && (not (turn =? 1)))}
+
+theorem{name: KRO_14_a_named_relay_carries_only_when_told_yes, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath10 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath10, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath11, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: ((sameNet =? 1) && (not ((pathOpen sealed sameNet direct ownRelay turn small) =? 1)))}
+
+theorem{name: KRO_14_the_same_network_is_never_skipped, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath11 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath11, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath12, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((not (sameNet =? 1)) && (direct =? 1)) && (not ((pathOpen sealed sameNet direct ownRelay turn small) =? 2)))}
+
+theorem{name: KRO_14_a_direct_path_that_opened_is_never_skipped, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath12 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath12, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath13, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((not (sameNet =? 1)) && ((not (direct =? 1)) && ((sealed =? 1) && (ownRelay =? 1)))) && (not ((pathOpen sealed sameNet direct ownRelay turn small) =? 3)))}
+
+theorem{name: KRO_14_the_persons_own_device_goes_before_a_named_relay, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath13 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath13, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath14, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (((sealed =? 1) && ((not (sameNet =? 1)) && ((not (direct =? 1)) && ((not (ownRelay =? 1)) && ((not (turn =? 1)) && (not (small =? 1))))))) && (not ((pathOpen sealed sameNet direct ownRelay turn small) =? 254)))}
+
+theorem{name: KRO_14_with_no_path_told_yes_the_device_waits, parameters: [sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath14 sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath14, pathOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPath15, parameters: [preset : Nat, named : Nat, sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], result: Bool, body: (not ((pathAnswer preset named sealed sameNet direct ownRelay turn small) =? (if ((pathGate preset named) =? 0) then (pathOpen sealed sameNet direct ownRelay turn small) else (pathGate preset named))))}
+
+theorem{name: KRO_14_the_answer_is_the_gates_refusal_or_else_the_path_that_opened, parameters: [preset : Nat, named : Nat, sealed : Nat, sameNet : Nat, direct : Nat, ownRelay : Nat, turn : Nat, small : Nat], statement: ((breaksPath15 preset named sealed sameNet direct ownRelay turn small) = false), proof: linear_arithmetic{definitions: [breaksPath15, pathAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: pathName, parameters: [code : Nat], result: String, body: (if (code =? 250) then "room.path.disconnected" else (if (code =? 251) then "room.path.preset-not-told" else (if (code =? 252) then "room.path.not-in-the-chain" else (if (code =? 253) then "room.path.not-sealed" else (if (code =? 254) then "room.path.wait" else "")))))}
+
+theorem{name: KRO_15_answer_250_is_named_disconnected, parameters: [], statement: ((pathName 250) = "room.path.disconnected"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_15_answer_251_is_named_preset_not_told, parameters: [], statement: ((pathName 251) = "room.path.preset-not-told"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_15_answer_252_is_named_not_in_the_chain, parameters: [], statement: ((pathName 252) = "room.path.not-in-the-chain"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_15_answer_253_is_named_not_sealed, parameters: [], statement: ((pathName 253) = "room.path.not-sealed"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_15_answer_254_is_named_wait, parameters: [], statement: ((pathName 254) = "room.path.wait"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_15_answer_1_is_named_nothing, parameters: [], statement: ((pathName 1) = ""), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_a_device_on_the_same_network_is_reached_there, parameters: [], statement: ((pathAnswer 2 1 1 1 0 0 0 0) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_a_relay_is_allowed_under_private_cloud, parameters: [], statement: ((pathAnswer 2 1 1 2 2 1 0 0) = 3), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_a_named_relay_carries_when_no_own_device_can, parameters: [], statement: ((pathAnswer 4 1 1 2 2 2 1 0) = 4), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_a_small_object_goes_through_the_meeting_relay, parameters: [], statement: ((pathAnswer 4 1 1 2 2 2 2 1) = 5), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_unsealed_bytes_never_take_a_relay, parameters: [], statement: ((pathAnswer 4 1 2 2 2 1 1 1) = 253), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_disconnected_reaches_nobody_even_on_the_same_network, parameters: [], statement: ((pathAnswer 1 1 1 1 1 1 1 1) = 250), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_a_missing_preset_opens_nothing, parameters: [], statement: ((pathAnswer 0 1 1 1 1 1 1 1) = 251), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_a_device_outside_the_chain_is_never_reached, parameters: [], statement: ((pathAnswer 3 2 1 1 1 1 1 1) = 252), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KRO_14_example_a_missing_answer_is_not_a_path, parameters: [], statement: ((pathAnswer 4 1 1 0 0 0 0 0) = 254), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
 \end{semanticmodule}
 \end{lexlean}

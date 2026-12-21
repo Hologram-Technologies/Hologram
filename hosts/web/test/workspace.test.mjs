@@ -2,7 +2,7 @@
 // machine, is covered by the browser tests; this covers the provider's own rules.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { PATH_MAXIMUM, checkPath, walk, workspaceProvider } from "../workspace.mjs";
+import { PATH_MAXIMUM, checkPath, gatedProvider, quotaProvider, walk, workspaceProvider } from "../workspace.mjs";
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -103,4 +103,31 @@ test("a refused path never reaches the machine", async () => {
     await assert.rejects(attempt(), refuses("fs.path"));
   }
   assert.deepEqual(machine.calls, []);
+});
+
+test("many files as one change: a removal and the version asked for pass the gate and the quota, and a machine's folder says it has none", async () => {
+  const machine = fakeMachine(), fs = workspaceProvider(machine.call);
+  // This machine answers no writeAll, as a machine's worker that does not know it does.
+  const one = workspaceProvider((kind, payload) => (payload.op === "writeAll" ? Promise.reject(Object.assign(new Error("unknown"), { code: "fs.request" })) : machine.call(kind, payload)));
+  await fs.writeFile("a.txt", enc.encode("a"));
+  await fs.writeFile("d/e.txt", enc.encode("e"));
+  // Such a folder takes the writes and then each removal, one after another; a removal names a file, never a folder.
+  assert.equal(await one.writeFiles([["b.txt", enc.encode("b")]], { gone: ["a.txt", "absent.txt"] }), undefined);
+  await assert.rejects(one.writeFiles([], { gone: ["d"] }), refuses("fs.is-folder"));
+  assert.deepEqual((await walk(fs)).map((entry) => entry.path), ["b.txt", "d", "d/e.txt"]);
+  await assert.rejects(one.writeFiles([["b.txt", enc.encode("B")]], { expect: "blake3:00" }), refuses("fs.request"), "it cannot hold a change to a version, and does not say it did");
+  assert.equal(dec.decode(await fs.readFile("b.txt")), "b");
+
+  const passed = [], asked = [];
+  const inner = { ...fs, writeFiles: async (entries, options) => { passed.push([entries.map(([path]) => path), options]); return "label"; } };
+  const gated = gatedProvider(inner, async (resource, path) => { asked.push([resource, path]); return path === "kept.txt" ? "deny" : "allow"; });
+  assert.equal(await gated.writeFiles([["c.txt", enc.encode("c")]], { expect: "v", gone: ["b.txt"] }), "label");
+  await assert.rejects(gated.writeFiles([["b.txt", enc.encode("B")]], { expect: "v", gone: ["kept.txt"] }), refuses("fs.denied"));
+  assert.deepEqual(asked, [["write", "c.txt"], ["write", "b.txt"], ["write", "b.txt"], ["write", "kept.txt"]]);
+  // b.txt and d/e.txt hold two bytes: what goes makes room for what comes, and a full folder can always be emptied.
+  const held = quotaProvider(inner, { quota: 2 });
+  assert.equal(await held.writeFiles([["c.txt", enc.encode("c")]], { expect: "v", gone: ["b.txt"] }), "label");
+  await assert.rejects(held.writeFiles([["c.txt", enc.encode("ccc")]], { expect: "v", gone: ["b.txt"] }), refuses("fs.quota"));
+  await quotaProvider(inner, { quota: 1 }).writeFiles([], { expect: "v", gone: ["absent.txt"] });
+  assert.deepEqual(passed, [[["c.txt"], { expect: "v", gone: ["b.txt"] }], [["c.txt"], { expect: "v", gone: ["b.txt"] }], [[], { expect: "v", gone: ["absent.txt"] }]]);
 });

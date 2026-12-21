@@ -27,3 +27,33 @@ Feature: int
     Given the model in app/src/IntegerOnly/
     When prism-code check has Lean's kernel prove IntegerOnly.Exempt.INT_06_the_evaluator_is_exact_for_every_number
     Then prism-code build replays the hub vectors
+
+  @INT-08 @build
+  Scenario: The walk refuses a planted float in each instruction class and passes its whole-number twin
+    Given the model in app/src/IntegerOnly/
+    When prism-code check has Lean's kernel prove IntegerOnly.Walk.INT_08_the_load_float_twin_is_refused_naming_it
+    Then prism-code build of model/foundation/integer-only replays the 47 walk vectors
+
+  @INT-09 @build
+  Scenario: The walk goes on from its own state, and refuses what it cannot fit
+    Given the model in app/src/IntegerOnly/
+    When prism-code check has Lean's kernel prove IntegerOnly.Walk.INT_09_the_next_piece_finds_the_float_the_cut_went_through
+    Then prism-code build of model/foundation/integer-only replays a walk taken up from its own state
+
+  @INT-10 @build
+  Scenario: A window is refused unless its bytes give the address the request names
+    Given the model in app/src/IntegerOnly/ and model/foundation/integer-only/src/Path.lex.tex
+    When prism-code check has Lean's kernel prove IntegerOnly.Window.INT_10_a_window_ends_inside_the_file
+    Then prism-code build of model/foundation/integer-only replays an altered byte, another file's address and a wrong length, each refused
+
+  @INT-11 @build
+  Scenario: A verdict needs windows that join up from the model's own opening
+    Given the model in app/src/IntegerOnly/ and model/foundation/integer-only/src/Path.lex.tex
+    When prism-code check has Lean's kernel prove IntegerOnly.Chain.INT_11_a_window_that_does_not_start_where_the_last_ended_is_refused
+    Then prism-code build of model/foundation/integer-only replays a chain begun elsewhere, one broken in the middle and one cut short, each refused
+
+  @INT-12 @open
+  Scenario: Open, that the hash is BLAKE3 for Lean's kernel
+    Given the model in model/foundation/integer-only/src/Path.lex.tex
+    When it computes an address
+    Then only vectors, and no theorem, say the hash is BLAKE3

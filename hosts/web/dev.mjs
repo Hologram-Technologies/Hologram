@@ -91,14 +91,18 @@ export async function writeToDisk(path, bytes, { fetch: get = globalThis.fetch }
  * The workspace the IDE is handed, in dev mode: the holospace's own (gated) workspace, with each file written to it
  * also written to the disk. A write the workspace refuses never reaches the disk. A write the disk refuses has still
  * landed in the workspace, and the IDE is told the disk did not take it (dev.refused). Deleting and renaming stay in
- * the workspace: the server takes no other change.
+ * the workspace, and so do removals among many files: the server takes no other change. Of many files each is tried,
+ * and the error then says they are saved and carries what the workspace answered (`landed`).
  */
 export function mirroredWorkspace(workspace, { fetch: get = globalThis.fetch } = {}) {
   const toDisk = (path, bytes) => writeToDisk(path, bytes, { fetch: get });
   return new Proxy(workspace, {
     get(target, name) {
       if (name === "writeFile") return async (path, bytes, ...rest) => { const value = await target.writeFile(path, bytes, ...rest); await toDisk(path, bytes); return value; };
-      if (name === "writeFiles") return async (files, ...rest) => { const list = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {}); const value = await target.writeFiles(list, ...rest); for (const [path, bytes] of list) await toDisk(path, bytes); return value; };
+      if (name === "writeFiles") return async (files, ...rest) => { const list = files instanceof Map || Array.isArray(files) ? [...files] : Object.entries(files ?? {}); const value = await target.writeFiles(list, ...rest); const refused = [];
+        for (const [path, bytes] of list) await toDisk(path, bytes).catch((error) => refused.push(error));
+        if (refused.length) throw Object.assign(new Error(`Saved in the project, but not on the disk: ${refused.map((error) => error.message).join("; ")}`), { code: refused[0].code, landed: value });
+        return value; };
       const value = Reflect.get(target, name, target);
       return typeof value === "function" ? value.bind(target) : value;
     },

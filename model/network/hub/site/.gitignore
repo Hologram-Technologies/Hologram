@@ -6,7 +6,7 @@
 # What prism-code records about the last check and build, per machine.
 **/session.json
 
-# Placed before each build from model/network/hub/app (the one model) by .github/actions/hub-site-model; never committed here.
+# Placed before each build from model/network/hub/app (the one model) by tools/place.mjs; never committed here.
 app/src/Hub/
 app/src/Foundation/
 app/language/

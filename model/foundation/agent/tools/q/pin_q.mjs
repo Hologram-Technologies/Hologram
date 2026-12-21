@@ -1,7 +1,7 @@
 // Pins the agent kernel with Q in it, as the shell opens it: copies agent/app/.prism/build/<holo> to
-// hosts/web/kernels/holospace-agent-kernel.holo and writes its BLAKE3 κ, SHA-256, vector count and the word "q" into the
-// "agent" entry of hosts/web/kernels/kernel.json. Local trials only: a release pins through the pin workflow.
-// With "voice" after the count, pins the voice kernel (voice/) the same way, with its words tongue and utter.
+// hosts/web/kernels/holospace-agent-kernel.holo and writes its BLAKE3 κ, SHA-256 and vector count into the "agent" entry
+// of hosts/web/kernels/kernel.json. Its words are the router's, written by tools/derive.mjs and by nothing else. Local trials only: a release pins through the pin workflow.
+// With "voice" after the count, pins the voice kernel (voice/) the same way.
 // Usage: node model/foundation/agent/tools/q/pin_q.mjs <vectors> [voice]
 import { readFile, writeFile, readdir, copyFile } from "node:fs/promises";
 import { createHash } from "node:crypto";
@@ -25,6 +25,5 @@ const entry = pins.onDemand.find((k) => k.name === kernel);
 entry.blake3 = `blake3:${blake3Hex(bytes)}`;
 entry.sha256 = `sha256:${createHash("sha256").update(bytes).digest("hex")}`;
 entry.vectors = vectors;
-for (const w of kernel === "voice" ? ["tongue", "utter"] : ["q", "project", "steer", "compact", "drive"]) if (!entry.words.includes(w)) entry.words.push(w);
 await writeFile(pinFile, JSON.stringify(pins, null, 1) + "\n");
 console.log("pinned", entry.blake3, vectors, "vectors");

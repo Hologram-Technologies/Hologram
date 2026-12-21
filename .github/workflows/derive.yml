@@ -45,11 +45,13 @@ jobs:
       - name: prism-code's proof store, the nearest kept
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
-          path: ~/.prism/kappa
+          path: ~/.prism/kappa/proofs
           key: prism-proofs-${{ env.TOOLS }}-
           restore-keys: prism-proofs-${{ env.TOOLS }}-
       - name: Bring no remembered verdicts
-        run: rm -rf ~/.prism/kappa/kernel-path
+        run: |
+          if [ -e ~/.prism/kappa/kernel-path ]; then echo "::warning::kept verdicts arrived with the proof store; deleted"; else echo "no kept verdict arrived"; fi
+          rm -rf ~/.prism/kappa/kernel-path
       # A kernel's κ is of its sources as they will be built, so the routers this branch must render are rendered
       # first; derive renders them again below, to the same bytes.
       - name: Render the routers of the kernels this branch changes
@@ -101,6 +103,30 @@ jobs:
         env:
           PRISM_TELEMETRY: "0"
         run: node tools/derive.mjs --base origin/main
+      # The shell's starter (hosts/web/starter/) is the app `npx prism-code init` and `build` make with the pinned
+      # prism-code, with the project it was built in beside it (prism-code's workspace.json); a re-pin derives it again.
+      - name: Derive the shell's starter
+        env:
+          PRISM_TELEMETRY: "0"
+        run: |
+          prism=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")
+          mkdir -p "$RUNNER_TEMP/starter" && cd "$RUNNER_TEMP/starter"
+          npx -y "prism-code@${prism}" init app --no-skill
+          cd app/app
+          npx -y "prism-code@${prism}" build --json > "$RUNNER_TEMP/starter-build.json" || { cat "$RUNNER_TEMP/starter-build.json"; exit 1; }
+          cp .prism/build/app.holo "$GITHUB_WORKSPACE/hosts/web/starter/app.holo"
+          cp .prism/site/workspace.json "$GITHUB_WORKSPACE/hosts/web/starter/workspace.json"
+      # The surface-kit plugin the shell ships (hosts/web/plugins/) is its model's build with the pinned prism-code,
+      # as pages.yml holds it; its tools are placed from the one model first, as there.
+      - run: node tools/place.mjs
+      - name: Derive the shipped surface-kit plugin
+        working-directory: model/foundation/ui-kit
+        env:
+          PRISM_TELEMETRY: "0"
+        run: |
+          prism=$(node -p "require('../../../hosts/web/toolchain/listing.json').prismCode.version")
+          npx -y "prism-code@${prism}" build --json > "$RUNNER_TEMP/kit-build.json" || { cat "$RUNNER_TEMP/kit-build.json"; exit 1; }
+          cp app/.prism/build/surface-kit.holo ../../../hosts/web/plugins/surface-kit.holo
       - name: What was derived
         run: |
           git status --short

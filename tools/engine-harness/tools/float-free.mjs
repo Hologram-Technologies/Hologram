@@ -1,63 +1,55 @@
-// float-free: proves a WebAssembly module has no floating point. It walks every instruction of every function and
-// every type, local, global and block type, and counts f32/f64/f32x4/f64x2 uses. Zero means the module cannot
-// compute with floats. Usage: node float-free.mjs <file.wasm>... ; exit 1 when any float is found.
-import { readFileSync } from "node:fs";
+// float-free: may a WebAssembly module run in Hologram, which computes with whole numbers only? The model answers
+// (model/network/hub/app/src/IntegerOnly/, joined in model/foundation/integer-only/src/Path.lex.tex). This file decides nothing; what it does, and the row for each:
+//   names the module by the BLAKE3 of the file, computed here, which the exemption rows ask for (INT-04);
+//   sends the bytes the model asks for, with the state it gave (INT-08, INT-09) and the hashes it names (INT-10). The model computes
+//   the address from them and refuses what is not that file's, so wrong bytes or a wrong hash here can only be refused.
+//   leaves a record of each window in <file.wasm>.records, a Key and a Claim in the hub's own form, written by the model (INT-11).
+// The model says whether the windows join up into a verdict. A state made up here can still join up: it is found by a second run
+// that starts from the model's opening and the file alone and must leave the same records.
+// The hashes are the model's own answers, one for each 16,384 bytes. They are kept in <hashes>/<BLAKE3 of the file> and built
+// only when that file has none yet, which takes minutes for a file of 8 MB.
+// It prints the answer, the file and its BLAKE3, the key an exemption row would need; then what the model says of the chain, and
+// exits 1 unless that is "holds pass" or "holds exempt <row>".
+// Usage: node float-free.mjs <integer-only.holo> <hashes> <file.wasm>
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { blake3 } from "../../../hosts/web/vendor/prism-code/src/blake3.mjs";
+import { loadArchive } from "../../../hosts/web/vendor/prism-code/src/index.mjs";
 
-const F = new Set([0x7d, 0x7c]); // f32, f64 value types
-const SCALAR = (op) => [0x2a, 0x2b, 0x38, 0x39, 0x43, 0x44].includes(op) || (op >= 0x5b && op <= 0x66) ||
-  (op >= 0x8b && op <= 0xa6) || (op >= 0xa8 && op <= 0xab) || (op >= 0xae && op <= 0xbf);
-const SIMD = (op) => [0x13, 0x14, 0x1f, 0x20, 0x21, 0x22, 0x5e, 0x5f, 0x67, 0x68, 0x69, 0x6a, 0x74, 0x75, 0x7a, 0x94].includes(op) ||
-  (op >= 0x41 && op <= 0x4c) || (op >= 0xe0 && op <= 0xff) || (op >= 0x101 && op <= 0x108) || (op >= 0x10d && op <= 0x110);
+const [holo, hashes, file] = process.argv.slice(2), GROUP = 16384;
+const name = (of) => Buffer.from(blake3(Buffer.from(of)));
+const bytes = readFileSync(file), kappa = name(bytes).toString("hex"), kept = `${hashes}/${kappa}`;
+const model = await loadArchive(new Uint8Array(readFileSync(holo)), {});
+if (model.identities?.verified !== true) throw new Error("the model is not the build it says it is");
+const made = async (words, ...parts) => Buffer.from(await model.dispatch(Buffer.concat([Buffer.from(words), ...parts])));
+const ask = async (...request) => (await made(...request)).toString();
+const raw = (hex) => Buffer.from(hex, "hex");
 
-export function floatFree(bytes) {
-  let p = 8; const found = [];
-  if (bytes[6] === 0x01) { // a component: scan each core module it carries
-    while (p < bytes.length) { const id = bytes[p++]; let r = 0, s = 0, b; do { b = bytes[p++]; r += (b & 0x7f) * 2 ** s; s += 7; } while (b & 0x80);
-      if (id === 1) found.push(...floatFree(bytes.subarray(p, p + r))); p += r; }
-    return found;
-  }
-  const u = () => { let r = 0, s = 0, b; do { b = bytes[p++]; r += (b & 0x7f) * 2 ** s; s += 7; } while (b & 0x80); return r; };
-  const sleb = () => { let b; do { b = bytes[p++]; } while (b & 0x80); };
-  const memarg = () => { const a = u(); if (a & 0x40) u(); u(); };
-  const valtype = (where) => { const t = bytes[p++]; if (F.has(t)) found.push(where); else if (t === 0x63 || t === 0x64) sleb(); };
-  const blocktype = () => { const t = bytes[p]; if (t === 0x40) p++; else if (F.has(t)) { found.push("block type"); p++; } else if (t >= 0x6f || t === 0x7b || t === 0x7e || t === 0x7f) valtype("block"); else sleb(); };
-  const code = (end, untilEnd = false) => {
-    while (p < end) {
-      if (untilEnd && bytes[p] === 0x0b) { p++; return; }
-      const op = bytes[p++];
-      if (SCALAR(op)) { found.push(`op 0x${op.toString(16)}`); if (op === 0x43) { p += 4; continue; } if (op === 0x44) { p += 8; continue; } if (op <= 0x39) { memarg(); continue; } continue; }
-      if (op === 0x02 || op === 0x03 || op === 0x04 || op === 0x06) blocktype();
-      else if ([0x07, 0x08, 0x09, 0x0c, 0x0d, 0x10, 0x12, 0x14, 0x15, 0x18, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x3f, 0x40, 0xd2, 0xd5, 0xd6].includes(op)) u();
-      else if (op === 0x0e) { const n = u(); for (let i = 0; i <= n; i++) u(); }
-      else if (op === 0x11 || op === 0x13) { u(); u(); }
-      else if (op === 0x1c) { const n = u(); for (let i = 0; i < n; i++) valtype("select type"); }
-      else if (op >= 0x28 && op <= 0x3e) memarg();
-      else if (op === 0x41 || op === 0x42 || op === 0xd0) sleb();
-      else if (op === 0xfc) { const s = u(); if (s <= 7) found.push(`op 0xfc ${s}`); else if ([8, 10, 12, 14].includes(s)) { u(); u(); } else if (s <= 17) u(); else throw new Error(`0xfc ${s}`); }
-      else if (op === 0xfe) { const s = u(); if (s === 3) p++; else memarg(); }
-      else if (op === 0xfd) { const s = u(); if (SIMD(s)) found.push(`simd 0x${s.toString(16)}`);
-        if (s <= 11 || s === 0x5c || s === 0x5d) memarg(); else if (s === 12 || s === 13) p += 16; else if (s >= 0x15 && s <= 0x22) p++; else if (s >= 0x54 && s <= 0x5b) { memarg(); p++; } }
-      else if (op === 0x1f || op === 0xfb) throw new Error(`unsupported prefix 0x${op.toString(16)}`);
-      else if ((op > 0x1b && op < 0x20 && op !== 0x1c) || (op > 0xc4 && op < 0xd0) || op > 0xd6) throw new Error(`unknown op 0x${op.toString(16)} at ${p - 1}`);
-    }
-  };
-  while (p < bytes.length) {
-    const id = bytes[p++], size = u(), end = p + size;
-    if (id === 1) { const n = u(); for (let i = 0; i < n; i++) { if (bytes[p] === 0x60) { p++; for (let k = 0; k < 2; k++) { const m = u(); for (let j = 0; j < m; j++) valtype("signature"); } } else { p = end; break; } } }
-    else if (id === 6) { const n = u(); for (let i = 0; i < n; i++) { valtype("global"); p++; code(end, true); } p = end; }
-    else if (id === 10) { const n = u(); for (let i = 0; i < n; i++) { const len = u(), fend = p + len; const g = u(); for (let j = 0; j < g; j++) { u(); valtype("local"); } code(fend - 1); p = fend; } }
-    p = end;
-  }
-  return found;
+if (!existsSync(kept)) {
+  const built = [];
+  for (let at = 0; at < bytes.length; at += GROUP) built.push(await ask(`/int/leaf/${at / GROUP}/${bytes.length}/`, bytes.subarray(at, at + GROUP)));
+  mkdirSync(hashes, { recursive: true });
+  writeFileSync(kept, built.join("\n"));
+}
+// Every level of the file's tree but the top, each made by the model from the one below.
+const levels = [readFileSync(kept, "utf8").split("\n")];
+while (levels.at(-1).length > 2) {
+  const below = levels.at(-1), above = [];
+  for (let i = 0; i < below.length; i += 128) above.push(...(await ask("/int/pair/", ...below.slice(i, i + 128).map(raw))).match(/.{64}/g));
+  levels.push(above);
 }
 
-if (import.meta.url === `file:///${process.argv[1].replace(/\\/g, "/").replace(/^\//, "")}` || process.argv[1]?.endsWith("float-free.mjs")) {
-  let bad = 0;
-  for (const f of process.argv.slice(2)) {
-    const found = floatFree(readFileSync(f));
-    const kinds = {}; for (const x of found) { const k = x.split(" ")[0]; kinds[k] = (kinds[k] || 0) + 1; }
-    console.log(`${found.length === 0 ? "float-free" : "FLOAT"} ${found.length} ${JSON.stringify(kinds)} ${f}`);
-    if (found.length) bad = 1;
-  }
-  process.exitCode = bad;
+let answer = await ask(`/int/open/${bytes.length}`);
+const by = name(readFileSync(holo)), chain = [], records = [];
+while (answer.startsWith("read ")) {
+  const [, at, count, names, state] = answer.trim().split(" "), window = bytes.subarray(+at, +at + +count);
+  const beside = [...names.matchAll(/(\d+)\.(\d+)/g)].map(([, level, index]) => raw(levels[level][index]));
+  answer = await ask(`/int/held/${kappa}/${bytes.length}/${state}/`, ...beside, window);
+  const key = await made(`/int/key/${bytes.length}/`, by, raw(kappa), name(window), name(state));
+  const claim = await made("/int/claim/", name(key), name(answer));
+  chain.push(`${state} ${answer.trim()}`);
+  records.push(`${name(claim).toString("hex")} ${name(key).toString("hex")} ${chain.at(-1)}\n`);
 }
+writeFileSync(`${file}.records`, records.join(""));
+const said = await ask("/int/chain/", Buffer.from(chain.join("\n")));
+console.log(`${answer.trim()} ${file} ${kappa}\n${said}, ${records.length} windows`);
+if (!/^holds (pass$|exempt )/.test(said)) process.exitCode = 1;

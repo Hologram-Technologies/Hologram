@@ -54,6 +54,7 @@
    "name": "agent",
    "holo": "kernels/holospace-agent-kernel.holo",
    "words": [
+    "q",
     "egress",
     "secret",
     "model",
@@ -91,15 +92,15 @@
     "budget",
     "account",
     "arrive",
-    "q",
     "project",
     "steer",
     "compact",
-    "drive"
+    "drive",
+    "standing"
    ],
-   "blake3": "blake3:629e978cbe32221b45c5cbfa2cc19a2621152102e581bdadef7921f06a71cacb",
-   "sha256": "sha256:2f7776b6b191072a00fa0eb4e880ef6304c734d360b92a0522488dfaad3bf849",
-   "vectors": 911,
+   "blake3": "blake3:db41873eeede344d40eb0066df2840398e7edf712bec585914ff404b01f86f8f",
+   "sha256": "sha256:84c56a12d1c3cac258201ca2d8a4a152adcba5bed8f5eac07ec18c1c554c891f",
+   "vectors": 916,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

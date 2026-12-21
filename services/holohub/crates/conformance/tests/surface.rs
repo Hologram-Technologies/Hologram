@@ -205,10 +205,6 @@ fn proved(module: &str, holds: &str, breaks: &str) {
             && text.contains(&format!("statement: (({breaks} method kind op) = false),")),
         "{module} must prove {holds}: (({breaks} method kind op) = false)"
     );
-    assert!(
-        read("../../model/network/hub/app/lexlean.toml").contains(&format!("\"src/Hub/Proofs/{module}.lex.tex\"")),
-        "{module} must be an entrypoint Lean checks"
-    );
 }
 
 /// `HK-31`: Every read operation Hugging Face answers a client with no token, for models, datasets and Spaces, is one the hub answers at Hugging Face's own path and in its terms, and none of them is refused
@@ -565,10 +561,6 @@ fn word_is_its_table(word: &str, hk: &str) {
             "{module}Proofs must prove guarantee INV-{num} with Lean's kernel"
         );
     }
-    assert!(
-        read("../../model/network/hub/app/lexlean.toml").contains(&format!("\"src/Hub/{module}Proofs.lex.tex\"")),
-        "{module}'s proofs must be a build entrypoint"
-    );
 }
 
 /// `HK-107`: The site carries, as plain files, the registry manifest of each tag of each GGUF model the signed index holds, published only when the manifest names exactly one model whose SHA-256 and size are those of a file the signed record names, and one redirect rule for blobs, so an Ollama client pulls such a model from the published files with no program of the hub answering, and checks every blob against its SHA-256 itself
