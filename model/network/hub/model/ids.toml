@@ -4715,3 +4715,31 @@ level = "build"
 suite = "kappa-cache"
 statement = "Once publishing is withdrawn nothing new is published, and in a union of two tapes the withdrawal wins. Rule only: nothing publishes, serves or switches this on. Limits: withdrawing recalls nothing already published, since others may hold it; a device that has not yet seen the withdrawal cannot apply it"
 theorems = ["Kappa.Cache.SPC_23_once_withdrawn_nothing_new_is_published", "Kappa.Cache.SPC_23_in_a_union_of_two_tapes_the_withdrawal_wins", "Kappa.Cache.SPC_23_withdrawing_recalls_nothing_already_published"]
+
+[[id]]
+id = "SPC-24"
+level = "build"
+suite = "kappa-choose"
+statement = "A result is derived, fetched or looked up by the least known cost, and at equal cost it is derived; the choice never costs more than deriving or than any path that is open, and with no known cost of deriving it derives. Rule only: nothing chooses, fetches or looks up by it. Limits: the costs are whole numbers the host hands in, and the bound is on those numbers, not on measured time; an estimate that is wrong, or a fetch that fails, can cost more; a thing with no rule to derive it is outside this row"
+theorems = ["Kappa.Choose.SPC_24_the_choice_never_costs_more_than_deriving", "Kappa.Choose.SPC_24_the_choice_never_costs_more_than_an_open_fetch", "Kappa.Choose.SPC_24_the_choice_never_costs_more_than_an_open_lookup", "Kappa.Choose.SPC_24_nothing_is_fetched_unless_fetching_is_open", "Kappa.Choose.SPC_24_nothing_is_looked_up_unless_the_lookup_is_open", "Kappa.Choose.SPC_24_with_no_known_cost_of_deriving_it_derives", "Kappa.Choose.SPC_24_a_cheaper_open_fetch_is_chosen", "Kappa.Choose.SPC_24_a_cheaper_open_lookup_is_chosen", "Kappa.Choose.SPC_24_at_equal_cost_it_derives"]
+
+[[id]]
+id = "SPC-25"
+level = "build"
+suite = "kappa-choose"
+statement = "A fetch is open only where the placement policy allows the ask (SPC-10), the result is more than a hint (KRC-06) and its cost is known; an outside lookup is open only for a public result and only with the internet yes as well. Rule only: nothing chooses, fetches or looks up by it. Limits: a lookup tells whoever answers it which kappa is wanted, and nothing here hides that; no lookup network is named or reached"
+theorems = ["Kappa.Choose.SPC_25_nothing_is_fetched_where_the_placement_policy_refuses", "Kappa.Choose.SPC_25_a_result_that_is_only_a_hint_is_derived_not_fetched", "Kappa.Choose.SPC_25_a_cost_that_is_not_known_opens_nothing", "Kappa.Choose.SPC_25_only_a_public_result_is_looked_up_outside", "Kappa.Choose.SPC_25_nothing_is_looked_up_outside_without_the_internet_yes", "Kappa.Choose.SPC_25_a_result_of_a_private_input_is_never_looked_up_outside", "Kappa.Choose.SPC_25_this_device_looks_nothing_up_outside", "Kappa.Choose.SPC_25_private_cloud_fetches_from_the_persons_own_devices", "Kappa.Choose.SPC_25_private_cloud_looks_up_a_public_result_with_the_yes"]
+
+[[id]]
+id = "SPC-26"
+level = "build"
+suite = "kappa-choose"
+statement = "Bytes whose kappa is not the one asked for are refused and the result is derived; the path taken is in no key, so a result fetched and a result derived are one object. Rule only: nothing chooses, fetches or looks up by it. Limits: the refusals are shown at the stated kappas only. Left out: hashing the bytes, which the host does"
+theorems = ["Kappa.Choose.SPC_26_bytes_with_another_kappa_are_refused", "Kappa.Choose.SPC_26_a_kappa_cut_short_is_refused", "Kappa.Choose.SPC_26_the_bytes_asked_for_are_taken", "Kappa.Choose.SPC_26_bytes_not_taken_are_never_used", "Kappa.Choose.SPC_26_a_refused_fetch_ends_in_deriving", "Kappa.Choose.SPC_26_the_path_is_not_in_the_key"]
+
+[[id]]
+id = "SPC-27"
+level = "build"
+suite = "kappa-choose"
+statement = "The cost rule passes its test only on a recorded trace where it beats always deriving and always fetching by a set margin; with no margin or an empty trace it does not pass, and a fetch that failed counts what it cost. This row is the judge and not the result: no trace is recorded and no margin is set, so the test is open. Rule only: nothing chooses, fetches or looks up by it. Limits: the thresholds hold for every total; the sums are shown for the stated traces only. Left out: whether the recorded costs are true"
+theorems = ["Kappa.Choose.SPC_27_the_test_never_passes_unless_it_beats_always_deriving_by_the_margin", "Kappa.Choose.SPC_27_the_test_never_passes_unless_it_beats_always_fetching_by_the_margin", "Kappa.Choose.SPC_27_the_test_never_passes_with_no_margin_set", "Kappa.Choose.SPC_27_an_empty_trace_never_passes", "Kappa.Choose.SPC_27_a_trace_that_beats_both_by_the_margin_passes", "Kappa.Choose.SPC_27_a_trace_that_misses_the_margin_fails", "Kappa.Choose.SPC_27_a_fetch_that_failed_counts_what_it_cost"]
