@@ -1,0 +1,141 @@
+\begin{lexlean}{Kappa.Choose}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Record}
+\importmodule{Kappa.Space}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: pathDerive, parameters: [], result: Nat, body: 1}
+
+definition{name: pathFetch, parameters: [], result: Nat, body: 2}
+
+definition{name: pathFind, parameters: [], result: Nat, body: 3}
+
+definition{name: choose, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], result: Nat, body: (if (not (derive =? 1)) then 1 else (if (((fetch =? 1) && (fetchCost <? deriveCost)) && ((not (find =? 1)) || (fetchCost <=? findCost))) then 2 else (if ((find =? 1) && (findCost <? deriveCost)) then 3 else 1)))}
+
+definition{name: costOf, parameters: [path : Nat, deriveCost : Nat, fetchCost : Nat, findCost : Nat], result: Nat, body: (if (path =? 2) then fetchCost else (if (path =? 3) then findCost else deriveCost))}
+
+definition{name: breaks_the_choice_never_costs_more_than_deriving, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], result: Bool, body: ((derive =? 1) && (deriveCost <? (costOf (choose derive deriveCost fetch fetchCost find findCost) deriveCost fetchCost findCost)))}
+
+theorem{name: SPC_24_the_choice_never_costs_more_than_deriving, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], statement: ((breaks_the_choice_never_costs_more_than_deriving derive deriveCost fetch fetchCost find findCost) = false), proof: linear_arithmetic{definitions: [breaks_the_choice_never_costs_more_than_deriving, choose, costOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_choice_never_costs_more_than_an_open_fetch, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], result: Bool, body: (((derive =? 1) && (fetch =? 1)) && (fetchCost <? (costOf (choose derive deriveCost fetch fetchCost find findCost) deriveCost fetchCost findCost)))}
+
+theorem{name: SPC_24_the_choice_never_costs_more_than_an_open_fetch, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], statement: ((breaks_the_choice_never_costs_more_than_an_open_fetch derive deriveCost fetch fetchCost find findCost) = false), proof: linear_arithmetic{definitions: [breaks_the_choice_never_costs_more_than_an_open_fetch, choose, costOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_choice_never_costs_more_than_an_open_lookup, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], result: Bool, body: (((derive =? 1) && (find =? 1)) && (findCost <? (costOf (choose derive deriveCost fetch fetchCost find findCost) deriveCost fetchCost findCost)))}
+
+theorem{name: SPC_24_the_choice_never_costs_more_than_an_open_lookup, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], statement: ((breaks_the_choice_never_costs_more_than_an_open_lookup derive deriveCost fetch fetchCost find findCost) = false), proof: linear_arithmetic{definitions: [breaks_the_choice_never_costs_more_than_an_open_lookup, choose, costOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_is_fetched_unless_fetching_is_open, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], result: Bool, body: (((choose derive deriveCost fetch fetchCost find findCost) =? 2) && (not (fetch =? 1)))}
+
+theorem{name: SPC_24_nothing_is_fetched_unless_fetching_is_open, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], statement: ((breaks_nothing_is_fetched_unless_fetching_is_open derive deriveCost fetch fetchCost find findCost) = false), proof: linear_arithmetic{definitions: [breaks_nothing_is_fetched_unless_fetching_is_open, choose]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_is_looked_up_unless_the_lookup_is_open, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], result: Bool, body: (((choose derive deriveCost fetch fetchCost find findCost) =? 3) && (not (find =? 1)))}
+
+theorem{name: SPC_24_nothing_is_looked_up_unless_the_lookup_is_open, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], statement: ((breaks_nothing_is_looked_up_unless_the_lookup_is_open derive deriveCost fetch fetchCost find findCost) = false), proof: linear_arithmetic{definitions: [breaks_nothing_is_looked_up_unless_the_lookup_is_open, choose]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_with_no_known_cost_of_deriving_it_derives, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], result: Bool, body: ((not (derive =? 1)) && (not ((choose derive deriveCost fetch fetchCost find findCost) =? 1)))}
+
+theorem{name: SPC_24_with_no_known_cost_of_deriving_it_derives, parameters: [derive : Nat, deriveCost : Nat, fetch : Nat, fetchCost : Nat, find : Nat, findCost : Nat], statement: ((breaks_with_no_known_cost_of_deriving_it_derives derive deriveCost fetch fetchCost find findCost) = false), proof: linear_arithmetic{definitions: [breaks_with_no_known_cost_of_deriving_it_derives, choose]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_24_a_cheaper_open_fetch_is_chosen, parameters: [], statement: ((choose 1 9 1 4 1 6) = (pathFetch)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_24_a_cheaper_open_lookup_is_chosen, parameters: [], statement: ((choose 1 9 2 4 1 6) = (pathFind)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_24_at_equal_cost_it_derives, parameters: [], statement: ((choose 1 9 1 9 1 9) = (pathDerive)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: fetchOpen, parameters: [ask : Nat, label : Nat, known : Nat], result: Nat, body: (if ((ask =? 1) && ((1 <=? label) && (known =? 1))) then 1 else 2)}
+
+definition{name: findOpen, parameters: [public : Nat, internet : Nat, ask : Nat, label : Nat, known : Nat], result: Nat, body: (if (public =? 1) then (if (internet =? 1) then (fetchOpen ask label known) else 2) else 2)}
+
+definition{name: fetchOpenFor, parameters: [p : Nat, m : Nat, place : Nat, named : Nat, inputs : (List Nat), sealed : Nat, label : Nat, known : Nat], result: Nat, body: (fetchOpen (Kappa.Space::cacheAsk p m place named inputs sealed) label known)}
+
+definition{name: findOpenFor, parameters: [p : Nat, m : Nat, yes : Nat, inputs : (List Nat), label : Nat, known : Nat], result: Nat, body: (findOpen (Kappa.Space::resultPublic inputs) (Kappa.Space::internetAnswer p m yes) (Kappa.Space::cacheAsk p m 4 2 inputs 2) label known)}
+
+definition{name: breaks_nothing_is_fetched_where_the_placement_policy_refuses, parameters: [ask : Nat, label : Nat, known : Nat], result: Bool, body: (((fetchOpen ask label known) =? 1) && (not (ask =? 1)))}
+
+theorem{name: SPC_25_nothing_is_fetched_where_the_placement_policy_refuses, parameters: [ask : Nat, label : Nat, known : Nat], statement: ((breaks_nothing_is_fetched_where_the_placement_policy_refuses ask label known) = false), proof: linear_arithmetic{definitions: [breaks_nothing_is_fetched_where_the_placement_policy_refuses, fetchOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_result_that_is_only_a_hint_is_derived_not_fetched, parameters: [ask : Nat, label : Nat, known : Nat], result: Bool, body: (((fetchOpen ask label known) =? 1) && (label =? 0))}
+
+theorem{name: SPC_25_a_result_that_is_only_a_hint_is_derived_not_fetched, parameters: [ask : Nat, label : Nat, known : Nat], statement: ((breaks_a_result_that_is_only_a_hint_is_derived_not_fetched ask label known) = false), proof: linear_arithmetic{definitions: [breaks_a_result_that_is_only_a_hint_is_derived_not_fetched, fetchOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_cost_that_is_not_known_opens_nothing, parameters: [public : Nat, internet : Nat, ask : Nat, label : Nat, known : Nat], result: Bool, body: ((((fetchOpen ask label known) =? 1) || ((findOpen public internet ask label known) =? 1)) && (not (known =? 1)))}
+
+theorem{name: SPC_25_a_cost_that_is_not_known_opens_nothing, parameters: [public : Nat, internet : Nat, ask : Nat, label : Nat, known : Nat], statement: ((breaks_a_cost_that_is_not_known_opens_nothing public internet ask label known) = false), proof: linear_arithmetic{definitions: [breaks_a_cost_that_is_not_known_opens_nothing, fetchOpen, findOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_public_result_is_looked_up_outside, parameters: [public : Nat, internet : Nat, ask : Nat, label : Nat, known : Nat], result: Bool, body: (((findOpen public internet ask label known) =? 1) && (not (public =? 1)))}
+
+theorem{name: SPC_25_only_a_public_result_is_looked_up_outside, parameters: [public : Nat, internet : Nat, ask : Nat, label : Nat, known : Nat], statement: ((breaks_only_a_public_result_is_looked_up_outside public internet ask label known) = false), proof: linear_arithmetic{definitions: [breaks_only_a_public_result_is_looked_up_outside, fetchOpen, findOpen]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_is_looked_up_outside_without_the_internet_yes, parameters: [public : Nat, internet : Nat, ask : Nat, label : Nat, known : Nat], result: Bool, body: (((findOpen public internet ask label known) =? 1) && (not (internet =? 1)))}
+
+theorem{name: SPC_25_nothing_is_looked_up_outside_without_the_internet_yes, parameters: [public : Nat, internet : Nat, ask : Nat, label : Nat, known : Nat], statement: ((breaks_nothing_is_looked_up_outside_without_the_internet_yes public internet ask label known) = false), proof: linear_arithmetic{definitions: [breaks_nothing_is_looked_up_outside_without_the_internet_yes, fetchOpen, findOpen]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_25_a_result_of_a_private_input_is_never_looked_up_outside, parameters: [p : Nat, m : Nat, yes : Nat, more : (List Nat), label : Nat, known : Nat], statement: ((findOpenFor p m yes (cons 2 more) label known) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_25_this_device_looks_nothing_up_outside, parameters: [], statement: ((findOpenFor 1 1 1 (cons 1 (nil Nat)) 1 1) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_25_private_cloud_fetches_from_the_persons_own_devices, parameters: [], statement: ((fetchOpenFor 2 2 2 2 (cons 2 (nil Nat)) 2 1 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_25_private_cloud_looks_up_a_public_result_with_the_yes, parameters: [], statement: ((findOpenFor 2 2 1 (cons 1 (cons 1 (nil Nat))) 1 1) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: receivedAnswer, parameters: [got : Bytes, wanted : Bytes], result: Nat, body: (if (Foundation.Text::sameBytes got wanted) then 1 else 2)}
+
+definition{name: pathAfter, parameters: [path : Nat, received : Nat], result: Nat, body: (if (received =? 1) then path else 1)}
+
+definition{name: chosenKey, parameters: [path : Nat, by : Bytes, from : (List Bytes), n : Nat], result: Bytes, body: (Kappa.Record::encodeKey by from n)}
+
+theorem{name: SPC_26_bytes_with_another_kappa_are_refused, parameters: [], statement: ((receivedAnswer (Kappa.Record::kA) (Kappa.Record::kB)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_26_a_kappa_cut_short_is_refused, parameters: [], statement: ((receivedAnswer 0x1111 (Kappa.Record::kA)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_26_the_bytes_asked_for_are_taken, parameters: [], statement: ((receivedAnswer (Kappa.Record::kA) (Kappa.Record::kA)) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_bytes_not_taken_are_never_used, parameters: [path : Nat, received : Nat], result: Bool, body: ((not (received =? 1)) && (not ((pathAfter path received) =? 1)))}
+
+theorem{name: SPC_26_bytes_not_taken_are_never_used, parameters: [path : Nat, received : Nat], statement: ((breaks_bytes_not_taken_are_never_used path received) = false), proof: linear_arithmetic{definitions: [breaks_bytes_not_taken_are_never_used, pathAfter]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_26_a_refused_fetch_ends_in_deriving, parameters: [], statement: ((pathAfter (pathFetch) (receivedAnswer (Kappa.Record::kA) (Kappa.Record::kB))) = (pathDerive)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_26_the_path_is_not_in_the_key, parameters: [path : Nat, other : Nat, by : Bytes, from : (List Bytes), n : Nat], statement: ((chosenKey path by from n) = (chosenKey other by from n)), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+structure{name: Asked, type_parameters: [], parameters: [], fields: [{name: spent, type: Nat}, {name: local, type: Nat}, {name: fetched, type: Nat}]}
+
+definition{name: asked, parameters: [spent : Nat, local : Nat, fetched : Nat], result: Asked, body: (record Asked {spent := spent, local := local, fetched := fetched})}
+
+definition{name: spentOn, parameters: [xs : (List Asked)], result: Nat, body: (match xs | List.nil => 0 | List.cons a more => ((project a spent) + (spentOn more))), recursive_argument: xs}
+
+definition{name: localOn, parameters: [xs : (List Asked)], result: Nat, body: (match xs | List.nil => 0 | List.cons a more => ((project a local) + (localOn more))), recursive_argument: xs}
+
+definition{name: fetchedOn, parameters: [xs : (List Asked)], result: Nat, body: (match xs | List.nil => 0 | List.cons a more => ((project a fetched) + (fetchedOn more))), recursive_argument: xs}
+
+definition{name: traceAnswer, parameters: [spent : Nat, local : Nat, fetched : Nat, margin : Nat], result: Nat, body: (if ((1 <=? margin) && (((spent + margin) <=? local) && ((spent + margin) <=? fetched))) then 1 else 2)}
+
+definition{name: judge, parameters: [xs : (List Asked), margin : Nat], result: Nat, body: (traceAnswer (spentOn xs) (localOn xs) (fetchedOn xs) margin)}
+
+definition{name: breaks_the_test_never_passes_unless_it_beats_always_deriving_by_the_margin, parameters: [spent : Nat, local : Nat, fetched : Nat, margin : Nat], result: Bool, body: (((traceAnswer spent local fetched margin) =? 1) && (local <? (spent + margin)))}
+
+theorem{name: SPC_27_the_test_never_passes_unless_it_beats_always_deriving_by_the_margin, parameters: [spent : Nat, local : Nat, fetched : Nat, margin : Nat], statement: ((breaks_the_test_never_passes_unless_it_beats_always_deriving_by_the_margin spent local fetched margin) = false), proof: linear_arithmetic{definitions: [breaks_the_test_never_passes_unless_it_beats_always_deriving_by_the_margin, traceAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_test_never_passes_unless_it_beats_always_fetching_by_the_margin, parameters: [spent : Nat, local : Nat, fetched : Nat, margin : Nat], result: Bool, body: (((traceAnswer spent local fetched margin) =? 1) && (fetched <? (spent + margin)))}
+
+theorem{name: SPC_27_the_test_never_passes_unless_it_beats_always_fetching_by_the_margin, parameters: [spent : Nat, local : Nat, fetched : Nat, margin : Nat], statement: ((breaks_the_test_never_passes_unless_it_beats_always_fetching_by_the_margin spent local fetched margin) = false), proof: linear_arithmetic{definitions: [breaks_the_test_never_passes_unless_it_beats_always_fetching_by_the_margin, traceAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_test_never_passes_with_no_margin_set, parameters: [spent : Nat, local : Nat, fetched : Nat, margin : Nat], result: Bool, body: (((traceAnswer spent local fetched margin) =? 1) && (margin =? 0))}
+
+theorem{name: SPC_27_the_test_never_passes_with_no_margin_set, parameters: [spent : Nat, local : Nat, fetched : Nat, margin : Nat], statement: ((breaks_the_test_never_passes_with_no_margin_set spent local fetched margin) = false), proof: linear_arithmetic{definitions: [breaks_the_test_never_passes_with_no_margin_set, traceAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_27_an_empty_trace_never_passes, parameters: [margin : Nat], statement: ((judge (nil Asked) (margin + 1)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_27_a_trace_that_beats_both_by_the_margin_passes, parameters: [], statement: ((judge (cons (asked 2 9 2) (cons (asked 3 3 8) (nil Asked))) 3) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_27_a_trace_that_misses_the_margin_fails, parameters: [], statement: ((judge (cons (asked 2 9 2) (cons (asked 3 3 8) (nil Asked))) 6) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_27_a_fetch_that_failed_counts_what_it_cost, parameters: [], statement: ((judge (cons (asked 11 9 2) (nil Asked)) 1) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+\end{semanticmodule}
+\end{lexlean}
