@@ -38,12 +38,9 @@ on:
       - ".github/actions/kernel-kappa/**"
       - "model/foundation/home/**"
       - "model/network/hub/app/src/Home/**"
-      - ".github/actions/home-model/**"
       - "model/network/hub/app/src/Skill/**"
-      - ".github/actions/skill-model/**"
       - "model/foundation/ui-kit/**"
       - "model/network/hub/app/src/SurfaceKit/**"
-      - ".github/actions/surface-kit-model/**"
   workflow_dispatch:
 
 permissions:
@@ -349,7 +346,8 @@ jobs:
       # The skill kernel, in skill/ (made by npx prism-code init): whether a skill record is admitted (SKILL-01 to
       # SKILL-04). Opened when a record is checked, never at frame start. The same gates, there.
       # The skill kernel's QSkill is the one model's Skill folder (model/network/hub/app/src/Skill), placed here for the build.
-      - uses: ./.github/actions/skill-model
+      # So are the word list and the one model's folders of every project below.
+      - run: node tools/place.mjs
       - name: Build the skill kernel
         working-directory: model/foundation/skill
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -402,7 +400,6 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The homepage's boot, in home/: the splash step and when the greeter appears (HOME-01 to HOME-04). The same gates, there.
       # The boot app's model is the one model's Home folder (model/network/hub/app/src/Home), placed here for the build.
-      - uses: ./.github/actions/home-model
       - name: Build the boot app
         working-directory: model/foundation/home
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -427,7 +424,6 @@ jobs:
       # Q's first plugin, in model/foundation/ui-kit/ (made by npx prism-code init): its manifest and tools are its model's
       # answers (docs/Q-HARNESS.md). The shell ships its holo in hosts/web/plugins/; installing it verifies it again.
       # Its tools are model/network/hub/app/src/SurfaceKit, part of the one model, placed here before the build.
-      - uses: ./.github/actions/surface-kit-model
       - name: Build the surface-kit plugin
         working-directory: model/foundation/ui-kit
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
