@@ -2154,6 +2154,13 @@ statement = "An address matches its contents only when the address stated and th
 theorems = ["Kappa.Object.KO_12_an_address_matches_only_when_both_sides_are_whole", "Kappa.Object.KO_12_the_same_address_matches", "Kappa.Object.KO_12_a_different_address_is_refused", "Kappa.Object.KO_12_a_missing_address_is_unknown", "Kappa.Object.KO_12_two_equal_short_strings_are_unknown", "Kappa.Object.KO_12_an_address_one_byte_too_long_is_unknown"]
 
 [[id]]
+id = "KO-14"
+level = "build"
+suite = "kappa-object"
+statement = "An object's κ is the BLAKE3 of its whole stored bytes, written blake3: and 64 small hex digits, 71 bytes; the example is the κ of no bytes, BLAKE3's own first test vector. Any other digest carries a name of its own (head κ, sha256 digest) and is never called κ. A packed file and the object it decodes to are two objects with two κ: the packed file's κ is of its stored bytes, the object's κ of its own bytes, and a record states that one decodes to the other, checked by decoding; a hash of the unpacked bytes is the object's κ, never the packed file's. The theorems pin, on one example, the label's length, its seven prefix codes and its 64 hex digits; the whole label test is not yet a theorem, since its prefix test compares bytes. Told in: the BLAKE3 of the bytes, by the host. Fails if wrong: a label of another length or form taken as a κ, or a digest of other bytes called an object's κ."
+theorems = ["Kappa.Rule.KO_14_a_kappa_label_is_71_bytes", "Kappa.Rule.KO_14_a_kappa_label_begins_with_blake3_and_a_colon", "Kappa.Rule.KO_14_its_64_digits_are_small_hex", "Kappa.Rule.KO_14_a_capital_hex_digit_is_no_kappa_label"]
+
+[[id]]
 id = "KK-01"
 level = "build"
 suite = "kappa-object"
