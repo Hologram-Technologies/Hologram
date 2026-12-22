@@ -383,6 +383,56 @@ theorem{name: SPC_08_the_machine_record_without_the_yes_is_off, parameters: [k :
 
 theorem{name: SPC_08_the_yes_counts_only_as_kappa_session_counts_it, parameters: [p : Nat, m : Nat, k : Nat, s : Nat, a : Nat, f : Nat, g : Nat], statement: ((internetAnswerFor p m 1 k s a f g) = (internetAnswer p m (yesAnswer k s a f g))), proof: reflexivity{}, axioms: []}
 
+definition{name: reachNames, parameters: [answer : Nat, names : (List Nat)], result: (List Nat), body: (if (answer =? (yesCounts)) then names else (nil Nat))}
+
+theorem{name: SPC_28_a_counted_yes_gives_exactly_the_images_names, parameters: [names : (List Nat)], statement: ((reachNames 1 names) = names), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_28_a_refusal_gives_no_name, parameters: [names : (List Nat)], statement: ((reachNames 2 names) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_28_a_missing_answer_gives_no_name, parameters: [names : (List Nat)], statement: ((reachNames 0 names) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_28_an_uncounted_answer_gives_no_name, parameters: [names : (List Nat)], statement: ((reachNames 3 names) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_28_the_internet_answer_decides_the_names, parameters: [names : (List Nat)], statement: ((reachNames (internetAnswer 2 2 0) names) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+definition{name: latestAnswer, parameters: [answers : (List Nat)], result: Nat, body: (match answers | List.nil => 0 | List.cons a more => (if ((a =? 1) || (a =? 2)) then a else (latestAnswer more))), recursive_argument: answers}
+
+theorem{name: SPC_29_a_later_no_takes_the_yes_back, parameters: [more : (List Nat)], statement: ((latestAnswer (cons 2 more)) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_29_a_later_yes_replaces_a_no, parameters: [more : (List Nat)], statement: ((latestAnswer (cons 1 more)) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_29_no_answer_is_off, parameters: [], statement: ((latestAnswer (nil Nat)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_29_an_uncounted_answer_changes_nothing, parameters: [more : (List Nat)], statement: ((latestAnswer (cons 3 more)) = (latestAnswer more)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_29_a_missing_answer_changes_nothing, parameters: [more : (List Nat)], statement: ((latestAnswer (cons 0 more)) = (latestAnswer more)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_29_a_taken_back_yes_is_off, parameters: [], statement: ((internetAnswer 2 2 (latestAnswer (cons 2 (cons 1 (nil Nat))))) = 2), proof: reflexivity{}, axioms: []}
+
+definition{name: answerFor, parameters: [machine : Nat, recordMachine : Nat, answer : Nat], result: Nat, body: (if (recordMachine =? machine) then answer else 0)}
+
+definition{name: breaks_a_yes_opens_only_its_own_machine, parameters: [m : Nat, r : Nat, a : Nat], result: Bool, body: ((not (r =? m)) && ((answerFor m r a) =? 1))}
+
+theorem{name: SPC_30_a_yes_opens_only_its_own_machine, parameters: [m : Nat, r : Nat, a : Nat], statement: ((breaks_a_yes_opens_only_its_own_machine m r a) = false), proof: linear_arithmetic{definitions: [answerFor, breaks_a_yes_opens_only_its_own_machine]}, axioms: [Quot.sound, propext]}
+
+theorem{name: SPC_30_another_machines_yes_leaves_it_off, parameters: [], statement: ((internetAnswer 2 2 (answerFor 5 6 1)) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_30_its_own_yes_opens_it, parameters: [], statement: ((internetAnswer 2 2 (answerFor 5 5 1)) = 1), proof: reflexivity{}, axioms: []}
+
+definition{name: askFor, parameters: [names : (List Nat)], result: Nat, body: (match names | List.nil => 2 | List.cons x more => 1), recursive_argument: names}
+
+theorem{name: SPC_31_a_machine_with_no_names_is_never_asked, parameters: [], statement: ((askFor (nil Nat)) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_31_a_machine_with_names_is_asked, parameters: [x : Nat, more : (List Nat)], statement: ((askFor (cons x more)) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_31_a_yes_gives_a_machine_with_no_names_nothing, parameters: [], statement: ((reachNames 1 (nil Nat)) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+definition{name: liveNames, parameters: [answers : (List Nat), names : (List Nat)], result: (List Nat), body: (reachNames (latestAnswer answers) names)}
+
+theorem{name: SPC_29_a_counted_no_closes_the_names_at_once, parameters: [more : (List Nat), names : (List Nat)], statement: ((liveNames (cons 2 more) names) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_29_a_running_machine_keeps_its_names_only_while_the_newest_answer_is_yes, parameters: [more : (List Nat), names : (List Nat)], statement: ((liveNames (cons 1 more) names) = names), proof: reflexivity{}, axioms: []}
+
 definition{name: allPublic, parameters: [inputs : (List Nat)], result: Bool, body: (match inputs | List.nil => true | List.cons x more => ((x =? 1) && (allPublic more))), recursive_argument: inputs}
 
 definition{name: resultPublic, parameters: [inputs : (List Nat)], result: Nat, body: (match inputs | List.nil => 2 | List.cons x more => (if (allPublic inputs) then 1 else 2))}
