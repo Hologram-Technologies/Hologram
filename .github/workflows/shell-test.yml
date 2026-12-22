@@ -188,6 +188,9 @@ jobs:
       # Chromium's two machine boots too: beside Q's large self-edit test they lost the hosted runner twice at about
       # 100 s (PR 573, 2026-12-22), when both held memory at once.
           - { browser: chromium, part: machines }
+      # For a while, the self-edit file alone too (it also stays in rest): on PR 573 Chromium's rest lost its hosted
+      # runner three times, 97 to 124 s in, at different tests; alone, a lost runner names this file or clears it.
+          - { browser: chromium, part: self-edit }
           - { browser: chromium, part: v64 }
       # In Firefox two more machine boots take 3.5 minutes each, half of what is left of that file (run 49502834199), so
       # they get a runner too, and the rest runs on two.
@@ -203,7 +206,7 @@ jobs:
           - { browser: webkit, part: rest, of: "1/3" }
           - { browser: webkit, part: rest, of: "2/3" }
           - { browser: webkit, part: rest, of: "3/3" }
-    name: ${{ matrix.browser }}, online and offline${{ matrix.part == 'v64' && ', x86-64 machine' || matrix.part == 'machines' && ', machines' || '' }}${{ matrix.of && format(', part {0}', matrix.of) || '' }}
+    name: ${{ matrix.browser }}, online and offline${{ matrix.part == 'v64' && ', x86-64 machine' || matrix.part == 'machines' && ', machines' || matrix.part == 'self-edit' && ', self-edit alone' || '' }}${{ matrix.of && format(', part {0}', matrix.of) || '' }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -305,6 +308,14 @@ jobs:
           TEST_ONLY: browser.test.mjs
           FLAKY_FILE: ${{ runner.temp }}/flaky
         run: npm run test:browser -- "--test-name-pattern=${MACHINES}"
+      - name: The self-edit file alone, in ${{ matrix.browser }}
+        if: matrix.part == 'self-edit'
+        timeout-minutes: 30
+        env:
+          BROWSERS: ${{ matrix.browser }}
+          TEST_ONLY: self-edit.browser.test.mjs
+          FLAKY_FILE: ${{ runner.temp }}/flaky
+        run: npm run test:browser
       - name: The x86-64 machine's boot, in ${{ matrix.browser }}
         if: matrix.part == 'v64'
         timeout-minutes: 30
