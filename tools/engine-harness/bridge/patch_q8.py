@@ -24,8 +24,9 @@ skipped = []
 
 
 def find(signature, test, required=False):
-    """The one generated function with this signature (types only) whose body passes test(name, body). A kernel
-    whose function is not found exactly once is left out (the generated code keeps answering), except the product."""
+    """The one generated function with this signature (types only) whose body passes test(name, body). An optional
+    kernel whose function is not found exactly once is left out (the generated code keeps answering); a core kernel
+    not found exactly once stops the patch (see below)."""
     pattern = r"pub fn (f\d+)\(" + ", ".join(r"\w+: " + re.escape(p) for p in signature[0]) + r"\) -> " + re.escape(signature[1]) + r" \{"
     hits = [n for n in re.findall(pattern, t) if test(n, body(n))]
     assert len(hits) == 1 or not required, (signature, hits)
@@ -61,17 +62,17 @@ if not rows_only:
     found["NORMED"] = find(([L, L, "i64"], f"R<{L}>"), lambda n, b: any("4096i64" in body(c) for c in calls(b) if c != n))
     found["ROPE"] = find(([L, L, "i64", "i64", "i64"], f"R<{L}>"), lambda n, b: "0i64, v3, v4)?" in b and b.count("0i64, v3, v4)?") == 2)
     found["FLOATS"] = find((["Bytes", "u64", "u64"], f"R<{L}>"), lambda n, b: "List::<i64>::nil()" in b and f"{n}(" not in b.split("{", 1)[1])
-    core = {k: v for k, v in found.items() if v}
+    missing = [k for k, v in found.items() if not v]
     # Optional kernels: their blocks in fast.rs are cut out where the function is not found exactly once.
     found["PREP"] = find(([L, "u64", "u64", L, "i64", "i64", "i64", "i64"], f"R<{L}>"), lambda n, b: f"{n}(" in b.split("{", 1)[1] and "List::<i64>::nil()" in b)
     found["HEADSC"] = find(([LL, LL, LL, "u64", "u64", "u64", "i64", f"List<{LL}>", f"List<{LL}>"], f"R<{LL}>"), lambda n, b: f"{n}(" in b.split("{", 1)[1])
     found = {k: v for k, v in found.items() if v}
     assert len(set(found.values())) == len(found), found
-    if len(core) < 10:
-        # fast.rs is all or nothing: without every kernel's function it is not added; only the product is.
-        print("fast kernels left out, a function was not found exactly once:", skipped)
-        found = {"ROWS": rows}
-        rows_only = True
+    if missing:
+        # fast.rs is all or nothing, and it is never left out quietly: a core kernel whose function is not found
+        # exactly once stops the patch, so a change in the LexLean source cannot drop the fast kernels unseen.
+        print(f"patch_q8: core kernel not found exactly once: {', '.join(missing)}; {skipped}", file=sys.stderr)
+        sys.exit(1)
 if maplinear:
     found["MAPLINEAR"] = maplinear
 for name in found.values():
