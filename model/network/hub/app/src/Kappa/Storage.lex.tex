@@ -116,5 +116,29 @@ theorem{name: KSR_19_the_first_trusted_pointer_is_kept, parameters: [a : Nat, b 
 theorem{name: KSR_20_sizes_pad_to_their_class, parameters: [], statement: (((((((((padTo 0) =? 4096) && ((padTo 1) =? 4096)) && ((padTo 4096) =? 4096)) && ((padTo 4097) =? 4352)) && ((padTo 100000) =? 100352)) && ((padTo 65536) =? 65536)) && ((padTo 1000000) =? 1015808)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: KSR_20_a_padded_size_is_its_own_class, parameters: [], statement: ((((padTo 4352) =? 4352) && ((padTo 1015808) =? 1015808)) = true), proof: reflexivity{}, axioms: []}
 theorem{name: KSR_20_class_edges_pad_as_stated, parameters: [], statement: (((((((padTo 8191) =? 8192) && ((padTo 8192) =? 8192)) && ((padTo 8193) =? 8704)) && ((padTo 1048575) =? 1048576)) && ((padTo 1073741825) =? 1107296256)) = true), proof: reflexivity{}, axioms: []}
+definition{name: copiesAfter, parameters: [held : Bool, copies : Nat], result: Nat, body: (if held then copies else (copies + 1))}
+
+theorem{name: KSR_25_bytes_already_held_add_no_copy, parameters: [copies : Nat], statement: ((copiesAfter true copies) = copies), proof: reflexivity{}, axioms: []}
+
+theorem{name: KSR_25_new_bytes_add_one_copy, parameters: [copies : Nat], statement: ((copiesAfter false copies) = (copies + 1)), proof: reflexivity{}, axioms: []}
+
+definition{name: shaEntry, parameters: [computedFromTheseBytes : Bool, k : Nat], result: Nat, body: (if computedFromTheseBytes then k else 0)}
+
+theorem{name: KSR_26_a_computed_sha256_digest_points_to_its_kappa, parameters: [k : Nat], statement: ((shaEntry true k) = k), proof: reflexivity{}, axioms: []}
+
+theorem{name: KSR_26_a_sha256_digest_not_computed_here_is_not_recorded, parameters: [k : Nat], statement: ((shaEntry false k) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: shaAnswer, parameters: [k : Nat, kHeld : Bool], result: Nat, body: (if kHeld then k else 0)}
+
+theorem{name: KSR_27_a_sha256_digest_finds_held_bytes, parameters: [k : Nat], statement: ((shaAnswer k true) = k), proof: reflexivity{}, axioms: []}
+
+theorem{name: KSR_27_a_sha256_digest_of_released_bytes_finds_nothing, parameters: [k : Nat], statement: ((shaAnswer k false) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: childAdmitted, parameters: [kind : Nat], result: Bool, body: (kind =? 2)}
+
+theorem{name: KSR_28_a_kappa_is_a_child, parameters: [], statement: ((childAdmitted 2) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KSR_28_a_sha256_digest_is_never_a_child, parameters: [], statement: ((childAdmitted 1) = false), proof: reflexivity{}, axioms: []}
+
 \end{semanticmodule}
 \end{lexlean}

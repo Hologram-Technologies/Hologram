@@ -2154,6 +2154,13 @@ statement = "An address matches its contents only when the address stated and th
 theorems = ["Kappa.Object.KO_12_an_address_matches_only_when_both_sides_are_whole", "Kappa.Object.KO_12_the_same_address_matches", "Kappa.Object.KO_12_a_different_address_is_refused", "Kappa.Object.KO_12_a_missing_address_is_unknown", "Kappa.Object.KO_12_two_equal_short_strings_are_unknown", "Kappa.Object.KO_12_an_address_one_byte_too_long_is_unknown"]
 
 [[id]]
+id = "KO-14"
+level = "build"
+suite = "kappa-object"
+statement = "The bytes KO-12 hashes are the object's whole stored bytes, and only that digest is called κ: a digest of part of an object, of an encoding made only for hashing, or by another hash function is not a κ and carries a name of its own (head κ, sha256 label, JSON digest, sources digest). Where a κ is read as text, its one form is Kappa.VerdictRoute's isLabel, blake3: and exactly 64 small hex letters, and every other rule is to use that form. Limits: that a label's digest is the BLAKE3 of the whole stored bytes is checked by the host's comparison under KO-12; no theorem here computes a hash"
+theorems = ["Kappa.VerdictRoute.KO_14_a_blake3_label_of_64_small_hex_letters_is_a_kappa_label", "Kappa.VerdictRoute.KO_14_a_sha256_label_is_never_a_kappa_label", "Kappa.VerdictRoute.KO_14_a_label_one_letter_short_or_long_is_refused", "Kappa.VerdictRoute.KO_14_a_capital_or_non_hex_letter_is_refused"]
+
+[[id]]
 id = "KK-01"
 level = "build"
 suite = "kappa-object"
@@ -4246,6 +4253,34 @@ level = "build"
 suite = "kappa-channel"
 statement = "What the worker serves from the site. Joins oursAnswer and servesAnswer and afterLook. Limits: 0 of 7 theorems hold for every input; 7 hold at the stated inputs only (no induction). The facts are the host's."
 theorems = ["Kappa.Channel.KSR_24_a_request_that_is_not_the_sites_or_is_for_the_loaders_own_files_is_passed_on", "Kappa.Channel.KSR_24_a_request_is_answered_from_the_site_only_when_every_fact_is_told", "Kappa.Channel.KSR_24_nothing_is_served_from_a_site_that_did_not_open", "Kappa.Channel.KSR_24_the_first_file_found_in_the_order_tried_is_served", "Kappa.Channel.KSR_24_a_read_that_failed_never_shows_as_a_missing_page", "Kappa.Channel.KSR_24_a_page_not_in_the_site_gets_the_sites_own_missing_page_or_a_plain_one", "Kappa.Channel.KSR_24_a_look_that_fails_keeps_the_site_opened_before"]
+
+[[id]]
+id = "KSR-25"
+level = "build"
+suite = "kappa-storage"
+statement = "One object is stored once: storing bytes already held adds no copy, whichever address they came by. Told in: held, by the host: an object with this κ is held and re-reads to it. Taken, which is the wire's refusal (Oci.Wire W7) and not this rule's, means the address is recorded for an object with a different κ; with computed digests that happens only on a collision or a host fault. Fails if wrong: a rule that stored a second copy of held bytes, or none of new bytes, fails one of the two theorems, which fix held true and false with the copy count left open."
+theorems = ["Kappa.Storage.KSR_25_bytes_already_held_add_no_copy", "Kappa.Storage.KSR_25_new_bytes_add_one_copy"]
+
+[[id]]
+id = "KSR-26"
+level = "build"
+suite = "kappa-storage"
+statement = "A sha256 digest is recorded only as computed by the host from the same whole bytes whose κ it points to; a digest a client states is never recorded as such. The sha256 digest is named sha256 digest, never κ (KO-14). Told in: whether the host computed the digest itself from the bytes whose κ it points to; the host computes both digests, the model is told the result. Fails if wrong: a rule that recorded a stated, uncomputed digest gives a nonzero entry where the theorem says 0, and one that pointed a computed digest elsewhere than its κ gives a different value from the open κ."
+theorems = ["Kappa.Storage.KSR_26_a_computed_sha256_digest_points_to_its_kappa", "Kappa.Storage.KSR_26_a_sha256_digest_not_computed_here_is_not_recorded"]
+
+[[id]]
+id = "KSR-27"
+level = "build"
+suite = "kappa-storage"
+statement = "Both addresses go together: a sha256 digest answers only while the κ it points to is held, so bytes released under KN-42 leave no address that finds anything. Told in: whether the κ is held, by the host's store after KN-42. Fails if wrong: a rule that let a digest answer after its bytes were released fails the theorem that says 0 for every κ; one that hid held bytes fails the other."
+theorems = ["Kappa.Storage.KSR_27_a_sha256_digest_finds_held_bytes", "Kappa.Storage.KSR_27_a_sha256_digest_of_released_bytes_finds_nothing"]
+
+[[id]]
+id = "KSR-28"
+level = "build"
+suite = "kappa-storage"
+statement = "A sha256 digest is never a link: a Node's child is admitted only as a κ, never as a sha256 digest, so keeping (KN-42) follows κ links alone. Told in: the kind of each child (1 sha256 digest, 2 κ), by the host reading the Node. Fails if wrong: a rule that admitted a sha256 digest as a child fails the second theorem, and one that refused a κ fails the first. Shown at the two kinds only."
+theorems = ["Kappa.Storage.KSR_28_a_kappa_is_a_child", "Kappa.Storage.KSR_28_a_sha256_digest_is_never_a_child"]
 
 [[id]]
 id = "HCI-109"
