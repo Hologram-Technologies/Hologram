@@ -4388,6 +4388,13 @@ statement = "A sleep is recorded only after the disk's state is saved, the mark 
 theorems = ["Hci.Disk.HCI_123_no_sleep_is_recorded_before_the_disk_is_saved", "Hci.Disk.HCI_123_no_sleep_is_recorded_before_the_mark_names_its_state", "Hci.Disk.HCI_123_no_sleep_record_names_another_state", "Hci.Disk.HCI_123_older_memory_is_never_woken_on_a_newer_disk", "Hci.Disk.HCI_123_memory_of_the_opened_state_may_be_woken", "Hci.Disk.HCI_123_a_cold_start_on_the_opened_state_is_always_allowed", "Hci.Disk.HCI_123_no_cold_start_on_a_disk_that_was_refused"]
 
 [[id]]
+id = "HCI-127"
+level = "build"
+suite = "hci"
+statement = "A machine's name is the κ of its birth object, written once when the machine is made and carried unchanged by every record change; a new birth object is a new machine, never a rename. A record without a name still reads and shows, keeps its bytes and its κ, and is refused only to start or to change, as machine.unnamed, until it is given one. Told to the rule: the name, as κ text. Read, not proved: that the name is the κ of the birth object, and that two machines never share one, which rests on the 32 fresh bytes in each birth object and on BLAKE3 having no collision. The birth object is private; only its κ is shown. Limits: nothing keeps a birth object but the record's κ text, so no sweep may be pointed at machine records until a record's κ fields are links"
+theorems = ["Hci.MachineRecord.HCI_127_the_record_carries_the_name_it_is_given", "Hci.MachineRecord.HCI_127_a_record_made_without_a_name_names_none", "Hci.MachineRecord.HCI_127_a_boot_change_keeps_the_name", "Hci.MachineRecord.HCI_127_naming_keeps_every_other_field", "Hci.MachineRecord.HCI_127_a_record_without_a_name_is_refused_to_start_or_change", "Hci.MachineRecord.HCI_127_a_named_record_is_not_refused", "Hci.MachineRecord.HCI_127_a_record_without_a_name_still_reads_whole", "Hci.MachineRecord.HCI_127_the_refusal_is_named"]
+
+[[id]]
 id = "HCI-98"
 level = "build"
 suite = "hci"
