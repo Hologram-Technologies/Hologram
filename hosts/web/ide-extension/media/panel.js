@@ -360,11 +360,15 @@
 
   // Drawing the thread makes its buttons anew, and a press on one that is gone when it is released is no click: Keep all
   // then did nothing. So while a press is down in the thread a draw waits, and is made once when the press has been heard.
-  let drawNow = drawAll, owed = () => {};
+  // The wait ends by itself: on the release or its cancel, when the window loses the focus, or after a second at most.
+  let drawNow = drawAll, owed = () => {}, bound = 0;
   function drawThread() { drawNow(); }
-  const released = () => setTimeout(() => { const late = owed; drawNow = drawAll; owed = () => {}; late(); });
-  window.addEventListener("pointerup", released);
-  window.addEventListener("pointercancel", released);
+  const released = () => { clearTimeout(bound); const late = owed; drawNow = drawAll; owed = () => {}; late(); };
+  thread.addEventListener("pointerdown", () => { drawNow = () => { owed = drawAll; }; clearTimeout(bound); bound = setTimeout(released, 1000); });
+  const heard = () => setTimeout(released);
+  window.addEventListener("pointerup", heard);
+  window.addEventListener("pointercancel", heard);
+  window.addEventListener("blur", released);
   function drawAll() {
     // A card that stands on its own (data-loose) stays until it is answered; the rest is drawn again.
     thread.replaceChildren(...[...thread.children].filter((c) => c.dataset.loose));
