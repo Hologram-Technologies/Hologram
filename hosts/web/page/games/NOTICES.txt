@@ -40,7 +40,7 @@ TITLE LISTS
   https://github.com/libretro/libretro-database  commit 493bd57d76. They name games; they contain none.
 
 OTHER
-  BLAKE3 code in lib/ is from prism-code 0.11.14, MIT (lib/LICENSE-prism-code.txt).
+  BLAKE3 code is ../vendor/prism-code-0.11.14/src/blake3.mjs, from prism-code 0.11.14, MIT (../vendor/prism-code-0.11.14/LICENSE.txt).
 
 LICENCE TEXTS
   The full texts are in licences/, each as its project publishes it: GPL-2.0 and Zlib (Handy).

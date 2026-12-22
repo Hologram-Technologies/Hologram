@@ -180,3 +180,73 @@ Feature: oci
     Given the model in app/src/Oci/
     When prism-code check has Lean's kernel prove Oci.Image.OCI_27_an_image_with_one_refused_layer_never_runs
     Then prism-code build replays the hub vectors
+
+  @OCI-31 @build
+  Scenario: A request by sha256 digest and a request by kappa are answered with the same bytes
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_31_by_sha256_or_by_kappa_the_same_bytes
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_31_a_recorded_object_is_found_by_its_sha256_digest
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_31_a_recorded_object_is_found_by_its_kappa
+    Then prism-code build replays the hub vectors
+
+  @OCI-32 @build
+  Scenario: A push records both addresses the host computes from the whole bytes
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_32_a_recorded_push_holds_the_computed_addresses
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_32_a_kappa_only_push_records_its_computed_sha256_digest
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_32_a_kappa_only_push_records_its_kappa
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_32_a_push_naming_neither_is_recorded_with_both
+    Then prism-code build replays the hub vectors
+
+  @OCI-33 @build
+  Scenario: On a push, bytes that are not their stated sha256 digest are refused and nothing is recorded
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_33_a_wrong_sha256_digest_is_refused
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_33_a_wrong_sha256_digest_is_refused_in_the_example
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_33_a_refused_sha256_digest_records_nothing
+    Then prism-code build replays the hub vectors
+
+  @OCI-34 @build
+  Scenario: On a push, a stated kappa that is not BLAKE3 of the whole bytes is refused and nothing is recorded
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_34_a_wrong_kappa_is_refused
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_34_a_wrong_kappa_is_refused_in_the_example
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_34_a_refused_kappa_records_nothing
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_34_a_right_kappa_with_the_right_digest_is_recorded
+    Then prism-code build replays the hub vectors
+
+  @OCI-35 @build
+  Scenario: An answer by sha256 digest names that digest, never the kappa
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_35_an_answer_by_sha256_names_the_sha256_digest
+    Then prism-code build replays the hub vectors
+
+  @OCI-36 @build
+  Scenario: An answer by kappa names that kappa, never the sha256 digest
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_36_an_answer_by_kappa_names_the_kappa
+    Then prism-code build replays the hub vectors
+
+  @OCI-37 @build
+  Scenario: An address nothing was recorded under is not found
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_37_an_unrecorded_sha256_digest_is_not_found
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_37_an_unrecorded_kappa_is_not_found
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_37_a_kappa_asked_as_a_sha256_digest_is_not_found
+    Then prism-code build replays the hub vectors
+
+  @OCI-38 @build
+  Scenario: An address recorded for other bytes is refused
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_38_a_sha256_digest_recorded_for_other_bytes_is_refused
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_38_a_kappa_recorded_for_other_bytes_is_refused
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_38_a_refused_address_records_nothing
+    Then prism-code build replays the hub vectors
+
+  @OCI-39 @build
+  Scenario: A push of bytes already held is accepted and records nothing new
+    Given the model in app/src/Oci/
+    When prism-code check has Lean's kernel prove Oci.Wire.OCI_39_a_push_of_bytes_already_held_is_accepted
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_39_a_push_of_bytes_already_held_records_nothing_new
+    And prism-code check has Lean's kernel prove Oci.Wire.OCI_39_a_wrong_digest_is_refused_even_for_held_bytes
+    Then prism-code build replays the hub vectors

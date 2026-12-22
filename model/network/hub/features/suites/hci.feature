@@ -591,7 +591,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-109 @build
-  Scenario: A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk; the machine's κ is the record's κ, so the KubeVirt description stays as Harvester writes it
+  Scenario: A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk, so the KubeVirt description stays as Harvester writes it. The record's κ is the κ of that record's bytes; it changes when the record changes and is never the machine's name
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_109_the_record_names_its_initrd, Hci.MachineRecord.HCI_109_the_record_names_its_manifest, Hci.MachineRecord.HCI_109_the_record_names_its_image_config
     Then prism-code build replays the hub vectors
@@ -621,7 +621,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-115 @build
-  Scenario: A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ
+  Scenario: A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the record's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_115_the_record_names_its_boot, Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none, Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole, Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused, Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole
     Then prism-code build replays the hub vectors
@@ -636,6 +636,60 @@ Feature: hci
   Scenario: In a guest with a PC's address map, memory runs from 0 to at most 3 GiB and what is past that continues at 4 GiB. A range of guest addresses is accepted only when all of it is memory, and then its place lies inside the machine's memory; the gap below 4 GiB is never memory, the two parts never share a place, and no byte of memory is a device's. Proved for every size, address and length
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Address.HCI_125_an_accepted_range_lies_inside_memory, Hci.Address.HCI_125_no_accepted_range_touches_the_gap_below_4_gib, Hci.Address.HCI_125_a_range_in_memory_is_accepted, Hci.Address.HCI_125_the_two_parts_never_share_a_place, Hci.Address.HCI_125_no_byte_of_memory_is_a_devices, Hci.Address.HCI_125_eight_gib_continues_above_4_gib, Hci.Address.HCI_125_the_last_byte_is_accepted_and_the_next_is_not
+    Then prism-code build replays the hub vectors
+
+  @HCI-116 @build
+  Scenario: A disk root is a Node of type disk: its size is a size HCI-43 allows, its blocks are 262144 bytes, and it has as many links as the top of HCI-43's index has for that size. Bytes that are not their address are refused as disk.block, another record or type as disk.kind, a wrong size, block or number of links as disk.shape. Told to the rule: whether the bytes match the address, and what the record says
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_116_bytes_that_are_not_their_address_are_refused_first, Hci.Disk.HCI_116_another_type_is_refused, Hci.Disk.HCI_116_another_record_is_refused, Hci.Disk.HCI_116_163840_places_have_40_links, Hci.Disk.HCI_116_a_wrong_size_or_block_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-117 @build
+  Scenario: A place that no write and no image covers reads as zeros, and its zero block has its own length: 262144 bytes, or for the last place of a disk the length of that place, so a disk has at most two zero blocks. A named object that is missing is refused as disk.missing and a damaged one as HCI-45's disk.block; a named place never reads as zeros. Told to the rule: whether the object is held and whether its bytes match
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_117_a_place_is_whole_or_the_last, Hci.Disk.HCI_117_a_disk_of_266240_bytes_has_two_lengths, Hci.Disk.HCI_117_a_missing_object_is_refused, Hci.Disk.HCI_117_a_missing_or_damaged_object_is_never_accepted, Hci.Disk.HCI_117_a_named_place_never_reads_as_zeros
+    Then prism-code build replays the hub vectors
+
+  @HCI-118 @build
+  Scenario: Bytes reach the guest only when the device holds them in memory, has checked them there, and has checked them against what the current state names at that place; a place that nothing covers gives zeros. The rule is asked at every read, so bytes read again from a file are checked again. Told to the rule: these facts. Read, not proved: that a host asks this rule at every read
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_118_bytes_not_held_in_memory_never_reach_the_guest, Hci.Disk.HCI_118_bytes_not_checked_never_reach_the_guest, Hci.Disk.HCI_118_bytes_checked_against_an_older_state_never_reach_the_guest, Hci.Disk.HCI_118_checked_bytes_and_zeros_do_reach_the_guest
+    Then prism-code build replays the hub vectors
+
+  @HCI-119 @build
+  Scenario: A write changes only the bytes of its own range: a byte before it or after it stays as it was, and a byte in it is the new one. A write smaller than a piece is laid over old bytes only when they were checked. A place whose write failed is refused until a whole write replaces it, and counts as unsaved until then (HCI-120). A write past the end is HCI-44's refusal
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_119_a_byte_before_the_write_stays, Hci.Disk.HCI_119_a_byte_after_the_write_stays, Hci.Disk.HCI_119_a_byte_in_the_write_is_the_new_one, Hci.Disk.HCI_119_a_small_write_needs_checked_old_bytes, Hci.Disk.HCI_119_a_failed_place_needs_a_whole_write, Hci.Disk.HCI_119_a_write_past_the_end_is_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-120 @build
+  Scenario: For a machine whose disk can be opened without its memory: a flush is answered as done only when nothing is unsaved, or when all four steps of HCI-121 lasted for what it took, and never while a place whose write failed is not replaced. Otherwise it is refused as disk.unsaved. What is unsaved is counted in writes answered, not in places. After a save that lasted it is what was unsaved less the writes the flush took, so a write answered during the save is not forgotten; after one that failed nothing is taken away, so the next flush saves it or is refused too. A change holds at most 65533 pieces beside the state before it and its list of places, so n pieces take k changes and at most n + 2k + 1 saves; with nothing new a flush writes nothing. Told to the rule: how many steps lasted, and the counts. A power cut is not modelled
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_120_a_flush_with_writes_unsaved_is_never_done_before_all_four_steps, Hci.Disk.HCI_120_a_flush_is_never_done_over_a_failed_place, Hci.Disk.HCI_120_a_write_answered_during_the_save_stays_unsaved, Hci.Disk.HCI_120_after_a_failed_save_everything_is_still_unsaved, Hci.Disk.HCI_120_with_nothing_new_a_flush_writes_nothing, Hci.Disk.HCI_120_the_most_saves_for_1_and_65533_and_65534_pieces, Hci.Disk.HCI_120_a_full_change_fits_one_record, Hci.Disk.HCI_120_the_changes_hold_every_piece
+    Then prism-code build replays the hub vectors
+
+  @HCI-121 @build
+  Scenario: A new state is saved in four steps, in one order: 0 pieces or blocks, 1 lists of places or tables, 2 the change or root, 3 the mark or head, which is replaced whole and never written over in place. A step is started only when every step before it is in lasting storage. A stop before the last step leaves the old state, a stop during it the old or the new one, and after it the new one; no stop leaves another state. Nothing the old mark reaches is released before the new mark is in lasting storage, and then only by HCI-49. Told to the rule: how many steps lasted, and whether the next was started. Read, not proved: that a mark replaced whole is found old or new and never torn; a torn one is refused by HCI-122
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_121_a_step_waits_for_every_step_before_it, Hci.Disk.HCI_121_before_the_last_step_only_the_old_state_opens, Hci.Disk.HCI_121_during_the_last_step_the_old_or_the_new_state_opens, Hci.Disk.HCI_121_after_the_last_step_the_old_state_never_opens, Hci.Disk.HCI_121_there_is_always_a_state_to_open, Hci.Disk.HCI_121_nothing_old_is_released_before_the_new_mark, Hci.Disk.HCI_121_nothing_a_snapshot_still_reaches_is_released
+    Then prism-code build replays the hub vectors
+
+  @HCI-122 @build
+  Scenario: A machine starts for the first time only when its mark, naming its image, is in lasting storage; so from then on a mark that is not found or cannot be read is always refused as disk.mark, and never answered with the image. After a stop the disk opens at the state its mark names, and only when that state and every state on the way back is held and is its address, and the way ends at the state the signed head names or, with no head yet, at this machine's image. A missing state is refused as disk.missing, a damaged one as HCI-45's disk.block, a way that ends elsewhere as disk.mark; and after a refusal nothing is deleted. A machine made before there were marks gets one before anything else: from the disk its last sleep holds, and that sleep stays in place, or naming its image when it never slept. Told to the rule: all of these facts; the walk is host code. Not seen: an older mark put back
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_122_no_first_start_before_the_mark_lasts, Hci.Disk.HCI_122_no_mark_is_always_refused, Hci.Disk.HCI_122_a_missing_state_on_the_way_is_refused, Hci.Disk.HCI_122_a_damaged_state_on_the_way_is_never_opened, Hci.Disk.HCI_122_a_way_that_ends_elsewhere_is_refused, Hci.Disk.HCI_122_after_a_refusal_nothing_is_deleted, Hci.Disk.HCI_122_a_lost_mark_is_never_made_again, Hci.Disk.HCI_122_an_older_machines_mark_names_its_last_sleeps_disk, Hci.Disk.HCI_122_an_older_machines_last_sleep_is_kept, Hci.Disk.HCI_122_an_older_machine_that_never_slept_gets_its_image
+    Then prism-code build replays the hub vectors
+
+  @HCI-123 @build
+  Scenario: A sleep is recorded only after the disk's state is saved, the mark names it, and the record names that same state. Kept memory is woken only when its record names exactly the state the disk opens at; otherwise the wake is refused as disk.wake. A cold start on the opened state is always allowed, whatever the record names. Told to the rule: these facts. This does not say that a wake after a restart of the PC is safe
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Disk.HCI_123_no_sleep_is_recorded_before_the_disk_is_saved, Hci.Disk.HCI_123_no_sleep_is_recorded_before_the_mark_names_its_state, Hci.Disk.HCI_123_no_sleep_record_names_another_state, Hci.Disk.HCI_123_older_memory_is_never_woken_on_a_newer_disk, Hci.Disk.HCI_123_memory_of_the_opened_state_may_be_woken, Hci.Disk.HCI_123_a_cold_start_on_the_opened_state_is_always_allowed, Hci.Disk.HCI_123_no_cold_start_on_a_disk_that_was_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-127 @build
+  Scenario: A machine's name is the κ of its birth object, written once when the machine is made and carried unchanged by every record change; a new birth object is a new machine, never a rename. A record without a name still reads and shows, keeps its bytes and its κ, and is refused only to start or to change, as machine.unnamed, until it is given one. Told to the rule: the name, as κ text. Read, not proved: that the name is the κ of the birth object, and that two machines never share one, which rests on the 32 fresh bytes in each birth object and on BLAKE3 having no collision. The birth object is private; only its κ is shown. Limits: nothing keeps a birth object but the record's κ text, so no sweep may be pointed at machine records until a record's κ fields are links
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_127_the_record_carries_the_name_it_is_given, Hci.MachineRecord.HCI_127_a_record_made_without_a_name_names_none, Hci.MachineRecord.HCI_127_a_boot_change_keeps_the_name, Hci.MachineRecord.HCI_127_naming_keeps_every_other_field, Hci.MachineRecord.HCI_127_a_record_without_a_name_is_refused_to_start_or_change, Hci.MachineRecord.HCI_127_a_named_record_is_not_refused, Hci.MachineRecord.HCI_127_a_record_without_a_name_still_reads_whole, Hci.MachineRecord.HCI_127_the_refusal_is_named
     Then prism-code build replays the hub vectors
 
   @HCI-98 @build

@@ -16,7 +16,7 @@ theorem{
 theorem{
   name: a_derived_label_is_the_kappa_of_its_descriptor,
   parameters: [],
-  statement: ((Identity.Derive::derive 258 0x0a (cons 0x61 (nil Bytes)) false) = (Identity.Kappa::kappa 0x0201010000000a61)),
+  statement: ((Identity.Derive::derive 258 0x0a (cons 0x61 (nil Bytes)) false) = (Identity.Kappa::headKappa 0x0201010000000a61)),
   proof: reflexivity{},
   axioms: [Quot.sound, propext]
 }

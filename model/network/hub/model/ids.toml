@@ -3618,6 +3618,69 @@ statement = "An image with one layer refused for its digest never runs, whatever
 theorems = ["Oci.Image.OCI_27_an_image_with_one_refused_layer_never_runs"]
 
 [[id]]
+id = "OCI-31"
+level = "build"
+suite = "oci"
+statement = "A request by sha256 digest and a request by kappa, for one recorded object, are answered with the same bytes. Rule only: the hub answers nothing by it yet. Limits: the same bytes are shown for every pair of nonzero addresses; finding by each address is shown at the stated values only. Left out: hashing the bytes, which the host does"
+theorems = ["Oci.Wire.OCI_31_by_sha256_or_by_kappa_the_same_bytes", "Oci.Wire.OCI_31_a_recorded_object_is_found_by_its_sha256_digest", "Oci.Wire.OCI_31_a_recorded_object_is_found_by_its_kappa"]
+
+[[id]]
+id = "OCI-32"
+level = "build"
+suite = "oci"
+statement = "On a push the host computes both the sha256 digest and the kappa from the whole bytes and records both for one object; a stated sha256 digest or kappa is only checked against them, and a push naming only the kappa, or neither, gets both. Rule only: the hub records nothing by it yet. Limits: shown at the stated values only. Left out: storing the object once, which is the store's rule"
+theorems = ["Oci.Wire.OCI_32_a_recorded_push_holds_the_computed_addresses", "Oci.Wire.OCI_32_a_kappa_only_push_records_its_computed_sha256_digest", "Oci.Wire.OCI_32_a_kappa_only_push_records_its_kappa", "Oci.Wire.OCI_32_a_push_naming_neither_is_recorded_with_both"]
+
+[[id]]
+id = "OCI-33"
+level = "build"
+suite = "oci"
+statement = "On a push, the hub refuses bytes that are not their stated sha256 digest, and nothing is recorded under either address. Whether the bytes match is told to the rule, not proved. Limits: the refusal is shown for every pair of different nonzero digests; nothing recorded is shown at the stated values only"
+theorems = ["Oci.Wire.OCI_33_a_wrong_sha256_digest_is_refused", "Oci.Wire.OCI_33_a_wrong_sha256_digest_is_refused_in_the_example", "Oci.Wire.OCI_33_a_refused_sha256_digest_records_nothing"]
+
+[[id]]
+id = "OCI-34"
+level = "build"
+suite = "oci"
+statement = "On a push, the hub refuses a stated kappa that is not BLAKE3 of the whole bytes, and nothing is recorded under either address; a right kappa with the right digest is recorded. Whether the bytes match is told to the rule, not proved. Limits: the refusal is shown for every pair of different nonzero kappas; the rest at the stated values only"
+theorems = ["Oci.Wire.OCI_34_a_wrong_kappa_is_refused", "Oci.Wire.OCI_34_a_wrong_kappa_is_refused_in_the_example", "Oci.Wire.OCI_34_a_refused_kappa_records_nothing", "Oci.Wire.OCI_34_a_right_kappa_with_the_right_digest_is_recorded"]
+
+[[id]]
+id = "OCI-35"
+level = "build"
+suite = "oci"
+statement = "An answer to a request by sha256 digest names that sha256 digest, never the kappa, so a plain OCI client's check passes. Rule only: the hub answers nothing by it yet. Limits: shown at the stated values only"
+theorems = ["Oci.Wire.OCI_35_an_answer_by_sha256_names_the_sha256_digest"]
+
+[[id]]
+id = "OCI-36"
+level = "build"
+suite = "oci"
+statement = "An answer to a request by kappa names that kappa, never the sha256 digest. Rule only: the hub answers nothing by it yet. Limits: shown at the stated values only"
+theorems = ["Oci.Wire.OCI_36_an_answer_by_kappa_names_the_kappa"]
+
+[[id]]
+id = "OCI-37"
+level = "build"
+suite = "oci"
+statement = "A request by an address nothing was recorded under is not found, never another object's bytes, and a kappa asked as a sha256 digest is not found. Rule only: the hub answers nothing by it yet. Limits: shown at the stated values only"
+theorems = ["Oci.Wire.OCI_37_an_unrecorded_sha256_digest_is_not_found", "Oci.Wire.OCI_37_an_unrecorded_kappa_is_not_found", "Oci.Wire.OCI_37_a_kappa_asked_as_a_sha256_digest_is_not_found"]
+
+[[id]]
+id = "OCI-38"
+level = "build"
+suite = "oci"
+statement = "An address is recorded for one object only: a push that would record a recorded sha256 digest or kappa for other bytes is refused and records nothing. With computed digests this fires only on a hash collision or a host fault. Whether an address is taken is told to the rule. Limits: shown at the stated values only"
+theorems = ["Oci.Wire.OCI_38_a_sha256_digest_recorded_for_other_bytes_is_refused", "Oci.Wire.OCI_38_a_kappa_recorded_for_other_bytes_is_refused", "Oci.Wire.OCI_38_a_refused_address_records_nothing"]
+
+[[id]]
+id = "OCI-39"
+level = "build"
+suite = "oci"
+statement = "A push of bytes already held is accepted and records nothing new; the earlier record stays, and a wrong stated digest is still refused. Whether the bytes are held is told to the rule, and the host re-reads the held copy. Limits: shown at the stated values only. Left out: removing both addresses together, which is the store's rule"
+theorems = ["Oci.Wire.OCI_39_a_push_of_bytes_already_held_is_accepted", "Oci.Wire.OCI_39_a_push_of_bytes_already_held_records_nothing_new", "Oci.Wire.OCI_39_a_wrong_digest_is_refused_even_for_held_bytes"]
+
+[[id]]
 id = "KMA-01"
 level = "build"
 suite = "kappa-machine"
@@ -4248,10 +4311,38 @@ statement = "What the worker serves from the site. Joins oursAnswer and servesAn
 theorems = ["Kappa.Channel.KSR_24_a_request_that_is_not_the_sites_or_is_for_the_loaders_own_files_is_passed_on", "Kappa.Channel.KSR_24_a_request_is_answered_from_the_site_only_when_every_fact_is_told", "Kappa.Channel.KSR_24_nothing_is_served_from_a_site_that_did_not_open", "Kappa.Channel.KSR_24_the_first_file_found_in_the_order_tried_is_served", "Kappa.Channel.KSR_24_a_read_that_failed_never_shows_as_a_missing_page", "Kappa.Channel.KSR_24_a_page_not_in_the_site_gets_the_sites_own_missing_page_or_a_plain_one", "Kappa.Channel.KSR_24_a_look_that_fails_keeps_the_site_opened_before"]
 
 [[id]]
+id = "KSR-25"
+level = "build"
+suite = "kappa-storage"
+statement = "One object is stored once: storing bytes already held adds no copy, whichever address they came by. Told in: held, by the host: an object with this κ is held and re-reads to it. Taken, which is the wire's refusal (Oci.Wire W7) and not this rule's, means the address is recorded for an object with a different κ; with computed digests that happens only on a collision or a host fault. Fails if wrong: a rule that stored a second copy of held bytes, or none of new bytes, fails one of the two theorems, which fix held true and false with the copy count left open."
+theorems = ["Kappa.BothHashes.KSR_25_bytes_already_held_add_no_copy", "Kappa.BothHashes.KSR_25_new_bytes_add_one_copy"]
+
+[[id]]
+id = "KSR-26"
+level = "build"
+suite = "kappa-storage"
+statement = "A sha256 digest is recorded only as computed by the host from the same whole bytes whose κ it points to; a digest a client states is never recorded as such. The sha256 digest is named sha256 digest and is never called κ. Told in: whether the host computed the digest itself from the bytes whose κ it points to; the host computes both digests, the model is told the result. Fails if wrong: a rule that recorded a stated, uncomputed digest gives a nonzero entry where the theorem says 0, and one that pointed a computed digest elsewhere than its κ gives a different value from the open κ."
+theorems = ["Kappa.BothHashes.KSR_26_a_computed_sha256_digest_points_to_its_kappa", "Kappa.BothHashes.KSR_26_a_sha256_digest_not_computed_here_is_not_recorded"]
+
+[[id]]
+id = "KSR-27"
+level = "build"
+suite = "kappa-storage"
+statement = "Both addresses go together: a sha256 digest answers only while the κ it points to is held, so bytes released under KN-42 leave no address that finds anything. Told in: whether the κ is held, by the host's store after KN-42. Fails if wrong: a rule that let a digest answer after its bytes were released fails the theorem that says 0 for every κ; one that hid held bytes fails the other."
+theorems = ["Kappa.BothHashes.KSR_27_a_sha256_digest_finds_held_bytes", "Kappa.BothHashes.KSR_27_a_sha256_digest_of_released_bytes_finds_nothing"]
+
+[[id]]
+id = "KSR-28"
+level = "build"
+suite = "kappa-storage"
+statement = "A sha256 digest is never a link: a Node's child is admitted only as a κ, never as a sha256 digest, so keeping (KN-42) follows κ links alone. Told in: the kind of each child (1 sha256 digest, 2 κ), by the host reading the Node. Fails if wrong: a rule that admitted a sha256 digest as a child fails the second theorem, and one that refused a κ fails the first. Shown at the two kinds only."
+theorems = ["Kappa.BothHashes.KSR_28_a_kappa_is_a_child", "Kappa.BothHashes.KSR_28_a_sha256_digest_is_never_a_child"]
+
+[[id]]
 id = "HCI-109"
 level = "build"
 suite = "hci"
-statement = "A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk; the machine's κ is the record's κ, so the KubeVirt description stays as Harvester writes it"
+statement = "A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk, so the KubeVirt description stays as Harvester writes it. The record's κ is the κ of that record's bytes; it changes when the record changes and is never the machine's name"
 theorems = ["Hci.MachineRecord.HCI_109_the_record_names_its_initrd", "Hci.MachineRecord.HCI_109_the_record_names_its_manifest", "Hci.MachineRecord.HCI_109_the_record_names_its_image_config"]
 
 [[id]]
@@ -4286,7 +4377,7 @@ theorems = ["Hci.MachineRecord.HCI_114_the_same_guest_resumes", "Hci.MachineReco
 id = "HCI-115"
 level = "build"
 suite = "hci"
-statement = "A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ"
+statement = "A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the record's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ"
 theorems = ["Hci.MachineRecord.HCI_115_the_record_names_its_boot", "Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none", "Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole", "Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused", "Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole"]
 
 [[id]]
@@ -4302,6 +4393,69 @@ level = "build"
 suite = "hci"
 statement = "In a guest with a PC's address map, memory runs from 0 to at most 3 GiB and what is past that continues at 4 GiB. A range of guest addresses is accepted only when all of it is memory, and then its place lies inside the machine's memory; the gap below 4 GiB is never memory, the two parts never share a place, and no byte of memory is a device's. Proved for every size, address and length"
 theorems = ["Hci.Address.HCI_125_an_accepted_range_lies_inside_memory", "Hci.Address.HCI_125_no_accepted_range_touches_the_gap_below_4_gib", "Hci.Address.HCI_125_a_range_in_memory_is_accepted", "Hci.Address.HCI_125_the_two_parts_never_share_a_place", "Hci.Address.HCI_125_no_byte_of_memory_is_a_devices", "Hci.Address.HCI_125_eight_gib_continues_above_4_gib", "Hci.Address.HCI_125_the_last_byte_is_accepted_and_the_next_is_not"]
+
+[[id]]
+id = "HCI-116"
+level = "build"
+suite = "hci"
+statement = "A disk root is a Node of type disk: its size is a size HCI-43 allows, its blocks are 262144 bytes, and it has as many links as the top of HCI-43's index has for that size. Bytes that are not their address are refused as disk.block, another record or type as disk.kind, a wrong size, block or number of links as disk.shape. Told to the rule: whether the bytes match the address, and what the record says"
+theorems = ["Hci.Disk.HCI_116_bytes_that_are_not_their_address_are_refused_first", "Hci.Disk.HCI_116_another_type_is_refused", "Hci.Disk.HCI_116_another_record_is_refused", "Hci.Disk.HCI_116_163840_places_have_40_links", "Hci.Disk.HCI_116_a_wrong_size_or_block_is_refused"]
+
+[[id]]
+id = "HCI-117"
+level = "build"
+suite = "hci"
+statement = "A place that no write and no image covers reads as zeros, and its zero block has its own length: 262144 bytes, or for the last place of a disk the length of that place, so a disk has at most two zero blocks. A named object that is missing is refused as disk.missing and a damaged one as HCI-45's disk.block; a named place never reads as zeros. Told to the rule: whether the object is held and whether its bytes match. That every place but the last is whole is shown at five disk sizes and fifteen places; the general claim is owed against the checker's limit"
+theorems = ["Hci.Disk.HCI_117_a_place_is_whole_or_the_last_at_these_sizes", "Hci.Disk.HCI_117_a_disk_of_266240_bytes_has_two_lengths", "Hci.Disk.HCI_117_a_missing_object_is_refused", "Hci.Disk.HCI_117_a_missing_or_damaged_object_is_never_accepted", "Hci.Disk.HCI_117_a_named_place_never_reads_as_zeros"]
+
+[[id]]
+id = "HCI-118"
+level = "build"
+suite = "hci"
+statement = "Bytes reach the guest only when the device holds them in memory, has checked them there, and has checked them against what the current state names at that place; a place that nothing covers gives zeros. The rule is asked at every read, so bytes read again from a file are checked again. Told to the rule: these facts. Read, not proved: that a host asks this rule at every read"
+theorems = ["Hci.Disk.HCI_118_bytes_not_held_in_memory_never_reach_the_guest", "Hci.Disk.HCI_118_bytes_not_checked_never_reach_the_guest", "Hci.Disk.HCI_118_bytes_checked_against_an_older_state_never_reach_the_guest", "Hci.Disk.HCI_118_checked_bytes_and_zeros_do_reach_the_guest"]
+
+[[id]]
+id = "HCI-119"
+level = "build"
+suite = "hci"
+statement = "A write changes only the bytes of its own range: a byte before it or after it stays as it was, and a byte in it is the new one. A write smaller than a piece is laid over old bytes only when they were checked. A place whose write failed is refused until a whole write replaces it, and counts as unsaved until then (HCI-120). A write past the end is HCI-44's refusal"
+theorems = ["Hci.Disk.HCI_119_a_byte_before_the_write_stays", "Hci.Disk.HCI_119_a_byte_after_the_write_stays", "Hci.Disk.HCI_119_a_byte_in_the_write_is_the_new_one", "Hci.Disk.HCI_119_a_small_write_needs_checked_old_bytes", "Hci.Disk.HCI_119_a_failed_place_needs_a_whole_write", "Hci.Disk.HCI_119_a_write_past_the_end_is_refused"]
+
+[[id]]
+id = "HCI-120"
+level = "build"
+suite = "hci"
+statement = "For a machine whose disk can be opened without its memory: a flush is answered as done only when nothing is unsaved, or when all four steps of HCI-121 lasted for what it took, and never while a place whose write failed is not replaced. Otherwise it is refused as disk.unsaved. What is unsaved is counted in writes answered, not in places. After a save that lasted it is what was unsaved less the writes the flush took, so a write answered during the save is not forgotten; after one that failed nothing is taken away, so the next flush saves it or is refused too. A change holds at most 65533 pieces beside the state before it and its list of places, so n pieces take k changes and at most n + 2k + 1 saves; with nothing new a flush writes nothing. Told to the rule: how many steps lasted, and the counts. A power cut is not modelled"
+theorems = ["Hci.Disk.HCI_120_a_flush_with_writes_unsaved_is_never_done_before_all_four_steps", "Hci.Disk.HCI_120_a_flush_is_never_done_over_a_failed_place", "Hci.Disk.HCI_120_a_write_answered_during_the_save_stays_unsaved", "Hci.Disk.HCI_120_after_a_failed_save_everything_is_still_unsaved", "Hci.Disk.HCI_120_with_nothing_new_a_flush_writes_nothing", "Hci.Disk.HCI_120_the_most_saves_for_1_and_65533_and_65534_pieces", "Hci.Disk.HCI_120_a_full_change_fits_one_record", "Hci.Disk.HCI_120_the_changes_hold_every_piece"]
+
+[[id]]
+id = "HCI-121"
+level = "build"
+suite = "hci"
+statement = "A new state is saved in four steps, in one order: 0 pieces or blocks, 1 lists of places or tables, 2 the change or root, 3 the mark or head, which is replaced whole and never written over in place. A step is started only when every step before it is in lasting storage. A stop before the last step leaves the old state, a stop during it the old or the new one, and after it the new one; no stop leaves another state. Nothing the old mark reaches is released before the new mark is in lasting storage, and then only by HCI-49. Told to the rule: how many steps lasted, and whether the next was started. Read, not proved: that a mark replaced whole is found old or new and never torn; a torn one is refused by HCI-122"
+theorems = ["Hci.Disk.HCI_121_a_step_waits_for_every_step_before_it", "Hci.Disk.HCI_121_before_the_last_step_only_the_old_state_opens", "Hci.Disk.HCI_121_during_the_last_step_the_old_or_the_new_state_opens", "Hci.Disk.HCI_121_after_the_last_step_the_old_state_never_opens", "Hci.Disk.HCI_121_there_is_always_a_state_to_open", "Hci.Disk.HCI_121_nothing_old_is_released_before_the_new_mark", "Hci.Disk.HCI_121_nothing_a_snapshot_still_reaches_is_released"]
+
+[[id]]
+id = "HCI-122"
+level = "build"
+suite = "hci"
+statement = "A machine starts for the first time only when its mark, naming its image, is in lasting storage; so from then on a mark that is not found or cannot be read is always refused as disk.mark, and never answered with the image. After a stop the disk opens at the state its mark names, and only when that state and every state on the way back is held and is its address, and the way ends at the state the signed head names or, with no head yet, at this machine's image. A missing state is refused as disk.missing, a damaged one as HCI-45's disk.block, a way that ends elsewhere as disk.mark; and after a refusal nothing is deleted. A machine made before there were marks gets one before anything else: from the disk its last sleep holds, and that sleep stays in place, or naming its image when it never slept. Told to the rule: all of these facts; the walk is host code. Not seen: an older mark put back"
+theorems = ["Hci.Disk.HCI_122_no_first_start_before_the_mark_lasts", "Hci.Disk.HCI_122_no_mark_is_always_refused", "Hci.Disk.HCI_122_a_missing_state_on_the_way_is_refused", "Hci.Disk.HCI_122_a_damaged_state_on_the_way_is_never_opened", "Hci.Disk.HCI_122_a_way_that_ends_elsewhere_is_refused", "Hci.Disk.HCI_122_after_a_refusal_nothing_is_deleted", "Hci.Disk.HCI_122_a_lost_mark_is_never_made_again", "Hci.Disk.HCI_122_an_older_machines_mark_names_its_last_sleeps_disk", "Hci.Disk.HCI_122_an_older_machines_last_sleep_is_kept", "Hci.Disk.HCI_122_an_older_machine_that_never_slept_gets_its_image"]
+
+[[id]]
+id = "HCI-123"
+level = "build"
+suite = "hci"
+statement = "A sleep is recorded only after the disk's state is saved, the mark names it, and the record names that same state. Kept memory is woken only when its record names exactly the state the disk opens at; otherwise the wake is refused as disk.wake. A cold start on the opened state is always allowed, whatever the record names. Told to the rule: these facts. This does not say that a wake after a restart of the PC is safe"
+theorems = ["Hci.Disk.HCI_123_no_sleep_is_recorded_before_the_disk_is_saved", "Hci.Disk.HCI_123_no_sleep_is_recorded_before_the_mark_names_its_state", "Hci.Disk.HCI_123_no_sleep_record_names_another_state", "Hci.Disk.HCI_123_older_memory_is_never_woken_on_a_newer_disk", "Hci.Disk.HCI_123_memory_of_the_opened_state_may_be_woken", "Hci.Disk.HCI_123_a_cold_start_on_the_opened_state_is_always_allowed", "Hci.Disk.HCI_123_no_cold_start_on_a_disk_that_was_refused"]
+
+[[id]]
+id = "HCI-127"
+level = "build"
+suite = "hci"
+statement = "A machine's name is the κ of its birth object, written once when the machine is made and carried unchanged by every record change; a new birth object is a new machine, never a rename. A record without a name still reads and shows, keeps its bytes and its κ, and is refused only to start or to change, as machine.unnamed, until it is given one. Told to the rule: the name, as κ text. Read, not proved: that the name is the κ of the birth object, and that two machines never share one, which rests on the 32 fresh bytes in each birth object and on BLAKE3 having no collision. The birth object is private; only its κ is shown. Limits: nothing keeps a birth object but the record's κ text, so no sweep may be pointed at machine records until a record's κ fields are links"
+theorems = ["Hci.MachineRecord.HCI_127_the_record_carries_the_name_it_is_given", "Hci.MachineRecord.HCI_127_a_record_made_without_a_name_names_none", "Hci.MachineRecord.HCI_127_a_boot_change_keeps_the_name", "Hci.MachineRecord.HCI_127_naming_keeps_every_other_field", "Hci.MachineRecord.HCI_127_a_record_without_a_name_is_refused_to_start_or_change", "Hci.MachineRecord.HCI_127_a_named_record_is_not_refused", "Hci.MachineRecord.HCI_127_a_record_without_a_name_still_reads_whole", "Hci.MachineRecord.HCI_127_the_refusal_is_named"]
 
 [[id]]
 id = "HCI-98"
@@ -4764,3 +4918,31 @@ level = "build"
 suite = "kappa-choose"
 statement = "The cost rule passes its test only on a recorded trace where it beats always deriving and always fetching by a set margin; with no margin or an empty trace it does not pass, and a fetch that failed counts what it cost. This row is the judge and not the result: no trace is recorded and no margin is set, so the test is open. Rule only: nothing chooses, fetches or looks up by it. Limits: the thresholds hold for every total; the sums are shown for the stated traces only. Left out: whether the recorded costs are true"
 theorems = ["Kappa.Choose.SPC_27_the_test_never_passes_unless_it_beats_always_deriving_by_the_margin", "Kappa.Choose.SPC_27_the_test_never_passes_unless_it_beats_always_fetching_by_the_margin", "Kappa.Choose.SPC_27_the_test_never_passes_with_no_margin_set", "Kappa.Choose.SPC_27_an_empty_trace_never_passes", "Kappa.Choose.SPC_27_a_trace_that_beats_both_by_the_margin_passes", "Kappa.Choose.SPC_27_a_trace_that_misses_the_margin_fails", "Kappa.Choose.SPC_27_a_fetch_that_failed_counts_what_it_cost"]
+
+[[id]]
+id = "SPC-28"
+level = "build"
+suite = "kappa-space"
+statement = "The names a Linux machine may reach are exactly its image's update names when the answer is a counted yes, and none otherwise; a refusal, a missing answer and an uncounted answer (3 as the example) give no name. Limits: that the newest answer is only ever 0, 1 or 2 is true of the definition but not stated as a theorem; which names an image lists is the image's; the wire is hologram-hv's. Host vectors wait for host code: no host reads this rule yet."
+theorems = ["Kappa.Space.SPC_28_a_counted_yes_gives_exactly_the_images_names", "Kappa.Space.SPC_28_a_refusal_gives_no_name", "Kappa.Space.SPC_28_a_missing_answer_gives_no_name", "Kappa.Space.SPC_28_an_uncounted_answer_gives_no_name", "Kappa.Space.SPC_28_the_internet_answer_decides_the_names"]
+
+[[id]]
+id = "SPC-29"
+level = "build"
+suite = "kappa-space"
+statement = "The newest counted answer in the machine's record decides at every moment, whatever the older history: a counted no closes a running machine's names at once, a later yes replaces a no, an uncounted entry (3 as the example) or a missing one (0) changes nothing, and no answer is off. Rule only: today a running machine keeps its names until the app restarts, and the host change that drops them at once is owed. Limits: newest means the record's own order (position 0 newest; a new answer makes a new record with the entry put in front, the old record never edited), never a clock; which record is the machine's current head is a host fact, and with two heads the rule does not decide. Host vectors wait for host code: no host reads this rule yet."
+theorems = ["Kappa.Space.SPC_29_a_later_no_takes_the_yes_back", "Kappa.Space.SPC_29_a_later_yes_replaces_a_no", "Kappa.Space.SPC_29_no_answer_is_off", "Kappa.Space.SPC_29_an_uncounted_answer_changes_nothing", "Kappa.Space.SPC_29_a_missing_answer_changes_nothing", "Kappa.Space.SPC_29_a_taken_back_yes_is_off", "Kappa.Space.SPC_29_a_counted_no_closes_the_names_at_once", "Kappa.Space.SPC_29_a_running_machine_keeps_its_names_only_while_the_newest_answer_is_yes"]
+
+[[id]]
+id = "SPC-30"
+level = "build"
+suite = "kappa-space"
+statement = "A yes opens only the machine whose record holds it; another machine's yes leaves it off. Limits: whether the record holds the answer and the signature check are host facts, as in SPC-08. The record names its machine in a field inside its bytes, made unique when the machine is created (for example a κ over its first state and something only that machine has), never the record's own κ, the image's κ or a first state two machines can share; where the record was found never decides it; choosing the name is HCI's. The universal theorem is proved by linear_arithmetic; the hub build in CI judges it. Host vectors wait for host code: no host reads this rule yet."
+theorems = ["Kappa.Space.SPC_30_a_yes_opens_only_its_own_machine", "Kappa.Space.SPC_30_another_machines_yes_leaves_it_off", "Kappa.Space.SPC_30_its_own_yes_opens_it"]
+
+[[id]]
+id = "SPC-31"
+level = "build"
+suite = "kappa-space"
+statement = "A machine whose image names no site is never asked, and a yes gives it nothing. In askFor, 1 means ask the person and 2 means never ask; 2 there is not a refusal. Host vectors wait for host code: no host reads this rule yet."
+theorems = ["Kappa.Space.SPC_31_a_machine_with_no_names_is_never_asked", "Kappa.Space.SPC_31_a_machine_with_names_is_asked", "Kappa.Space.SPC_31_a_yes_gives_a_machine_with_no_names_nothing"]

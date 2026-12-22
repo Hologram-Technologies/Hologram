@@ -12,7 +12,7 @@ structure{
   name: MachineRecord,
   type_parameters: [],
   parameters: [],
-  fields: [{name: manifest, type: Bytes}, {name: config, type: Bytes}, {name: initrd, type: Bytes}, {name: tape, type: Bytes}, {name: seed, type: Bytes}, {name: guest, type: Nat}, {name: internet, type: Nat}, {name: boot, type: Bytes}]
+  fields: [{name: manifest, type: Bytes}, {name: config, type: Bytes}, {name: initrd, type: Bytes}, {name: tape, type: Bytes}, {name: seed, type: Bytes}, {name: guest, type: Nat}, {name: internet, type: Nat}, {name: boot, type: Bytes}, {name: name, type: Bytes}]
 }
 
 definition{name: guestDevices, parameters: [], result: Nat, body: 1}
@@ -27,9 +27,11 @@ definition{name: reaches, parameters: [internet : Nat], result: Bool, body: (int
 
 definition{name: none, parameters: [], result: Bytes, body: (Foundation.Text::empty)}
 
-definition{name: recordOf, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], result: MachineRecord, body: (record MachineRecord {manifest := manifest, config := config, initrd := initrd, tape := tape, seed := seed, guest := guest, internet := (internetOf asked key sign answerer actsFor agent), boot := (none)})}
+definition{name: recordOf, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], result: MachineRecord, body: (record MachineRecord {manifest := manifest, config := config, initrd := initrd, tape := tape, seed := seed, guest := guest, internet := (internetOf asked key sign answerer actsFor agent), boot := (none), name := (none)})}
 
-definition{name: withBoot, parameters: [r : MachineRecord, boot : Bytes], result: MachineRecord, body: (record MachineRecord {manifest := (project r manifest), config := (project r config), initrd := (project r initrd), tape := (project r tape), seed := (project r seed), guest := (project r guest), internet := (project r internet), boot := boot})}
+definition{name: withBoot, parameters: [r : MachineRecord, boot : Bytes], result: MachineRecord, body: (record MachineRecord {manifest := (project r manifest), config := (project r config), initrd := (project r initrd), tape := (project r tape), seed := (project r seed), guest := (project r guest), internet := (project r internet), boot := boot, name := (project r name)})}
+
+definition{name: withName, parameters: [r : MachineRecord, name : Bytes], result: MachineRecord, body: (record MachineRecord {manifest := (project r manifest), config := (project r config), initrd := (project r initrd), tape := (project r tape), seed := (project r seed), guest := (project r guest), internet := (project r internet), boot := (project r boot), name := name})}
 
 definition{name: isNone, parameters: [name : Bytes], result: Bool, body: ((Foundation.Text::len name) =? 0)}
 
@@ -41,7 +43,9 @@ definition{name: guestRefusal, parameters: [saved : Nat, now : Nat], result: Nat
 
 definition{name: number, parameters: [n : Nat], result: Bytes, body: (Foundation.Text::digitText n)}
 
-definition{name: recordParts, parameters: [r : MachineRecord], result: (List Bytes), body: (cons (Hci.Machine::pair (prim utf8_encode "config" : Bytes) (Hci.Machine::quoted (project r config))) (cons (Hci.Machine::pair (prim utf8_encode "guest" : Bytes) (number (project r guest))) (cons (Hci.Machine::pair (prim utf8_encode "initrd" : Bytes) (Hci.Machine::quoted (project r initrd))) (cons (Hci.Machine::pair (prim utf8_encode "internet" : Bytes) (number (project r internet))) (cons (Hci.Machine::pair (prim utf8_encode "manifest" : Bytes) (Hci.Machine::quoted (project r manifest))) (cons (Hci.Machine::pair (prim utf8_encode "seed" : Bytes) (Hci.Machine::quoted (project r seed))) (cons (Hci.Machine::pair (prim utf8_encode "tape" : Bytes) (Hci.Machine::quoted (project r tape))) (nil Bytes))))))))}
+definition{name: nameThen, parameters: [r : MachineRecord, rest : (List Bytes)], result: (List Bytes), body: (if (isNone (project r name)) then rest else (cons (Hci.Machine::pair (prim utf8_encode "name" : Bytes) (Hci.Machine::quoted (project r name))) rest))}
+
+definition{name: recordParts, parameters: [r : MachineRecord], result: (List Bytes), body: (cons (Hci.Machine::pair (prim utf8_encode "config" : Bytes) (Hci.Machine::quoted (project r config))) (cons (Hci.Machine::pair (prim utf8_encode "guest" : Bytes) (number (project r guest))) (cons (Hci.Machine::pair (prim utf8_encode "initrd" : Bytes) (Hci.Machine::quoted (project r initrd))) (cons (Hci.Machine::pair (prim utf8_encode "internet" : Bytes) (number (project r internet))) (cons (Hci.Machine::pair (prim utf8_encode "manifest" : Bytes) (Hci.Machine::quoted (project r manifest))) (nameThen r (cons (Hci.Machine::pair (prim utf8_encode "seed" : Bytes) (Hci.Machine::quoted (project r seed))) (cons (Hci.Machine::pair (prim utf8_encode "tape" : Bytes) (Hci.Machine::quoted (project r tape))) (nil Bytes)))))))))}
 
 definition{name: recordBytes, parameters: [r : MachineRecord], result: Bytes, body: (Hci.Machine::object (if (isNone (project r boot)) then (recordParts r) else (cons (Hci.Machine::pair (prim utf8_encode "boot" : Bytes) (Hci.Machine::quoted (project r boot))) (recordParts r))))}
 
@@ -76,6 +80,21 @@ theorem{name: HCI_114_the_same_guest_resumes, parameters: [], statement: ((guest
 theorem{name: HCI_114_the_engines_own_kernel_resumes_as_itself, parameters: [], statement: ((guestRefusal 2 2) = 0), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_114_another_guest_is_refused, parameters: [], statement: ((guestRefusal 1 2) = 203), proof: reflexivity{}, axioms: []}
 theorem{name: HCI_114_a_missing_guest_never_permits, parameters: [now : Nat], statement: ((guestRefusal 0 now) = 203), proof: reflexivity{}, axioms: []}
+definition{name: unnamed, parameters: [], result: Nat, body: 1}
+
+definition{name: nameRefusal, parameters: [r : MachineRecord], result: Nat, body: (if (isNone (project r name)) then (unnamed) else 0)}
+
+definition{name: nameRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "machine.unnamed" else "")}
+
+theorem{name: HCI_127_the_record_carries_the_name_it_is_given, parameters: [r : MachineRecord, name : Bytes], statement: ((project (withName r name) name) = name), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_127_a_record_made_without_a_name_names_none, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((project (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent) name) = (none)), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_127_a_boot_change_keeps_the_name, parameters: [r : MachineRecord, boot : Bytes], statement: ((project (withBoot r boot) name) = (project r name)), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_127_naming_keeps_every_other_field, parameters: [r : MachineRecord, name : Bytes], statement: ((withBoot (withName r name) (project r boot)) = (withName r name)), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_127_a_record_without_a_name_is_refused_to_start_or_change, parameters: [manifest : Bytes, config : Bytes, initrd : Bytes, tape : Bytes, seed : Bytes, guest : Nat, asked : Nat, key : Nat, sign : Nat, answerer : Nat, actsFor : Nat, agent : Nat], statement: ((nameRefusal (recordOf manifest config initrd tape seed guest asked key sign answerer actsFor agent)) = (unnamed)), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_127_a_named_record_is_not_refused, parameters: [], statement: ((nameRefusal (withName (exampleRecord) (Kappa.Record::kA))) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_127_a_record_without_a_name_still_reads_whole, parameters: [], statement: ((recordHolds (recordOf (Kappa.Record::kC) (none) (Kappa.Record::kA) (none) (none) 1 0 0 0 0 0 0)) = true), proof: reflexivity{}, axioms: []}
+theorem{name: HCI_127_the_refusal_is_named, parameters: [], statement: ((nameRefusalName (unnamed)) = "machine.unnamed"), proof: reflexivity{}, axioms: []}
+
 definition{name: seedOnResume, parameters: [], result: Nat, body: 205}
 
 definition{name: seedAnswer, parameters: [resuming : Nat, seedLength : Nat, through : Nat], result: Nat, body: (if ((resuming =? 1) && (0 <? seedLength)) then (seedOnResume) else through)}
