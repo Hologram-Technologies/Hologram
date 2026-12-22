@@ -2,7 +2,7 @@
 // 1 tile x y size address, 2 veil paint words. A tile's bytes (RGBA, size x size) are taken only when their BLAKE3 is
 // the address; a tile already at its place is not put again. The picture is kept at the console's own size and
 // copied to the screen at a whole multiple, unsmoothed, so every console pixel is a square of device pixels.
-import { kappa } from "./blake3.mjs";
+import { kappa } from "../../vendor/prism-code-0.11.14/src/blake3.mjs";
 export const KINDS = [["screen", "nat", "nat", "list"], ["tile", "nat", "nat", "nat", "string"], ["veil", "string", "string"]];
 const PAINT = /^#[0-9a-f]{6}([0-9a-f]{2})?$/;
 
