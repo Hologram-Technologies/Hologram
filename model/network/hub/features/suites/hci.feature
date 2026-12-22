@@ -591,7 +591,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-109 @build
-  Scenario: A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk; the machine's κ is the record's κ, so the KubeVirt description stays as Harvester writes it
+  Scenario: A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk, so the KubeVirt description stays as Harvester writes it. The record's κ is the κ of that record's bytes; it changes when the record changes and is never the machine's name
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_109_the_record_names_its_initrd, Hci.MachineRecord.HCI_109_the_record_names_its_manifest, Hci.MachineRecord.HCI_109_the_record_names_its_image_config
     Then prism-code build replays the hub vectors
@@ -621,7 +621,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-115 @build
-  Scenario: A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ
+  Scenario: A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the record's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_115_the_record_names_its_boot, Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none, Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole, Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused, Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole
     Then prism-code build replays the hub vectors
