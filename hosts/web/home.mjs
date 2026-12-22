@@ -330,7 +330,13 @@ function boot() {
   const linux = startLinuxEntry({ layer: document.getElementById("linux-entry"), size: sizeHere, onImage: () => marks() });
   globalThis.hologramLinuxEntry = linux;
   // Which Linux: Alpine or Ubuntu, in the View menu, only where the app's machine is (linux-entry.mjs keeps the choice).
-  const marks = () => { for (const b of document.querySelectorAll("[data-linux]")) b.setAttribute("aria-pressed", String(b.dataset.linux === linux.state.image)); };
+  const updatesButton = document.getElementById("linux-updates-btn");
+  const marks = () => {
+    for (const b of document.querySelectorAll("[data-linux]")) b.setAttribute("aria-pressed", String(b.dataset.linux === linux.state.image));
+    if (updatesButton) updatesButton.firstElementChild.textContent = `Ubuntu updates: ${linux.updates ? "on" : "off"}`;
+  };
+  // Ubuntu's yes to its update sites, given or taken back here (linux-entry.mjs); it counts from the app's next start.
+  updatesButton?.addEventListener("click", () => { linux.updates = !linux.updates; marks(); });
   for (const item of document.querySelectorAll("[data-linux-image]")) item.hidden = !globalThis.hologramMachine;
   for (const button of document.querySelectorAll("[data-linux]")) button.addEventListener("click", () => { document.getElementById("m-view")?.hidePopover?.(); linux.choose(button.dataset.linux).then(marks, marks); });
   marks();

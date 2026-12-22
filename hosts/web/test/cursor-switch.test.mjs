@@ -6,8 +6,7 @@
 //
 // The rest of the switch is tested elsewhere: Cursor's keys, one by one, against the extension's manifest
 // (ide-extension.test.mjs, "every key the manifest binds"); the network off (agent-local.browser.test.mjs, the Tab
-// model; offline-programs.browser.test.mjs); the browser suite in three engines on CI's machines, and the home in
-// Safari itself (safari.mac.test.mjs).
+// model; offline-programs.browser.test.mjs); the browser suite in three engines on CI's machines.
 import assert from "node:assert/strict";
 import test from "node:test";
 import { createVfs } from "../vfs.mjs";

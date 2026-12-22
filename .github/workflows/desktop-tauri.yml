@@ -20,8 +20,8 @@ on:
 permissions:
   contents: read
 
-# A pull request's newer head takes the place of the run of the head before it: five installers for a head nobody
-# will merge hold five runners (one of them macOS) that other pull requests queue behind. On main every push finishes.
+# A pull request's newer head takes the place of the run of the head before it: an installer for a head nobody
+# will merge holds a runner that other pull requests queue behind. On main every push finishes.
 concurrency:
   group: desktop-tauri-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
@@ -33,13 +33,10 @@ env:
 
 jobs:
   # What this run builds, decided before a runner that costs anything starts (.github/actions/kappa-pass):
-  # - inputs (every path the filter above names) a run already built whole on all five platforms: nothing, on a pull
-  #   request or a push to main. A tag or a request always builds, since a tag publishes what it builds.
-  # - a pull request whose native inputs (the Rust core, its window model, this workflow) all five platforms already
-  #   built whole, so only the shell release inside it changed: Linux x86-64 alone, which builds the release, the
-  #   installer and opens it. Platform-specific breakage lives in the native code, which did not change. Main builds
-  #   all five on merge.
-  # - anything else: all five.
+  # - a pull request or a push to main: Linux x86-64 alone (owner, 2026-12-21), which builds the release, the installer
+  #   and opens it; nothing when these inputs (every path the filter above names) already passed.
+  # - a tag or a request: all five platforms, always, since a tag publishes what it builds. A fault only Windows, macOS
+  #   or arm64 has is met there, not before.
   plan:
     name: plan
     runs-on: ubuntu-24.04
@@ -50,9 +47,7 @@ jobs:
     outputs:
       build: ${{ steps.plan.outputs.build }}
       matrix: ${{ steps.plan.outputs.matrix }}
-      whole: ${{ steps.plan.outputs.whole }}
       mark: ${{ steps.all.outputs.mark }}
-      native-mark: ${{ steps.native.outputs.mark }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -62,19 +57,12 @@ jobs:
         with:
           workflow: .github/workflows/desktop-tauri.yml
           scope: desktop-tauri
-      - id: native
-        uses: ./.github/actions/kappa-pass
-        with:
-          workflow: .github/workflows/desktop-tauri.yml
-          scope: desktop-native
-          without: shell
       - id: plan
         env:
           EVENT: ${{ github.event_name }}
           REF: ${{ github.ref }}
           SKIP: ${{ steps.all.outputs.skip }}
           PASSED: ${{ steps.all.outputs.passed }}
-          NATIVE_PASSED: ${{ steps.native.outputs.passed }}
         # `stable` is the name the site downloads; `probe` is whether the runner can run what was built.
         run: |
           linux='{"os":"linux","runner":"ubuntu-24.04","bundles":"appimage","target":"x86_64-unknown-linux-gnu","stable":"Hologram-linux-x86_64.AppImage","probe":true}'
@@ -84,13 +72,13 @@ jobs:
             '"$linux"',
             {"os":"linux-arm64","runner":"ubuntu-24.04-arm","bundles":"appimage","target":"aarch64-unknown-linux-gnu","stable":"Hologram-linux-arm64.AppImage","probe":true}]'
           if [ "$SKIP" = true ]; then
-            build=false; whole=false; matrix="[$linux]"; why="These inputs were built whole on all five platforms in run $PASSED: nothing is built again."
-          elif [ "$EVENT" = pull_request ] && [ -n "$NATIVE_PASSED" ]; then
-            build=true; whole=false; matrix="[$linux]"; why="The native code was built whole in run $NATIVE_PASSED; only the shell release changed: Linux x86-64 alone."
+            build=false; matrix="[$linux]"; why="These inputs passed in run $PASSED: nothing is built again."
+          elif [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; then
+            build=true; matrix="[$linux]"; why="Linux x86-64 alone; a tag or a request builds all five platforms."
           else
-            build=true; whole=true; matrix=$(printf '%s' "$all" | tr -d '\n'); why="All five platforms."
+            build=true; matrix=$(printf '%s' "$all" | tr -d '\n'); why="All five platforms."
           fi
-          { echo "build=$build"; echo "whole=$whole"; echo "matrix=$(printf '%s' "$matrix" | tr -d '\n ')"; } >> "$GITHUB_OUTPUT"
+          { echo "build=$build"; echo "matrix=$(printf '%s' "$matrix" | tr -d '\n ')"; } >> "$GITHUB_OUTPUT"
           echo "$why" | tee -a "$GITHUB_STEP_SUMMARY"
 
   build:
@@ -184,12 +172,12 @@ jobs:
             hosts/desktop/src-tauri/stable/*
           if-no-files-found: error
 
-  # The mark of a build of all five platforms on these inputs, and on their native part: any later run on the same
-  # inputs, a re-push, a rebased head, main after a squash merge, finds it (plan) and builds nothing.
+  # The mark of a pass on these inputs: any later pull request or push to main on the same inputs finds it (plan) and
+  # builds nothing.
   mark:
-    name: mark the whole build
+    name: mark the pass
     needs: [plan, build]
-    if: ${{ needs.plan.outputs.whole == 'true' && needs.build.result == 'success' }}
+    if: ${{ needs.build.result == 'success' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
@@ -200,9 +188,6 @@ jobs:
       - uses: ./.github/actions/kappa-mark
         with:
           mark: ${{ needs.plan.outputs.mark }}
-      - uses: ./.github/actions/kappa-mark
-        with:
-          mark: ${{ needs.plan.outputs.native-mark }}
 
   release:
     name: attach to the release

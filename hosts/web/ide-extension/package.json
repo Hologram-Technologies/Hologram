@@ -4,7 +4,7 @@
   "description": "Q, Hologram's agent, in Prism IDE: a chat panel, Tab, inline edit and diff review, every action decided by the holospace's proved agent kernel.",
   "version": "0.1.0",
   "publisher": "hologram-technologies",
-  "license": "AGPL-3.0-only",
+  "license": "Apache-2.0",
   "engines": { "vscode": "^1.90.0" },
   "categories": ["AI", "Chat"],
   "browser": "./extension.js",

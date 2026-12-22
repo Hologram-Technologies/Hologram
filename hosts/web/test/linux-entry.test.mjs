@@ -90,12 +90,14 @@ test("a dense display's ratio becomes the scale Ubuntu draws at, in quarters fro
 });
 
 test("Ubuntu starts as its own machine with its manifest, hosts, size and scale; Alpine as before; choosing sleeps one and starts the other", async () => {
-  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio };
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, store: Object.getOwnPropertyDescriptor(globalThis, "localStorage") };
   const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
   globalThis.document = { createElement: node };
   globalThis.addEventListener = () => {};
   globalThis.removeEventListener = () => {};
   globalThis.devicePixelRatio = 2;
+  // The person has let Ubuntu reach its update sites: nothing is asked here.
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: shelf({ "holo.linux-ubuntu-updates": "yes" }) });
   try {
     const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1280, height: 720 }) };
     const starts = [], ran = [], slept = [], asked = [];
@@ -137,6 +139,7 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     globalThis.addEventListener = saved.add;
     globalThis.removeEventListener = saved.remove;
     if (saved.ratio === undefined) delete globalThis.devicePixelRatio; else globalThis.devicePixelRatio = saved.ratio;
+    if (saved.store) Object.defineProperty(globalThis, "localStorage", saved.store); else delete globalThis.localStorage;
   }
 });
 
@@ -399,7 +402,7 @@ test("with no choice the entry decides at its first start, and a choice made bef
   const attach = () => ({ stop() {} });
   const bridge = { async list() { return []; }, async device() { return { memoryGiB: 32, processors: 16, storageFreeGiB: 200, arch: "x86_64" }; }, async screen() {} };
   const had = ["document", "localStorage", "addEventListener", "removeEventListener"].map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
-  const store = shelf();
+  const store = shelf({ "holo.linux-ubuntu-updates": "yes" });
   Object.defineProperty(globalThis, "document", { configurable: true, writable: true, value: { createElement: node } });
   Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: store });
   Object.defineProperty(globalThis, "addEventListener", { configurable: true, writable: true, value() {} });
@@ -533,12 +536,13 @@ test("the whole screen always shows: sized from the frames, drawn smaller while 
 });
 
 test("moved to a display of another density, Ubuntu is scaled again and asked for the new device pixels", async () => {
-  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, mm: globalThis.matchMedia };
+  const saved = { document: globalThis.document, add: globalThis.addEventListener, remove: globalThis.removeEventListener, ratio: globalThis.devicePixelRatio, mm: globalThis.matchMedia, store: Object.getOwnPropertyDescriptor(globalThis, "localStorage") };
   const node = () => ({ style: {}, children: [], append(...c) { this.children.push(...c); }, replaceChildren(...c) { this.children = c; }, setAttribute() {}, focus() {}, querySelector: () => null });
   const medias = [];
   globalThis.document = { createElement: node };
   globalThis.addEventListener = () => {}; globalThis.removeEventListener = () => {};
   globalThis.devicePixelRatio = 1;
+  Object.defineProperty(globalThis, "localStorage", { configurable: true, writable: true, value: shelf({ "holo.linux-ubuntu-updates": "yes" }) });
   globalThis.matchMedia = (q) => { const m = { q, fns: new Set(), addEventListener(_, f) { this.fns.add(f); }, removeEventListener(_, f) { this.fns.delete(f); } }; medias.push(m); return m; };
   try {
     const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1000, height: 600 }) };
@@ -557,6 +561,7 @@ test("moved to a display of another density, Ubuntu is scaled again and asked fo
     entry.leave();
     assert.ok(medias.every((m) => m.fns.size === 0), "leaving stops watching");
   } finally {
+    if (saved.store) Object.defineProperty(globalThis, "localStorage", saved.store); else delete globalThis.localStorage;
     Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio, matchMedia: saved.mm });
   }
 });
@@ -580,5 +585,61 @@ test("Alpine on a dense display: given CSS pixels and drawn larger by the ratio,
     entry.leave();
   } finally {
     Object.assign(globalThis, { document: saved.document, addEventListener: saved.add, removeEventListener: saved.remove, devicePixelRatio: saved.ratio });
+  }
+});
+
+test("Ubuntu goes online only after the person's yes: no answer, no, and a damaged answer start it with no network; the yes can be taken back", async () => {
+  const YES = "holo.linux-ubuntu-updates";
+  const names = ["document", "localStorage", "addEventListener", "removeEventListener"];
+  const had = names.map((k) => [k, Object.getOwnPropertyDescriptor(globalThis, k)]);
+  const put = (k, value) => Object.defineProperty(globalThis, k, { configurable: true, writable: true, value });
+  const node = () => ({ style: {}, children: [], append(...more) { this.children.push(...more); }, replaceChildren(...more) { this.children = more; }, setAttribute() {}, focus() {}, querySelector: () => null });
+  const buttons = (n) => [...(n.onclick ? [n] : []), ...(n.children ?? []).flatMap(buttons)];
+  const settle = () => new Promise((done) => setTimeout(done, 5));
+  put("document", { createElement: node });
+  put("addEventListener", () => {});
+  put("removeEventListener", () => {});
+  // One start of `image` with `store` as the device's: the names handed over, and what was pressed when it asked.
+  const run = async (store, image, press = null) => {
+    put("localStorage", store);
+    const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 800, height: 600 }) };
+    const starts = [];
+    const start = async (_bridge, options) => { starts.push(options.allow); return { display: {}, stop() {}, run() {} }; };
+    const entry = startLinuxEntry({ layer, bridge: { async screen() {} }, manifest: async () => ({ base: "x" }), start, attach: () => ({ stop() {} }), image });
+    const entered = entry.enter();
+    await settle();
+    const asked = buttons(layer);
+    if (starts.length === 0 && press !== null) { asked[press].onclick(); await entered; }
+    return { allow: starts[0], asked: asked.length, entry };
+  };
+  const all = [...IMAGES.ubuntu.allow];
+  try {
+    // No answer kept: nothing starts until the person says, so nothing is handed over.
+    assert.deepEqual(await run(shelf(), "ubuntu").then(({ allow, asked }) => ({ allow, asked })), { allow: undefined, asked: 2 });
+    // Yes: the list, kept, and not asked again.
+    const said = shelf();
+    assert.deepEqual((await run(said, "ubuntu", 0)).allow, all);
+    const again = await run(said, "ubuntu");
+    assert.deepEqual([again.allow, again.asked], [all, 0]);
+    // Taken back: the next start asks, and "Not now" gives no network and is not kept, so the start after asks too.
+    assert.equal(again.entry.updates, true);
+    again.entry.updates = false;
+    assert.equal(again.entry.updates, false);
+    assert.deepEqual((await run(said, "ubuntu", 1)).allow, []);
+    assert.equal((await run(said, "ubuntu")).asked, 2);
+    // A damaged answer, and a device that cannot be read or written, are no answer.
+    for (const bad of ["", "true", "YES", "yes ", "{", "1"]) {
+      const broken = shelf();
+      broken.setItem(YES, bad);
+      const got = await run(broken, "ubuntu", 1);
+      assert.deepEqual([got.asked, got.allow], [2, []], JSON.stringify(bad));
+    }
+    const shut = { getItem() { throw new Error("shut"); }, setItem() { throw new Error("shut"); }, removeItem() { throw new Error("shut"); } };
+    assert.deepEqual((await run(shut, "ubuntu", 1)).allow, []);
+    assert.deepEqual((await run(shut, "ubuntu", 0)).allow, all, "a yes that cannot be kept counts for this start");
+    // Alpine has no list: never asked, and no network whatever is kept for Ubuntu.
+    for (const store of [shelf(), said]) assert.deepEqual(await run(store, "alpine").then(({ allow, asked }) => ({ allow, asked })), { allow: [], asked: 0 });
+  } finally {
+    for (const [k, d] of had) if (d) Object.defineProperty(globalThis, k, d); else delete globalThis[k];
   }
 });
