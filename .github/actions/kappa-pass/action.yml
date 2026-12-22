@@ -62,8 +62,8 @@ runs:
         said="$RUNNER_TEMP/kappa-paths-$SCOPE"
         record="$RUNNER_TEMP/kappa-record-$SCOPE/record"
         mkdir -p "$(dirname "$record")"
-        if [ -n "$WITHOUT" ]; then kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" --record "$record" --without $WITHOUT 2> "$said")
-        else kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" --record "$record" 2> "$said"); fi
+        if [ -n "$WITHOUT" ]; then kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" "$record" --without $WITHOUT 2> "$said")
+        else kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" "$record" 2> "$said"); fi
         [ "$(node .github/ci-kappa.mjs --of "$record")" = "$kappa" ] || { echo "::error::the record written is not the κ $kappa"; exit 1; }
         # The check refuses a record one byte off: shown on every run, on a copy.
         planted="$RUNNER_TEMP/kappa-planted-$SCOPE"
