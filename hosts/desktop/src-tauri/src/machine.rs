@@ -51,6 +51,10 @@ pub struct Record {
     /// When the host last started, as it was at the sleep (see `host_boot`).
     #[serde(default)]
     pub host_boot: Option<String>,
+    /// The κ of the disk's last saved state (its mark, HCI-122), once a save has made one. Left out of
+    /// machines.json while there is none, so a record of today reads and writes the same bytes.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub mark: Option<String>,
 }
 
 /// When this host last started: Linux's boot id, or on Windows the start's time in seconds since 1970 (now less the
@@ -152,6 +156,25 @@ pub fn wake_from(record: &Record, asked: Option<&str>, backend: &str, boot: Opti
         (Some(s), Some(b)) if b == backend => Some(s.clone()),
         _ => None,
     })
+}
+
+/// Where a start begins (HCI-122).
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Start {
+    /// Wake this sleep.
+    Wake(String),
+    /// Start cold on the disk the mark names, or on the base where there is none.
+    Cold { mark: Option<String> },
+}
+
+/// Where a start begins: a sleep to wake as `wake_from` chooses it, else a cold start on the disk's last saved state
+/// (the record's mark), never on the base once a mark was made; a mark the record names that is not held
+/// (`mark_held` false) is refused as disk.mark.
+///
+/// Until the save is written (the next commit) it keeps today's behaviour: a start that wakes nothing starts on
+/// the base.
+pub fn start_from(record: &Record, asked: Option<&str>, backend: &str, boot: Option<&str>, _mark_held: bool) -> Result<Start, Failure> {
+    wake_from(record, asked, backend, boot).map(|s| s.map_or(Start::Cold { mark: None }, Start::Wake))
 }
 
 fn folder<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, Failure> {
@@ -914,7 +937,22 @@ mod tests {
     use super::*;
 
     fn record(snapshot: Option<&str>, backend: Option<&str>) -> Record {
-        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None }
+        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None, mark: None }
+    }
+
+    // 11. HCI-122: after the PC has started again, the sleep is not woken (a_sleep_from_before_the_host_restarted_is_not_woken
+    // keeps that) and the machine starts cold on its last saved disk, never on the base.
+    #[test]
+    fn after_a_restart_the_last_saved_disk_starts() {
+        let slept = Record { host_boot: Some("ab-cd".into()), mark: Some("mark".into()), ..record(Some("s"), Some("kvm")) };
+        assert_eq!(start_from(&slept, None, "kvm", Some("ef-01"), true).ok(), Some(Start::Cold { mark: Some("mark".into()) }));
+    }
+
+    // 9, the app's half. HCI-122: a record whose mark is not held is refused as disk.mark; it never starts from the base.
+    #[test]
+    fn a_record_whose_mark_is_gone_is_refused() {
+        let saved = Record { mark: Some("mark".into()), ..record(None, None) };
+        assert_eq!(start_from(&saved, None, "kvm", None, false).err().map(|f| f.code), Some("disk.mark".to_string()));
     }
 
     #[test]
