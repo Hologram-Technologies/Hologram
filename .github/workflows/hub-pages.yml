@@ -49,7 +49,7 @@ jobs:
         with:
           node-version: 22
       - uses: ./.github/actions/hub-shell-files
-      - uses: ./.github/actions/hub-site-model
+      - run: node tools/place.mjs
       - name: Check the brand and the frame against brand.lock and frame.lock
         run: |
           set -euo pipefail

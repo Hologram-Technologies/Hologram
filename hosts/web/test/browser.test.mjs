@@ -13,6 +13,18 @@ import test from "./browser-test.mjs";
 import { reloadOffline, restore } from "./offline-reload.mjs";
 import { noting } from "./page-errors.mjs";
 
+// The page reads the toolchain ahead once it has opened (space.mjs, warm), and a test that reloads it then cuts those
+// reads short: WebKit says so as errors of the page. Only during a reload of the test's own are they not counted, since
+// a read that truly fails is told in the same words.
+const TOOLCHAIN_CUT = /^(?:\w+: )?Fetch API cannot load https?: ?\/+127\.0\.0\.1:\d+\/toolchain\/kappa\/[0-9a-f]{64} due to access control checks\.?$/;
+/** Counts `page`'s errors in `errors`, and gives its reload, during which a toolchain read cut short is only logged. */
+function reloading(page, errors) {
+  const note = noting(errors);
+  let leaving = false;
+  page.on("pageerror", (error) => { if (leaving && TOOLCHAIN_CUT.test(String(error))) console.log(`cut short by the reload: ${error}`); else note(error); });
+  return async () => { leaving = true; try { await page.reload(); } finally { leaving = false; } };
+}
+
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
 // WASM_COUNT=1: each Chromium page logs how many WebAssembly memories its threads hold ("WASM COUNT", "WASM BY";
@@ -1331,7 +1343,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const errors = [];
-      page.on("pageerror", noting(errors));
+      const reload = reloading(page, errors);
       const holo = new Uint8Array(await readFile(join(root, "fixtures/evaluator-loan.holo")));
       const address = standIn.labelOf(holo);
       const link = `${url}space.html#app=${address}&holo=./fixtures/evaluator-loan.holo&ide=${standIn.label}&source=${ideUrl}stand-in/`;
@@ -1432,7 +1444,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
       // Planted: an IDE served from this page's own origin. It would share the page's trust, so it is not opened.
       await page.evaluate((hash) => { location.hash = hash; }, `app=${address}&holo=./fixtures/evaluator-loan.holo&ide=${standIn.label}&source=${url}stand-in-ide/`);
-      await page.reload();
+      await reload();
       await ready();
       const shared = await page.evaluate(() => window.holospace.edit());
       assert.equal(shared.error, "ide.shared", JSON.stringify(shared));
@@ -1442,13 +1454,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Set in the page and reloaded, not goto: the address differs only after the #, and Firefox under Playwright does not
       // report that as a navigation while the IDE's frame is open.
       await page.evaluate((hash) => { location.hash = hash; }, `app=${address}&holo=./fixtures/evaluator-loan.holo`);
-      await page.reload();
+      await reload();
       await ready();
       assert.deepEqual(await page.evaluate(() => [window.holospace.ideChoice, document.getElementById("edit").hidden]), [null, true], "no ide.json, no IDE offered");
       // The test's server answers /ide.json itself (the service worker fetches it, so a page.route would not reach it).
       try {
       ideDefault = { label: standIn.label, source: `${ideUrl}stand-in/`, commit: "0".repeat(40) };
-      await page.reload();
+      await reload();
       await ready();
       assert.deepEqual(await page.evaluate(() => [window.holospace.ideChoice?.from, window.holospace.ideChoice?.label, document.getElementById("edit").hidden]), ["ide.json", standIn.label, false]);
       const byDefault = await page.evaluate(() => window.holospace.edit());
@@ -1456,7 +1468,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // The page asks for ide.json fresh, and the service worker answers it from the site: a new pin is the next load's,
       // within the same release of the shell, and a site that drops it offers none.
       ideDefault = null;
-      await page.reload();
+      await reload();
       await ready();
       assert.deepEqual(await page.evaluate(() => [window.holospace.ideChoice, document.getElementById("edit").hidden]), [null, true], "the pin the site dropped is still offered");
       // (A default that is not a label is no default: test/ide.test.mjs.)
@@ -1467,7 +1479,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // does not report such a change as a navigation while the IDE's frame is open, and goto would wait for one.
       await page.evaluate((hash) => { location.hash = hash; }, `app=blake3:${"cd".repeat(32)}&holo=./fixtures/evaluator-loan.holo`);
       assert.match(await page.evaluate(() => location.hash), /^#app=blake3:(cd){32}&/);
-      await page.reload();
+      await reload();
       await ready();
       assert.deepEqual(await page.evaluate(() => [window.holospace.error, window.holospace.app, window.holospace.verdict]), ["app.altered", null, null]);
       assert.deepEqual(errors, []);
@@ -2262,12 +2274,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForFunction(() => window.holospace?.ready === true && window.holospace.shown === true, null, { timeout: 60_000 });
       assert.deepEqual(await page.evaluate(() => window.holospace.events.map((event) => [event.type, event.label])), [["ready", address]]);
       const view = await viewOf(page);
-      await view.evaluate(() => {
-        setTimeout(() => { throw new Error("thrown by the View"); }, 0);
-        setTimeout(() => { Promise.reject(new Error("rejected by the View")); }, 40);
-        setTimeout(() => { console.error("logged by the View", 42); }, 80);
-      });
-      await page.waitForFunction(() => window.holospace.events.filter((event) => event.type === "view-error").length >= 3, null, { timeout: 20_000 });
+      // Each is raised once the one before was heard: an engine may tell a rejection later than a console error raised after it.
+      const heard = (n) => page.waitForFunction((least) => window.holospace.events.filter((event) => event.type === "view-error").length >= least, n, { timeout: 20_000 });
+      await view.evaluate(() => { setTimeout(() => { throw new Error("thrown by the View"); }, 0); });
+      await heard(1);
+      await view.evaluate(() => { setTimeout(() => { Promise.reject(new Error("rejected by the View")); }, 0); });
+      await heard(2);
+      await view.evaluate(() => { setTimeout(() => { console.error("logged by the View", 42); }, 0); });
+      await heard(3);
       const told = await viewErrors(page);
       assert.deepEqual(told.map((event) => event.kind), ["uncaught-exception", "unhandled-rejection", "console-error"], JSON.stringify(told));
       // WebKit mutes every uncaught exception in a frame with an opaque origin to "Script error.", with no error object,

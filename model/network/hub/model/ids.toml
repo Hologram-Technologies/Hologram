@@ -1437,7 +1437,7 @@ id = "HCI-44"
 level = "build"
 suite = "hci"
 statement = "A ranged read fetches only the extents it covers, and an extent never written reads as zero"
-theorems = ["Hci.Disk.HCI_44_an_offset_finds_its_extent_and_its_slot_at_each_level", "Hci.Disk.HCI_44_a_read_fetches_only_the_extents_its_range_covers", "Hci.Disk.HCI_44_a_read_past_the_end_or_of_nothing_is_refused", "Hci.Disk.HCI_44_an_extent_never_written_reads_as_zero", "Hci.Disk.HCI_44_a_written_extent_reads_as_stored"]
+theorems = ["Hci.Disk.HCI_44_an_offset_finds_its_extent_and_its_slot_at_each_level", "Hci.Disk.HCI_44_a_read_fetches_only_the_extents_its_range_covers", "Hci.Disk.HCI_44_a_read_past_the_end_or_of_nothing_is_refused", "Hci.Disk.HCI_44_an_extent_never_written_reads_as_zero", "Hci.Disk.HCI_44_a_written_extent_reads_as_stored", "Hci.Address.HCI_44_an_accepted_range_lies_inside_the_disk"]
 
 [[id]]
 id = "HCI-45"
@@ -1506,7 +1506,7 @@ theorems = ["Hci.Sockets.HCI_53_there_are_seven_sockets_and_no_eighth", "Hci.Soc
 id = "HCI-54"
 level = "build"
 suite = "hci"
-statement = "The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off"
+statement = "The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off; whether the bytes match is told to the rule, not proved"
 theorems = ["Hci.Sockets.HCI_54_a_digest_outside_the_pinned_set_is_refused", "Hci.Sockets.HCI_54_a_blob_that_is_not_its_kappa_is_refused", "Hci.Sockets.HCI_54_a_blob_that_is_not_its_digest_is_refused", "Hci.Sockets.HCI_54_a_pinned_blob_that_is_both_is_served", "Hci.Sockets.HCI_54_supply_is_not_guaranteed_while_fallback_is_on"]
 
 [[id]]
@@ -1961,14 +1961,14 @@ theorems = ["Hci.Registry.HCI_82_a_request_that_writes_is_never_served"]
 id = "HCI-83"
 level = "build"
 suite = "hci"
-statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned"
+statement = "An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned; the digest is computed by the model's evaluator, not proved"
 theorems = ["Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served", "Hci.Registry.HCI_83_bytes_that_do_not_match_their_digest_are_never_served"]
 
 [[id]]
 id = "HCI-84"
 level = "build"
 suite = "hci"
-statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 is tested by examples, the four AWS publishes for S3 among them, not proved"
+statement = "An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 and that its SHA-256 is right are tested by examples, the four AWS publishes for S3 among them, not proved"
 theorems = ["Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature"]
 
 [[id]]
@@ -2599,8 +2599,15 @@ theorems = ["Kappa.Module.KN_38_an_interface_in_its_form_is_read", "Kappa.Module
 id = "KN-39"
 level = "build"
 suite = "kappa-module"
-statement = "A release is one Node of type release, unblocked, whose children are pairs, a module's kappa then the kappa of that module's interface, in strictly ascending order of module kappa, at least one pair; so a module's interface is found through the release and no holo states it. A holo is a leaf for its own parts; the closure walk follows the kappas a holo states it needs, which are its children and its layers, and visits each module once. A child is a module: it must be a module of the release, and its contract must be one the holo's interface names; a need is matched by contract, so a child whose interface changes but whose contract does not still fits. A layer is walked as a leaf. A release with an odd number of children, with a module out of order or listed twice, with a module whose interface is not found in its form, that lacks a needed module, whose child has a contract the holo does not name, or in which a holo's interface names a contract none of its children offers, is refused by name. Shown for these releases"
-theorems = ["Kappa.Module.KN_39_a_release_pairing_two_modules_with_their_interfaces_is_read", "Kappa.Module.KN_39_and_is_182_bytes", "Kappa.Module.KN_39_the_interfaces_themselves_need_no_order", "Kappa.Module.KN_39_modules_out_of_order_are_refused", "Kappa.Module.KN_39_a_module_listed_twice_is_refused", "Kappa.Module.KN_39_a_module_without_its_interface_is_refused", "Kappa.Module.KN_39_a_release_over_no_modules_is_refused", "Kappa.Module.KN_39_an_interface_is_not_a_release", "Kappa.Module.KN_39_a_release_holding_every_needed_module_is_walked", "Kappa.Module.KN_39_a_release_lacking_a_needed_module_is_refused", "Kappa.Module.KN_39_a_child_with_a_contract_the_holo_does_not_name_is_refused", "Kappa.Module.KN_39_a_module_whose_interface_is_not_found_is_refused", "Kappa.Module.KN_39_a_module_two_others_need_is_walked_once", "Kappa.Module.KN_39_a_layer_is_walked_as_a_leaf_outside_the_releases_modules", "Kappa.Module.KN_39_a_holo_whose_stated_need_no_child_offers_is_refused", "Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused", "Kappa.Module.KN_39_a_child_whose_interface_changed_but_not_its_contract_still_fits", "Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused"]
+statement = "A release is one Node of type release, unblocked, whose children are pairs, a module's kappa then the kappa of that module's interface, in strictly ascending order of module kappa, at least one pair; so a module's interface is found through the release. The closure walk takes one entry per module in the release's order: its interface, and the place in the release of each module it imports. A place is checked, not trusted: it must be inside the release, and the contract found there must be one the module's interface names; a need is matched by contract, so an import whose interface changes but whose contract does not still fits. A release with an odd number of children, with a module out of order or listed twice, with a module whose interface is not found in its form, that lacks a needed module, with an import whose contract the module does not name, or in which an interface names a contract none of its imports offers, is refused by name. Shown for these releases"
+theorems = ["Kappa.Module.KN_39_a_release_pairing_two_modules_with_their_interfaces_is_read", "Kappa.Module.KN_39_and_is_182_bytes", "Kappa.Module.KN_39_the_interfaces_themselves_need_no_order", "Kappa.Module.KN_39_modules_out_of_order_are_refused", "Kappa.Module.KN_39_a_module_listed_twice_is_refused", "Kappa.Module.KN_39_a_module_without_its_interface_is_refused", "Kappa.Module.KN_39_a_release_over_no_modules_is_refused", "Kappa.Module.KN_39_an_interface_is_not_a_release", "Kappa.Module.KN_39_a_release_holding_every_needed_module_is_walked", "Kappa.Module.KN_39_a_release_lacking_a_needed_module_is_refused", "Kappa.Module.KN_39_an_import_with_a_contract_the_module_does_not_name_is_refused", "Kappa.Module.KN_39_a_module_whose_interface_is_not_found_is_refused", "Kappa.Module.KN_39_a_module_two_others_need_is_walked_once", "Kappa.Module.KN_39_a_module_whose_stated_need_no_import_offers_is_refused", "Kappa.Module.KN_39_and_one_of_two_stated_needs_left_unmet_is_refused", "Kappa.Module.KN_39_an_import_whose_interface_changed_but_not_its_contract_still_fits", "Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused"]
+
+[[id]]
+id = "KN-42"
+level = "build"
+suite = "kappa-sweep"
+statement = "An object may be deleted only when the list of kept objects holds every object a namespace names and, for each kept object, every object it links to, and only when both the namespaces and the links were read whole; otherwise nothing is deleted. Harm is 1 exactly when a namespace names a root, a path of links leads from it to an object, and the verdict on that object is delete; this rule is made so that harm is 0 for every list of namespaces, links, kept objects and stored objects. Kappas are compared over all 32 bytes. What it does not cover: whether the lists were read whole is told to the model, which trusts it; an object stored while the check runs must be held first; it says nothing about the code of any registry; nothing in the hub deletes objects yet. This build shows the rule on these objects and that nothing is deleted when either list was not read whole. That harm is 0 for lists of any length is a theorem of model/storage/keep-proofs, checked by Lean in the kappa sweep proofs workflow; it uses Lean's standard axioms, Classical.choice among them"
+theorems = ["Kappa.Sweep.KN_42_an_object_two_links_from_a_root_is_reached", "Kappa.Sweep.KN_42_and_is_kept", "Kappa.Sweep.KN_42_an_orphan_that_differs_from_it_in_the_last_byte_is_deleted", "Kappa.Sweep.KN_42_a_careless_rule_with_a_list_from_one_namespace_does_harm", "Kappa.Sweep.KN_42_this_rule_with_the_same_list_does_none", "Kappa.Sweep.KN_42_the_orphan_stays_when_the_namespaces_are_not_read_whole", "Kappa.Sweep.KN_42_the_orphan_stays_when_the_links_are_not_read_whole", "Kappa.Sweep.KN_42_namespaces_not_read_whole_delete_nothing", "Kappa.Sweep.KN_42_links_not_read_whole_delete_nothing_namespaces_read", "Kappa.Sweep.KN_42_links_not_read_whole_delete_nothing_namespaces_not_read"]
 
 [[id]]
 id = "KU-01"
@@ -3460,7 +3467,7 @@ theorems = ["Oci.Image.OCI_02_a_manifest_that_is_not_well_formed_is_refused"]
 id = "OCI-03"
 level = "build"
 suite = "oci"
-statement = "A manifest whose bytes are not its digest is refused"
+statement = "A manifest whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_03_a_manifest_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
@@ -3474,7 +3481,7 @@ theorems = ["Oci.Image.OCI_04_an_image_with_no_build_the_machine_runs_is_refused
 id = "OCI-05"
 level = "build"
 suite = "oci"
-statement = "A config whose bytes are not its digest is refused"
+statement = "A config whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_05_a_config_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
@@ -3502,7 +3509,7 @@ theorems = ["Oci.Image.OCI_08_a_layer_of_the_wrong_size_is_refused"]
 id = "OCI-09"
 level = "build"
 suite = "oci"
-statement = "A layer whose bytes are not its digest is refused"
+statement = "A layer whose bytes are not its digest is refused; whether the bytes match is told to the rule, not proved"
 theorems = ["Oci.Image.OCI_09_a_layer_whose_bytes_are_not_its_digest_is_refused"]
 
 [[id]]
@@ -4276,6 +4283,27 @@ statement = "A machine resumes only as the guest kind its saved state was made u
 theorems = ["Hci.MachineRecord.HCI_114_the_same_guest_resumes", "Hci.MachineRecord.HCI_114_the_engines_own_kernel_resumes_as_itself", "Hci.MachineRecord.HCI_114_another_guest_is_refused", "Hci.MachineRecord.HCI_114_a_missing_guest_never_permits"]
 
 [[id]]
+id = "HCI-115"
+level = "build"
+suite = "hci"
+statement = "A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ"
+theorems = ["Hci.MachineRecord.HCI_115_the_record_names_its_boot", "Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none", "Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole", "Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused", "Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole"]
+
+[[id]]
+id = "HCI-124"
+level = "build"
+suite = "hci"
+statement = "In a guest with a PC's address map, an address belongs to one device or to nobody: seven windows of 512 bytes from 0xD0000000, one a device, then the 32 bytes of the interrupt chip at 0xFEC00000. The ARM64 machine has another map (HCI-93). The rule is evaluated at each of the 3,584 addresses of the windows and the 32 of the chip, and gives that device and that offset; for every other address it is proved that it is nobody's. Read, not proved: that the definition which walks a range tries every address in it, and that the windows, the chip and the rest are together every address. Left out: the length of an access, so one that starts in a window and runs past its end is not refused here"
+theorems = ["Hci.Address.HCI_124_each_of_the_512_addresses_of_the_first_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_second_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_third_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_fourth_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_fifth_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_sixth_window_is_checked", "Hci.Address.HCI_124_each_of_the_512_addresses_of_the_seventh_window_is_checked", "Hci.Address.HCI_124_each_of_the_32_addresses_of_the_interrupt_chip_is_checked", "Hci.Address.HCI_124_the_check_answers_0_when_one_device_is_wrong", "Hci.Address.HCI_124_the_check_answers_0_when_one_offset_is_wrong", "Hci.Address.HCI_124_an_address_outside_every_window_is_nobodys", "Hci.Address.HCI_124_the_seven_windows_start_512_bytes_apart", "Hci.Address.HCI_124_one_byte_past_each_edge_is_nobodys"]
+
+[[id]]
+id = "HCI-125"
+level = "build"
+suite = "hci"
+statement = "In a guest with a PC's address map, memory runs from 0 to at most 3 GiB and what is past that continues at 4 GiB. A range of guest addresses is accepted only when all of it is memory, and then its place lies inside the machine's memory; the gap below 4 GiB is never memory, the two parts never share a place, and no byte of memory is a device's. Proved for every size, address and length"
+theorems = ["Hci.Address.HCI_125_an_accepted_range_lies_inside_memory", "Hci.Address.HCI_125_no_accepted_range_touches_the_gap_below_4_gib", "Hci.Address.HCI_125_a_range_in_memory_is_accepted", "Hci.Address.HCI_125_the_two_parts_never_share_a_place", "Hci.Address.HCI_125_no_byte_of_memory_is_a_devices", "Hci.Address.HCI_125_eight_gib_continues_above_4_gib", "Hci.Address.HCI_125_the_last_byte_is_accepted_and_the_next_is_not"]
+
+[[id]]
 id = "HCI-98"
 level = "build"
 suite = "hci"
@@ -4349,8 +4377,8 @@ theorems = ["IntegerOnly.Exempt.INT_01_a_float_constant_is_a_float", "IntegerOnl
 id = "INT-04"
 level = "build"
 suite = "int"
-statement = "Every integer-only exemption is a row of this module, decided by the owner, and the gate's answer is this model's verdict: no float passes, a float that no row covers is refused with its first float instruction, a float a row covers is exempt by that row's name. A row covers a module only with an owner decision and a key: today the file's whole-bytes κ (12.v), so one changed byte is refused; rows for guests and R4's tokenizer are keyed by their Steps after the re-cut and cover no module until then; host JavaScript and browser layout are recorded and not scanned. Proved for every count, key and fact; the request form and answers are tested by the route vectors"
-theorems = ["IntegerOnly.Exempt.INT_04_no_float_passes", "IntegerOnly.Exempt.INT_04_a_float_no_row_covers_is_refused", "IntegerOnly.Exempt.INT_04_a_float_a_row_covers_is_exempt", "IntegerOnly.Exempt.INT_04_a_row_without_an_owner_decision_covers_nothing", "IntegerOnly.Exempt.INT_04_a_row_without_a_key_covers_nothing_when_decided", "IntegerOnly.Exempt.INT_04_a_row_without_a_key_covers_nothing_when_undecided", "IntegerOnly.Exempt.INT_04_row_1_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_2_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_3_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_4_has_no_file_key_so_covers_no_module"]
+statement = "Every integer-only exemption is a row of this module, decided by the owner, and the gate's answer is this model's verdict: no float passes, a float that no row covers is refused with its first float instruction, a float a row covers is exempt by that row's name. A row covers a module only with an owner decision and a key: today the file's whole-bytes κ (12.v), so one changed byte is refused; the row for R4's tokenizer converter is keyed to one build of it, which holds 33 float instructions and runs once per model beside the engine, and covers no other build; the row for guests is keyed by its Steps after the re-cut and covers no module until then; host JavaScript and browser layout are recorded and not scanned. Proved for every count, key and fact; the request form and answers are tested by the route vectors"
+theorems = ["IntegerOnly.Exempt.INT_04_no_float_passes", "IntegerOnly.Exempt.INT_04_a_float_no_row_covers_is_refused", "IntegerOnly.Exempt.INT_04_a_float_a_row_covers_is_exempt", "IntegerOnly.Exempt.INT_04_a_row_without_an_owner_decision_covers_nothing", "IntegerOnly.Exempt.INT_04_a_row_without_a_key_covers_nothing_when_decided", "IntegerOnly.Exempt.INT_04_a_row_without_a_key_covers_nothing_when_undecided", "IntegerOnly.Exempt.INT_04_row_1_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_a_keyed_row_covers_nothing_under_another_kappa", "IntegerOnly.Exempt.INT_04_row_2_covers_the_file_it_is_keyed_to_at_any_count", "IntegerOnly.Exempt.INT_04_row_2_does_not_cover_a_kappa_one_digit_away", "IntegerOnly.Exempt.INT_04_row_3_has_no_file_key_so_covers_no_module", "IntegerOnly.Exempt.INT_04_row_4_has_no_file_key_so_covers_no_module"]
 
 [[id]]
 id = "INT-05"
@@ -4370,8 +4398,36 @@ theorems = ["IntegerOnly.Exempt.INT_06_the_evaluator_is_exact_for_every_number",
 id = "INT-08"
 level = "build"
 suite = "int"
-statement = "The walk reads a WebAssembly module's bytes and answers the tally the integer-only rules judge, or the verdict for a module no exemption names. Proved by reflexivity, one theorem per module, for 29 small modules: for each instruction class (value type, load, store, constant, comparison, arithmetic at both edges, conversion, reinterpret, saturating truncation, float lane arithmetic, float lane access, relaxed vector, unknown opcode) a planted float is refused naming that instruction and its whole-number twin passes, and an atomic passes. This proves what the walk answers for these 29 modules, not that it is right for every module. The gate that reads the real engine modules is still float-free.mjs"
-theorems = ["IntegerOnly.Walk.INT_08_the_value_type_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_value_type_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_load_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_load_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_store_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_store_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_constant_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_constant_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_comparison_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_comparison_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_arithmetic_low_edge_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_arithmetic_low_edge_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_arithmetic_top_edge_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_arithmetic_top_edge_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_conversion_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_conversion_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_reinterpret_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_reinterpret_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_saturating_truncation_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_saturating_truncation_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_float_lane_arithmetic_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_float_lane_arithmetic_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_float_lane_access_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_float_lane_access_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_relaxed_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_relaxed_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_unknown_opcode_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_unknown_opcode_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_atomic_whole_number_twin_passes"]
+statement = "The walk reads a WebAssembly module's bytes and answers the integer-only verdict, keeping only how many floats it met and the lowest of them. In a module, the sections that can hold a float are type, import, table, global, element, code and data. Each is read to its end, except that a data segment's contents are passed over by the length it states; an import of an unlisted kind, a table or memory limit of an unlisted form, an element or data segment of an unlisted form, a type entry that is not a plain function type, an unknown instruction, and a type, import, table, global, element, code or data section that does not end where its entries do are refused. The custom, function, memory, export, start, data count and tag sections hold no instruction and no value type and are passed over by length; any other section number is refused. In a component, every module directly inside it is read this way, a component inside it is refused, and its other sections, which can name a float in an interface type, are passed over and not judged. Which sections can hold a float is taken from the WebAssembly binary format, not proved. Proved by reflexivity, one theorem per module, for 47 small modules: a planted float is refused naming it and its whole-number twin passes for each instruction class and for an imported global, a table's starting value, an element expression and a data segment's place; and ten forms the walk does not read are refused. Stricter than before: each of those ten used to pass, among them a vector operation above 275 and an atomic operation outside 0 to 3 and 16 to 78. What follows an instruction, and whether it is a float, is read from a table of 256 instructions and one of 276 vector operations, each proved equal to the rules at every entry. This proves what the walk answers for these 47 modules, not that it is right for every module. float-free.mjs asks this walk about the real engine modules and walks nothing itself"
+theorems = ["IntegerOnly.Walk.INT_08_the_value_type_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_value_type_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_load_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_load_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_store_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_store_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_constant_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_constant_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_comparison_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_comparison_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_arithmetic_low_edge_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_arithmetic_low_edge_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_arithmetic_top_edge_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_arithmetic_top_edge_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_conversion_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_conversion_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_reinterpret_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_reinterpret_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_saturating_truncation_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_saturating_truncation_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_float_lane_arithmetic_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_float_lane_arithmetic_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_float_lane_access_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_float_lane_access_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_relaxed_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_relaxed_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_unknown_opcode_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_unknown_opcode_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_atomic_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_vector_operation_above_the_list_is_refused", "IntegerOnly.Walk.INT_08_the_atomic_operation_outside_the_list_is_refused", "IntegerOnly.Walk.INT_08_the_imported_global_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_imported_global_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_table_starting_value_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_table_starting_value_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_element_expression_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_element_expression_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_data_place_float_twin_is_refused_naming_it", "IntegerOnly.Walk.INT_08_the_data_place_whole_number_twin_passes", "IntegerOnly.Walk.INT_08_the_type_entry_that_is_not_a_plain_function_type_is_refused", "IntegerOnly.Walk.INT_08_the_expression_with_an_instruction_the_walk_does_not_read_is_refused", "IntegerOnly.Walk.INT_08_the_import_of_an_unlisted_kind_is_refused", "IntegerOnly.Walk.INT_08_the_element_segment_of_an_unlisted_form_is_refused", "IntegerOnly.Walk.INT_08_the_data_segment_of_an_unlisted_form_is_refused", "IntegerOnly.Walk.INT_08_the_section_with_an_unlisted_number_is_refused", "IntegerOnly.Walk.INT_08_the_section_longer_than_its_entries_is_refused", "IntegerOnly.Walk.INT_08_the_component_inside_a_component_is_refused", "IntegerOnly.Walk.INT_08_the_instruction_table_is_the_rules_from_0_to_31", "IntegerOnly.Walk.INT_08_the_instruction_table_is_the_rules_from_32_to_63", "IntegerOnly.Walk.INT_08_the_instruction_table_is_the_rules_from_64_to_95", "IntegerOnly.Walk.INT_08_the_instruction_table_is_the_rules_from_96_to_127", "IntegerOnly.Walk.INT_08_the_instruction_table_is_the_rules_from_128_to_159", "IntegerOnly.Walk.INT_08_the_instruction_table_is_the_rules_from_160_to_191", "IntegerOnly.Walk.INT_08_the_instruction_table_is_the_rules_from_192_to_223", "IntegerOnly.Walk.INT_08_the_instruction_table_is_the_rules_from_224_to_255", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_0_to_31", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_32_to_63", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_64_to_95", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_96_to_127", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_128_to_159", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_160_to_191", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_192_to_223", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_224_to_255", "IntegerOnly.Walk.INT_08_the_vector_table_is_the_rules_from_256_to_275"]
+
+[[id]]
+id = "INT-09"
+level = "build"
+suite = "int"
+statement = "The walk goes on from its own state. It asks for the bytes it wants next, by offset and count, at most 60000 at a time; a step that would read past the bytes given leaves the state as it was, so the next piece starts at that step; and a step that gets nowhere with the bytes given is refused as unread, never skipped. Proved for every list of pieces: no pieces leave the state as it was, and a piece and then the rest is the rest walked from that piece's state. Shown for these requests: the opening, a cut inside an instruction and one between functions with what follows each, an instruction that does not fit, a section passed over, the contents of a data segment passed over, and a file too short. That the verdict is the same wherever the cuts fall is tested, not proved"
+theorems = ["IntegerOnly.Walk.INT_09_no_pieces_leave_the_state_as_it_was", "IntegerOnly.Walk.INT_09_a_piece_and_then_the_rest_is_the_rest_from_its_state", "IntegerOnly.Walk.INT_09_a_walk_opens_at_the_first_byte", "IntegerOnly.Walk.INT_09_a_cut_inside_an_instruction_asks_again_from_that_instruction", "IntegerOnly.Walk.INT_09_the_next_piece_finds_the_float_the_cut_went_through", "IntegerOnly.Walk.INT_09_a_cut_between_functions_asks_from_the_next_function", "IntegerOnly.Walk.INT_09_the_next_function_is_judged_from_there", "IntegerOnly.Walk.INT_09_an_instruction_that_does_not_fit_is_refused_never_skipped", "IntegerOnly.Walk.INT_09_a_section_it_does_not_judge_is_passed_over", "IntegerOnly.Walk.INT_09_the_contents_of_a_data_segment_are_passed_over", "IntegerOnly.Walk.INT_09_a_file_too_short_to_be_a_module_is_refused"]
+
+[[id]]
+id = "INT-10"
+level = "build"
+suite = "int"
+statement = "The model computes the address of every window from the bytes it reads and the hashes beside them, and refuses the window unless that is the address the request names; it gives no verdict unless the same request held the file's last bytes. It asks for whole groups of 16384 bytes, at most three at a time. Proved: the plan of the tree, the root flag, the length and the refusal; and on an ideal hash, one that never gives two inputs one output, that the address fixes what lies one level below it, for any tree and sibling, on either side, and the window under one fixed path of ten levels. That this holds at every depth is an argument on paper, not a theorem. It says nothing about BLAKE3, which is tested by vectors and stands outside every theorem (INT-12), as does the code that joins the plan to the hash. The caller names the address: that it is the address of the file the engine then runs is the caller's to show. Two debts: BLAKE3 and Sha256 are taken by path, not by address, and the workflow cuts three theorems out of Sha256 before the build"
+theorems = ["IntegerOnly.Window.INT_10_a_window_starts_no_later_than_the_place_asked_for", "IntegerOnly.Window.INT_10_a_window_ends_after_the_place_asked_for", "IntegerOnly.Window.INT_10_a_window_ends_inside_the_file", "IntegerOnly.Window.INT_10_a_window_gives_enough_or_reaches_the_end", "IntegerOnly.Window.INT_10_a_sibling_lies_inside_its_level", "IntegerOnly.Window.INT_10_only_the_last_of_a_level_goes_up_alone", "IntegerOnly.Window.INT_10_a_parent_lies_inside_the_level_above", "IntegerOnly.Window.INT_10_each_level_is_smaller_than_the_one_below", "IntegerOnly.Window.INT_10_the_root_flag_is_only_for_two_nodes", "IntegerOnly.Window.INT_10_two_nodes_leave_one", "IntegerOnly.Window.INT_10_one_node_left_means_the_root_flag", "IntegerOnly.Window.INT_10_nothing_follows_from_a_window_whose_address_differs", "IntegerOnly.Window.INT_10_no_verdict_without_the_files_last_group", "IntegerOnly.Ideal.INT_10_opening_the_left_undoes_raising_on_the_left", "IntegerOnly.Ideal.INT_10_opening_the_right_undoes_raising_on_the_right", "IntegerOnly.Ideal.INT_10_three_levels_up_and_down_give_the_window_back", "IntegerOnly.Ideal.INT_10_ten_levels_up_and_down_give_the_window_back", "IntegerOnly.Ideal.INT_10_the_place_in_the_file_is_part_of_the_address", "IntegerOnly.Ideal.INT_10_the_top_carries_the_root_flag", "IntegerOnly.Ideal.INT_10_below_the_top_carries_no_root_flag", "IntegerOnly.Ideal.INT_10_opening_the_wrong_side_gives_the_sibling_not_the_window"]
+
+[[id]]
+id = "INT-11"
+level = "build"
+suite = "int"
+statement = "The verdict that counts comes from a chain of windows that starts at the model's own opening state, starts each window from the state the one before left, and ends in a verdict; any other chain is refused. Proved, for one link: a window that does not start where the last ended is refused, a verdict ends the chain, and a chain goes on only from a request for bytes. That this holds for a chain of any length is not a theorem. Each window leaves a Key and a Claim in the hub's own form, KRC-04 and KRC-05, each named by its address, so anyone with the file and the model can run it again and compare. A made-up state is found by that second run, not prevented: a chain with a false state can still join up. A second CI job does the run, from the model it builds, the file, and kept hashes that INT-10 checks, and fails unless its records are the very ones the first job left; the file alone would give it the verdict. The program that does the second run stays trusted until someone else runs it again. One debt: the workflow cuts the 104 theorems of Kappa.Object (19) and Kappa.Record (85) out of its own copy of those two modules; they are proved in the hub's build"
+theorems = ["IntegerOnly.Chain.INT_11_a_window_that_does_not_start_where_the_last_ended_is_refused", "IntegerOnly.Chain.INT_11_a_verdict_ends_the_chain", "IntegerOnly.Chain.INT_11_a_chain_goes_on_only_from_an_ask"]
+
+[[id]]
+id = "INT-12"
+level = "open"
+suite = "int"
+statement = "Open: that the hash INT-10 computes is BLAKE3, and that an accepted window holds the named file's bytes or shows a collision, proved by Lean's kernel. prism-code runs BLAKE3 but cannot yet prove anything about it: its kernel path has no function type, no pair type and no iterate. Until it has, BLAKE3 rests on its vectors and on answers equal to prism-code's own"
+theorems = []
 
 [[id]]
 id = "SRC-01"
@@ -4589,3 +4645,122 @@ level = "build"
 suite = "kappa-standing"
 statement = "Each link answer has one plain name, from link.not-the-scanned-device (300) to link.last-member (310)"
 theorems = ["Kappa.Standing.KST_12_answer_300_is_named_not_the_scanned_device", "Kappa.Standing.KST_12_answer_301_is_named_approver_not_standing", "Kappa.Standing.KST_12_answer_302_is_named_no_presence", "Kappa.Standing.KST_12_answer_303_is_named_revealed_before_commit", "Kappa.Standing.KST_12_answer_304_is_named_not_the_committed_record", "Kappa.Standing.KST_12_answer_305_is_named_signature_fails", "Kappa.Standing.KST_12_answer_306_is_named_not_from_the_first_block", "Kappa.Standing.KST_12_answer_307_is_named_lapsed", "Kappa.Standing.KST_12_answer_308_is_named_too_new_to_remove", "Kappa.Standing.KST_12_answer_309_is_named_missing", "Kappa.Standing.KST_12_answer_310_is_named_last_member"]
+
+[[id]]
+id = "SPC-11"
+level = "build"
+suite = "kappa-space"
+statement = "A grant lets one person read another person's result: it is a Step record (KRC-02) of rule grant whose three inputs are the addresses of the result, of the reader's PrismID and of the window, so it holds addresses only and never the result's bytes, and any other record is not a grant. Left out: the hashing that makes each address, which is host code"
+theorems = ["Kappa.Space.SPC_11_a_grant_is_a_step_record", "Kappa.Space.SPC_11_a_grant_is_read_as_a_grant", "Kappa.Space.SPC_11_it_names_the_result", "Kappa.Space.SPC_11_it_names_the_reader", "Kappa.Space.SPC_11_it_names_the_window", "Kappa.Space.SPC_11_it_holds_addresses_only_so_its_length_is_fixed", "Kappa.Space.SPC_11_a_step_of_another_rule_is_not_a_grant", "Kappa.Space.SPC_11_a_revocation_is_not_a_grant", "Kappa.Space.SPC_11_a_node_is_not_a_grant"]
+
+[[id]]
+id = "SPC-12"
+level = "build"
+suite = "kappa-space"
+statement = "A grant opens only while it stands: its signer owns the result, its signature holds, its signing device stands (KST-01), it is not revoked, and the time is inside its window, both ends counted; a missing fact or a missing clock opens nothing. Left out: whether the signature holds, whose the result is and what the time is, which are facts from the host"
+theorems = ["Kappa.Space.SPC_12_a_grant_opens_only_when_its_signer_owns_the_result", "Kappa.Space.SPC_12_a_grant_opens_only_when_its_signature_holds", "Kappa.Space.SPC_12_a_grant_opens_only_while_its_signing_device_stands", "Kappa.Space.SPC_12_a_grant_opens_only_inside_its_window", "Kappa.Space.SPC_12_a_revoked_grant_never_opens", "Kappa.Space.SPC_12_a_missing_clock_opens_nothing", "Kappa.Space.SPC_12_a_missing_fact_opens_nothing", "Kappa.Space.SPC_12_a_standing_grant_opens_inside_its_window", "Kappa.Space.SPC_12_a_grant_is_shut_one_moment_after_its_window", "Kappa.Space.SPC_12_a_grant_is_shut_one_moment_before_its_window", "Kappa.Space.SPC_12_a_removed_devices_grant_opens_nothing", "Kappa.Space.SPC_12_a_standing_devices_grant_opens"]
+
+[[id]]
+id = "SPC-13"
+level = "build"
+suite = "kappa-space"
+statement = "A grant opens the one result it names, for the one reader it names, on the one window it names, and nothing else: an input of that result and another result under the same key have other addresses, so they stay shut. Limits: proved for every state of the facts on one grant with example addresses, not for every address"
+theorems = ["Kappa.Space.SPC_13_a_grant_opens_the_result_it_names", "Kappa.Space.SPC_13_it_never_opens_an_object_it_does_not_name", "Kappa.Space.SPC_13_it_never_opens_for_another_reader", "Kappa.Space.SPC_13_it_never_opens_on_another_window", "Kappa.Space.SPC_13_window_bytes_of_another_length_open_nothing", "Kappa.Space.SPC_13_a_step_that_is_no_grant_opens_nothing"]
+
+[[id]]
+id = "SPC-14"
+level = "build"
+suite = "kappa-space"
+statement = "A grant is revoked by a Step of rule revoke that names it, signed by a standing device of the person who owns the result; in a union of two tapes revocation wins, and nothing sealed after the revocation opens for the reader (KST-02). Limits: a revocation cannot take back what the reader already opened, and a device that has not yet seen it cannot apply it"
+theorems = ["Kappa.Space.SPC_14_in_a_union_of_two_tapes_revocation_wins", "Kappa.Space.SPC_14_a_grant_stands_in_a_union_only_when_neither_tape_revokes_it", "Kappa.Space.SPC_14_only_the_person_who_owns_the_result_revokes", "Kappa.Space.SPC_14_nothing_sealed_after_the_revocation_opens_for_the_reader", "Kappa.Space.SPC_14_a_revocation_names_its_grant", "Kappa.Space.SPC_14_a_revocation_of_another_grant_leaves_this_one", "Kappa.Space.SPC_14_a_grant_is_not_a_revocation", "Kappa.Space.SPC_14_a_revocation_whose_signature_was_not_checked_leaves_the_fact_missing"]
+
+[[id]]
+id = "SPC-15"
+level = "build"
+suite = "kappa-space"
+statement = "A grant never makes a result public: its public flag stays the one its inputs give (SPC-09), and the reader's copy leaves the reader's device only sealed, reaching a public holder only sealed and only under Hybrid cloud (SPC-07). Left out: the sealing itself, which is host code, and what a reader does with bytes already opened"
+theorems = ["Kappa.Space.SPC_15_a_grant_never_makes_a_private_result_public", "Kappa.Space.SPC_15_the_public_flag_is_the_one_of_the_inputs", "Kappa.Space.SPC_15_the_readers_copy_leaves_the_device_only_sealed", "Kappa.Space.SPC_15_a_public_holder_gets_the_readers_copy_only_sealed_and_only_under_hybrid_cloud"]
+
+[[id]]
+id = "SPC-16"
+level = "build"
+suite = "kappa-space"
+statement = "Asking for a granted result is a cache ask under the reader's own preset (SPC-10): a reader on This device asks nobody, Private cloud asks no outside holder, and Hybrid cloud asks one only for the sealed result. The holder asked sees which address is asked for and when (SPC-10); nothing in this row hides that"
+theorems = ["Kappa.Space.SPC_16_asking_for_a_granted_result_is_a_cache_ask", "Kappa.Space.SPC_16_a_reader_on_this_device_asks_nobody", "Kappa.Space.SPC_16_a_reader_under_private_cloud_asks_no_outside_holder", "Kappa.Space.SPC_16_a_reader_under_hybrid_cloud_asks_an_outside_holder_for_the_sealed_result", "Kappa.Space.SPC_16_a_reader_never_asks_an_outside_holder_for_it_unsealed"]
+
+[[id]]
+id = "SPC-17"
+level = "build"
+suite = "kappa-cache"
+statement = "Publishing to a public cache is off until the person's one recorded yes, counted as SPC-01 counts a yes; a missing or uncounted yes publishes nothing. Rule only: nothing publishes, serves or switches this on. Left out: checking the signature on the yes, which the host does"
+theorems = ["Kappa.Cache.SPC_17_nothing_is_published_without_the_persons_counted_yes", "Kappa.Cache.SPC_17_a_missing_yes_publishes_nothing", "Kappa.Cache.SPC_17_a_record_without_the_yes_publishes_nothing", "Kappa.Cache.SPC_17_the_yes_counts_only_as_kappa_space_counts_it", "Kappa.Cache.SPC_17_a_counted_yes_lets_a_public_result_be_published"]
+
+[[id]]
+id = "SPC-18"
+level = "build"
+suite = "kappa-cache"
+statement = "Only a Step whose rule and inputs are all public is published; one private or unknown part keeps it private (SPC-09), and a grant never makes it public (SPC-15). Rule only: nothing publishes, serves or switches this on. Limits: the computed public flag is shown for a private rule and for a private or unknown first input, whatever follows, and for one all-public Step; whether a part is public is a fact from the host"
+theorems = ["Kappa.Cache.SPC_18_only_a_public_step_is_published", "Kappa.Cache.SPC_18_a_private_rule_makes_the_step_private", "Kappa.Cache.SPC_18_a_private_input_makes_the_step_private", "Kappa.Cache.SPC_18_an_input_not_known_to_be_public_makes_the_step_private", "Kappa.Cache.SPC_18_a_public_rule_over_public_inputs_is_public", "Kappa.Cache.SPC_18_a_step_with_a_private_input_is_never_published", "Kappa.Cache.SPC_18_a_grant_never_makes_a_step_public"]
+
+[[id]]
+id = "SPC-19"
+level = "build"
+suite = "kappa-cache"
+statement = "An entry is published by the cache's signer, never by the person's own key. Rule only: nothing publishes, serves or switches this on. Limits: this keeps the person's key off the entry a reader sees; the cache's signer still learns who asked it to publish"
+theorems = ["Kappa.Cache.SPC_19_an_entry_is_published_only_by_the_caches_signer", "Kappa.Cache.SPC_19_the_persons_own_key_never_publishes_an_entry", "Kappa.Cache.SPC_19_an_unknown_signer_publishes_nothing", "Kappa.Cache.SPC_19_the_caches_signer_publishes_a_public_entry"]
+
+[[id]]
+id = "SPC-20"
+level = "build"
+suite = "kappa-cache"
+statement = "An entry is admitted only with three signers, two implementation families and two hosts; each is counted once, and only from attestations of that same claim whose signature was checked and whose signer is on the roster, stands and is not struck. Admission is recomputed from today's evidence, never stored. Rule only: nothing publishes, serves or switches this on. With only two trusted signers no entry can be admitted, so until a third is on the roster this rule admits nothing. Limits: the three thresholds hold for every count; counting is shown for the stated lists only. Left out: who is on the roster, and whether an attestation tells the truth about its family and host"
+theorems = ["Kappa.Cache.SPC_20_fewer_than_three_signers_admit_nothing", "Kappa.Cache.SPC_20_one_implementation_family_admits_nothing", "Kappa.Cache.SPC_20_one_host_admits_nothing", "Kappa.Cache.SPC_20_three_signers_two_families_and_two_hosts_admit", "Kappa.Cache.SPC_20_one_signer_twice_counts_once", "Kappa.Cache.SPC_20_an_attestation_of_another_claim_does_not_count", "Kappa.Cache.SPC_20_an_attestation_whose_signature_was_not_checked_does_not_count", "Kappa.Cache.SPC_20_a_signer_off_the_roster_does_not_count", "Kappa.Cache.SPC_20_a_signer_that_does_not_stand_does_not_count", "Kappa.Cache.SPC_20_a_struck_signer_does_not_count"]
+
+[[id]]
+id = "SPC-21"
+level = "build"
+suite = "kappa-cache"
+statement = "An entry that is not admitted is only a hint; by the cache's word alone an admitted one is translated and never more (KRC-06). Rule only: nothing publishes, serves or switches this on. Limits: a reader who counts the evidence itself may reach a higher label by KRC-06; this row is what the cache's answer alone gives"
+theorems = ["Kappa.Cache.SPC_21_an_admitted_entry_is_translated_and_any_other_is_only_a_hint", "Kappa.Cache.SPC_21_an_admitted_entry_is_translated", "Kappa.Cache.SPC_21_an_entry_never_admitted_is_never_kept", "Kappa.Cache.SPC_21_two_signers_entry_is_a_hint"]
+
+[[id]]
+id = "SPC-22"
+level = "build"
+suite = "kappa-cache"
+statement = "Two results under one key by one signer strike that signer, once both signatures are checked; a struck signer counts for nothing, so an entry it leaves with fewer than three standing signers, two families or two hosts falls back to a hint. A conflict alone un-admits an entry only when the conflicting result has two implementation families and two signers. Rule only: nothing publishes, serves or switches this on. Limits: a signer who admitted an entry can take it back to a hint by being struck, which loses nothing that cannot be recomputed; the strikes and the recounts are shown for the stated cases only"
+theorems = ["Kappa.Cache.SPC_22_two_results_under_one_key_strike_their_signer", "Kappa.Cache.SPC_22_nobody_is_struck_without_both_signatures_checked", "Kappa.Cache.SPC_22_two_signers_who_differ_strike_nobody_by_that_alone", "Kappa.Cache.SPC_22_one_result_said_twice_strikes_nobody", "Kappa.Cache.SPC_22_a_conflict_alone_unadmits_only_with_two_families_and_two_signers", "Kappa.Cache.SPC_22_a_conflicting_result_with_two_families_and_two_signers_unadmits", "Kappa.Cache.SPC_22_a_conflicting_result_with_one_signer_does_not_unadmit", "Kappa.Cache.SPC_22_a_strike_that_leaves_two_standing_signers_unadmits", "Kappa.Cache.SPC_22_a_strike_that_leaves_three_standing_signers_does_not_unadmit", "Kappa.Cache.SPC_22_a_signer_that_no_longer_stands_leaves_the_entry_unadmitted"]
+
+[[id]]
+id = "SPC-23"
+level = "build"
+suite = "kappa-cache"
+statement = "Once publishing is withdrawn nothing new is published, and in a union of two tapes the withdrawal wins. Rule only: nothing publishes, serves or switches this on. Limits: withdrawing recalls nothing already published, since others may hold it; a device that has not yet seen the withdrawal cannot apply it"
+theorems = ["Kappa.Cache.SPC_23_once_withdrawn_nothing_new_is_published", "Kappa.Cache.SPC_23_in_a_union_of_two_tapes_the_withdrawal_wins", "Kappa.Cache.SPC_23_withdrawing_recalls_nothing_already_published"]
+
+[[id]]
+id = "SPC-24"
+level = "build"
+suite = "kappa-choose"
+statement = "A result is derived, fetched or looked up by the least known cost, and at equal cost it is derived; the choice never costs more than deriving or than any path that is open, and with no known cost of deriving it derives. Rule only: nothing chooses, fetches or looks up by it. Limits: the costs are whole numbers the host hands in, and the bound is on those numbers, not on measured time; an estimate that is wrong, or a fetch that fails, can cost more; a thing with no rule to derive it is outside this row"
+theorems = ["Kappa.Choose.SPC_24_the_choice_never_costs_more_than_deriving", "Kappa.Choose.SPC_24_the_choice_never_costs_more_than_an_open_fetch", "Kappa.Choose.SPC_24_the_choice_never_costs_more_than_an_open_lookup", "Kappa.Choose.SPC_24_nothing_is_fetched_unless_fetching_is_open", "Kappa.Choose.SPC_24_nothing_is_looked_up_unless_the_lookup_is_open", "Kappa.Choose.SPC_24_with_no_known_cost_of_deriving_it_derives", "Kappa.Choose.SPC_24_a_cheaper_open_fetch_is_chosen", "Kappa.Choose.SPC_24_a_cheaper_open_lookup_is_chosen", "Kappa.Choose.SPC_24_at_equal_cost_it_derives"]
+
+[[id]]
+id = "SPC-25"
+level = "build"
+suite = "kappa-choose"
+statement = "A fetch is open only where the placement policy allows the ask (SPC-10), the result is more than a hint (KRC-06) and its cost is known; an outside lookup is open only for a public result and only with the internet yes as well. Rule only: nothing chooses, fetches or looks up by it. Limits: a lookup tells whoever answers it which kappa is wanted, and nothing here hides that; no lookup network is named or reached"
+theorems = ["Kappa.Choose.SPC_25_nothing_is_fetched_where_the_placement_policy_refuses", "Kappa.Choose.SPC_25_a_result_that_is_only_a_hint_is_derived_not_fetched", "Kappa.Choose.SPC_25_a_cost_that_is_not_known_opens_nothing", "Kappa.Choose.SPC_25_only_a_public_result_is_looked_up_outside", "Kappa.Choose.SPC_25_nothing_is_looked_up_outside_without_the_internet_yes", "Kappa.Choose.SPC_25_a_result_of_a_private_input_is_never_looked_up_outside", "Kappa.Choose.SPC_25_this_device_looks_nothing_up_outside", "Kappa.Choose.SPC_25_private_cloud_fetches_from_the_persons_own_devices", "Kappa.Choose.SPC_25_private_cloud_looks_up_a_public_result_with_the_yes"]
+
+[[id]]
+id = "SPC-26"
+level = "build"
+suite = "kappa-choose"
+statement = "Bytes whose kappa is not the one asked for are refused and the result is derived; the path taken is in no key, so a result fetched and a result derived are one object. Rule only: nothing chooses, fetches or looks up by it. Limits: the refusals are shown at the stated kappas only. Left out: hashing the bytes, which the host does"
+theorems = ["Kappa.Choose.SPC_26_bytes_with_another_kappa_are_refused", "Kappa.Choose.SPC_26_a_kappa_cut_short_is_refused", "Kappa.Choose.SPC_26_the_bytes_asked_for_are_taken", "Kappa.Choose.SPC_26_bytes_not_taken_are_never_used", "Kappa.Choose.SPC_26_a_refused_fetch_ends_in_deriving", "Kappa.Choose.SPC_26_the_path_is_not_in_the_key"]
+
+[[id]]
+id = "SPC-27"
+level = "build"
+suite = "kappa-choose"
+statement = "The cost rule passes its test only on a recorded trace where it beats always deriving and always fetching by a set margin; with no margin or an empty trace it does not pass, and a fetch that failed counts what it cost. This row is the judge and not the result: no trace is recorded and no margin is set, so the test is open. Rule only: nothing chooses, fetches or looks up by it. Limits: the thresholds hold for every total; the sums are shown for the stated traces only. Left out: whether the recorded costs are true"
+theorems = ["Kappa.Choose.SPC_27_the_test_never_passes_unless_it_beats_always_deriving_by_the_margin", "Kappa.Choose.SPC_27_the_test_never_passes_unless_it_beats_always_fetching_by_the_margin", "Kappa.Choose.SPC_27_the_test_never_passes_with_no_margin_set", "Kappa.Choose.SPC_27_an_empty_trace_never_passes", "Kappa.Choose.SPC_27_a_trace_that_beats_both_by_the_margin_passes", "Kappa.Choose.SPC_27_a_trace_that_misses_the_margin_fails", "Kappa.Choose.SPC_27_a_fetch_that_failed_counts_what_it_cost"]

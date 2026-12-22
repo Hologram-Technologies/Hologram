@@ -80,3 +80,77 @@ Feature: kappa-space
     And prism-code check has Lean's kernel prove Kappa.Space.SPC_10_a_private_result_never_goes_to_a_public_cache_unsealed
     And prism-code check has Lean's kernel prove Kappa.Space.SPC_10_a_sealed_private_result_reaches_a_public_holder_only_under_hybrid_cloud
     Then prism-code build replays the hub vectors
+
+  @SPC-11 @build
+  Scenario: A grant lets one person read another person's result
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_11_a_grant_is_a_step_record
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_11_a_grant_is_read_as_a_grant
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_11_it_names_the_result
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_11_it_names_the_reader
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_11_it_names_the_window
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_11_it_holds_addresses_only_so_its_length_is_fixed
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_11_a_step_of_another_rule_is_not_a_grant
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_11_a_revocation_is_not_a_grant
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_11_a_node_is_not_a_grant
+    Then prism-code build replays the hub vectors
+
+  @SPC-12 @build
+  Scenario: A grant opens only while it stands
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_grant_opens_only_when_its_signer_owns_the_result
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_grant_opens_only_when_its_signature_holds
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_grant_opens_only_while_its_signing_device_stands
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_grant_opens_only_inside_its_window
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_revoked_grant_never_opens
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_missing_clock_opens_nothing
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_missing_fact_opens_nothing
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_standing_grant_opens_inside_its_window
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_grant_is_shut_one_moment_after_its_window
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_grant_is_shut_one_moment_before_its_window
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_removed_devices_grant_opens_nothing
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_12_a_standing_devices_grant_opens
+    Then prism-code build replays the hub vectors
+
+  @SPC-13 @build
+  Scenario: A grant opens the one result it names, for the one reader it names, on the one window it names, and nothing else
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_13_a_grant_opens_the_result_it_names
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_13_it_never_opens_an_object_it_does_not_name
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_13_it_never_opens_for_another_reader
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_13_it_never_opens_on_another_window
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_13_window_bytes_of_another_length_open_nothing
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_13_a_step_that_is_no_grant_opens_nothing
+    Then prism-code build replays the hub vectors
+
+  @SPC-14 @build
+  Scenario: A grant is revoked by a Step of rule revoke that names it, signed by a standing device of the person who owns the result; in a union of two tapes revocation wins, and nothing sealed after the revocation opens for the reader (KST-02). Limits
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_14_in_a_union_of_two_tapes_revocation_wins
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_14_a_grant_stands_in_a_union_only_when_neither_tape_revokes_it
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_14_only_the_person_who_owns_the_result_revokes
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_14_nothing_sealed_after_the_revocation_opens_for_the_reader
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_14_a_revocation_names_its_grant
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_14_a_revocation_of_another_grant_leaves_this_one
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_14_a_grant_is_not_a_revocation
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_14_a_revocation_whose_signature_was_not_checked_leaves_the_fact_missing
+    Then prism-code build replays the hub vectors
+
+  @SPC-15 @build
+  Scenario: A grant never makes a result public
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_15_a_grant_never_makes_a_private_result_public
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_15_the_public_flag_is_the_one_of_the_inputs
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_15_the_readers_copy_leaves_the_device_only_sealed
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_15_a_public_holder_gets_the_readers_copy_only_sealed_and_only_under_hybrid_cloud
+    Then prism-code build replays the hub vectors
+
+  @SPC-16 @build
+  Scenario: Asking for a granted result is a cache ask under the reader's own preset (SPC-10)
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_16_asking_for_a_granted_result_is_a_cache_ask
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_16_a_reader_on_this_device_asks_nobody
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_16_a_reader_under_private_cloud_asks_no_outside_holder
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_16_a_reader_under_hybrid_cloud_asks_an_outside_holder_for_the_sealed_result
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_16_a_reader_never_asks_an_outside_holder_for_it_unsealed
+    Then prism-code build replays the hub vectors

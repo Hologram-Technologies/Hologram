@@ -321,7 +321,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-54 @build
-  Scenario: The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off
+  Scenario: The container registry socket serves only a pinned digest whose bytes are both its address and its digest, and guarantees supply only with fallback off; whether the bytes match is told to the rule, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Sockets.HCI_54_a_digest_outside_the_pinned_set_is_refused
     Then prism-code build replays the hub vectors
@@ -495,13 +495,13 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-83 @build
-  Scenario: An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned
+  Scenario: An image is served only when the catalogue lists it, it is held and its bytes have the digest asked for or pinned; the digest is computed by the model's evaluator, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Registry.HCI_83_an_image_outside_the_catalogue_is_never_served
     Then prism-code build replays the hub vectors
 
   @HCI-84 @build
-  Scenario: An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 is tested by examples, the four AWS publishes for S3 among them, not proved
+  Scenario: An S3 request is accepted only when its form, key, scope, signed headers, time, body digest and signature all hold, whatever its region is, and a bare plus in its query is refused; the model writes the text to sign and never receives the key; that this text follows AWS Signature Version 4 and that its SHA-256 is right are tested by examples, the four AWS publishes for S3 among them, not proved
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Signing.HCI_84_a_request_is_accepted_only_with_every_part_of_its_signature
     Then prism-code build replays the hub vectors
@@ -618,6 +618,24 @@ Feature: hci
   Scenario: A machine resumes only as the guest kind its saved state was made under; another kind, or a missing one, is refused as machine.guest-mismatch (203)
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_114_the_same_guest_resumes, Hci.MachineRecord.HCI_114_the_engines_own_kernel_resumes_as_itself, Hci.MachineRecord.HCI_114_another_guest_is_refused, Hci.MachineRecord.HCI_114_a_missing_guest_never_permits
+    Then prism-code build replays the hub vectors
+
+  @HCI-115 @build
+  Scenario: A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_115_the_record_names_its_boot, Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none, Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole, Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused, Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole
+    Then prism-code build replays the hub vectors
+
+  @HCI-124 @build
+  Scenario: In a guest with a PC's address map, an address belongs to one device or to nobody: seven windows of 512 bytes from 0xD0000000, one a device, then the 32 bytes of the interrupt chip at 0xFEC00000. The ARM64 machine has another map (HCI-93). The rule is evaluated at each of the 3,584 addresses of the windows and the 32 of the chip, and gives that device and that offset; for every other address it is proved that it is nobody's. Read, not proved: that the definition which walks a range tries every address in it, and that the windows, the chip and the rest are together every address. Left out: the length of an access, so one that starts in a window and runs past its end is not refused here
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Address.HCI_124_each_of_the_512_addresses_of_the_first_window_is_checked, Hci.Address.HCI_124_each_of_the_512_addresses_of_the_second_window_is_checked, Hci.Address.HCI_124_each_of_the_512_addresses_of_the_third_window_is_checked, Hci.Address.HCI_124_each_of_the_512_addresses_of_the_fourth_window_is_checked, Hci.Address.HCI_124_each_of_the_512_addresses_of_the_fifth_window_is_checked, Hci.Address.HCI_124_each_of_the_512_addresses_of_the_sixth_window_is_checked, Hci.Address.HCI_124_each_of_the_512_addresses_of_the_seventh_window_is_checked, Hci.Address.HCI_124_each_of_the_32_addresses_of_the_interrupt_chip_is_checked, Hci.Address.HCI_124_the_check_answers_0_when_one_device_is_wrong, Hci.Address.HCI_124_the_check_answers_0_when_one_offset_is_wrong, Hci.Address.HCI_124_an_address_outside_every_window_is_nobodys, Hci.Address.HCI_124_the_seven_windows_start_512_bytes_apart, Hci.Address.HCI_124_one_byte_past_each_edge_is_nobodys
+    Then prism-code build replays the hub vectors
+
+  @HCI-125 @build
+  Scenario: In a guest with a PC's address map, memory runs from 0 to at most 3 GiB and what is past that continues at 4 GiB. A range of guest addresses is accepted only when all of it is memory, and then its place lies inside the machine's memory; the gap below 4 GiB is never memory, the two parts never share a place, and no byte of memory is a device's. Proved for every size, address and length
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.Address.HCI_125_an_accepted_range_lies_inside_memory, Hci.Address.HCI_125_no_accepted_range_touches_the_gap_below_4_gib, Hci.Address.HCI_125_a_range_in_memory_is_accepted, Hci.Address.HCI_125_the_two_parts_never_share_a_place, Hci.Address.HCI_125_no_byte_of_memory_is_a_devices, Hci.Address.HCI_125_eight_gib_continues_above_4_gib, Hci.Address.HCI_125_the_last_byte_is_accepted_and_the_next_is_not
     Then prism-code build replays the hub vectors
 
   @HCI-98 @build

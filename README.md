@@ -9,9 +9,9 @@
 
 <h2>Your sovereign intelligence</h2>
 
-<h3>Next-generation virtual infrastructure for sovereign intelligence.</h3>
+<h3>Next-generation open virtual infrastructure for self-verifying intelligence.</h3>
 
-<p><em>Runs in a browser tab; nothing to install.</em></p>
+<p><em>Seamlessly run content-addressable Linux VMs, from edge to cloud.</em></p>
 
 </div>
 
@@ -28,7 +28,7 @@
   &nbsp;
   <a href="https://github.com/UOR-Foundation/kappa-registry"><img src="https://img.shields.io/badge/Named%20by%20content-%CE%BA-302b28?style=flat&labelColor=151312&logo=data%3Aimage%2Fpng%3Bbase64%2CiVBORw0KGgoAAAANSUhEUgAAACgAAAAoCAAAAACpleexAAADzklEQVR4nKRTe1BUZRT%2F3b37cHEJRJeHEkJgbmagZMTI02HtMTYbo4kI8dKlxggJCEIy9wFqZpQZPnosf8CMRprTiOWEwgoozDbtjD0ke7gCwyQpiLRIyz7ubb61e6%2BoMc70%2B%2B7c851zfvPdc37fuSLcJ%2F4XMbDMj9tOi6c7r55I4xweNLfhoCwddXWMXMsauTotUfrKsv0Pd4SfVnySork4wUXvxgpDKHzeQBmq%2FeBbWijh4ncgWP8UBZTMRhn8PwQQrl93r15pbYkcwAItUA7EryeSxBhSuDSP6MYYimxMEi8ROhnx6HU7ZnAM75KV5IuJRXoygNcBhBYRF5i7NZ0Y3EovaThNl4JxSz3PFAAgR8%2FMlVMMDRcmM4pW8sSVY%2F0NToYSs55s3aWPblAIz5OhzntvrCY0SdAx0fbNSyG9jIdhA3w%2FKFAFLZ27L9HaA7BsdJFV%2BUubcNefqmvOv6UG4DGurwvJ7zdlnPQAeLBatc0%2BcF0YCnbYo%2Bw1uHVRwFDArmP1ozXxPcCcLav2NLOZh6dMT1M%2B2DM7Vm%2Bavaf%2F5s9Mu9tmlD1fWX9wAonnWFYgOvGXIwRwvReV0266uBiRfe%2BfKU%2BotJNZaoVLaOZJCy7UfoXUXJO9L8%2Bc6VjWUkydb9MODeOFrj8R9y0vjxQY%2F3xTUJeBZdrbM8KSrKk7XZvPdmetPbbgKCATBCcKX6gKdsRSySyomAiH9TUqwYfBwpa8f7N8M4B%2Bbbrsp3c63%2F1OfqqxVWLbbX672efLRWTU2dsEP4eMTtuNLuWGJYsHjkcM9Z0Yf%2FnR%2BWH1P7qpyMtI6OZPZEA%2FYgEYqzyS6dnYwDbl%2FtAaH9HoBMwpACPU6ELWIQBrFu0dPbzN1w7PcJ3lwJGK71uAruROl1Cj6IHg3%2FD49oHaP9iBic%2BMqgq77CQzuP2aUY1TabfK876w%2FImDqmLn%2FkEgYcb1tvmaK03mQo8Fgx1h%2BYOXls%2Fp5j%2B98Ndim45MAfw0X%2BgPKfdtlEw8Rmo3n80JCBwRalz10IGRpW6X0zmZc3ymnnnu5t5ZhWua5RKpVEL7ZpsE4pZMu2ieQiKb4dO92dsjRncHisb%2BdkxOjqcc2cVJDVDztq4mFkjLBFABYAWRGgh4UyPcCVmiuNpniYUu3PtzifXEwYsVCo7BQ5ykVwGQGIEyoCoCgHpnNJedAjq30h%2BIS0c5YrVAiEEtuheNPP7lG8SoVpSiBnThqzIuzA3Y7YjK%2Fv1rrfNKb1Bqw2Uuxk%2FilCWKLRj2d4gtR5k7EndDUTX2cTDnTAtqFv0fmfvBPwMALsVLhCOlIw0AAAAASUVORK5CYII%3D" alt="Named by content, κ" /></a>
   &nbsp;
-  <a href="LICENSE"><img src="https://img.shields.io/badge/License-AGPL--3.0-302b28?style=flat&labelColor=151312&logo=gnu&logoColor=white" alt="License: AGPL-3.0" /></a>
+  <a href="LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-302b28?style=flat&labelColor=151312&logo=apache&logoColor=white" alt="License: Apache-2.0" /></a>
   &nbsp;
   <a href="https://x.com/hologramfuture"><img src="https://img.shields.io/badge/Follow-000000?style=flat&logo=x&logoColor=white" alt="Follow Hologram on X" /></a>
 </p>
@@ -132,4 +132,4 @@ See [Contributing](.github/CONTRIBUTING.md) and the [rules for every change](AGE
 
 ## Licence
 
-Open source under [AGPL-3.0](LICENSE). To keep your changes closed, ask [Hologram Technologies Inc.](https://icis.corp.delaware.gov/ecorp/entitysearch/NameSearch.aspx) (Delaware file number 10300281) for a commercial licence. [LICENSING.md](LICENSING.md) says what each covers; vendored parts keep their own licences.
+Open source under [Apache-2.0](LICENSE). [LICENSING.md](LICENSING.md) says what it covers; vendored parts keep their own licences.

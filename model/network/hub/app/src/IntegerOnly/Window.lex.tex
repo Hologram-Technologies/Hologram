@@ -1,0 +1,281 @@
+\begin{lexlean}{IntegerOnly.Window}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: groupsOf,
+  parameters: [length : Nat],
+  result: Nat,
+  body: (prim quotient (length + 16383) 16384 0 : Nat)
+}
+
+definition{
+  name: firstGroup,
+  parameters: [pos : Nat, length : Nat],
+  result: Nat,
+  body: (prim quotient (if (pos <? length) then pos else (prim subtract length 1 : Nat)) 16384 0 : Nat)
+}
+
+definition{
+  name: startOf,
+  parameters: [pos : Nat, length : Nat],
+  result: Nat,
+  body: (prim multiply 16384 (firstGroup pos length) : Nat)
+}
+
+definition{
+  name: countOf,
+  parameters: [pos : Nat, length : Nat],
+  result: Nat,
+  body: (if (49152 <? (prim subtract length (startOf pos length) : Nat)) then 49152 else (prim subtract length (startOf pos length) : Nat))
+}
+
+definition{
+  name: groupsIn,
+  parameters: [pos : Nat, length : Nat],
+  result: Nat,
+  body: (if (3 <? (prim subtract (groupsOf length) (firstGroup pos length) : Nat)) then 3 else (prim subtract (groupsOf length) (firstGroup pos length) : Nat))
+}
+
+definition{
+  name: holdsLast,
+  parameters: [pos : Nat, length : Nat],
+  result: Nat,
+  body: (if (((startOf pos length) + (countOf pos length)) =? length) then 1 else 0)
+}
+
+definition{
+  name: side,
+  parameters: [index : Nat, count : Nat],
+  result: Nat,
+  body: (if ((prim remainder index 2 0 : Nat) =? 1) then 1 else (if ((index + 1) <? count) then 2 else 0))
+}
+
+definition{
+  name: parentOf,
+  parameters: [index : Nat],
+  result: Nat,
+  body: (prim quotient index 2 0 : Nat)
+}
+
+definition{
+  name: above,
+  parameters: [count : Nat],
+  result: Nat,
+  body: (prim quotient (count + 1) 2 0 : Nat)
+}
+
+definition{
+  name: rootFlag,
+  parameters: [count : Nat],
+  result: Nat,
+  body: (if (count =? 2) then 1 else 0)
+}
+
+definition{
+  name: outcome,
+  parameters: [good : Nat, finished : Nat, last : Nat, moved : Nat],
+  result: Nat,
+  body: (if (not (good =? 1)) then 0 else (if (finished =? 1) then (if (last =? 1) then 3 else 2) else (if (moved =? 1) then 2 else 1)))
+}
+
+definition{
+  name: pathLength,
+  parameters: [fuel : Nat, index : Nat, count : Nat],
+  result: Nat,
+  body: (match fuel | Nat.zero => 0 | Nat.succ more => (if (count <=? 1) then 0 else ((if ((side index count) =? 0) then 0 else 1) + (pathLength more (parentOf index) (above count))))),
+  recursive_argument: fuel
+}
+
+definition{
+  name: breaks_a_window_starts_no_later_than_the_place_asked_for,
+  parameters: [pos : Nat, length : Nat],
+  result: Bool,
+  body: ((pos <? length) && (not ((startOf pos length) <=? pos)))
+}
+
+theorem{
+  name: INT_10_a_window_starts_no_later_than_the_place_asked_for,
+  parameters: [pos : Nat, length : Nat],
+  statement: ((breaks_a_window_starts_no_later_than_the_place_asked_for pos length) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_window_starts_no_later_than_the_place_asked_for, countOf, firstGroup, startOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_window_ends_after_the_place_asked_for,
+  parameters: [pos : Nat, length : Nat],
+  result: Bool,
+  body: ((pos <? length) && (not (pos <? ((startOf pos length) + (countOf pos length)))))
+}
+
+theorem{
+  name: INT_10_a_window_ends_after_the_place_asked_for,
+  parameters: [pos : Nat, length : Nat],
+  statement: ((breaks_a_window_ends_after_the_place_asked_for pos length) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_window_ends_after_the_place_asked_for, countOf, firstGroup, startOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_window_ends_inside_the_file,
+  parameters: [pos : Nat, length : Nat],
+  result: Bool,
+  body: ((0 <? length) && (not (((startOf pos length) + (countOf pos length)) <=? length)))
+}
+
+theorem{
+  name: INT_10_a_window_ends_inside_the_file,
+  parameters: [pos : Nat, length : Nat],
+  statement: ((breaks_a_window_ends_inside_the_file pos length) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_window_ends_inside_the_file, countOf, firstGroup, startOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_window_gives_enough_or_reaches_the_end,
+  parameters: [pos : Nat, length : Nat],
+  result: Bool,
+  body: ((pos <? length) && (not (((pos + 32769) <=? ((startOf pos length) + (countOf pos length))) || (((startOf pos length) + (countOf pos length)) =? length))))
+}
+
+theorem{
+  name: INT_10_a_window_gives_enough_or_reaches_the_end,
+  parameters: [pos : Nat, length : Nat],
+  statement: ((breaks_a_window_gives_enough_or_reaches_the_end pos length) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_window_gives_enough_or_reaches_the_end, countOf, firstGroup, startOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_sibling_lies_inside_its_level,
+  parameters: [index : Nat, count : Nat],
+  result: Bool,
+  body: ((index <? count) && ((((side index count) =? 1) && (index =? 0)) || (((side index count) =? 2) && (count <=? (index + 1)))))
+}
+
+theorem{
+  name: INT_10_a_sibling_lies_inside_its_level,
+  parameters: [index : Nat, count : Nat],
+  statement: ((breaks_a_sibling_lies_inside_its_level index count) = false),
+  proof: linear_arithmetic{definitions: [breaks_a_sibling_lies_inside_its_level, side]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_only_the_last_of_a_level_goes_up_alone,
+  parameters: [index : Nat, count : Nat],
+  result: Bool,
+  body: ((index <? count) && (((side index count) =? 0) && (not ((index + 1) =? count))))
+}
+
+theorem{
+  name: INT_10_only_the_last_of_a_level_goes_up_alone,
+  parameters: [index : Nat, count : Nat],
+  statement: ((breaks_only_the_last_of_a_level_goes_up_alone index count) = false),
+  proof: linear_arithmetic{definitions: [breaks_only_the_last_of_a_level_goes_up_alone, side]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_parent_lies_inside_the_level_above,
+  parameters: [index : Nat, count : Nat],
+  result: Bool,
+  body: ((index <? count) && (not ((parentOf index) <? (above count))))
+}
+
+theorem{
+  name: INT_10_a_parent_lies_inside_the_level_above,
+  parameters: [index : Nat, count : Nat],
+  statement: ((breaks_a_parent_lies_inside_the_level_above index count) = false),
+  proof: linear_arithmetic{definitions: [above, breaks_a_parent_lies_inside_the_level_above, parentOf]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_each_level_is_smaller_than_the_one_below,
+  parameters: [count : Nat],
+  result: Bool,
+  body: ((1 <? count) && (not ((above count) <? count)))
+}
+
+theorem{
+  name: INT_10_each_level_is_smaller_than_the_one_below,
+  parameters: [count : Nat],
+  statement: ((breaks_each_level_is_smaller_than_the_one_below count) = false),
+  proof: linear_arithmetic{definitions: [above, breaks_each_level_is_smaller_than_the_one_below]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_the_root_flag_is_only_for_two_nodes,
+  parameters: [count : Nat],
+  result: Bool,
+  body: (((rootFlag count) =? 1) && (not (count =? 2)))
+}
+
+theorem{
+  name: INT_10_the_root_flag_is_only_for_two_nodes,
+  parameters: [count : Nat],
+  statement: ((breaks_the_root_flag_is_only_for_two_nodes count) = false),
+  proof: linear_arithmetic{definitions: [breaks_the_root_flag_is_only_for_two_nodes, rootFlag]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: INT_10_two_nodes_leave_one,
+  parameters: [],
+  statement: ((above 2) = 1),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_one_node_left_means_the_root_flag,
+  parameters: [count : Nat],
+  result: Bool,
+  body: ((1 <? count) && (((above count) =? 1) && (not ((rootFlag count) =? 1))))
+}
+
+theorem{
+  name: INT_10_one_node_left_means_the_root_flag,
+  parameters: [count : Nat],
+  statement: ((breaks_one_node_left_means_the_root_flag count) = false),
+  proof: linear_arithmetic{definitions: [above, breaks_one_node_left_means_the_root_flag, rootFlag]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_nothing_follows_from_a_window_whose_address_differs,
+  parameters: [good : Nat, finished : Nat, last : Nat, moved : Nat],
+  result: Bool,
+  body: ((not (good =? 1)) && (not ((outcome good finished last moved) =? 0)))
+}
+
+theorem{
+  name: INT_10_nothing_follows_from_a_window_whose_address_differs,
+  parameters: [good : Nat, finished : Nat, last : Nat, moved : Nat],
+  statement: ((breaks_nothing_follows_from_a_window_whose_address_differs good finished last moved) = false),
+  proof: linear_arithmetic{definitions: [breaks_nothing_follows_from_a_window_whose_address_differs, outcome]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_no_verdict_without_the_files_last_group,
+  parameters: [good : Nat, finished : Nat, last : Nat, moved : Nat],
+  result: Bool,
+  body: (((outcome good finished last moved) =? 3) && (not ((good =? 1) && ((finished =? 1) && (last =? 1)))))
+}
+
+theorem{
+  name: INT_10_no_verdict_without_the_files_last_group,
+  parameters: [good : Nat, finished : Nat, last : Nat, moved : Nat],
+  statement: ((breaks_no_verdict_without_the_files_last_group good finished last moved) = false),
+  proof: linear_arithmetic{definitions: [breaks_no_verdict_without_the_files_last_group, outcome]},
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,34 @@
+name: The integer-only model, built from this commit
+description: Places the hub's rules, the standard BLAKE3 and the hub's record forms, builds the model the float gate asks, and leaves it at $RUNNER_TEMP/integer-only.holo.
+runs:
+  using: composite
+  steps:
+    - shell: bash -eo pipefail {0}
+      run: |
+        p=model/foundation/integer-only h=model/network/hub/app/src
+        # The hub's rules are placed for the build (a generated copy, never committed here), as the content store does.
+        mkdir -p $p/src/IntegerOnly $p/src/Foundation/View/Text/V1
+        cp $h/IntegerOnly/*.lex.tex $p/src/IntegerOnly/
+        cp $h/Foundation/Text.lex.tex $p/src/Foundation/
+        cp $h/Foundation/View/Text/V1/Model.lex.tex $p/src/Foundation/View/Text/V1/
+        # INT-10: the standard library's BLAKE3, and the Sha256 it imports without that file's three theorems. They compute a
+        # digest, which prism-code cannot prove, and it then refuses the whole project. The cut goes by line number, so the
+        # file is held to its BLAKE3 before the cut and after it: any other bytes stop here.
+        s=model/compute/tensor/std/src
+        b3() { node --input-type=module -e 'import { readFileSync } from "node:fs"; import { blake3 } from "./hosts/web/vendor/prism-code/src/blake3.mjs"; console.log(Buffer.from(blake3(readFileSync(process.argv[1]))).toString("hex"))' "$1"; }
+        cp $s/Blake3.lex.tex $p/src/
+        [ "$(b3 $s/Sha256.lex.tex)" = 2bac73b82f1a8db1954ab7cce35de9c19145e2a5470960f7603c1cf61ace3085 ] || { echo "Sha256.lex.tex is not the file this cut was made for"; exit 1; }
+        sed '320,326d;328,334d;336,342d' $s/Sha256.lex.tex > $p/src/Sha256.lex.tex
+        [ "$(b3 $p/src/Sha256.lex.tex)" = 0aaeb93e315bdcb601715b3eba92d3c7ccda810d8332f45f218d40c140951fec ] || { echo "the cut gave another file"; exit 1; }
+        # INT-11: the hub's own record forms, without their theorems, which the hub's build proves on this same commit.
+        mkdir -p $p/src/Kappa
+        without_theorems() {
+          grep -q '^theorem{' $h/Kappa/$1.lex.tex || { echo "Kappa/$1.lex.tex has no theorem line to leave out"; exit 1; }
+          sed '/^theorem{/d' $h/Kappa/$1.lex.tex > $p/src/Kappa/$1.lex.tex
+          if grep 'theorem{' $p/src/Kappa/$1.lex.tex; then echo "a theorem is left in the cut of Kappa/$1.lex.tex"; exit 1; fi
+        }
+        without_theorems Object
+        without_theorems Record
+        # 0.11.15, because 0.11.14 builds no program that computes BLAKE3.
+        (cd $p && npx --yes prism-code@0.11.15 build --json | tee "$RUNNER_TEMP/integer-only-build.json")
+        cp $p/.prism/build/integer-only.holo "$RUNNER_TEMP/integer-only.holo"

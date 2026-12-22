@@ -4,7 +4,9 @@
 # Needs a checkout and `actions: read`.
 #
 # A mark counts only when the run that kept it ran this repository's own code: a pull request from a fork runs its own
-# copy of the workflow and could otherwise upload a mark for any κ, which anyone can compute, without building.
+# copy of the workflow and could otherwise upload a mark for any κ, which anyone can compute, without building. It counts
+# only when that run was this very workflow, and its head commit holds every path of the κ exactly as the commit asking
+# does: a branch with another workflow, or other inputs, that uploaded the name keeps no mark that counts.
 name: kappa pass
 description: The scoped κ of a workflow's inputs, and the run that already passed them whole, if any.
 inputs:
@@ -28,6 +30,9 @@ outputs:
   passed:
     description: The id of the run that kept the mark, or empty.
     value: ${{ steps.k.outputs.passed }}
+  attempt:
+    description: The attempt of that run that kept the mark, or empty.
+    value: ${{ steps.k.outputs.attempt }}
   skip:
     description: true when the inputs passed and this event may skip (a pull request, or a push to main); never on a request or a tag.
     value: ${{ steps.k.outputs.skip }}
@@ -47,13 +52,28 @@ runs:
         REF: ${{ github.ref }}
       run: |
         set -euo pipefail
-        if [ -n "$WITHOUT" ]; then kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" --without $WITHOUT)
-        else kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE"); fi
+        said="$RUNNER_TEMP/kappa-paths-$SCOPE"
+        if [ -n "$WITHOUT" ]; then kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" --without $WITHOUT 2> "$said")
+        else kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" 2> "$said"); fi
+        paths=$(sed -n 's/^κ paths: //p' "$said")
+        [ -n "$paths" ] || { echo "::error::no κ paths for $WORKFLOW"; exit 1; }
         mark="$SCOPE-pass-${kappa#blake3:}"
-        passed=$(gh api "repos/$REPO/actions/artifacts?name=$mark&per_page=20" \
-          --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $REPO_ID)][0].workflow_run.id // empty" || true)
+        # Each unexpired mark of this repository's own runs, then two checks on the run that kept it: it is this workflow
+        # (GitHub's path for it), and its head commit holds the κ's paths as this commit does. The first that holds counts.
+        passed="" attempt=""
+        while read -r run head; do
+          [ -n "$run" ] || continue
+          ran=$(gh api "repos/$REPO/actions/runs/$run" --jq '"\(.path) \(.run_attempt) \(.head_sha)"' < /dev/null 2>/dev/null) || continue
+          read -r path at sha <<< "$ran"
+          [ "${path%%@*}" = "$WORKFLOW" ] && [ "$sha" = "$head" ] || continue
+          git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q --no-tags --depth=1 --filter=blob:none origin "$sha" < /dev/null 2>/dev/null || continue
+          git diff --quiet HEAD "$sha" -- $paths < /dev/null 2>/dev/null || continue
+          passed=$run attempt=$at
+          break
+        done < <(gh api "repos/$REPO/actions/artifacts?name=$mark&per_page=20" \
+          --jq ".artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $REPO_ID) | \"\\(.workflow_run.id) \\(.workflow_run.head_sha)\"" 2>/dev/null || true)
         skip=false
         if [ -n "$passed" ] && { [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; }; then skip=true; fi
-        printf 'kappa=%s\nmark=%s\npassed=%s\nskip=%s\n' "$kappa" "$mark" "$passed" "$skip" >> "$GITHUB_OUTPUT"
-        if [ "$skip" = true ]; then echo "$SCOPE: these inputs ($kappa) passed whole in run $passed; nothing is run again."
-        else echo "$SCOPE: κ $kappa${passed:+, passed in run $passed, but a $EVENT always runs}${passed:-, not yet passed}."; fi | tee -a "$GITHUB_STEP_SUMMARY"
+        printf 'kappa=%s\nmark=%s\npassed=%s\nattempt=%s\nskip=%s\n' "$kappa" "$mark" "$passed" "$attempt" "$skip" >> "$GITHUB_OUTPUT"
+        if [ "$skip" = true ]; then echo "$SCOPE: these inputs ($kappa) passed whole in run $passed, attempt $attempt; nothing is run again."
+        else echo "$SCOPE: κ $kappa${passed:+, passed in run $passed, attempt $attempt, but a $EVENT always runs}${passed:-, not yet passed}."; fi | tee -a "$GITHUB_STEP_SUMMARY"
