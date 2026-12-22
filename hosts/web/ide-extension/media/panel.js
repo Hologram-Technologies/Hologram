@@ -283,7 +283,7 @@
   function changesCard() {
     if (!state.review.length) return null;
     const added = state.review.reduce((s, f) => s + f.added, 0), removed = state.review.reduce((s, f) => s + f.removed, 0);
-    return el("div", { class: "changes" },
+    return el("div", { class: "changes", on: { pointerdown: hold } },
       el("div", { class: "changes-head" }, el("span", { class: "count", text: `${state.review.length} file${state.review.length === 1 ? "" : "s"}` }), el("span", { class: "add", text: `+${added}` }), el("span", { class: "del", text: `−${removed}` }), el("span", { class: "spacer" }),
         el("button", { class: "btn", on: { click: () => vscode.postMessage({ type: "undoAll" }) } }, "Undo all"),
         el("button", { class: "btn primary", title: "Keep every change (Ctrl+Enter in a file)", on: { click: () => vscode.postMessage({ type: "keepAll" }) } }, "Keep all")),
@@ -359,12 +359,12 @@
   }
 
   // Drawing the thread makes its buttons anew, and a press on one that is gone when it is released is no click: Keep all
-  // then did nothing. So while a press is down in the thread a draw waits, and is made once when the press has been heard.
+  // then did nothing. So while a press is down on Keep all, Undo all or Undo a draw waits, and is made once when it has been heard.
   // The wait ends by itself: on the release or its cancel, when the window loses the focus, or after a second at most.
   let drawNow = drawAll, owed = () => {}, bound = 0;
   function drawThread() { drawNow(); }
   const released = () => { clearTimeout(bound); const late = owed; drawNow = drawAll; owed = () => {}; late(); };
-  thread.addEventListener("pointerdown", () => { drawNow = () => { owed = drawAll; }; clearTimeout(bound); bound = setTimeout(released, 1000); });
+  const hold = () => { drawNow = () => { owed = drawAll; }; clearTimeout(bound); bound = setTimeout(released, 1000); };
   const heard = () => setTimeout(released);
   window.addEventListener("pointerup", heard);
   window.addEventListener("pointercancel", heard);
@@ -402,7 +402,7 @@
     const changes = changesCard();
     if (changes) thread.append(changes);
     // Keeping is a two-way door: the live files as they were just before are kept, and Undo puts them back exactly.
-    else if (state.kept) thread.append(el("div", { class: "changes kept" },
+    else if (state.kept) thread.append(el("div", { class: "changes kept", on: { pointerdown: hold } },
       el("div", { class: "changes-head" }, el("span", { class: "count", text: "Kept" }), el("span", { class: "spacer" }),
         el("button", { class: "btn", title: "Put the files back as they were before Keep all", on: { click: () => { state.kept = false; vscode.postMessage({ type: "undoKeep" }); drawThread(); } } }, "Undo"))));
     thread.scrollTop = thread.scrollHeight;
