@@ -293,26 +293,24 @@ mod q8 {
         let scale = scale_of(bits) as i128;
         let mut row = vec![bits as u8, (bits >> 8) as u8];
         row.extend([0x7fu8; 32]);
-        let declined = || SPENT.with(|s| s.declined.get());
+        let w = Bytes::lit(&row);
+        let x = |v: i64| List::onto(vec![v; 32], List::nil());
         // The bound is scale * 128 * largest input * cols; with 32 columns this is the largest input it allows.
         let edge = (i64::MAX as i128 / (scale * 128 * 32)) as i64;
-        for (v, refused) in [(edge, false), (edge + 1, true)] {
-            assert!((scale * 128 * v as i128 * 32 > i64::MAX as i128) == refused, "input {v}: the bound is not where the test puts it");
-            let w = Bytes::lit(&row);
-            let before = declined();
-            let fast = rows(&w, 32, &List::onto(vec![v; 32], List::nil()), 0, 1);
-            if refused {
-                assert!(fast.is_none(), "input {v}: a row past the i64 bound was not refused");
-                assert_eq!(declined(), before + 1, "input {v}: the refusal was not counted");
-            } else {
-                let plain = (scale * 127 * 32 * v as i128 / (1 << 24)) as i64;
-                assert_eq!(fast.map(|l| l.items()), Some(vec![plain]), "input {v}: a row below the bound was not taken, or is not the plain sum");
-            }
-            let mine = ROWS(w.clone(), 32, List::onto(vec![v; 32], List::nil()), 0, 1).map(|l| l.items()).ok();
-            let theirs = ROWS_generated(w, 32, List::onto(vec![v; 32], List::nil()), 0, 1).map(|l| l.items()).ok();
-            assert_eq!(mine, theirs, "input {v}: ROWS and the generated code differ");
-        }
-        println!("q8 guard: a row past the i64 bound refused and counted; one just below it taken and equal to the plain sum");
+        assert!(scale * 128 * edge as i128 * 32 <= i64::MAX as i128, "the row at the bound is not within it");
+        assert!(scale * 128 * (edge + 1) as i128 * 32 > i64::MAX as i128, "the row past the bound is not past it");
+        let before = SPENT.with(|s| s.declined.get());
+        // At the bound: taken, and the plain sum.
+        let plain = (scale * 127 * 32 * edge as i128 / (1 << 24)) as i64;
+        assert_eq!(rows(&w, 32, &x(edge), 0, 1).map(|l| l.items()), Some(vec![plain]), "a row at the bound was not taken, or is not the plain sum");
+        assert_eq!(SPENT.with(|s| s.declined.get()), before, "a row at the bound was counted as refused");
+        // Past the bound: refused, and the refusal counted.
+        assert!(rows(&w, 32, &x(edge + 1), 0, 1).is_none(), "a row past the i64 bound was not refused");
+        assert_eq!(SPENT.with(|s| s.declined.get()), before + 1, "the refusal was not counted");
+        // In both cases ROWS answers what the generated code answers.
+        assert_eq!(ROWS(w.clone(), 32, x(edge), 0, 1).map(|l| l.items()).ok(), ROWS_generated(w.clone(), 32, x(edge), 0, 1).map(|l| l.items()).ok(), "at the bound: ROWS and the generated code differ");
+        assert_eq!(ROWS(w.clone(), 32, x(edge + 1), 0, 1).map(|l| l.items()).ok(), ROWS_generated(w, 32, x(edge + 1), 0, 1).map(|l| l.items()).ok(), "past the bound: ROWS and the generated code differ");
+        println!("q8 guard: a row past the i64 bound refused and counted; one at the bound taken and equal to the plain sum");
     }
 
     pub fn rows(w: &Bytes, cols: u64, x: &List<i64>, start: u64, left: u64) -> Option<List<i64>> {
