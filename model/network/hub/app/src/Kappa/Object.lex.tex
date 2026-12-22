@@ -33,13 +33,13 @@ definition{name: linkItem, parameters: [digest : Bytes], result: Bytes, body: (F
 
 structure{name: Field, type_parameters: [], parameters: [], fields: [{name: key, type: Bytes}, {name: item, type: Bytes}]}
 
-definition{name: bytesBefore, parameters: [a : Bytes, b : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => false | Nat.succ more => (if ((Foundation.Text::at a i) <? (Foundation.Text::at b i)) then true else (if ((Foundation.Text::at a i) =? (Foundation.Text::at b i)) then (bytesBefore a b (i + 1) more) else false))), recursive_argument: fuel}
+definition{name: bytesBefore, parameters: [a : Bytes, b : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => false | Nat.succ more => (if ((Foundation.Text::at a i) <? (Foundation.Text::at b i)) then true else (if ((Foundation.Text::at a i) =? (Foundation.Text::at b i)) then (bytesBefore a b (i + 1) more) else false))), recursive_argument: fuel, axioms: [Quot.sound, propext]}
 
-definition{name: keyBefore, parameters: [a : Bytes, b : Bytes], result: Bool, body: (if ((Foundation.Text::len a) <? (Foundation.Text::len b)) then true else (if ((Foundation.Text::len a) =? (Foundation.Text::len b)) then (bytesBefore a b 0 (Foundation.Text::len a)) else false))}
+definition{name: keyBefore, parameters: [a : Bytes, b : Bytes], result: Bool, body: (if ((Foundation.Text::len a) <? (Foundation.Text::len b)) then true else (if ((Foundation.Text::len a) =? (Foundation.Text::len b)) then (bytesBefore a b 0 (Foundation.Text::len a)) else false)), axioms: [Quot.sound, propext]}
 
-definition{name: placed, parameters: [f : Field, fs : (List Field)], result: (List Field), body: (match fs | List.nil => (cons f (nil Field)) | List.cons g more => (if (keyBefore (project f key) (project g key)) then (cons f (cons g more)) else (cons g (placed f more)))), recursive_argument: fs}
+definition{name: placed, parameters: [f : Field, fs : (List Field)], result: (List Field), body: (match fs | List.nil => (cons f (nil Field)) | List.cons g more => (if (keyBefore (project f key) (project g key)) then (cons f (cons g more)) else (cons g (placed f more)))), recursive_argument: fs, axioms: [Quot.sound, propext]}
 
-definition{name: inOrder, parameters: [fs : (List Field)], result: (List Field), body: (match fs | List.nil => (nil Field) | List.cons f more => (placed f (inOrder more))), recursive_argument: fs}
+definition{name: inOrder, parameters: [fs : (List Field)], result: (List Field), body: (match fs | List.nil => (nil Field) | List.cons f more => (placed f (inOrder more))), recursive_argument: fs, axioms: [Quot.sound, propext]}
 
 definition{name: fieldCount, parameters: [fs : (List Field)], result: Nat, body: (match fs | List.nil => 0 | List.cons f more => ((fieldCount more) + 1)), recursive_argument: fs}
 
@@ -49,7 +49,7 @@ definition{name: hasKey, parameters: [fs : (List Field), key : Bytes], result: B
 
 definition{name: keysDiffer, parameters: [fs : (List Field)], result: Bool, body: (match fs | List.nil => true | List.cons f more => (if (hasKey more (project f key)) then false else (keysDiffer more))), recursive_argument: fs}
 
-definition{name: mapItem, parameters: [fs : (List Field)], result: Bytes, body: (Foundation.Text::cat (head 5 (fieldCount fs)) (fieldBytes (inOrder fs)))}
+definition{name: mapItem, parameters: [fs : (List Field)], result: Bytes, body: (Foundation.Text::cat (head 5 (fieldCount fs)) (fieldBytes (inOrder fs))), axioms: [Quot.sound, propext]}
 
 definition{name: lastBlock, parameters: [payload : Bytes], result: Bytes, body: (Foundation.Text::cat3 0xa1 0x6464617461 (bytesItem payload))}
 
@@ -63,23 +63,23 @@ definition{name: firstPayload, parameters: [size : Nat], result: Nat, body: (pri
 
 definition{name: letters, parameters: [], result: Bytes, body: (prim utf8_encode "abcdefghijklmnopqrstuvwxyz234567" : Bytes)}
 
-definition{name: byteOrZero, parameters: [s : Bytes, i : Nat], result: Nat, body: (if (i <? (Foundation.Text::len s)) then (Foundation.Text::at s i) else 0)}
+definition{name: byteOrZero, parameters: [s : Bytes, i : Nat], result: Nat, body: (if (i <? (Foundation.Text::len s)) then (Foundation.Text::at s i) else 0), axioms: [Quot.sound, propext]}
 
 definition{name: letterShift, parameters: [off : Nat], result: Nat, body: (if (off =? 0) then 2048 else (if (off =? 1) then 1024 else (if (off =? 2) then 512 else (if (off =? 3) then 256 else (if (off =? 4) then 128 else (if (off =? 5) then 64 else (if (off =? 6) then 32 else 16)))))))}
 
-definition{name: letterAt, parameters: [s : Bytes, bit : Nat], result: Bytes, body: (Foundation.Text::cut (letters) (prim remainder (prim quotient ((prim multiply (byteOrZero s (prim quotient bit 8 0 : Nat)) 256 : Nat) + (byteOrZero s ((prim quotient bit 8 0 : Nat) + 1))) (letterShift (prim remainder bit 8 0 : Nat)) 0 : Nat) 32 0 : Nat) 1)}
+definition{name: letterAt, parameters: [s : Bytes, bit : Nat], result: Bytes, body: (Foundation.Text::cut (letters) (prim remainder (prim quotient ((prim multiply (byteOrZero s (prim quotient bit 8 0 : Nat)) 256 : Nat) + (byteOrZero s ((prim quotient bit 8 0 : Nat) + 1))) (letterShift (prim remainder bit 8 0 : Nat)) 0 : Nat) 32 0 : Nat) 1), axioms: [Quot.sound, propext]}
 
-definition{name: lettersFrom, parameters: [s : Bytes, bit : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (letterAt s bit) (lettersFrom s (bit + 5) more))), recursive_argument: fuel}
+definition{name: lettersFrom, parameters: [s : Bytes, bit : Nat, fuel : Nat], result: Bytes, body: (match fuel | Nat.zero => (Foundation.Text::empty) | Nat.succ more => (Foundation.Text::cat (letterAt s bit) (lettersFrom s (bit + 5) more))), recursive_argument: fuel, axioms: [Quot.sound, propext]}
 
-definition{name: cidText, parameters: [digest : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "b" : Bytes) (lettersFrom (cidOf digest) 0 58))}
+definition{name: cidText, parameters: [digest : Bytes], result: Bytes, body: (Foundation.Text::cat (prim utf8_encode "b" : Bytes) (lettersFrom (cidOf digest) 0 58)), axioms: [Quot.sound, propext]}
 
 definition{name: kindByte, parameters: [c : Nat], result: Bool, body: (((96 <? c) && (c <? 123)) || ((Foundation.Text::isDigit c) || ((c =? 45) || (c =? 46))))}
 
-definition{name: allKind, parameters: [s : Bytes, i : Nat, stop : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => false | Nat.succ more => (if (stop <=? i) then true else (if (kindByte (Foundation.Text::at s i)) then (allKind s (i + 1) stop more) else false))), recursive_argument: fuel}
+definition{name: allKind, parameters: [s : Bytes, i : Nat, stop : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => false | Nat.succ more => (if (stop <=? i) then true else (if (kindByte (Foundation.Text::at s i)) then (allKind s (i + 1) stop more) else false))), recursive_argument: fuel, axioms: [Quot.sound, propext]}
 
-definition{name: slashAt, parameters: [s : Bytes], result: Nat, body: (Foundation.Text::indexOfByte s 47 0)}
+definition{name: slashAt, parameters: [s : Bytes], result: Nat, body: (Foundation.Text::indexOfByte s 47 0), axioms: [Quot.sound, propext]}
 
-definition{name: kindNameHolds, parameters: [s : Bytes], result: Bool, body: (((0 <? (slashAt s)) && (allKind s 0 (slashAt s) ((Foundation.Text::len s) + 1))) && ((((slashAt s) + 1) <? (Foundation.Text::len s)) && ((Foundation.Text::countDigits s ((slashAt s) + 1) ((Foundation.Text::len s) + 1)) =? (prim subtract (Foundation.Text::len s) ((slashAt s) + 1) : Nat))))}
+definition{name: kindNameHolds, parameters: [s : Bytes], result: Bool, body: (((0 <? (slashAt s)) && (allKind s 0 (slashAt s) ((Foundation.Text::len s) + 1))) && ((((slashAt s) + 1) <? (Foundation.Text::len s)) && ((Foundation.Text::countDigits s ((slashAt s) + 1) ((Foundation.Text::len s) + 1)) =? (prim subtract (Foundation.Text::len s) ((slashAt s) + 1) : Nat)))), axioms: [Quot.sound, propext]}
 
 definition{name: objectRefusal, parameters: [isItsKappa : Bool, oneBlock : Bool, canonical : Bool, kindNamed : Bool, kindKnown : Bool, aliasesHold : Bool], result: Nat, body: (if isItsKappa then (if oneBlock then (if canonical then (if kindNamed then (if kindKnown then (if aliasesHold then 0 else 6) else 5) else 4) else 3) else 2) else 1)}
 
@@ -117,9 +117,9 @@ theorem{name: KO_11_a_length_takes_its_shortest_head, parameters: [], statement:
 
 definition{name: addressLength, parameters: [], result: Nat, body: 32}
 
-definition{name: addressFact, parameters: [stated : Bytes, computed : Bytes], result: Nat, body: (if (not ((Foundation.Text::len stated) =? (addressLength))) then 0 else (if (not ((Foundation.Text::len computed) =? (addressLength))) then 0 else (if (Foundation.Text::sameBytes stated computed) then 1 else 2)))}
+definition{name: addressFact, parameters: [stated : Bytes, computed : Bytes], result: Nat, body: (if (not ((Foundation.Text::len stated) =? (addressLength))) then 0 else (if (not ((Foundation.Text::len computed) =? (addressLength))) then 0 else (if (Foundation.Text::sameBytes stated computed) then 1 else 2))), axioms: [Quot.sound, propext]}
 
-definition{name: breaks_an_address_matches_only_when_both_sides_are_whole, parameters: [stated : Bytes, computed : Bytes], result: Bool, body: (((addressFact stated computed) =? 1) && (not (((Foundation.Text::len stated) =? (addressLength)) && ((Foundation.Text::len computed) =? (addressLength)))))}
+definition{name: breaks_an_address_matches_only_when_both_sides_are_whole, parameters: [stated : Bytes, computed : Bytes], result: Bool, body: (((addressFact stated computed) =? 1) && (not (((Foundation.Text::len stated) =? (addressLength)) && ((Foundation.Text::len computed) =? (addressLength))))), axioms: [Quot.sound, propext]}
 
 theorem{name: KO_12_an_address_matches_only_when_both_sides_are_whole, parameters: [stated : Bytes, computed : Bytes], statement: ((breaks_an_address_matches_only_when_both_sides_are_whole stated computed) = false), proof: linear_arithmetic{definitions: [addressFact, addressLength, breaks_an_address_matches_only_when_both_sides_are_whole]}, axioms: [Quot.sound, propext]}
 
