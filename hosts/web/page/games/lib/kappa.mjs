@@ -2,7 +2,7 @@
 // and names.mjs on the names branch): every string and member name in NFC, written as RFC 8785 writes it, then BLAKE3
 // of that text. No frame and no domain. A record here is a JavaScript value, so there is no JSON text to read exactly;
 // values a double does not hold, and half surrogate pairs, are refused as that profile refuses them.
-import { kappa } from "./blake3.mjs";
+import { kappa } from "../../vendor/prism-code-0.11.14/src/blake3.mjs";
 
 export const PROFILE = "holospace/structure/1";
 const refuse = (why) => { throw new Error(`not a record this profile addresses: ${why}`); };

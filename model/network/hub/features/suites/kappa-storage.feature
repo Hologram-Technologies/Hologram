@@ -183,3 +183,31 @@ Feature: kappa-storage
     And prism-code check has Lean's kernel prove Kappa.Storage.KSR_20_a_padded_size_is_its_own_class
     And prism-code check has Lean's kernel prove Kappa.Storage.KSR_20_class_edges_pad_as_stated
     Then prism-code build replays the hub vectors
+
+  @KSR-25 @build
+  Scenario: Bytes already held add no copy
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.BothHashes.KSR_25_bytes_already_held_add_no_copy
+    And prism-code check has Lean's kernel prove Kappa.BothHashes.KSR_25_new_bytes_add_one_copy
+    Then prism-code build replays the hub vectors
+
+  @KSR-26 @build
+  Scenario: A sha256 digest is recorded only as computed from the same bytes, and points to their κ
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.BothHashes.KSR_26_a_computed_sha256_digest_points_to_its_kappa
+    And prism-code check has Lean's kernel prove Kappa.BothHashes.KSR_26_a_sha256_digest_not_computed_here_is_not_recorded
+    Then prism-code build replays the hub vectors
+
+  @KSR-27 @build
+  Scenario: A sha256 digest finds bytes only while their κ is held
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.BothHashes.KSR_27_a_sha256_digest_finds_held_bytes
+    And prism-code check has Lean's kernel prove Kappa.BothHashes.KSR_27_a_sha256_digest_of_released_bytes_finds_nothing
+    Then prism-code build replays the hub vectors
+
+  @KSR-28 @build
+  Scenario: A sha256 digest is never a child of a Node
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.BothHashes.KSR_28_a_kappa_is_a_child
+    And prism-code check has Lean's kernel prove Kappa.BothHashes.KSR_28_a_sha256_digest_is_never_a_child
+    Then prism-code build replays the hub vectors
