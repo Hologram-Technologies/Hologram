@@ -4848,3 +4848,31 @@ level = "build"
 suite = "kappa-choose"
 statement = "The cost rule passes its test only on a recorded trace where it beats always deriving and always fetching by a set margin; with no margin or an empty trace it does not pass, and a fetch that failed counts what it cost. This row is the judge and not the result: no trace is recorded and no margin is set, so the test is open. Rule only: nothing chooses, fetches or looks up by it. Limits: the thresholds hold for every total; the sums are shown for the stated traces only. Left out: whether the recorded costs are true"
 theorems = ["Kappa.Choose.SPC_27_the_test_never_passes_unless_it_beats_always_deriving_by_the_margin", "Kappa.Choose.SPC_27_the_test_never_passes_unless_it_beats_always_fetching_by_the_margin", "Kappa.Choose.SPC_27_the_test_never_passes_with_no_margin_set", "Kappa.Choose.SPC_27_an_empty_trace_never_passes", "Kappa.Choose.SPC_27_a_trace_that_beats_both_by_the_margin_passes", "Kappa.Choose.SPC_27_a_trace_that_misses_the_margin_fails", "Kappa.Choose.SPC_27_a_fetch_that_failed_counts_what_it_cost"]
+
+[[id]]
+id = "SPC-28"
+level = "build"
+suite = "kappa-space"
+statement = "The names a Linux machine may reach are exactly its image's update names when the answer is a counted yes, and none otherwise; a refusal, a missing answer and an uncounted answer (3 as the example) give no name. Limits: that the newest answer is only ever 0, 1 or 2 is true of the definition but not stated as a theorem; which names an image lists is the image's; the wire is hologram-hv's. Host vectors wait for host code: no host reads this rule yet."
+theorems = ["Kappa.Space.SPC_28_a_counted_yes_gives_exactly_the_images_names", "Kappa.Space.SPC_28_a_refusal_gives_no_name", "Kappa.Space.SPC_28_a_missing_answer_gives_no_name", "Kappa.Space.SPC_28_an_uncounted_answer_gives_no_name", "Kappa.Space.SPC_28_the_internet_answer_decides_the_names"]
+
+[[id]]
+id = "SPC-29"
+level = "build"
+suite = "kappa-space"
+statement = "The newest counted answer in the machine's record decides at every moment, whatever the older history: a counted no closes a running machine's names at once, a later yes replaces a no, an uncounted entry (3 as the example) or a missing one (0) changes nothing, and no answer is off. Rule only: today a running machine keeps its names until the app restarts, and the host change that drops them at once is owed. Limits: newest means the record's own order (position 0 newest; a new answer makes a new record with the entry put in front, the old record never edited), never a clock; which record is the machine's current head is a host fact, and with two heads the rule does not decide. Host vectors wait for host code: no host reads this rule yet."
+theorems = ["Kappa.Space.SPC_29_a_later_no_takes_the_yes_back", "Kappa.Space.SPC_29_a_later_yes_replaces_a_no", "Kappa.Space.SPC_29_no_answer_is_off", "Kappa.Space.SPC_29_an_uncounted_answer_changes_nothing", "Kappa.Space.SPC_29_a_missing_answer_changes_nothing", "Kappa.Space.SPC_29_a_taken_back_yes_is_off", "Kappa.Space.SPC_29_a_counted_no_closes_the_names_at_once", "Kappa.Space.SPC_29_a_running_machine_keeps_its_names_only_while_the_newest_answer_is_yes"]
+
+[[id]]
+id = "SPC-30"
+level = "build"
+suite = "kappa-space"
+statement = "A yes opens only the machine whose record holds it; another machine's yes leaves it off. Limits: whether the record holds the answer and the signature check are host facts, as in SPC-08. The record names its machine in a field inside its bytes, made unique when the machine is created (for example a κ over its first state and something only that machine has), never the record's own κ, the image's κ or a first state two machines can share; where the record was found never decides it; choosing the name is HCI's. The universal theorem is proved by linear_arithmetic; the hub build in CI judges it. Host vectors wait for host code: no host reads this rule yet."
+theorems = ["Kappa.Space.SPC_30_a_yes_opens_only_its_own_machine", "Kappa.Space.SPC_30_another_machines_yes_leaves_it_off", "Kappa.Space.SPC_30_its_own_yes_opens_it"]
+
+[[id]]
+id = "SPC-31"
+level = "build"
+suite = "kappa-space"
+statement = "A machine whose image names no site is never asked, and a yes gives it nothing. In askFor, 1 means ask the person and 2 means never ask; 2 there is not a refusal. Host vectors wait for host code: no host reads this rule yet."
+theorems = ["Kappa.Space.SPC_31_a_machine_with_no_names_is_never_asked", "Kappa.Space.SPC_31_a_machine_with_names_is_asked", "Kappa.Space.SPC_31_a_yes_gives_a_machine_with_no_names_nothing"]
