@@ -108,9 +108,9 @@ test("each test the workflow gives a part of its own is one test of browser.test
     for (const name of named(key)) assert.equal(tests.filter((t) => new RegExp(name).test(t)).length, 1, name);
     assert.ok(workflow.includes(`--test-skip-pattern=\${${key}}`) && workflow.includes(`--test-name-pattern=\${${key}}`), key);
   }
-  // Only the browser with a machines part leaves the machines out of its rest.
-  assert.deepEqual([...workflow.matchAll(/browser: (\w+), part: machines/g)].map((m) => m[1]), ["firefox"]);
-  assert.match(workflow, /matrix\.browser == 'firefox' && '"--test-skip-pattern=\$\{MACHINES\}"'/);
+  // Each browser with a machines part leaves the machines out of its rest; WebKit, with none, runs them in its rest.
+  assert.deepEqual([...workflow.matchAll(/browser: (\w+), part: machines/g)].map((m) => m[1]), ["chromium", "firefox"]);
+  assert.match(workflow, /matrix\.browser != 'webkit' && '"--test-skip-pattern=\$\{MACHINES\}"'/);
 });
 
 test("a job asked for one file runs that file, and a name that is no file of it is refused", () => {

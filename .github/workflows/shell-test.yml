@@ -185,6 +185,9 @@ jobs:
       matrix:
         include:
           - { browser: chromium, part: rest }
+      # Chromium's two machine boots too: beside Q's large self-edit test they lost the hosted runner twice at about
+      # 100 s (PR 573, 2026-12-22), when both held memory at once.
+          - { browser: chromium, part: machines }
           - { browser: chromium, part: v64 }
       # In Firefox two more machine boots take 3.5 minutes each, half of what is left of that file (run 49502834199), so
       # they get a runner too, and the rest runs on two.
@@ -293,7 +296,7 @@ jobs:
           BROWSERS: ${{ matrix.browser }}
           TEST_PART: ${{ matrix.of || '1/1' }}
           FLAKY_FILE: ${{ runner.temp }}/flaky
-        run: npm run test:browser -- "--test-skip-pattern=${V64}" ${{ matrix.browser == 'firefox' && '"--test-skip-pattern=${MACHINES}"' || '' }} ${{ matrix.browser == 'webkit' && '--test-concurrency=2' || '' }}
+        run: npm run test:browser -- "--test-skip-pattern=${V64}" ${{ matrix.browser != 'webkit' && '"--test-skip-pattern=${MACHINES}"' || '' }} ${{ matrix.browser == 'webkit' && '--test-concurrency=2' || '' }}
       - name: The machines' boots, in ${{ matrix.browser }}
         if: matrix.part == 'machines'
         timeout-minutes: 30
