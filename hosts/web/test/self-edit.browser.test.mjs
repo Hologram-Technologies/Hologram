@@ -186,6 +186,18 @@ async function opened(name, t) {
     await chat.locator(".send:not(.stop)").waitFor({ timeout: 120_000 });
     // The reply waited for is the one after those already in the thread: an earlier goal's same words are not this answer.
     const before = await chat.locator(".thread").getByText(done).count();
+    // The run is over when its answer and the review after it have reached the panel: only then is what it offers to keep
+    // the review the page holds. A press before that is a press on the review before.
+    await page.evaluate(() => {
+      const to = document.getElementById("chat").contentWindow;
+      let answered = false;
+      globalThis.__reviewed = false;
+      const heard = ({ data }) => {
+        answered ||= data?.type === "answer" && data.id != null;
+        if (answered && data?.type === "review") { globalThis.__reviewed = true; to.removeEventListener("message", heard); }
+      };
+      to.addEventListener("message", heard);
+    });
     const from = performance.now();
     await chat.locator("textarea").fill(goal);
     await chat.locator("textarea").press("Enter");
@@ -196,7 +208,9 @@ async function opened(name, t) {
       const at = JSON.stringify(await page.evaluate(() => performance.getEntriesByName("agent:step").map((m) => ({ ...m.detail, ms: Math.round(performance.now() - m.startTime) }))));
       throw Object.assign(error, { message: `${error.message}\nthe model was asked ${model.turn} time(s); the agent's run was at: ${at}; the thread ends: ${JSON.stringify(said.slice(-600))}; the box holds ${JSON.stringify(await chat.locator("textarea").inputValue().catch(() => "?"))}` });
     });
-    return { total: Math.round(performance.now() - from), first: Math.round(model.asked[0] - from), tools: model.asked.slice(1).map((at, i) => Math.round(at - model.answered[i])), bodies: model.bodies, wall: model.wall };
+    const total = Math.round(performance.now() - from);
+    await page.waitForFunction(() => globalThis.__reviewed, null, { timeout: 60_000 });
+    return { total, first: Math.round(model.asked[0] - from), tools: model.asked.slice(1).map((at, i) => Math.round(at - model.answered[i])), bodies: model.bodies, wall: model.wall };
   };
   const read = (path) => page.evaluate(async (at) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(at)), path);
   /** How long until the person's file at `path` holds `text` (or, with `not`, no longer holds it): polled in the page, ms; null when it never does. */
@@ -210,7 +224,9 @@ async function opened(name, t) {
     return null;
   }, [path, text, not, most]);
   const review = () => page.evaluate(async () => (await globalThis.holospaceHome.open.ai.review.files()).map((f) => f.path));
-  return { browser, context, page, chat, errors, model, choose, reopen, ask, read, review, until, ready };
+  /** What the panel and the status line say now: a failure is told with the page's own words. */
+  const words = async () => `the thread ends: ${JSON.stringify((await chat.locator(".thread").innerText().catch(() => "")).slice(-500))}; the status line: ${JSON.stringify(await page.locator("#status").innerText().catch(() => ""))}`;
+  return { browser, context, page, chat, errors, model, choose, reopen, ask, read, review, until, words, ready };
 }
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
@@ -313,7 +329,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         }
         const from = performance.now();
         await chat.locator(".changes .btn.primary").click();
-        assert.notEqual(await s.until(SURFACE, `text := "${word}"`), null, "Keep all wrote the change to the person's project");
+        assert.notEqual(await s.until(SURFACE, `text := "${word}"`), null, `Keep all wrote the change to the person's project; ${await s.words()}`);
         steps.keep.push(Math.round(performance.now() - from));
         steps.first.push(ran.first); steps.read.push(readMs); steps.patch.push(patchMs); steps.check.push(checkMs); steps.total.push(ran.total);
       }
@@ -395,7 +411,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await chat.locator(".changes.kept .btn").click();
       const undone = await s.until(SURFACE, last, { not: true, most: 15_000 });
       t.diagnostic(`${name}: Undo after Keep all put the file back in ${undone} ms`);
-      assert.notEqual(undone, null, "Undo after Keep all put the person's file back");
+      assert.notEqual(undone, null, `Undo after Keep all put the person's file back; ${await s.words()}`);
       if (ROUNDS > 1) assert.ok((await s.read(SURFACE)).includes(`text := "Agents ${ROUNDS - 2}"`), "as it was before that keep");
 
       // 2. The frozen core and everything that is not a LexLean module: refused on the branch, each with its reason.
@@ -458,7 +474,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await s.ask(`Rename the Agents heading to "${word}".`, (turn) => (turn === 1 ? reply([["p", "surface.patch", { path: SURFACE, patches: [{ set: "agents", field: "text", value: word }] }]]) : turn === 2 ? reply([["c", "prism.check", { dir: "model/foundation/interface" }]]) : reply([], "Renamed.")), "Renamed.");
       await chat.locator(".changes .btn.primary").click();
       // (This keep comes after an Undo of a keep: before agent-review.mjs's rebase it kept nothing and said nothing.)
-      assert.notEqual(await s.until(SURFACE, `text := "${word}"`, { most: 20_000 }), null, "Keep all after an Undo keeps the change");
+      assert.notEqual(await s.until(SURFACE, `text := "${word}"`, { most: 20_000 }), null, `Keep all after an Undo keeps the change; ${await s.words()}`);
 
       // (Before agent-host.mjs's refresh the copy Q works on was read once, when the project opened: Q worked on the old
       // file, and Keep all wrote the old file with Q's change over the person's.)
@@ -483,6 +499,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           await page.evaluate(([when, path]) => {
             const home = globalThis.holospaceHome, project = home.open, ai = project.ai, ws = project.space.workspace;
             globalThis.__keep = null;
+            globalThis.__unhook = () => { project.ai = ai; };
             project.kept = null;
             const at = async (now) => {
               if (now !== when) return;
@@ -503,8 +520,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
             project.ai = { ...ai, branch: { ...ai.branch, snapshot }, review: { ...ai.review, file } };
           }, [moment, SURFACE]);
           await chat.locator(".changes .btn.primary").click();
-          await page.waitForFunction(() => globalThis.__keep !== null, null, { timeout: 30_000 });
-          assert.notEqual(await s.until(SURFACE, `Approvals, ${moment}`, { most: 20_000 }), null, `saved ${moment}`);
+          try {
+            await page.waitForFunction(() => globalThis.__keep !== null, null, { timeout: 30_000 });
+            assert.notEqual(await s.until(SURFACE, `Approvals, ${moment}`, { most: 20_000 }), null, `saved ${moment}`);
+          } catch (error) {
+            // The save this step puts in the way goes with it, or the next test's Keep would meet it.
+            await page.evaluate(() => globalThis.__unhook());
+            throw Object.assign(error, { message: `${moment}: ${error.message}; ${await s.words()}` });
+          }
           return page.evaluate(() => globalThis.__keep);
         };
         // Saved while it is kept, either may be first: kept, with the person's save after it, or refused. The save stays.
@@ -561,7 +584,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         t.diagnostic(`${name}: the settings screen drawn from the kept model on opening: ${opened} ms; Keep all to the running screen redrawn: ${followed} ms`);
         // Undo puts the screen back with the file.
         await chat.locator(".changes.kept .btn").click();
-        assert.notEqual(await screenReads(kept), null, "Undo puts the running screen back");
+        assert.notEqual(await screenReads(kept), null, `Undo puts the running screen back; ${await s.words()}`);
         await chat.getByText("Undo all", { exact: false }).last().click().catch(() => {});
       });
       if (!(await page.isHidden("#settings"))) await page.click("#settings-close");
@@ -671,6 +694,55 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#settings-root #agent-model-form button[type=submit]");
       await page.waitForFunction(() => /runs in this tab: its 986 MB/.test(document.getElementById("settings-root").textContent));
       await page.click("#settings-close");
+    } finally { await browser.close(); }
+  });
+
+  // The panel draws its thread again whenever the page tells it something: at the end of a run, twice, just as a person
+  // reaches for Keep all. A press that is down while that happens is still that press, and what came meanwhile is drawn after it.
+  test(`${name}: a press on Keep all, Undo all or Undo is not lost when the chat is drawn again before it is released`, { timeout: 300_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1280, height: 860 } });
+      const page = await context.newPage();
+      await page.goto(`${url}agents.html`);
+      await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000 });
+      const chat = page.frameLocator("#chat");
+      // A conversation with something in it, so the thread is shown: no model is chosen, so nothing is sent or begun.
+      await chat.locator("textarea").fill("Rename the Agents heading.");
+      await chat.locator("textarea").press("Enter");
+      await chat.locator(".thread .error").getByText(/No model is chosen yet/).waitFor({ timeout: 120_000 });
+      await page.evaluate(() => {
+        globalThis.__asked = [];
+        window.addEventListener("message", (event) => { if (event.data?.holospacePanel === 1) globalThis.__asked.push(event.data.message?.type); });
+      });
+      /** Told to the panel as the page tells it; back once the panel has heard it. */
+      const told = (message) => page.evaluate((m) => new Promise((done) => {
+        const to = document.getElementById("chat").contentWindow;
+        to.addEventListener("message", () => done(), { once: true }); // after the panel's own listener, which was there first
+        to.postMessage(m, location.origin);
+      }), message);
+      const changed = (n) => ({ type: "review", files: Array.from({ length: n }, (_, i) => ({ path: `src/File${i}.lex.tex`, added: 1, removed: 1, hunks: 1 })) });
+      const lost = [];
+      for (const [label, says, before, during, after] of [
+        ["Keep all", "keepAll", [changed(1)], changed(2), "2 files"],
+        ["Undo all", "undoAll", [changed(1)], changed(3), "3 files"],
+        ["Undo", "undoKeep", [changed(0), { type: "kept", undo: true }], changed(4), "4 files"],
+      ]) {
+        for (const message of before) await told(message);
+        const box = await chat.locator(".changes").getByRole("button", { name: label, exact: true }).boundingBox();
+        await page.evaluate(() => { globalThis.__asked.length = 0; });
+        await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+        await page.mouse.down();
+        await told(during);
+        await page.mouse.up();
+        // What the page told it during the press is on the screen after it, so nothing of either is lost.
+        await chat.locator(".changes .count").getByText(after, { exact: true }).waitFor({ timeout: 10_000 });
+        const heard = () => globalThis.__asked.filter((type) => /^(keepAll|undoAll|undoKeep)$/.test(type)).length > 0;
+        await page.waitForFunction(heard, null, { timeout: 5_000 }).catch(() => {}); // none in that time is said below
+        const asked = await page.evaluate(() => globalThis.__asked.filter((type) => /^(keepAll|undoAll|undoKeep)$/.test(type)));
+        if (asked.join() !== says) lost.push(`${label}: the page heard ${asked.join() || "nothing"}`);
+      }
+      assert.deepEqual(lost, [], "each press was heard once, as itself");
     } finally { await browser.close(); }
   });
 

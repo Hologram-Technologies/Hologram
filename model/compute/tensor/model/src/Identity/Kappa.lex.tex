@@ -116,7 +116,7 @@ definition{
 }
 
 definition{
-  name: kappa,
+  name: headKappa,
   parameters: [message : Bytes],
   result: Bytes,
   body: (LexLeanStd.Blake3::blake3Label (firstBlock message)),

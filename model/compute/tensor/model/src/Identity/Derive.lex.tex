@@ -28,7 +28,7 @@ definition{
   name: derive,
   parameters: [opcode : Nat, params : Bytes, inputs : (List Bytes), commutes : Bool],
   result: Bytes,
-  body: (Identity.Kappa::kappa (descriptor opcode params inputs commutes)),
+  body: (Identity.Kappa::headKappa (descriptor opcode params inputs commutes)),
   axioms: [Quot.sound, propext],
   executable: true,
   production: {effects: [allocation, overflow, recursion], targets: [rust-std]}
