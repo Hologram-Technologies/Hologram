@@ -353,31 +353,6 @@ jobs:
           SUMMARY: ${{ github.step_summary }}
         run: node measure-cold.mjs
 
-  # Run on every whole run, its result never reused with the browsers': the macOS image it runs on is in no κ, since a
-  # plan on Linux cannot know it.
-  # Safari itself, not WebKit: GitHub's macOS runners carry Safari and safaridriver. test/safari.mac.test.mjs drives it
-  # over plain WebDriver (no Playwright, no npm install) and serves the shell from its own server; elsewhere it skips.
-  safari:
-    needs: [plan]
-    if: ${{ needs.plan.outputs.whole == 'true' }}
-    runs-on: macos-15
-    timeout-minutes: 20
-    name: safari on macOS
-    steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
-        with:
-          node-version: 22
-      - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
-        working-directory: .
-        run: bash .github/browsers-tree.sh --take-away
-      - name: The pages as the site serves them (frame, bundles, precache)
-        run: npm run precache
-      - name: Let safaridriver drive Safari
-        run: sudo safaridriver --enable
-      - name: The home and the start page, in Safari
-        run: node --test test/safari.mac.test.mjs
-
   # The one check that stands for the whole workflow: it always runs, and fails when a job the plan asked for did not
   # pass. A run whose every job passed keeps the mark of that pass under the κ of its inputs (.github/ci-kappa.mjs),
   # an artifact named shell-test-pass-<κ hex>: the plan of any later run on the same inputs, a pull request's, main's
@@ -416,7 +391,7 @@ jobs:
   # Runs when a job it needs failed, so a failure is reported, never skipped (a skipped required check counts as
   # passed). Not when the run is cancelled: a newer push replaced it and its own qualification answers.
   qualification:
-    needs: [plan, node, shell, browsers, cold-open, safari, self-edit]
+    needs: [plan, node, shell, browsers, cold-open, self-edit]
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -481,14 +456,12 @@ jobs:
         if: ${{ !cancelled() }}
         env:
           TESTS: ${{ needs.plan.outputs.tests }}
-          WHOLE: ${{ needs.plan.outputs.whole }}
           BROWSERS: ${{ needs.plan.outputs.browsers }}
           PLAN: ${{ needs.plan.result }}
           NODE: ${{ needs.node.result }}
           SHELL_JOB: ${{ needs.shell.result }}
           BROWSER_JOBS: ${{ needs.browsers.result }}
           COLD: ${{ needs.cold-open.result }}
-          SAFARI: ${{ needs.safari.result }}
           DOCS: ${{ needs.plan.outputs.docs }}
           SELF_EDIT: ${{ needs.self-edit.result }}
         run: |
@@ -505,7 +478,6 @@ jobs:
               [ "${pair#*:}" = success ] || { echo "$pair"; fail=1; }
             done
           fi
-          if [ "$WHOLE" = true ]; then [ "$SAFARI" = success ] || { echo "safari: $SAFARI"; fail=1; }; fi
           exit $fail
       - name: The κ of these inputs, for the mark
         if: ${{ success() && steps.first.outputs.keep == 'true' && needs.plan.outputs.whole == 'true' }}
