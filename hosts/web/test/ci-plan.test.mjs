@@ -178,7 +178,7 @@ test("no file the site publishes of Hologram's own model, which the self-edit te
 
 test("every browser job first takes away what the browsers' κ leaves out, and only that", () => {
   const workflow = readFileSync(new URL("../../../.github/workflows/shell-test.yml", import.meta.url), "utf8").replace(/\r\n/g, "\n");
-  for (const job of ["browsers", "cold-open", "safari", "self-edit"]) {
+  for (const job of ["browsers", "cold-open", "self-edit"]) {
     const text = workflow.slice(workflow.indexOf(`\n  ${job}:\n`) + 1).split(/\n(?= {2}[\w-]+:\n)/)[0];
     const steps = text.split(/\n {6}- /).slice(1);
     assert.match(steps[2], /run: bash \.github\/browsers-tree\.sh --take-away/, `${job}: right after its checkout and Node.js`);

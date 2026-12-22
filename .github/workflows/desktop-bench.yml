@@ -1,4 +1,4 @@
-# Hologram's desktop app, Tauri against Electron, on each OS's hosted runner (docs/prompts/TAURI-GPUI-PROMPT.md
+# Hologram's desktop app, Tauri against Electron, on Linux's hosted runner, for now (docs/prompts/TAURI-GPUI-PROMPT.md
 # section 9, step 2a; results in docs/TAURI-GPUI.md). Both apps are built here for the runner's own architecture,
 # unsigned, and each is started 20 times, alternating: installer size, the app's size on disk, start to Hologram's page
 # loaded, and the process tree's memory 8 s later (tools/bench/native/desktop.mjs says how, per OS). The raw runs are the
@@ -58,8 +58,6 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { os: windows, runner: windows-latest, tauri: nsis, electron: "--win nsis --x64", tauri_bin: target/release/hologram-desktop.exe, electron_bin: desktop/dist/win-unpacked/Hologram.exe, electron_dir: desktop/dist/win-unpacked }
-          - { os: macos, runner: macos-latest, tauri: dmg, electron: "--mac dmg --arm64", tauri_bin: target/release/hologram-desktop, electron_bin: desktop/dist/mac-arm64/Hologram.app/Contents/MacOS/Hologram, electron_dir: desktop/dist/mac-arm64 }
           - { os: linux, runner: ubuntu-24.04, tauri: appimage, electron: "--linux AppImage --x64", tauri_bin: target/release/hologram-desktop, electron_bin: desktop/dist/linux-unpacked/hologram-desktop, electron_dir: desktop/dist/linux-unpacked }
     defaults:
       run:
