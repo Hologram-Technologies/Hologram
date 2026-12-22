@@ -3,7 +3,7 @@
 // The core computes the picture and the sound. This file cuts the picture into square tiles and names each by the
 // BLAKE3 of its RGBA bytes, so a picture crosses to the page as addresses, and a tile's bytes cross once.
 // The driver (lib/libretro-real.mjs) is hologram-apps/apps/holo-games/engine/holo-libretro-real.js at 7215814c07, unchanged (MIT).
-import { kappa } from "./blake3.mjs";
+import { kappa } from "../../vendor/prism-code-0.11.14/src/blake3.mjs";
 import { loadRealCore } from "./libretro-real.mjs";
 
 export async function machine(factory, wasm, game, name, cut) {

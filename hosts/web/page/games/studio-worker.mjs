@@ -8,7 +8,7 @@
 import { keptServe } from "./lib/kept-wasi.mjs";
 import { eraseModelPart, parts } from "./lib/erase.mjs";
 import { RUNTIME, RUNTIME_KAPPA, RUNTIME_LENGTH } from "./lib/ts-runtime.mjs";
-import { kappa } from "./lib/blake3.mjs";
+import { kappa } from "../vendor/prism-code-0.11.14/src/blake3.mjs";
 import { canonical } from "./lib/kappa.mjs";
 import { piece, unpackSources } from "./lib/pieces.mjs";
 
