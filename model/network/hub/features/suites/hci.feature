@@ -591,7 +591,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-109 @build
-  Scenario: A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk; the machine's κ is the record's κ, so the KubeVirt description stays as Harvester writes it
+  Scenario: A machine record names, by κ, its Harvester machine description, the image config it came from and its initial ramdisk, so the KubeVirt description stays as Harvester writes it. The record's κ is the κ of that record's bytes; it changes when the record changes and is never the machine's name
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_109_the_record_names_its_initrd, Hci.MachineRecord.HCI_109_the_record_names_its_manifest, Hci.MachineRecord.HCI_109_the_record_names_its_image_config
     Then prism-code build replays the hub vectors
@@ -621,7 +621,7 @@ Feature: hci
     Then prism-code build replays the hub vectors
 
   @HCI-115 @build
-  Scenario: A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the machine's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ
+  Scenario: A machine record names by κ the Key record of the boot Step it starts from, so the kernel and every other input that Key lists are part of the record's κ; none is a named value, so a machine nobody published a description or an image config for says none in both and is whole only with a boot; a record made without the field reads as boot none and keeps its bytes and its κ
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_115_the_record_names_its_boot, Hci.MachineRecord.HCI_115_a_record_made_without_a_boot_names_none, Hci.MachineRecord.HCI_115_none_in_both_with_a_boot_is_whole, Hci.MachineRecord.HCI_115_none_in_both_with_no_boot_is_refused, Hci.MachineRecord.HCI_115_a_described_machine_with_no_boot_is_whole
     Then prism-code build replays the hub vectors
@@ -684,6 +684,12 @@ Feature: hci
   Scenario: A sleep is recorded only after the disk's state is saved, the mark names it, and the record names that same state. Kept memory is woken only when its record names exactly the state the disk opens at; otherwise the wake is refused as disk.wake. A cold start on the opened state is always allowed, whatever the record names. Told to the rule: these facts. This does not say that a wake after a restart of the PC is safe
     Given the model in app/src/Hci/
     When prism-code check has Lean's kernel prove Hci.Disk.HCI_123_no_sleep_is_recorded_before_the_disk_is_saved, Hci.Disk.HCI_123_no_sleep_is_recorded_before_the_mark_names_its_state, Hci.Disk.HCI_123_no_sleep_record_names_another_state, Hci.Disk.HCI_123_older_memory_is_never_woken_on_a_newer_disk, Hci.Disk.HCI_123_memory_of_the_opened_state_may_be_woken, Hci.Disk.HCI_123_a_cold_start_on_the_opened_state_is_always_allowed, Hci.Disk.HCI_123_no_cold_start_on_a_disk_that_was_refused
+    Then prism-code build replays the hub vectors
+
+  @HCI-127 @build
+  Scenario: A machine's name is the κ of its birth object, written once when the machine is made and carried unchanged by every record change; a new birth object is a new machine, never a rename. A record without a name still reads and shows, keeps its bytes and its κ, and is refused only to start or to change, as machine.unnamed, until it is given one. Told to the rule: the name, as κ text. Read, not proved: that the name is the κ of the birth object, and that two machines never share one, which rests on the 32 fresh bytes in each birth object and on BLAKE3 having no collision. The birth object is private; only its κ is shown. Limits: nothing keeps a birth object but the record's κ text, so no sweep may be pointed at machine records until a record's κ fields are links
+    Given the model in app/src/Hci/
+    When prism-code check has Lean's kernel prove Hci.MachineRecord.HCI_127_the_record_carries_the_name_it_is_given, Hci.MachineRecord.HCI_127_a_record_made_without_a_name_names_none, Hci.MachineRecord.HCI_127_a_boot_change_keeps_the_name, Hci.MachineRecord.HCI_127_naming_keeps_every_other_field, Hci.MachineRecord.HCI_127_a_record_without_a_name_is_refused_to_start_or_change, Hci.MachineRecord.HCI_127_a_named_record_is_not_refused, Hci.MachineRecord.HCI_127_a_record_without_a_name_still_reads_whole, Hci.MachineRecord.HCI_127_the_refusal_is_named
     Then prism-code build replays the hub vectors
 
   @HCI-98 @build

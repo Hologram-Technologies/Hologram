@@ -1,7 +1,7 @@
 // Pieces by address. A piece is bytes named `blake3:` + 64 hex of those bytes. It is read from this device first
 // (Cache Storage "hologram.kappa", entries /kappa/<hex>, the same stand-in store the home page's player uses), else
 // fetched from `base` + <hex>, and in both cases hashed and compared with its address before it is handed out.
-import { kappa } from "./blake3.mjs";
+import { kappa } from "../../vendor/prism-code-0.11.14/src/blake3.mjs";
 
 // A piece's file is <64 hex> + SUFFIX. A piece is bytes of any kind (a record, code, a core, a game), so the suffix
 // says nothing about what is inside; it is there because a publishing host may refuse a file with no extension, and
