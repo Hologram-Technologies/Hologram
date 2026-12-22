@@ -60,7 +60,7 @@ if not rows_only:
     found["ATTEND"] = find(([L, LL, LL, "i64"], f"R<{L}>"), lambda n, b: True)
     found["NORMED"] = find(([L, L, "i64"], f"R<{L}>"), lambda n, b: any("4096i64" in body(c) for c in calls(b) if c != n))
     found["ROPE"] = find(([L, L, "i64", "i64", "i64"], f"R<{L}>"), lambda n, b: "0i64, v3, v4)?" in b and b.count("0i64, v3, v4)?") == 2)
-    found["FLOATS"] = find((["Bytes", "u64", "u64"], f"R<{L}>"), lambda n, b: ", 16u64)?" in b and f"{n}(" in b.split("{", 1)[1])
+    found["FLOATS"] = find((["Bytes", "u64", "u64"], f"R<{L}>"), lambda n, b: "List::<i64>::nil()" in b and f"{n}(" not in b.split("{", 1)[1])
     core = {k: v for k, v in found.items() if v}
     # Optional kernels: their blocks in fast.rs are cut out where the function is not found exactly once.
     found["PREP"] = find(([L, "u64", "u64", L, "i64", "i64", "i64", "i64"], f"R<{L}>"), lambda n, b: f"{n}(" in b.split("{", 1)[1] and "List::<i64>::nil()" in b)
