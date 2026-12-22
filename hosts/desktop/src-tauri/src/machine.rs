@@ -169,6 +169,11 @@ fn folder<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, Failure> {
     Ok(dir)
 }
 
+/// A machine's own disk folder, in the app's data folder (`machines`, never the cache), under its name.
+pub fn disk_folder(machines: &std::path::Path, name: &str) -> PathBuf {
+    machines.join("disks").join(name.replace(':', "-"))
+}
+
 fn load_records<R: Runtime>(app: &AppHandle<R>, machines: &Machines) -> Result<(), Failure> {
     let mut records = machines.records.lock().unwrap();
     if records.is_empty() {
@@ -262,7 +267,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     let made = engine::Handle::new(Settings {
         store: dir.join("store"),
         scratch: app.path().app_cache_dir().map(|d| d.join("machines")).unwrap_or_else(|_| std::env::temp_dir()),
-        disk_dir: dir.join("disks").join(name.replace(':', "-")),
+        disk_dir: disk_folder(&dir, &name),
         base: opened,
         snapshot,
         memory_mib: number(body, "memory").unwrap_or(2048),
@@ -954,6 +959,16 @@ mod tests {
 
     fn record(snapshot: Option<&str>, backend: Option<&str>) -> Record {
         Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None, name: None }
+    }
+
+    #[test]
+    fn each_machine_has_its_own_lasting_disk_folder() {
+        let data = std::path::Path::new("data").join("machines");
+        let cache = std::path::Path::new("cache").join("machines");
+        let (a, b) = (disk_folder(&data, &format!("blake3:{}", "a".repeat(64))), disk_folder(&data, &format!("blake3:{}", "b".repeat(64))));
+        assert_ne!(a, b);
+        assert!(a.starts_with(data.join("disks")) && !a.starts_with(&cache));
+        assert_eq!(a.file_name().and_then(|n| n.to_str()), Some(format!("blake3-{}", "a".repeat(64)).as_str()));
     }
 
     #[test]
