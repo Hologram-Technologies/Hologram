@@ -1,6 +1,6 @@
 # The machine's policy model (model/compute/machine/model): Lean's kernel checks every theorem, every production
-# root is projected to certified Rust, and each projected file is held to the BLAKE3 its provenance record names
-# (model/compute/machine/model/provenance, carried unchanged from hologram-compute at 6bb317ce).
+# root is projected to certified Rust, and each provenance record the build writes is held to the record
+# hologram-compute has for that root at 6bb317ce, fetched here by that commit; no digest of a projection is stored.
 # The actions, the runner, elan and LexLean are each pinned here, the two archives by a SHA-256 written below.
 # compute.yml still has the unpinned forms until its own change aligns it.
 name: machine model
@@ -51,26 +51,43 @@ jobs:
         run: lexlean lock --check
       - name: Check every theorem and project every production root
         working-directory: model/compute/machine/model
-        run: lexlean production build --request production/request.json
-      - name: Each projected file is the bytes its provenance record names
+        run: |
+          # The request stores each target's digest once, on the first root that names the target; every other root's
+          # copy is derived here. LexLean refuses the request if a digest is not its own target's.
+          node -e 'const r = JSON.parse(require("fs").readFileSync("production/request.json", "utf8")), d = {}; for (const x of r.roots) for (const t of x.targets) if (t.digest) d[t.id] = t.digest; for (const x of r.roots) x.targets = x.targets.map((t) => ({ digest: d[t.id], ...t })); console.log(JSON.stringify(r, null, 2))' > "$RUNNER_TEMP/request.json"
+          lexlean production build --request "$RUNNER_TEMP/request.json"
+      - name: The provenance records as hologram-compute has them at the pinned commit
+        env:
+          REV: 6bb317ce0e87179b2b302d17bce27f4efaf21ee9
+        run: |
+          git init -q "$RUNNER_TEMP/upstream" && cd "$RUNNER_TEMP/upstream"
+          git fetch -q --depth 1 --no-tags https://github.com/Hologram-Technologies/hologram-compute "$REV"
+          test "$(git rev-parse FETCH_HEAD)" = "$REV"
+          git checkout -q FETCH_HEAD -- crates/hologram-hv-policy/provenance
+      - name: Each generated provenance record is the upstream record, and each projected file is the bytes it names
         run: |
           node --input-type=module -e '
           import { readFileSync, readdirSync, statSync } from "node:fs";
           import { join } from "node:path";
           import { blake3, toHex } from "./hosts/web/hash.mjs";
-          const model = "model/compute/machine/model";
+          const upstream = join(process.env.RUNNER_TEMP, "upstream/crates/hologram-hv-policy/provenance");
           const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
-          const built = walk(join(model, ".lexlean/production"));
+          const built = walk("model/compute/machine/model/.lexlean/production");
+          const once = (name, file) => { const at = built.filter((p) => p.endsWith("/" + name + "/" + file)); if (at.length !== 1) console.log("NOT FOUND ONCE " + name + " " + file + " (" + at.length + ")"); return at.length === 1 ? at[0] : null; };
+          const text = (p) => JSON.stringify(JSON.parse(readFileSync(p, "utf8")));
           let failed = 0, held = 0;
-          for (const name of readdirSync(join(model, "provenance")).map((n) => n.replace(/\.json$/, "")).sort()) {
-            const record = JSON.parse(readFileSync(join(model, "provenance", name + ".json"), "utf8"));
-            for (const [file, want] of Object.entries(record.files)) {
-              const at = built.filter((p) => p.endsWith("/" + name + "/" + file));
-              if (at.length !== 1) { console.log("NOT FOUND ONCE " + name + " " + file + " (" + at.length + ")"); failed++; continue; }
-              const got = "blake3:" + toHex(blake3(readFileSync(at[0])));
+          const names = readdirSync(upstream).filter((n) => n !== "result.json").map((n) => n.replace(/\.json$/, "")).sort();
+          for (const name of names) {
+            const record = once(name, "provenance.json");
+            if (!record) { failed++; continue; }
+            if (text(record) === text(join(upstream, name + ".json"))) { console.log("same " + name + " provenance.json"); held++; } else { console.log("DIFFERS " + name + " provenance.json"); failed++; continue; }
+            for (const [file, want] of Object.entries(JSON.parse(readFileSync(record, "utf8")).files)) {
+              const at = once(name, file);
+              if (!at) { failed++; continue; }
+              const got = "blake3:" + toHex(blake3(readFileSync(at)));
               if (got === want) { console.log("same " + name + " " + file); held++; } else { console.log("DIFFERS " + name + " " + file + " " + got + " want " + want); failed++; }
             }
           }
-          console.log(held + " files held, " + failed + " not");
-          if (failed || !held) process.exit(1);
+          console.log(names.length + " roots, " + held + " held, " + failed + " not");
+          if (failed || names.length !== 12 || held !== 36) process.exit(1);
           '
