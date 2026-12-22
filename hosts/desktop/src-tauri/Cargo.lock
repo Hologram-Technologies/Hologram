@@ -1543,6 +1543,7 @@ name = "hologram-desktop"
 version = "0.3.0"
 dependencies = [
  "blake3",
+ "getrandom 0.3.4",
  "hologram-hv",
  "hologram_browser_judge",
  "hologram_window_judge",
@@ -1565,7 +1566,7 @@ dependencies = [
 [[package]]
 name = "hologram-emulator"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=eba76f8c47b2c080b37396a16235b2c0cbd17f8e#eba76f8c47b2c080b37396a16235b2c0cbd17f8e"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=6bb317ce0e87179b2b302d17bce27f4efaf21ee9#6bb317ce0e87179b2b302d17bce27f4efaf21ee9"
 dependencies = [
  "blake3",
  "hologram-space",
@@ -1577,7 +1578,7 @@ dependencies = [
 [[package]]
 name = "hologram-hv"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=eba76f8c47b2c080b37396a16235b2c0cbd17f8e#eba76f8c47b2c080b37396a16235b2c0cbd17f8e"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=6bb317ce0e87179b2b302d17bce27f4efaf21ee9#6bb317ce0e87179b2b302d17bce27f4efaf21ee9"
 dependencies = [
  "blake3",
  "hologram-emulator",
@@ -1600,12 +1601,12 @@ dependencies = [
 [[package]]
 name = "hologram-hv-policy"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=eba76f8c47b2c080b37396a16235b2c0cbd17f8e#eba76f8c47b2c080b37396a16235b2c0cbd17f8e"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=6bb317ce0e87179b2b302d17bce27f4efaf21ee9#6bb317ce0e87179b2b302d17bce27f4efaf21ee9"
 
 [[package]]
 name = "hologram-space"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=eba76f8c47b2c080b37396a16235b2c0cbd17f8e#eba76f8c47b2c080b37396a16235b2c0cbd17f8e"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=6bb317ce0e87179b2b302d17bce27f4efaf21ee9#6bb317ce0e87179b2b302d17bce27f4efaf21ee9"
 dependencies = [
  "async-trait",
  "blake3",
@@ -1618,7 +1619,7 @@ dependencies = [
 [[package]]
 name = "hologram-types"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=eba76f8c47b2c080b37396a16235b2c0cbd17f8e#eba76f8c47b2c080b37396a16235b2c0cbd17f8e"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=6bb317ce0e87179b2b302d17bce27f4efaf21ee9#6bb317ce0e87179b2b302d17bce27f4efaf21ee9"
 dependencies = [
  "uor-foundation",
  "uor-foundation-sdk",
