@@ -23,9 +23,9 @@ sorting or byte comparison, so claims that rest on those are tested and never ca
 
 | Part | Module | Status | Source in hologram-compute |
 | --- | --- | --- | --- |
-| Identity: an object's κ is the BLAKE3 of the first block of its UOR Containers block chain (RES-06) | `Identity/Kappa` | Block bytes pinned; κ tested against `hosts/web/kappa-blocks.mjs` from 0 to 786,433 bytes | `hologram-archive/src/address.rs` |
-| Chunk κ: the BLAKE3 of raw bytes, for content-defined chunks only | `Identity/Kappa` | Tested against `hosts/web/hash.mjs` | `address.rs` `address_bytes` |
-| Derived labels: the κ of opcode, parameters and operand labels, sorted when the operation commutes | `Identity/Derive` | Descriptor bytes pinned; the commutative order is tested | `address.rs` `derive_label`, `hologram-exec/src/session.rs` |
+| Identity: an object's κ is the BLAKE3 of its whole stored bytes; the BLAKE3 of the first block of its UOR Containers block chain is its head κ, a separate name, never called κ (RES-06) | `Identity/Kappa` (`headKappa`) | Block bytes pinned; head κ tested against `hosts/web/kappa-blocks.mjs` from 0 to 786,433 bytes | `hologram-archive/src/address.rs` |
+| κ: the BLAKE3 of whole bytes | `Identity/Kappa` (`chunkKappa`, until a separate rename) | Tested against `hosts/web/hash.mjs` | `address.rs` `address_bytes` |
+| Derived labels: the head κ of opcode, parameters and operand labels, sorted when the operation commutes | `Identity/Derive` | Descriptor bytes pinned; the commutative order is tested | `address.rs` `derive_label`, `hologram-exec/src/session.rs` |
 | The `.holo` frame: header, section table, payloads, BLAKE3 footer | `Holo/Frame` | Frame bytes pinned to what hologram-compute's writer emits; version and kind ranges proved; seal tested | `hologram-archive/src/writer.rs`, `format.rs` |
 | Lifecycle: provisioned, running, suspended, terminated | `Space/Lifecycle` | Proved: termination is final, only boot or resume runs a container, only suspend suspends one | `hologram-runtime/src/lifecycle.rs` |
 | Capabilities: a delegated grant only narrows, with 0 meaning unbounded | `Space/Capability` | Proved: reflexive, transitive, never widens a bounded budget, priority cannot be amplified, store quota holds | `hologram-space/src/substrate.rs` `Capabilities::admits` |
@@ -51,13 +51,14 @@ LexLean cannot express host code, so these parts are not ported as LexLean:
 As elsewhere in Holospace, the shell's JavaScript is written to the model's rules and tested against them, not proved
 equal to them.
 
-## Identity follows the UOR Containers specification
+## The head κ follows the UOR Containers specification
 
 hologram-compute named bytes by `blake3:` and the hex BLAKE3 of the raw bytes. The UOR Containers specification (RES-06)
-names an object by the BLAKE3 of its first block. A block is a canonical DAG-CBOR map `{data, next?}` holding at most
-262,144 bytes, and blocks are cut from the end. The model adopts the specification's κ for every object that is stored
-or shared, as `hosts/web/kappa-blocks.mjs` already does. The BLAKE3 of raw bytes remains only for content-defined chunks.
-Labels written by hologram-compute do not carry over.
+names an object by the BLAKE3 of its first block; here that value is the head κ, and an object's κ is the BLAKE3 of its
+whole stored bytes. A block is a canonical DAG-CBOR map `{data, next?}` holding at most
+262,144 bytes, and blocks are cut from the end. The model computes the head κ as `hosts/web/kappa-blocks.mjs` does
+(`headKappa`), and the κ as the BLAKE3 of the whole bytes (`chunkKappa`). Labels hologram-compute wrote, the BLAKE3 of
+raw bytes, are κ under this rule.
 
 ## How every app benefits
 
