@@ -358,15 +358,7 @@
     requestAnimationFrame(() => vscode.postMessage({ type: "restored", chats: tabs.length }));
   }
 
-  // Drawing the thread makes its buttons anew, and a press on one that is gone when it is released is no click: Keep all
-  // then did nothing. So while a press is down in the thread a draw waits, and is made once when the press has been heard.
-  let drawNow = drawAll, owed = () => {};
-  function drawThread() { drawNow(); }
-  thread.addEventListener("pointerdown", () => { drawNow = () => { owed = drawAll; }; });
-  const released = () => setTimeout(() => { const late = owed; drawNow = drawAll; owed = () => {}; late(); });
-  window.addEventListener("pointerup", released);
-  window.addEventListener("pointercancel", released);
-  function drawAll() {
+  function drawThread() {
     // A card that stands on its own (data-loose) stays until it is answered; the rest is drawn again.
     thread.replaceChildren(...[...thread.children].filter((c) => c.dataset.loose));
     for (const m of state.thread) {
