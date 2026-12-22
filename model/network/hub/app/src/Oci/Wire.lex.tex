@@ -1,0 +1,50 @@
+\begin{lexlean}{Oci.Wire}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: pushAnswer, parameters: [statedSha : Nat, statedK : Nat, cs : Nat, ck : Nat, held : Bool, shaTaken : Bool, kTaken : Bool], result: Nat, body: (if ((not (statedSha =? 0)) && (not (statedSha =? cs))) then 3 else (if ((not (statedK =? 0)) && (not (statedK =? ck))) then 4 else (if held then 8 else (if (shaTaken || kTaken) then 7 else 1))))}
+
+definition{name: recordedAfter, parameters: [answer : Nat, x : Nat], result: Nat, body: (if (answer =? 1) then x else 0)}
+
+definition{name: answerFor, parameters: [kind : Nat, asked : Nat, s : Nat, k : Nat, obj : Nat], result: Nat, body: (if ((kind =? 1) && (asked =? s) && (not (s =? 0))) then obj else (if ((kind =? 2) && (asked =? k) && (not (k =? 0))) then obj else 0))}
+
+definition{name: answerName, parameters: [kind : Nat, s : Nat, k : Nat], result: Nat, body: (if (kind =? 1) then s else (if (kind =? 2) then k else 0))}
+
+theorem{name: OCI_31_by_sha256_or_by_kappa_the_same_bytes, parameters: [s : Nat, k : Nat, obj : Nat], statement: ((answerFor 1 (s + 1) (s + 1) (k + 1) obj) = (answerFor 2 (k + 1) (s + 1) (k + 1) obj)), proof: linear_arithmetic{definitions: [answerFor]}, axioms: [Quot.sound, propext]}
+theorem{name: OCI_31_a_recorded_object_is_found_by_its_sha256_digest, parameters: [], statement: ((answerFor 1 11 11 22 5) = 5), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_31_a_recorded_object_is_found_by_its_kappa, parameters: [], statement: ((answerFor 2 22 11 22 5) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: OCI_32_a_recorded_push_holds_the_computed_addresses, parameters: [x : Nat], statement: ((recordedAfter 1 x) = x), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_32_a_kappa_only_push_records_its_computed_sha256_digest, parameters: [], statement: ((recordedAfter (pushAnswer 0 22 11 22 false false false) 11) = 11), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_32_a_kappa_only_push_records_its_kappa, parameters: [], statement: ((recordedAfter (pushAnswer 0 22 11 22 false false false) 22) = 22), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_32_a_push_naming_neither_is_recorded_with_both, parameters: [], statement: ((pushAnswer 0 0 11 22 false false false) = 1), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_wrong_sha256_digest_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], result: Bool, body: ((not (ss =? 0)) && (not (ss =? cs)) && (not ((pushAnswer ss sk cs ck h a b) =? 3)))}
+theorem{name: OCI_33_a_wrong_sha256_digest_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], statement: ((breaks_a_wrong_sha256_digest_is_refused ss sk cs ck h a b) = false), proof: linear_arithmetic{definitions: [breaks_a_wrong_sha256_digest_is_refused, pushAnswer]}, axioms: [Quot.sound, propext]}
+theorem{name: OCI_33_a_wrong_sha256_digest_is_refused_in_the_example, parameters: [], statement: ((pushAnswer 12 22 11 22 false false false) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_33_a_refused_sha256_digest_records_nothing, parameters: [x : Nat], statement: ((recordedAfter 3 x) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_a_wrong_kappa_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], result: Bool, body: ((not (sk =? 0)) && (not (sk =? ck)) && ((ss =? 0) || (ss =? cs)) && (not ((pushAnswer ss sk cs ck h a b) =? 4)))}
+theorem{name: OCI_34_a_wrong_kappa_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], statement: ((breaks_a_wrong_kappa_is_refused ss sk cs ck h a b) = false), proof: linear_arithmetic{definitions: [breaks_a_wrong_kappa_is_refused, pushAnswer]}, axioms: [Quot.sound, propext]}
+theorem{name: OCI_34_a_wrong_kappa_is_refused_in_the_example, parameters: [], statement: ((pushAnswer 11 23 11 22 false false false) = 4), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_34_a_refused_kappa_records_nothing, parameters: [x : Nat], statement: ((recordedAfter 4 x) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_34_a_right_kappa_with_the_right_digest_is_recorded, parameters: [], statement: ((pushAnswer 11 22 11 22 false false false) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: OCI_35_an_answer_by_sha256_names_the_sha256_digest, parameters: [s : Nat, k : Nat], statement: ((answerName 1 s k) = s), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_36_an_answer_by_kappa_names_the_kappa, parameters: [s : Nat, k : Nat], statement: ((answerName 2 s k) = k), proof: reflexivity{}, axioms: []}
+
+theorem{name: OCI_37_an_unrecorded_sha256_digest_is_not_found, parameters: [], statement: ((answerFor 1 12 11 22 5) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_37_an_unrecorded_kappa_is_not_found, parameters: [], statement: ((answerFor 2 23 11 22 5) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_37_a_kappa_asked_as_a_sha256_digest_is_not_found, parameters: [], statement: ((answerFor 1 22 11 22 5) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: OCI_38_a_sha256_digest_recorded_for_other_bytes_is_refused, parameters: [], statement: ((pushAnswer 11 22 11 22 false true false) = 7), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_38_a_kappa_recorded_for_other_bytes_is_refused, parameters: [], statement: ((pushAnswer 11 22 11 22 false false true) = 7), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_38_a_refused_address_records_nothing, parameters: [x : Nat], statement: ((recordedAfter 7 x) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: OCI_39_a_push_of_bytes_already_held_is_accepted, parameters: [], statement: ((pushAnswer 11 22 11 22 true true true) = 8), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_39_a_push_of_bytes_already_held_records_nothing_new, parameters: [x : Nat], statement: ((recordedAfter 8 x) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: OCI_39_a_wrong_digest_is_refused_even_for_held_bytes, parameters: [], statement: ((pushAnswer 12 22 11 22 true false false) = 3), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
