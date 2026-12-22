@@ -8,7 +8,7 @@ definition{name: pushAnswer, parameters: [statedSha : Nat, statedK : Nat, cs : N
 
 definition{name: recordedAfter, parameters: [answer : Nat, x : Nat], result: Nat, body: (if (answer =? 1) then x else 0)}
 
-definition{name: answerFor, parameters: [kind : Nat, asked : Nat, s : Nat, k : Nat, obj : Nat], result: Nat, body: (if ((kind =? 1) && (asked =? s) && (not (s =? 0))) then obj else (if ((kind =? 2) && (asked =? k) && (not (k =? 0))) then obj else 0))}
+definition{name: answerFor, parameters: [kind : Nat, asked : Nat, s : Nat, k : Nat, obj : Nat], result: Nat, body: (if ((kind =? 1) && ((asked =? s) && (not (s =? 0)))) then obj else (if ((kind =? 2) && ((asked =? k) && (not (k =? 0)))) then obj else 0))}
 
 definition{name: answerName, parameters: [kind : Nat, s : Nat, k : Nat], result: Nat, body: (if (kind =? 1) then s else (if (kind =? 2) then k else 0))}
 
@@ -21,12 +21,12 @@ theorem{name: OCI_32_a_kappa_only_push_records_its_computed_sha256_digest, param
 theorem{name: OCI_32_a_kappa_only_push_records_its_kappa, parameters: [], statement: ((recordedAfter (pushAnswer 0 22 11 22 false false false) 22) = 22), proof: reflexivity{}, axioms: []}
 theorem{name: OCI_32_a_push_naming_neither_is_recorded_with_both, parameters: [], statement: ((pushAnswer 0 0 11 22 false false false) = 1), proof: reflexivity{}, axioms: []}
 
-definition{name: breaks_a_wrong_sha256_digest_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], result: Bool, body: ((not (ss =? 0)) && (not (ss =? cs)) && (not ((pushAnswer ss sk cs ck h a b) =? 3)))}
+definition{name: breaks_a_wrong_sha256_digest_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], result: Bool, body: ((not (ss =? 0)) && ((not (ss =? cs)) && (not ((pushAnswer ss sk cs ck h a b) =? 3))))}
 theorem{name: OCI_33_a_wrong_sha256_digest_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], statement: ((breaks_a_wrong_sha256_digest_is_refused ss sk cs ck h a b) = false), proof: linear_arithmetic{definitions: [breaks_a_wrong_sha256_digest_is_refused, pushAnswer]}, axioms: [Quot.sound, propext]}
 theorem{name: OCI_33_a_wrong_sha256_digest_is_refused_in_the_example, parameters: [], statement: ((pushAnswer 12 22 11 22 false false false) = 3), proof: reflexivity{}, axioms: []}
 theorem{name: OCI_33_a_refused_sha256_digest_records_nothing, parameters: [x : Nat], statement: ((recordedAfter 3 x) = 0), proof: reflexivity{}, axioms: []}
 
-definition{name: breaks_a_wrong_kappa_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], result: Bool, body: ((not (sk =? 0)) && (not (sk =? ck)) && ((ss =? 0) || (ss =? cs)) && (not ((pushAnswer ss sk cs ck h a b) =? 4)))}
+definition{name: breaks_a_wrong_kappa_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], result: Bool, body: ((not (sk =? 0)) && ((not (sk =? ck)) && (((ss =? 0) || (ss =? cs)) && (not ((pushAnswer ss sk cs ck h a b) =? 4)))))}
 theorem{name: OCI_34_a_wrong_kappa_is_refused, parameters: [ss : Nat, sk : Nat, cs : Nat, ck : Nat, h : Bool, a : Bool, b : Bool], statement: ((breaks_a_wrong_kappa_is_refused ss sk cs ck h a b) = false), proof: linear_arithmetic{definitions: [breaks_a_wrong_kappa_is_refused, pushAnswer]}, axioms: [Quot.sound, propext]}
 theorem{name: OCI_34_a_wrong_kappa_is_refused_in_the_example, parameters: [], statement: ((pushAnswer 11 23 11 22 false false false) = 4), proof: reflexivity{}, axioms: []}
 theorem{name: OCI_34_a_refused_kappa_records_nothing, parameters: [x : Nat], statement: ((recordedAfter 4 x) = 0), proof: reflexivity{}, axioms: []}
