@@ -100,17 +100,23 @@ test("the parts of a split job hold every browser file exactly once, and a part 
 // A test left out of a browser's `rest` by name is run by the part that names it: the names are the tests' own.
 test("each test the workflow gives a part of its own is one test of browser.test.mjs, skipped and run by the same name", () => {
   const workflow = readFileSync(new URL("../../../.github/workflows/shell-test.yml", import.meta.url), "utf8");
-  const tests = [...readFileSync(new URL("browser.test.mjs", here), "utf8").matchAll(/^ {2}test\(`\$\{name\}: (.+?)`,/gm)].map((m) => m[1]);
+  const testsOf = (file) => [...readFileSync(new URL(file, here), "utf8").matchAll(/^ {2}test\(`\$\{name\}: (.+?)`,/gm)].map((m) => m[1]);
+  const tests = testsOf("browser.test.mjs");
   assert.ok(tests.length > 30, `${tests.length} tests are read`);
   const named = (key) => new RegExp(`^  ${key}: "(.+)"$`, "m").exec(workflow)[1].split("|");
-  for (const [key, count] of [["V64", 1], ["MACHINES", 2]]) {
+  // SELF_EDIT: every test of self-edit.browser.test.mjs, which Chromium runs in a part of its own.
+  for (const [key, count, file] of [["V64", 1, tests], ["MACHINES", 2, tests], ["SELF_EDIT", 5, testsOf("self-edit.browser.test.mjs")]]) {
     assert.equal(named(key).length, count, key);
-    for (const name of named(key)) assert.equal(tests.filter((t) => new RegExp(name).test(t)).length, 1, name);
+    for (const name of named(key)) assert.equal(file.filter((t) => new RegExp(name).test(t)).length, 1, name);
     assert.ok(workflow.includes(`--test-skip-pattern=\${${key}}`) && workflow.includes(`--test-name-pattern=\${${key}}`), key);
   }
   // Each browser with a machines part leaves the machines out of its rest; WebKit, with none, runs them in its rest.
   assert.deepEqual([...workflow.matchAll(/browser: (\w+), part: machines/g)].map((m) => m[1]), ["chromium", "firefox"]);
   assert.match(workflow, /matrix\.browser != 'webkit' && '"--test-skip-pattern=\$\{MACHINES\}"'/);
+  // Only Chromium has a self-edit part, every one of its five tests is named, and only Chromium's rest leaves them out.
+  assert.equal(testsOf("self-edit.browser.test.mjs").length, named("SELF_EDIT").length, "each self-edit test is named");
+  assert.deepEqual([...workflow.matchAll(/browser: (\w+), part: self-edit/g)].map((m) => m[1]), ["chromium"]);
+  assert.match(workflow, /matrix\.browser == 'chromium' && '"--test-skip-pattern=\$\{SELF_EDIT\}"'/);
 });
 
 test("a job asked for one file runs that file, and a name that is no file of it is refused", () => {

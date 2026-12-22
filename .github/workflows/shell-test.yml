@@ -35,6 +35,7 @@ env:
   PRISM_TELEMETRY: "0"
   V64: "x86-64 Linux boots on v64 to Alpine's root shell"
   MACHINES: "an app whose code names a machine runs it in its holospace|Holo Linux boots in the tab to Debian's bash"
+  SELF_EDIT: "Q changes Hologram's own interface model on its branch|a second tab on a project follows its files read only|a first message with no model chosen says so|a press on Keep all, Undo all or Undo is not lost|a file of Hologram's model whose bytes are not its label"
 jobs:
   plan:
     name: plan
@@ -188,8 +189,9 @@ jobs:
       # Chromium's two machine boots too: beside Q's large self-edit test they lost the hosted runner twice at about
       # 100 s (PR 573, 2026-12-22), when both held memory at once.
           - { browser: chromium, part: machines }
-      # For a while, the self-edit file alone too (it also stays in rest): on PR 573 Chromium's rest lost its hosted
-      # runner three times, 97 to 124 s in, at different tests; alone, a lost runner names this file or clears it.
+      # Chromium's self-edit tests too (SELF_EDIT, skipped in its rest by the same names): beside the rest, on PR 573,
+      # the runner was lost three times, 97 to 124 s in, and once stopped answering until the 45-minute limit; alone
+      # they passed in 2 minutes. Cause not found; the file passes alone; isolated in its own job.
           - { browser: chromium, part: self-edit }
           - { browser: chromium, part: v64 }
       # In Firefox two more machine boots take 3.5 minutes each, half of what is left of that file (run 49502834199), so
@@ -299,7 +301,7 @@ jobs:
           BROWSERS: ${{ matrix.browser }}
           TEST_PART: ${{ matrix.of || '1/1' }}
           FLAKY_FILE: ${{ runner.temp }}/flaky
-        run: npm run test:browser -- "--test-skip-pattern=${V64}" ${{ matrix.browser != 'webkit' && '"--test-skip-pattern=${MACHINES}"' || '' }} ${{ matrix.browser == 'webkit' && '--test-concurrency=2' || '' }}
+        run: npm run test:browser -- "--test-skip-pattern=${V64}" ${{ matrix.browser != 'webkit' && '"--test-skip-pattern=${MACHINES}"' || '' }} ${{ matrix.browser == 'chromium' && '"--test-skip-pattern=${SELF_EDIT}"' || '' }} ${{ matrix.browser == 'webkit' && '--test-concurrency=2' || '' }}
       - name: The machines' boots, in ${{ matrix.browser }}
         if: matrix.part == 'machines'
         timeout-minutes: 30
@@ -315,7 +317,7 @@ jobs:
           BROWSERS: ${{ matrix.browser }}
           TEST_ONLY: self-edit.browser.test.mjs
           FLAKY_FILE: ${{ runner.temp }}/flaky
-        run: npm run test:browser
+        run: npm run test:browser -- "--test-name-pattern=${SELF_EDIT}"
       - name: The x86-64 machine's boot, in ${{ matrix.browser }}
         if: matrix.part == 'v64'
         timeout-minutes: 30
