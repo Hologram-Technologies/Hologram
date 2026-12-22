@@ -15,6 +15,9 @@ import { forgetFrames, frameCache, keepFrame, keptFrame, paintFrame, snapshotOf 
 export const MACHINE = "desktop";
 const LATER = "holo.linux-later"; // this tab chose Hologram's own desktop
 const IMAGE = "holo.linux-image"; // the image this person chose, kept on this device
+// Whether this person lets Ubuntu reach its update sites: "yes", or anything else for no. A tap kept on this device,
+// not the signed yes in the machine's record that HCI-113 and SPC-08 require, which is to replace it.
+const UPDATES = "holo.linux-ubuntu-updates";
 const IMAGE_AUTO = "holo.linux-image-auto"; // the image decided for this device when the person chose none
 
 /**
@@ -207,6 +210,8 @@ export const forgetLastFrames = () => forgetFrames(Object.values(IMAGES).map((im
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const kept = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const keep = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* a browser that keeps nothing */ } };
+const updates = () => { try { return localStorage.getItem(UPDATES) === "yes"; } catch { return false; } };
+const keepUpdates = (yes) => { try { localStorage.setItem(UPDATES, yes ? "yes" : "no"); } catch { /* counts for this start only */ } };
 const sizes = () => { try { return localStorage; } catch { return null; } };
 const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typeof own === "string" && Object.hasOwn(IMAGES, own) ? own : null; } catch { return null; } };
 
@@ -357,6 +362,21 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     refuse(screenWords(error));
   };
 
+  // An image with names to reach gets them only on the person's yes, asked before it starts: the app holds a machine to
+  // the names it was started with. "Not now" gives none, and the next start asks again.
+  const namesFor = async (image) => {
+    if (!image.allow.length || updates()) return [...image.allow];
+    const yes = await new Promise((said) => {
+      const row = el("div", { className: "linux-row" });
+      row.append(el("button", { type: "button", textContent: "Allow updates", onclick: () => said(true) }), el("button", { type: "button", textContent: "Not now", onclick: () => said(false) }));
+      note(`May ${image.name} go online for updates and apps? It can reach only its own update and app sites.`, row);
+    });
+    keepUpdates(yes);
+    waiting("Starting Linux");
+    try { onImage?.(state.image); } catch { /* the menu's mark only */ }
+    return yes ? [...image.allow] : [];
+  };
+
   const enter = async () => {
     if (state.phase === "waking" || state.phase === "linux") return;
     state.reason = "";
@@ -369,6 +389,8 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (!decided) { state.image = await imageHere(bridge, sizeOf, sizes()); decided = true; try { onImage?.(state.image); } catch { /* the menu's mark only */ } }
       if (state.phase !== "waking") return;
       const image = IMAGES[state.image];
+      const allow = await namesFor(image);
+      if (state.phase !== "waking") return;
       await keeping; // a frame still being kept from the last leave is kept first, so this start neither misses nor drops it
       if (await showStill(image.id, [width, height])) waiting(STILL_WORDS);
       if (state.phase !== "waking") return;
@@ -380,7 +402,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       // would come up as whatever the app has, under the wrong name.
       const record = await manifest(undefined, image.manifest);
       if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
-      machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow: [...image.allow], memory: sized?.memoryMiB, vcpus: sized?.processors });
+      machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow, memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       // A machine that was already running keeps the screen it had: it is asked for this page's, so a screen sized
       // for another page (a narrower pane) is never drawn stretched over this one.
@@ -435,6 +457,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     },
     /** Whether coming in leads to Linux here: in the app, unless this tab chose Hologram's own desktop. */
     get can() { return entryPlan({ bridge, later: kept(LATER) }) === "linux"; },
+    /** Whether Ubuntu may reach its update sites; set from the View menu, it counts from the app's next start. */
+    get updates() { return updates(); },
+    set updates(yes) { keepUpdates(yes); },
     enter,
     leave() {
       unwatch();
