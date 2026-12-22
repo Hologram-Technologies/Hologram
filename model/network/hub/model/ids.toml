@@ -4314,8 +4314,8 @@ theorems = ["Hci.Disk.HCI_116_bytes_that_are_not_their_address_are_refused_first
 id = "HCI-117"
 level = "build"
 suite = "hci"
-statement = "A place that no write and no image covers reads as zeros, and its zero block has its own length: 262144 bytes, or for the last place of a disk the length of that place, so a disk has at most two zero blocks. A named object that is missing is refused as disk.missing and a damaged one as HCI-45's disk.block; a named place never reads as zeros. Told to the rule: whether the object is held and whether its bytes match"
-theorems = ["Hci.Disk.HCI_117_a_place_is_whole_or_the_last", "Hci.Disk.HCI_117_a_disk_of_266240_bytes_has_two_lengths", "Hci.Disk.HCI_117_a_missing_object_is_refused", "Hci.Disk.HCI_117_a_missing_or_damaged_object_is_never_accepted", "Hci.Disk.HCI_117_a_named_place_never_reads_as_zeros"]
+statement = "A place that no write and no image covers reads as zeros, and its zero block has its own length: 262144 bytes, or for the last place of a disk the length of that place, so a disk has at most two zero blocks. A named object that is missing is refused as disk.missing and a damaged one as HCI-45's disk.block; a named place never reads as zeros. Told to the rule: whether the object is held and whether its bytes match. That every place but the last is whole is shown at five disk sizes and fifteen places; the general claim is owed against the checker's limit"
+theorems = ["Hci.Disk.HCI_117_a_place_is_whole_or_the_last_at_these_sizes", "Hci.Disk.HCI_117_a_disk_of_266240_bytes_has_two_lengths", "Hci.Disk.HCI_117_a_missing_object_is_refused", "Hci.Disk.HCI_117_a_missing_or_damaged_object_is_never_accepted", "Hci.Disk.HCI_117_a_named_place_never_reads_as_zeros"]
 
 [[id]]
 id = "HCI-118"
