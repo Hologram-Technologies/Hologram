@@ -22,7 +22,7 @@ cargo tauri build                # the installer
 
 - A `hologram:` link from the person's system opens that page of Hologram's origin and nothing else (`src/links.rs`), and a second start brings the window forward, as Electron's app did.
 - A `desktop-v<version>` tag publishes the installers, and copies under the names the site's "Get the app" downloads into the release `desktop-latest` (`desktop-tauri.yml`): Windows x64 and arm64, macOS universal, Linux x86_64 and arm64.
-- The same core on phones (step 2c): `src/lib.rs` `run` is the entry on every OS. `mobile.yml` builds an Android APK (arm64 and x86_64) and the core for iOS. The Browser pane and the single window are the desktop's only.
+- The same core on phones (step 2c): `src/lib.rs` `run` is the entry on every OS. `mobile.yml` builds an Android APK (arm64 and x86_64); iOS is not built in CI for now. The Browser pane and the single window are the desktop's only.
 
 Not yet:
 - an iOS app bundle (it needs a signing team), and a phone running the shell's vectors in CI;
@@ -32,7 +32,7 @@ Not yet:
 
 ## Real phones
 
-`mobile.yml` runs the app on Android emulators and iOS simulators on every change (`phone-probe.mjs`). Real phones run
+`mobile.yml` runs the app on an Android emulator on every change to it (`phone-probe.mjs`). Real phones run
 only when asked by hand: Actions, mobile, Run workflow, with `phones` set to Firebase Test Lab device ids
 (`model=shiba,version=34 model=oriole,version=33`; the run lists the phones on offer). A probe build of the app then
 writes its answers to each phone's log, and the run reads them into the same table, marked "a real phone's answer".
