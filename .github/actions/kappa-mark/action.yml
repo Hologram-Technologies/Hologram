@@ -1,7 +1,9 @@
-# Keeps the mark of a whole pass, the artifact kappa-pass looks for: an empty artifact under the name, kept 90 days.
-# Called once every job a plan asked for has passed.
+# Keeps the mark of a whole pass, the artifact kappa-pass looks for: the record its name is the κ of, kept 90 days under
+# the name. The record is the one kappa-pass wrote and checked against that κ in this run's plan (kappa-record-<scope>).
+# This job's checkout holds only .github/actions, so the BLAKE3 is checked where a mark is read: kappa-pass refuses, and
+# fails on, a mark whose record does not hash to its name. Called once every job a plan asked for has passed.
 name: kappa mark
-description: Keep the mark of a whole pass on a κ.
+description: Keep the mark of a whole pass on a κ, holding the record that κ is the BLAKE3 of.
 inputs:
   mark:
     description: The artifact name, <scope>-pass-<hex>, from kappa-pass.
@@ -9,14 +11,24 @@ inputs:
 runs:
   using: composite
   steps:
-    - shell: bash
+    - id: m
+      shell: bash
       env:
         MARK: ${{ inputs.mark }}
       run: |
         case "$MARK" in *-pass-[0-9a-f]*) ;; *) echo "::error::$MARK is no mark"; exit 1 ;; esac
-        mkdir -p "$RUNNER_TEMP/kappa-mark" && printf '%s\n' "$MARK" > "$RUNNER_TEMP/kappa-mark/mark"
+        echo "scope=${MARK%-pass-*}" >> "$GITHUB_OUTPUT"
+    - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+      with:
+        name: kappa-record-${{ steps.m.outputs.scope }}
+        path: ${{ runner.temp }}/kappa-mark
+    - shell: bash
+      env:
+        SCOPE: ${{ steps.m.outputs.scope }}
+      run: |
+        [ "$(sed -n 2p "$RUNNER_TEMP/kappa-mark/record")" = "scope $SCOPE" ] || { echo "::error::the record of this run is not of scope $SCOPE"; exit 1; }
     - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
       with:
         name: ${{ inputs.mark }}
-        path: ${{ runner.temp }}/kappa-mark/mark
+        path: ${{ runner.temp }}/kappa-mark/record
         retention-days: 90

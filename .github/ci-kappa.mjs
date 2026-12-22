@@ -26,14 +26,17 @@ export const SCOPED_SCHEME = "holospace/ci-pass-scoped/1";
  * κ as it was, so a pull request that touches only docs/ or another kernel never rebuilds the desktop installers. The
  * paths are the workflow's own path filter: whatever the filter says can start the job is what the κ holds it to.
  */
-export const scopedKappa = ({ scope, entries, image }) => {
+export const scopedRecord = ({ scope, entries, image }) => {
   if (!/^[a-z0-9-]+$/.test(scope)) throw new Error(`${scope} is no scope name`);
   const lines = [...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([path, id]) => {
     if (id !== "absent" && !/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(id)) throw new Error(`${id} is no git object id`);
     return `path ${path} ${id}\n`;
   });
-  return `blake3:${blake3Hex(new TextEncoder().encode(`${SCOPED_SCHEME}\nscope ${scope}\nimage ${image}\n${lines.join("")}`))}`;
+  return new TextEncoder().encode(`${SCOPED_SCHEME}\nscope ${scope}\nimage ${image}\n${lines.join("")}`);
 };
+
+/** The κ of those inputs: the BLAKE3 of their record, the exact bytes a mark keeps. */
+export const scopedKappa = (inputs) => `blake3:${blake3Hex(scopedRecord(inputs))}`;
 
 /**
  * The paths a workflow's `pull_request` filter names, as the κ reads them: read from the workflow file itself, so the κ
@@ -74,16 +77,24 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
   // The runner image and the exact Node.js: "22" in a workflow is whichever 22 is newest that day.
   const image = `${process.env.ImageOS ?? "local"} ${process.env.ImageVersion ?? "local"} node ${process.version}`;
   //   node .github/ci-kappa.mjs --scope <name> <path>...   the κ of only those paths (files or directories) at HEAD
-  //   node .github/ci-kappa.mjs --workflow <file> <scope> [--without <path>...]
+  //   node .github/ci-kappa.mjs --workflow <file> <scope> [--record <out>] [--without <path>...]
   //   the κ of the paths that workflow's pull_request filter names (less any --without), the workflow, this script and
-  //   the kappa-pass action that judges a pass
-  if (process.argv[2] === "--workflow") {
-    const [file, scope, ...rest] = process.argv.slice(3);
-    const without = rest[0] === "--without" ? rest.slice(1) : [];
+  //   the kappa-pass action that judges a pass; --record writes the exact bytes that κ is the BLAKE3 of
+  //   node .github/ci-kappa.mjs --of <file>   the κ of a file's bytes: a kept record's must be its mark's name
+  if (process.argv[2] === "--of") {
     const { readFileSync } = await import("node:fs");
+    process.stdout.write(`blake3:${blake3Hex(readFileSync(process.argv[3]))}\n`);
+  } else if (process.argv[2] === "--workflow") {
+    let [file, scope, ...rest] = process.argv.slice(3);
+    let out = null;
+    if (rest[0] === "--record") [, out, ...rest] = rest;
+    const without = rest[0] === "--without" ? rest.slice(1) : [];
+    const { readFileSync, writeFileSync } = await import("node:fs");
     const paths = [...new Set([...filterPaths(readFileSync(file, "utf8")), file, ".github/ci-kappa.mjs", ".github/actions/kappa-pass"])]
       .filter((p) => !without.includes(p));
-    process.stdout.write(`${scopedKappa({ scope, entries: paths.map((p) => [p, objectId("HEAD", p)]), image })}\n`);
+    const record = scopedRecord({ scope, entries: paths.map((p) => [p, objectId("HEAD", p)]), image });
+    if (out) writeFileSync(out, record);
+    process.stdout.write(`blake3:${blake3Hex(record)}\n`);
     process.stderr.write(`κ paths: ${paths.join(" ")}\n`);
   } else if (process.argv[2] === "--scope") {
     const [scope, ...paths] = process.argv.slice(3);
