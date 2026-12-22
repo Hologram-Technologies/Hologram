@@ -104,10 +104,10 @@
     },
     {
       "package": {
-        "name": "hologram_compute_kappa",
+        "name": "hologram_compute_head_kappa",
         "version": "0.1.0"
       },
-      "root": "HologramCompute.Identity.Kappa.kappa",
+      "root": "HologramCompute.Identity.Kappa.headKappa",
       "targets": [
         {
           "id": "rust-std"
