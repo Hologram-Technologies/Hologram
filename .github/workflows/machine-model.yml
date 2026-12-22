@@ -1,0 +1,76 @@
+# The machine's policy model (model/compute/machine/model): Lean's kernel checks every theorem, every production
+# root is projected to certified Rust, and each projected file is held to the BLAKE3 its provenance record names
+# (model/compute/machine/model/provenance, carried unchanged from hologram-compute at 6bb317ce).
+# The actions, the runner, elan and LexLean are each pinned here, the two archives by a SHA-256 written below.
+# compute.yml still has the unpinned forms until its own change aligns it.
+name: machine model
+
+on:
+  push:
+    branches: [main]
+    paths: [model/compute/machine/**, .github/workflows/machine-model.yml]
+  pull_request:
+    paths: [model/compute/machine/**, .github/workflows/machine-model.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+
+jobs:
+  model:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Lean (elan 4.5.0) and LexLean 0.4.6, each archive held to its SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan-x86_64-unknown-linux-gnu.tar.gz" | sha256sum -c -
+          tar xzf elan-x86_64-unknown-linux-gnu.tar.gz
+          ./elan-init -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.32.2
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.6
+          mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
+          curl -fsSLO "$base/lexlean-0.4.6-binaries.tar.gz"
+          echo "1d95d6c135ff3a992e036cb4fa9919bd556113c52f3c9e2fb1014fa6f1d18c16  lexlean-0.4.6-binaries.tar.gz" | sha256sum -c -
+          tar xzf lexlean-0.4.6-binaries.tar.gz
+          bin=$(find . -type f -name lexlean -path '*x86_64-unknown-linux*' | head -1)
+          chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
+          "$bin" --version
+      - name: The lock is the sources as they are
+        working-directory: model/compute/machine/model
+        run: lexlean lock --check
+      - name: Check every theorem and project every production root
+        working-directory: model/compute/machine/model
+        run: lexlean production build --request production/request.json
+      - name: Each projected file is the bytes its provenance record names
+        run: |
+          node --input-type=module -e '
+          import { readFileSync, readdirSync, statSync } from "node:fs";
+          import { join } from "node:path";
+          import { blake3, toHex } from "./hosts/web/hash.mjs";
+          const model = "model/compute/machine/model";
+          const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
+          const built = walk(join(model, ".lexlean/production"));
+          let failed = 0, held = 0;
+          for (const name of readdirSync(join(model, "provenance")).map((n) => n.replace(/\.json$/, "")).sort()) {
+            const record = JSON.parse(readFileSync(join(model, "provenance", name + ".json"), "utf8"));
+            for (const [file, want] of Object.entries(record.files)) {
+              const at = built.filter((p) => p.endsWith("/" + name + "/" + file));
+              if (at.length !== 1) { console.log("NOT FOUND ONCE " + name + " " + file + " (" + at.length + ")"); failed++; continue; }
+              const got = "blake3:" + toHex(blake3(readFileSync(at[0])));
+              if (got === want) { console.log("same " + name + " " + file); held++; } else { console.log("DIFFERS " + name + " " + file + " " + got + " want " + want); failed++; }
+            }
+          }
+          console.log(held + " files held, " + failed + " not");
+          if (failed || !held) process.exit(1);
+          '
