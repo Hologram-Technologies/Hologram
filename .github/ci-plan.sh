@@ -91,7 +91,7 @@ hub_only() {
     [ -n "$path" ] || continue
     case "$path" in
       .github/ci-plan.sh|.github/ci-kappa.mjs|.github/browsers-tree.sh|.github/workflows/shell-test.yml) return 1 ;;
-      model/network/hub/*|services/holohub/*|services/dashboard/*|services/payments/*|tools/hub/*|model/compute/engine/*|tools/engine-harness/*|deploy/releases/*|.github/*) ;;
+      model/network/hub/*|services/holohub/*|services/dashboard/*|services/payments/*|tools/hub/*|model/compute/engine/*|model/compute/machine/*|tools/engine-harness/*|deploy/releases/*|.github/*) ;;
       *) return 1 ;;
     esac
   done <<< "$changed"

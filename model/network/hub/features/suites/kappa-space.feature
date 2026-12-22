@@ -154,3 +154,42 @@ Feature: kappa-space
     And prism-code check has Lean's kernel prove Kappa.Space.SPC_16_a_reader_under_hybrid_cloud_asks_an_outside_holder_for_the_sealed_result
     And prism-code check has Lean's kernel prove Kappa.Space.SPC_16_a_reader_never_asks_an_outside_holder_for_it_unsealed
     Then prism-code build replays the hub vectors
+
+  @SPC-28 @build
+  Scenario: A machine reaches exactly its image's names on a counted yes, and none otherwise
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_28_a_counted_yes_gives_exactly_the_images_names
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_28_a_refusal_gives_no_name
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_28_a_missing_answer_gives_no_name
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_28_an_uncounted_answer_gives_no_name
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_28_the_internet_answer_decides_the_names
+    Then prism-code build replays the hub vectors
+
+  @SPC-29 @build
+  Scenario: The newest counted answer decides at every moment: a counted no closes a running machine's names at once
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_29_a_later_no_takes_the_yes_back
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_29_a_later_yes_replaces_a_no
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_29_no_answer_is_off
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_29_an_uncounted_answer_changes_nothing
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_29_a_missing_answer_changes_nothing
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_29_a_taken_back_yes_is_off
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_29_a_counted_no_closes_the_names_at_once
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_29_a_running_machine_keeps_its_names_only_while_the_newest_answer_is_yes
+    Then prism-code build replays the hub vectors
+
+  @SPC-30 @build
+  Scenario: A yes opens only its own machine
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_30_a_yes_opens_only_its_own_machine
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_30_another_machines_yes_leaves_it_off
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_30_its_own_yes_opens_it
+    Then prism-code build replays the hub vectors
+
+  @SPC-31 @build
+  Scenario: A machine with no names is never asked
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_31_a_machine_with_no_names_is_never_asked
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_31_a_machine_with_names_is_asked
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_31_a_yes_gives_a_machine_with_no_names_nothing
+    Then prism-code build replays the hub vectors
