@@ -60,12 +60,14 @@ jobs:
     outputs:
       skip: ${{ steps.k.outputs.skip }}
       mark: ${{ steps.k.outputs.mark }}
-      # The pinned prism-code package, by its tarball's integrity (listing.json): another package never restores.
-      prism: ${{ hashFiles('hosts/web/toolchain/listing.json') }}
+      prism: ${{ steps.p.outputs.prism }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # The pinned prism-code package, by its tarball's integrity (listing.json): another package never restores.
+      - id: p
+        run: echo "prism=${{ hashFiles('hosts/web/toolchain/listing.json') }}" >> "$GITHUB_OUTPUT"
       - id: k
         uses: ./.github/actions/kappa-pass
         with:
