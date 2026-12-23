@@ -12,11 +12,14 @@ import { blake3Hex } from "../hosts/web/vendor/prism-code/src/blake3.mjs";
 
 export const SCHEME = "holospace/ci-pass/1";
 
-/** The κ of a run's inputs: `tree` a git tree id, `image` the runner image ("ubuntu24 20251130.1"). */
-export const ciKappa = ({ tree, image }) => {
+/** The record of a run's inputs: `tree` a git tree id, `image` the runner image ("ubuntu24 20251130.1"). */
+export const ciRecord = ({ tree, image }) => {
   if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(tree)) throw new Error(`${tree} is no git tree id`);
-  return `blake3:${blake3Hex(new TextEncoder().encode(`${SCHEME}\ntree ${tree}\nimage ${image}\n`))}`;
+  return new TextEncoder().encode(`${SCHEME}\ntree ${tree}\nimage ${image}\n`);
 };
+
+/** The κ of those inputs: the BLAKE3 of their record, the exact bytes a mark keeps. */
+export const ciKappa = (inputs) => `blake3:${blake3Hex(ciRecord(inputs))}`;
 
 export const SCOPED_SCHEME = "holospace/ci-pass-scoped/1";
 
@@ -81,6 +84,7 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
   //   the κ of the paths that workflow's pull_request filter names (less any --without), the workflow, this script and
   //   the kappa-pass action that judges a pass; <record> receives the exact bytes that κ is the BLAKE3 of
   //   node .github/ci-kappa.mjs --of <file>   the κ of a file's bytes: a kept record's must be its mark's name
+  //   node .github/ci-kappa.mjs --record <out> <tree>   a tree's κ, its record written to <out>
   //   node .github/ci-kappa.mjs [tree]        the whole tree's κ
   const { readFileSync, writeFileSync } = await import("node:fs");
   const [mode, ...args] = process.argv.slice(2);
@@ -94,6 +98,11 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
       const record = scoped(scope, paths);
       writeFileSync(out, record);
       process.stderr.write(`κ paths: ${paths.join(" ")}\n`);
+      return `blake3:${blake3Hex(record)}`;
+    },
+    "--record": ([out, tree]) => {
+      const record = ciRecord({ tree, image });
+      writeFileSync(out, record);
       return `blake3:${blake3Hex(record)}`;
     },
     "--scope": ([scope, ...paths]) => {
