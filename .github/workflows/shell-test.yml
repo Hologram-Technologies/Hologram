@@ -92,9 +92,6 @@ jobs:
           [ "$(node .github/ci-kappa.mjs --of "$planted")" != "$KAPPA" ] || { echo "::error::a record one byte off passed the check"; exit 1; }
           rm -f "$planted"
           echo "shell-test: a record one byte off is refused"
-          # PROBE, removed before merge: the whole-tree κ by the base's script and by this one, for the same tree and image.
-          git show HEAD^1:.github/ci-kappa.mjs > .github/ci-kappa-base.tmp.mjs
-          echo "probe: tree $(git rev-parse 'HEAD^{tree}'): base script $(node .github/ci-kappa-base.tmp.mjs), this script $KAPPA"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: kappa-record-shell-test
