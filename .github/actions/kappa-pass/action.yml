@@ -71,6 +71,7 @@ runs:
         ! cmp -s "$record" "$planted" || { echo "::error::the planted copy is the record"; exit 1; }
         [ "$(node .github/ci-kappa.mjs --of "$planted")" != "$kappa" ] || { echo "::error::a record one byte off passed the check"; exit 1; }
         rm -f "$planted"
+        echo "$SCOPE: a record one byte off is refused"
         paths=$(sed -n 's/^κ paths: //p' "$said")
         [ -n "$paths" ] || { echo "::error::no κ paths for $WORKFLOW"; exit 1; }
         mark="$SCOPE-pass-${kappa#blake3:}"
@@ -90,6 +91,7 @@ runs:
           unzip -q -o "$kept/mark.zip" -d "$kept" < /dev/null || continue
           [ -f "$kept/record" ] || continue
           [ "$(node .github/ci-kappa.mjs --of "$kept/record")" = "$kappa" ] || { echo "::error::mark $mark of run $run holds a record that is not its κ"; exit 1; }
+          echo "$SCOPE: mark $mark of run $run holds its record: BLAKE3 equals its name"
           passed=$run attempt=$at
           break
         done < <(gh api "repos/$REPO/actions/artifacts?name=$mark&per_page=20" \
