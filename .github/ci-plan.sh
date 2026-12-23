@@ -110,6 +110,9 @@ case "$event" in workflow_dispatch|schedule) reuse=false ;; esac
 refused="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/kappa-refused-$$"
 passed_mark() {
   local found id kept
+  # The stand-in ($3, from PASSED, NODE_PASSED or BROWSERS_PASSED) is test/ci-plan.test.mjs's alone: the two workflows
+  # that run this script, shell-test.yml (plan) and pages.yml (release), set none of the three, so no workflow run
+  # reaches this path, and every run's found mark goes through the check below.
   if [ "$#" = 3 ]; then found=$3
   else
     read -r found id < <(gh api "repos/$repo/actions/artifacts?name=$1-${2#blake3:}&per_page=5" \
