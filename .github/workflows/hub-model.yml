@@ -115,7 +115,8 @@ jobs:
           echo "verdicts restored from: ${KEPT:-nothing}${PRISM_KAPPA:+ (the clean run: PRISM_KAPPA=$PRISM_KAPPA)}" | tee -a "$GITHUB_STEP_SUMMARY"
           start=$SECONDS
           npx -y "prism-code@${PRISM_CODE}" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
-          echo "build: $((SECONDS - start)) s; checked earlier, reused: $(grep -oE '[0-9]+ were remembered from earlier' "$RUNNER_TEMP/build.json" | head -1 || echo none)" | tee -a "$GITHUB_STEP_SUMMARY"
+          reused=$(grep -oE '[0-9]+ were remembered from earlier' "$RUNNER_TEMP/build.json" | head -1 || true)
+          echo "build: $((SECONDS - start)) s; checked earlier, reused: ${reused:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Every theorem proved and every vector passed
         run: |
           node -e '
