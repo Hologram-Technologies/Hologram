@@ -60,13 +60,12 @@ jobs:
     outputs:
       skip: ${{ steps.k.outputs.skip }}
       mark: ${{ steps.k.outputs.mark }}
-      prism: ${{ steps.p.outputs.prism }}
+      # The pinned prism-code package, by its tarball's integrity (listing.json): another package never restores.
+      prism: ${{ hashFiles('hosts/web/toolchain/listing.json') }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      - id: p
-        run: echo "prism=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_OUTPUT"
       - id: k
         uses: ./.github/actions/kappa-pass
         with:
@@ -87,18 +86,22 @@ jobs:
           node-version: 22
       - name: prism-code at the pinned version
         run: echo "PRISM_CODE=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
-      # Verdicts Lean's kernel gave on main (prism-code keeps each theorem's in PRISM_KAPPA_DIR, named by the κ of its
-      # statement and every declaration it reaches, and of prism-code's kernel, library and code). Only a main run that
-      # passed whole saves them (the mark job); a pull request restores, never saves. A restored verdict skips the kernel
-      # for that theorem, so a run that restored is a check: the nightly clean run, which restores nothing, is the proof.
+      # Verdicts Lean's kernel gave on main, kept by prism-code in PRISM_KAPPA_DIR (src/journey/model-prove.mjs). Each is
+      # found only under a name that covers, by BLAKE3: the theorem's statement and every declaration it reaches (its
+      # Merkle key, vendor/kernel-path/lower.mjs); Lean's kernel and the base library (the verdicts file is named by
+      # MODEL_KERNEL_FILES: lean-kernel.mjs, lean-kernel.wasm.gz, base.ndjson.gz); and prism-code's lowering code
+      # (emit, lower, plan.mjs), with the whole package's tarball integrity in the cache key above. Only a main run that
+      # passed whole saves them (the mark job: a push to main or the clean run); a pull request restores and never saves.
+      # A restored verdict is checked earlier, reused: the kernel does not judge that theorem again in this run. Only the
+      # nightly clean run, which restores nothing and keeps nothing, is called proved.
       - name: Verdicts kept by main's last whole pass
         id: kept
         if: ${{ github.event_name != 'schedule' }}
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ${{ runner.temp }}/prism-kappa
-          key: hub-kappa-${{ env.PRISM_CODE }}-${{ github.sha }}
-          restore-keys: hub-kappa-${{ env.PRISM_CODE }}-
+          key: hub-kappa-${{ needs.plan.outputs.prism }}-${{ github.sha }}
+          restore-keys: hub-kappa-${{ needs.plan.outputs.prism }}-
       - name: Check, prove, build and replay
         working-directory: model/network/hub
         env:
@@ -110,7 +113,7 @@ jobs:
           echo "verdicts restored from: ${KEPT:-nothing}${PRISM_KAPPA:+ (the clean run: PRISM_KAPPA=$PRISM_KAPPA)}" | tee -a "$GITHUB_STEP_SUMMARY"
           start=$SECONDS
           npx -y "prism-code@${PRISM_CODE}" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
-          echo "build: $((SECONDS - start)) s; $(grep -oE '[0-9]+ were remembered from earlier' "$RUNNER_TEMP/build.json" | head -1 || true)" | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "build: $((SECONDS - start)) s; checked earlier, reused: $(grep -oE '[0-9]+ were remembered from earlier' "$RUNNER_TEMP/build.json" | head -1 || echo none)" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Every theorem proved and every vector passed
         run: |
           node -e '
