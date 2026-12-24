@@ -101,13 +101,21 @@ definition{name: heldK, parameters: [x : Bytes, hs : (List Hold), w : Nat], resu
 
 definition{name: mayDeleteHeld, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes), hs : (List Hold), spacesWhole : Bool, linksWhole : Bool], result: Nat, body: (if ((heldK x hs 32) =? 1) then 0 else (mayDelete x spaces links ks names spacesWhole linksWhole)), axioms: [Quot.sound, propext]}
 
-definition{name: release, parameters: [who : Bytes, h : Hold], result: Hold, body: (if ((agree who (project h owner) 32) =? 1) then (record Hold {owner := (project h owner), block := (project h block), state := 2}) else h), axioms: [Quot.sound, propext]}
+definition{name: release, parameters: [who : Bytes, h : Hold], result: Hold, body: (if ((agree who (project h owner) 32) =? 1) then (if ((project h state) =? 3) then (record Hold {owner := (project h owner), block := (project h block), state := 2}) else h) else h), axioms: [Quot.sound, propext]}
 
 definition{name: holdOn, parameters: [x : Bytes, s : Nat], result: (List Hold), body: (cons (record Hold {owner := (oA), block := x, state := s}) (nil Hold))}
 
 definition{name: oneHold, parameters: [h : Hold], result: (List Hold), body: (cons h (nil Hold))}
 
 definition{name: underWay, parameters: [], result: Hold, body: (record Hold {owner := (oA), block := (oDLast), state := 0})}
+
+definition{name: saveFailed, parameters: [], result: Hold, body: (record Hold {owner := (oA), block := (oDLast), state := 3})}
+
+definition{name: oShort, parameters: [], result: Bytes, body: 0x11}
+
+definition{name: oShortTwo, parameters: [], result: Bytes, body: 0x1111}
+
+definition{name: shortOwned, parameters: [], result: Hold, body: (record Hold {owner := (oShort), block := (oDLast), state := 3})}
 
 theorem{name: KN_43_an_orphan_under_a_hold_is_kept, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (holdOn (oDLast) 0) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
@@ -117,8 +125,13 @@ theorem{name: KN_43_once_its_head_is_lasting_the_orphan_is_left_to_KN_42, parame
 
 theorem{name: KN_43_a_reached_block_stays_when_its_hold_is_released, parameters: [], statement: ((mayDeleteHeld (oD) (twoSpaces) (twoLinks) (keepAll) (stored) (holdOn (oD) 1) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KN_43_its_owner_releases_it_after_a_failed_save, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oA) (underWay))) true true) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KN_43_its_owner_releases_it_after_a_failed_save, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oA) (saveFailed))) true true) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KN_43_no_other_owner_releases_it, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oB) (underWay))) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KN_43_no_other_owner_releases_it, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oB) (saveFailed))) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: KN_43_its_owner_cannot_release_it_while_the_save_is_under_way, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oA) (underWay))) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_43_a_name_one_byte_longer_is_not_its_owner, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oShortTwo) (shortOwned))) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_43_a_first_hold_under_way_keeps_its_block_whatever_follows, parameters: [o : Bytes, more : (List Hold), spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes), spacesWhole : Bool, linksWhole : Bool], statement: ((mayDeleteHeld (oDLast) spaces links ks names (cons (record Hold {owner := o, block := (oDLast), state := 0}) more) spacesWhole linksWhole) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 \end{semanticmodule}
 \end{lexlean}
