@@ -596,6 +596,12 @@ jobs:
           # Hologram's own model, published by content (self.mjs, run by npm run precache), so the agents window opens
           # Hologram itself from this origin with every file held to its label.
           if [ -d self ]; then cp -r self _site/; fi
+          # One whole app among the site's own objects, so a link that names only its label opens it (stores.json): the
+          # starter, under the BLAKE3 of the bytes written, computed here by the label self.mjs uses, never a stored value.
+          mkdir -p _site/self/kappa
+          hex=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { labelOf } from "./store.mjs"; process.stdout.write(labelOf(readFileSync("starter/app.holo")).slice(7))')
+          cp starter/app.holo "_site/self/kappa/$hex"
+          echo "starter: blake3:$hex"
           # The default IDE of space.html, when the repository names one.
           if [ -f ide.json ]; then cp ide.json _site/; fi
           # One origin per holospace, when the shell is published at a domain that serves every subdomain.
