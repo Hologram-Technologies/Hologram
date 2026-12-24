@@ -7,6 +7,9 @@ name: hub-model
 
 on:
   workflow_dispatch:
+  # The clean run: every night, from nothing (PRISM_KAPPA=0, nothing restored). Its result is the one called proved.
+  schedule:
+    - cron: "23 2 * * *"
   pull_request:
     paths:
       - "model/network/hub/**"
@@ -32,7 +35,8 @@ on:
       - "hosts/web/toolchain/listing.json"
 
 concurrency:
-  group: hub-model-${{ github.ref }}
+  # The clean run has a group of its own, so a merge to main never cancels it.
+  group: hub-model-${{ github.ref }}-${{ github.event_name == 'schedule' && 'clean' || 'run' }}
   cancel-in-progress: true
 
 permissions:
@@ -56,10 +60,14 @@ jobs:
     outputs:
       skip: ${{ steps.k.outputs.skip }}
       mark: ${{ steps.k.outputs.mark }}
+      prism: ${{ steps.p.outputs.prism }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+      # The pinned prism-code package, by its tarball's integrity (listing.json): another package never restores.
+      - id: p
+        run: echo "prism=${{ hashFiles('hosts/web/toolchain/listing.json') }}" >> "$GITHUB_OUTPUT"
       - id: k
         uses: ./.github/actions/kappa-pass
         with:
@@ -80,9 +88,35 @@ jobs:
           node-version: 22
       - name: prism-code at the pinned version
         run: echo "PRISM_CODE=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+      # Verdicts Lean's kernel gave on main, kept by prism-code in PRISM_KAPPA_DIR (src/journey/model-prove.mjs). Each is
+      # found only under a name that covers, by BLAKE3: the theorem's statement and every declaration it reaches (its
+      # Merkle key, vendor/kernel-path/lower.mjs); Lean's kernel and the base library (the verdicts file is named by
+      # MODEL_KERNEL_FILES: lean-kernel.mjs, lean-kernel.wasm.gz, base.ndjson.gz); and prism-code's lowering code
+      # (emit, lower, plan.mjs), with the whole package's tarball integrity in the cache key above. Only a main run that
+      # passed whole saves them (the mark job: a push to main or the clean run); a pull request restores and never saves.
+      # A restored verdict is checked earlier, reused: the kernel does not judge that theorem again in this run. Only the
+      # nightly clean run, which restores nothing and keeps nothing, is called proved.
+      - name: Verdicts kept by main's last whole pass
+        id: kept
+        if: ${{ github.event_name != 'schedule' }}
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/prism-kappa
+          key: hub-kappa-${{ needs.plan.outputs.prism }}-${{ github.sha }}
+          restore-keys: hub-kappa-${{ needs.plan.outputs.prism }}-
       - name: Check, prove, build and replay
         working-directory: model/network/hub
-        run: npx -y "prism-code@${PRISM_CODE}" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
+        env:
+          EVENT: ${{ github.event_name }}
+          KEPT: ${{ steps.kept.outputs.cache-matched-key }}
+          PRISM_KAPPA_DIR: ${{ runner.temp }}/prism-kappa
+        run: |
+          [ "$EVENT" != schedule ] || export PRISM_KAPPA=0
+          echo "verdicts restored from: ${KEPT:-nothing}${PRISM_KAPPA:+ (the clean run: PRISM_KAPPA=$PRISM_KAPPA)}" | tee -a "$GITHUB_STEP_SUMMARY"
+          start=$SECONDS
+          npx -y "prism-code@${PRISM_CODE}" build --json > "$RUNNER_TEMP/build.json" || { cat "$RUNNER_TEMP/build.json"; exit 1; }
+          reused=$(grep -oE '[0-9]+ were remembered from earlier' "$RUNNER_TEMP/build.json" | head -1 || true)
+          echo "build: $((SECONDS - start)) s; checked earlier, reused: ${reused:-none}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Every theorem proved and every vector passed
         run: |
           node -e '
@@ -92,6 +126,14 @@ jobs:
           ' "$RUNNER_TEMP/build.json"
       - name: CONFORMANCE.md is the one this build wrote
         run: git diff --exit-code -- model/network/hub/CONFORMANCE.md
+      # The verdicts of a run on main, for the mark job to save once the whole pass is in.
+      - if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') }}
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: hub-kappa
+          path: ${{ runner.temp }}/prism-kappa
+          include-hidden-files: true
+          retention-days: 1
       - name: Install the browser
         run: |
           npm install -g playwright@1.56.1
@@ -186,3 +228,34 @@ jobs:
       - uses: ./.github/actions/kappa-mark
         with:
           mark: ${{ needs.plan.outputs.mark }}
+      # Main's verdicts, saved only now that both jobs passed: a push to main or the clean run, never a pull request.
+      - if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') }}
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hub-kappa
+          path: ${{ runner.temp }}/prism-kappa
+      - if: ${{ github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'schedule') }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ${{ runner.temp }}/prism-kappa
+          key: hub-kappa-${{ needs.plan.outputs.prism }}-${{ github.sha }}
+
+  # The clean run's fault, where it is seen: one issue, opened once and added to while it is open.
+  nightly:
+    name: say what the clean run found
+    needs: [build, site]
+    if: ${{ !cancelled() && github.event_name == 'schedule' && (needs.build.result != 'success' || needs.site.result != 'success') }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      - name: Open or add to the clean run's issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TITLE: The hub's nightly clean run failed
+          BODY: "Run: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }} (build: ${{ needs.build.result }}, site: ${{ needs.site.result }}). Every run that restored verdicts since the last clean pass relied on them."
+        run: |
+          open=$(gh issue list --state open --search "in:title \"$TITLE\"" --json number,title --jq "[.[] | select(.title == \"$TITLE\")][0].number // empty")
+          if [ -n "$open" ]; then gh issue comment "$open" --body "$BODY"; else gh issue create --title "$TITLE" --body "$BODY"; fi
