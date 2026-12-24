@@ -30,7 +30,7 @@ export function isScene(given) {
  * or throws: scene.* from the receiver (kappa-scene.mjs), scene.push for bytes that are not a scene push. After a
  * throw the reader has no screen: the next frame it takes must be a watch's first (frame 0), the whole screen.
  * `counts` is { frames, checked, refused, root, error, ms, worstMs, worstTiles } for a page with no console: `ms` is
- * all the time spent in take (reading, hashing every tile, the root), `worstMs` the longest single frame and
+ * all the time spent in take (reading, hashing every tile, the root), `worstMs` the longest accepted frame and
  * `worstTiles` the tiles it carried. The hashing is script (hash.mjs) on the page's own thread: these say what it costs.
  */
 export function sceneReader({ keep = KEEP } = {}) {
@@ -44,11 +44,10 @@ export function sceneReader({ keep = KEEP } = {}) {
     store,
     take(given) {
       const began = clock();
-      let carried = 0;
       const spent = () => {
         const ms = clock() - began;
         counts.ms += ms;
-        if (ms > counts.worstMs) [counts.worstMs, counts.worstTiles] = [ms, carried];
+        return ms;
       };
       try {
         const buffer = bytesOf(given);
@@ -80,8 +79,8 @@ export function sceneReader({ keep = KEEP } = {}) {
           if (w === TILE) pixels.set(tile.pixels.subarray(0, h * TILE * 4), offset);
           else for (let row = 0; row < h; row += 1) pixels.set(tile.pixels.subarray(row * TILE * 4, row * TILE * 4 + w * 4), offset + row * w * 4);
         });
-        carried = frame.sent;
-        spent();
+        const ms = spent();
+        if (ms >= counts.worstMs) [counts.worstMs, counts.worstTiles] = [ms, frame.sent];
         counts.frames += 1;
         counts.checked += frame.sent;
         counts.root = String(frame.root).replace(/^blake3:/, "").slice(0, 16);
