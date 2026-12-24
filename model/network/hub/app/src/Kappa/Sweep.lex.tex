@@ -92,5 +92,33 @@ theorem{name: KN_42_namespaces_not_read_whole_delete_nothing, parameters: [x : B
 theorem{name: KN_42_links_not_read_whole_delete_nothing_namespaces_read, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes)], statement: ((mayDelete x spaces links ks names true false) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: KN_42_links_not_read_whole_delete_nothing_namespaces_not_read, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes)], statement: ((mayDelete x spaces links ks names false false) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+structure{name: Hold, type_parameters: [], parameters: [], fields: [{name: owner, type: Bytes}, {name: block, type: Bytes}, {name: state, type: Nat}]}
+
+definition{name: holding, parameters: [h : Hold], result: Nat, body: (if ((project h state) =? 1) then 0 else (if ((project h state) =? 2) then 0 else 1))}
+
+definition{name: heldK, parameters: [x : Bytes, hs : (List Hold), w : Nat], result: Nat, body: (match hs | List.nil => 0 | List.cons h more => (if ((agree x (project h block) w) =? 1) then (if ((holding h) =? 1) then 1 else (heldK x more w)) else (heldK x more w))), recursive_argument: hs, axioms: [Quot.sound, propext]}
+
+definition{name: mayDeleteHeld, parameters: [x : Bytes, spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes), hs : (List Hold), spacesWhole : Bool, linksWhole : Bool], result: Nat, body: (if ((heldK x hs 32) =? 1) then 0 else (mayDelete x spaces links ks names spacesWhole linksWhole)), axioms: [Quot.sound, propext]}
+
+definition{name: release, parameters: [who : Bytes, h : Hold], result: Hold, body: (if ((agree who (project h owner) 32) =? 1) then (record Hold {owner := (project h owner), block := (project h block), state := 2}) else h), axioms: [Quot.sound, propext]}
+
+definition{name: holdOn, parameters: [x : Bytes, s : Nat], result: (List Hold), body: (cons (record Hold {owner := (oA), block := x, state := s}) (nil Hold))}
+
+definition{name: oneHold, parameters: [h : Hold], result: (List Hold), body: (cons h (nil Hold))}
+
+definition{name: underWay, parameters: [], result: Hold, body: (record Hold {owner := (oA), block := (oDLast), state := 0})}
+
+theorem{name: KN_43_an_orphan_under_a_hold_is_kept, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (holdOn (oDLast) 0) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_43_a_hold_of_unknown_state_keeps_it, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (holdOn (oDLast) 7) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_43_once_its_head_is_lasting_the_orphan_is_left_to_KN_42, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (holdOn (oDLast) 1) true true) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_43_a_reached_block_stays_when_its_hold_is_released, parameters: [], statement: ((mayDeleteHeld (oD) (twoSpaces) (twoLinks) (keepAll) (stored) (holdOn (oD) 1) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_43_its_owner_releases_it_after_a_failed_save, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oA) (underWay))) true true) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_43_no_other_owner_releases_it, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oB) (underWay))) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 \end{semanticmodule}
 \end{lexlean}
