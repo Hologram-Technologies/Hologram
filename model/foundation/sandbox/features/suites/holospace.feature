@@ -54,7 +54,7 @@ Feature: holospace
     And requests that begin with start are answered by the Holospace kernel, by HolospaceStart
 
   @HK-1065 @build
-  Scenario: A launch link opens what its own address names whenever that is an app or a bundle; a start value is used only when the address names neither; with neither and no start value the start page opens; that every answer is one of three fixed words is shown by replay of nine vectors through the kernel's own reader on every build; it is not a theorem, because this prover does not cover equality over bytes.
+  Scenario: For a launch request the rule answers `hash` whenever the address itself names an app or a bundle, `param` only when it names neither and a start value is present, and `start` when it names neither and none is present: ten theorems over all eight requests. A well-formed request is answered one of these three fixed words and any other request `invalid`: shown by replay of thirteen vectors through the kernel's own reader on every build, not a theorem, because this prover does not cover equality over bytes. The page takes the start page when the rule cannot be asked, and how a browser behaves is not shown.
     Given the model in app/src/HolospaceLaunchProofs.lex.tex
     When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
