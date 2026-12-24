@@ -187,8 +187,10 @@ const holoLink = (() => {
 // tgWebAppStartParam and Telegram's own launch data, the member's, in the hash as tgWebApp* keys. Those keys are dropped,
 // never read or kept; the start parameter names the app only when what is left of the hash names none, and it is held
 // to a BLAKE3 label below like any link.
-const hashAsked = new URLSearchParams([...new URLSearchParams(holoLink ? "" : location.hash.slice(1))].filter(([key]) => !key.startsWith("tgWebApp")));
+const hashGiven = [...new URLSearchParams(holoLink ? "" : location.hash.slice(1))];
+const hashAsked = new URLSearchParams(hashGiven.filter(([key]) => !key.startsWith("tgWebApp")));
 const started = new URLSearchParams(location.search).get("tgWebAppStartParam");
+const fromTelegram = holoLink === null && (started !== null || hashGiven.some(([key]) => key.startsWith("tgWebApp")));
 if (started !== null && !hashAsked.has("app") && !hashAsked.has("bundle")) hashAsked.set("app", `blake3:${started}`);
 const asked = holoLink?.label ? new URLSearchParams({ app: holoLink.label }) : hashAsked;
 // A holospace with no app named opens on a start page (welcome, below), with no bar above it; a project begun from
@@ -206,6 +208,9 @@ const STARTER = "./starter/app.holo";
 // puts there: `npx prism-code@latest init` in its terminal, a file, or an app opened from its link.
 const PROJECT_ID = /^[0-9a-f]{64}$/;
 const linkOf = (params) => `#${[...params].map(([key, value]) => (value === "" ? key : `${key}=${encodeURIComponent(value)}`)).join("&")}`;
+// What Telegram added leaves the address at once, so nothing that reads it later (the live link, a share, a move to the
+// app's own origin) carries the member's data onward: the address becomes the plain link it opens, #app=….
+if (fromTelegram) history.replaceState(null, "", `${location.pathname}${linkOf(asked)}`);
 if (holoLink === null && asked.has("new") && !PROJECT_ID.test(asked.get("new"))) {
   asked.set("new", [...crypto.getRandomValues(new Uint8Array(32))].map((b) => b.toString(16).padStart(2, "0")).join(""));
   history.replaceState(null, "", linkOf(asked));

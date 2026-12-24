@@ -1491,7 +1491,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     try {
       const page = await browser.newPage();
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/evaluator-loan.holo"))));
-      const launch = "tgWebAppData=member&tgWebAppVersion=9.6&tgWebAppPlatform=weba";
+      // The member's data Telegram puts in the hash, here a marker: after the page is ready it is in no address, storage or request.
+      const marker = "member-data-marker-0f3c";
+      const launch = `tgWebAppData=${marker}&tgWebAppVersion=9.6&tgWebAppPlatform=weba`;
+      const sent = [];
+      page.on("request", (request) => sent.push(`${request.url()} ${request.postData() ?? ""}`));
+      const kept = () => page.evaluate(() => [location.href, JSON.stringify({ ...localStorage }), JSON.stringify({ ...sessionStorage })]);
       const open = async (link) => {
         await page.goto(link);
         await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
@@ -1499,6 +1504,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       };
       // As Telegram opens it: the label in the query, its own keys in the hash (here with the bytes' address beside them).
       assert.deepEqual(await open(`${url}space.html?tgWebAppStartParam=${address.slice(7)}#${launch}&holo=./fixtures/evaluator-loan.holo`), [null, address]);
+      // The address left is the plain link it opened; only the page's own request carried the start parameter, never the hash.
+      assert.deepEqual(await page.evaluate(() => [location.search, new URLSearchParams(location.hash.slice(1)).get("app")]), ["", address]);
+      assert.deepEqual((await kept()).filter((text) => text.includes("tgWebApp") || text.includes(marker)), []);
+      assert.deepEqual(sent.filter((text) => text.includes(marker)), []);
       // A hash that names an app is the link's own word, whatever Telegram adds.
       assert.deepEqual(await open(`${url}space.html?tgWebAppStartParam=${"cd".repeat(32)}#app=${address}&holo=./fixtures/evaluator-loan.holo&${launch}`), [null, address]);
       // Not a label: refused in the page's own words, nothing opened.
