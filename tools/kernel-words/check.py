@@ -9,7 +9,7 @@ FOLDER = {"runtime": "model/compute/runtime", "agent": "model/foundation/agent",
 src = here.parent.parent / FOLDER[kernel] / "app" / "src"
 specs = here.parent.parent / "hosts" / "web" / "test" / "specs"
 WORDS = {"names": ["bind", "kind", "ready", "same"], "runtime": ["blocking", "builtin", "resolve", "tree", "install", "substitute", "format", "appwindow", "appdialog", "appfile", "appfetch", "appexternal", "appipc", "appapi"],
-         "fleet": ["profile", "outbound", "quota", "pull"],
+         "fleet": ["profile", "outbound", "quota", "pull"], "door": ["launch"],
          "voice": ["voice", "turn", "relay", "place", "hear", "speak", "end", "manner"], "agent": ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "roster", "repair"]}[kernel]
 bad = 0
 for word in WORDS:
