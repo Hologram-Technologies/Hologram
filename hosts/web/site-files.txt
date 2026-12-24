@@ -190,6 +190,7 @@ starter
 store-worker.bundle.mjs
 store-worker.mjs
 store.mjs
+stores.json
 stores.mjs
 structure.mjs
 sw.js

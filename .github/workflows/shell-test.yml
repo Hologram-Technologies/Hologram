@@ -72,6 +72,36 @@ jobs:
           REPO: ${{ github.repository }}
           REPO_ID: ${{ github.repository_id }}
         run: bash .github/ci-plan.sh
+      # A mark holds the record its name is the κ of: the exact bytes ci-kappa.mjs hashed (scheme, tree, runner image).
+      # Both records are written here, each checked against the plan's κ, and kept in the run for `qualification` to keep
+      # as the marks. A copy changed by one byte must be refused, on every run, so the check is seen to fail.
+      - name: The records of these inputs, each checked against its κ, and a record one byte off refused
+        env:
+          KAPPA: ${{ steps.plan.outputs.kappa }}
+          BROWSERS_KAPPA: ${{ steps.plan.outputs.browsersKappa }}
+        run: |
+          r="$RUNNER_TEMP/records"
+          mkdir -p "$r/tree" "$r/browsers"
+          k=$(node .github/ci-kappa.mjs --record "$r/tree/record" "$(git rev-parse 'HEAD^{tree}')")
+          [ "$k" = "$KAPPA" ] || { echo "::error::the tree's record is $k, not the plan's κ $KAPPA"; exit 1; }
+          b=$(node .github/ci-kappa.mjs --record "$r/browsers/record" "$(bash .github/browsers-tree.sh)")
+          [ "$b" = "$BROWSERS_KAPPA" ] || { echo "::error::the browsers' record is $b, not the plan's κ $BROWSERS_KAPPA"; exit 1; }
+          planted="$RUNNER_TEMP/planted"
+          node -e 'const fs = require("fs"), b = fs.readFileSync(process.argv[1]); b[0] ^= 1; fs.writeFileSync(process.argv[2], b)' "$r/tree/record" "$planted"
+          ! cmp -s "$r/tree/record" "$planted" || { echo "::error::the planted copy is the record"; exit 1; }
+          [ "$(node .github/ci-kappa.mjs --of "$planted")" != "$KAPPA" ] || { echo "::error::a record one byte off passed the check"; exit 1; }
+          rm -f "$planted"
+          echo "shell-test: a record one byte off is refused"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kappa-record-shell-test
+          path: ${{ runner.temp }}/records/tree/record
+          retention-days: 1
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: kappa-record-shell-browsers
+          path: ${{ runner.temp }}/records/browsers/record
+          retention-days: 1
 
   # The Node tests on four runners, each file in exactly one part (TEST_PART, test/run.mjs partOf). On one runner they took
   # 7.3 minutes (run 49502834199: 1021 s of tests, three files at once), and everything else waited for them.
@@ -90,9 +120,24 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
+      # The corpus is other people's published apps, pinned by hosts/web/corpus.json and fetched by name: first from the
+      # kept copy below, then from the registry. The kept copy is written on main only (a push that runs these tests, or the daily run), from a run that admitted every name,
+      # and read by every pull request; every name read from it is checked again, so a wrong copy is skipped, never served.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Collect the compatibility corpus
-        run: npm run collect
+        id: corpus
+        run: |
+          set -o pipefail
+          npm run collect | tee "$RUNNER_TEMP/collect.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          ! grep -qE '^([0-9]+) of \1 kept' "$RUNNER_TEMP/collect.txt" || echo "whole=true" >> "$GITHUB_OUTPUT"
+      - if: ${{ matrix.node == '1/4' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.corpus.outputs.whole == 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Kernels, open path, host and compatibility
         env:
           TEST_PART: ${{ matrix.node }}
@@ -217,8 +262,17 @@ jobs:
       - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
         working-directory: .
         run: bash .github/browsers-tree.sh --take-away
+      # The corpus is other people's published apps, pinned by hosts/web/corpus.json and fetched by name: first from the
+      # kept copy below, then from the registry. The kept copy is written on main only (a push that runs these tests, or the daily run), from a run that admitted every name,
+      # and read by every pull request; every name read from it is checked again, so a wrong copy is skipped, never served.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Collect the compatibility corpus
-        run: npm run collect
+        run: |
+          set -o pipefail
+          npm run collect | tee -a "$GITHUB_STEP_SUMMARY"
       # The Linux machine (machine/build.mjs) is a function of the files its build reads, under the tools that ran it, so it
       # is kept by the label of those inputs, the same key pages.yml keeps it under: built once per input, by whichever
       # run meets those inputs first, and booted again (about 7 minutes) only when one changed. Kept from main only, so a
@@ -430,6 +484,20 @@ jobs:
           if [ "$ATTEMPT" = 1 ] && flaky=$(gh api "$ARTIFACTS" --jq '[.artifacts[].name | select(startswith("flaky-"))] | join(" ")') && [ -z "$flaky" ]; then keep=true; fi
           echo "keep=$keep" >> "$GITHUB_OUTPUT"
           [ "$keep" = true ] || echo "No pass of this run is kept for reuse: attempt $ATTEMPT${flaky:+, second tries in $flaky}." >> "$GITHUB_STEP_SUMMARY"
+      # The records the plan wrote and checked: each mark keeps one. One that cannot be read keeps no mark, and costs a
+      # later run its time, never this one.
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: ${{ steps.first.outputs.keep == 'true' }}
+        continue-on-error: true
+        with:
+          name: kappa-record-shell-test
+          path: pass/tree
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        if: ${{ steps.first.outputs.keep == 'true' }}
+        continue-on-error: true
+        with:
+          name: kappa-record-shell-browsers
+          path: pass/browsers
       # The Node tests' own mark, kept whatever the browsers said: the Node tests are not run again on these inputs, by this
       # workflow or by pages.yml on main. Before the step that judges the jobs, which ends this one
       # when anything failed. A mark that could not be kept costs a later run its time and never fails this one.
@@ -439,7 +507,6 @@ jobs:
         env:
           KAPPA: ${{ needs.plan.outputs.kappa }}
         run: |
-          mkdir -p pass && printf '%s\n' "$KAPPA" > pass/kappa
           echo "mark=shell-node-pass-${KAPPA#blake3:}" >> "$GITHUB_OUTPUT"
       - name: Keep the mark of the Node tests' pass on these inputs
         if: ${{ steps.node.outputs.mark != '' }}
@@ -448,7 +515,7 @@ jobs:
         with:
           name: ${{ steps.node.outputs.mark }}
           overwrite: true
-          path: pass/kappa
+          path: pass/tree/record
           retention-days: 90
       # The browsers' own mark, over only the files they read (browsers-tree.sh), the same way.
       - name: The κ of what the browsers read, for their mark
@@ -457,7 +524,6 @@ jobs:
         env:
           KAPPA: ${{ needs.plan.outputs.browsersKappa }}
         run: |
-          mkdir -p pass && printf '%s\n' "$KAPPA" > pass/browsers
           echo "mark=shell-browsers-pass-${KAPPA#blake3:}" >> "$GITHUB_OUTPUT"
       - name: Keep the mark of the browsers' pass on what they read
         if: ${{ steps.browsers.outputs.mark != '' }}
@@ -466,7 +532,7 @@ jobs:
         with:
           name: ${{ steps.browsers.outputs.mark }}
           overwrite: true
-          path: pass/browsers
+          path: pass/browsers/record
           retention-days: 90
       - name: Every job the plan asked for passed
         if: ${{ !cancelled() }}
@@ -500,14 +566,13 @@ jobs:
         env:
           KAPPA: ${{ needs.plan.outputs.kappa }}
         run: |
-          mkdir -p pass && printf '%s\n' "$KAPPA" > pass/kappa
           echo "MARK=shell-test-pass-${KAPPA#blake3:}" >> "$GITHUB_ENV"
       - name: Keep the mark of a whole pass on these inputs
         if: ${{ success() && steps.first.outputs.keep == 'true' && needs.plan.outputs.whole == 'true' }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: ${{ env.MARK }}
-          path: pass/kappa
+          path: pass/tree/record
           retention-days: 90
 
   # The daily run's faults, where they are seen: one issue, opened once and added to while it is open, that names the jobs

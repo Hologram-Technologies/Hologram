@@ -34,6 +34,7 @@ on:
       - "hosts/web/kernels/**"
       - "hosts/web/toolchain-pin.mjs"
       - "hosts/web/toolchain/**"
+      - "hosts/web/corpus.json"
       - ".github/workflows/pages.yml"
       - ".github/actions/kernel-kappa/**"
       - "model/foundation/home/**"
@@ -142,10 +143,18 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
+      # The corpus is other people's published apps, pinned by hosts/web/corpus.json and fetched by name: first from the
+      # kept copy below, then from the registry. The kept copy is written on main only (a push that runs these tests, or the daily run), from a run that admitted every name,
+      # and read by every pull request; every name read from it is checked again, so a wrong copy is skipped, never served.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Collect the shell's compatibility corpus
         working-directory: hosts/web
-        run: npm run collect
+        run: |
+          set -o pipefail
+          npm run collect | tee -a "$GITHUB_STEP_SUMMARY"
       - name: The shell's kernels, open path, host and compatibility
         working-directory: hosts/web
         env:
@@ -587,6 +596,12 @@ jobs:
           # Hologram's own model, published by content (self.mjs, run by npm run precache), so the agents window opens
           # Hologram itself from this origin with every file held to its label.
           if [ -d self ]; then cp -r self _site/; fi
+          # One whole app among the site's own objects, so a link that names only its label opens it (stores.json): the
+          # starter, under the BLAKE3 of the bytes written, computed here by the label self.mjs uses, never a stored value.
+          mkdir -p _site/self/kappa
+          hex=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { labelOf } from "./store.mjs"; process.stdout.write(labelOf(readFileSync("starter/app.holo")).slice(7))')
+          cp starter/app.holo "_site/self/kappa/$hex"
+          echo "starter: blake3:$hex"
           # The default IDE of space.html, when the repository names one.
           if [ -f ide.json ]; then cp ide.json _site/; fi
           # One origin per holospace, when the shell is published at a domain that serves every subdomain.

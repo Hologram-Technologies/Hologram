@@ -88,6 +88,12 @@ Feature: wordmark
     When prism-code check has Lean's kernel prove the ripple theorem
     Then every dot's delay matches its distance from the centre and its peak never passes full ink
 
+  @BRD-20 @build
+  Scenario: The Telegram avatar loops inside the crop
+    Given the model in app/src/Brand.lex.tex
+    When prism-code check has Lean's kernel prove the Telegram avatar theorem
+    Then every dot stays inside the circle and three waves fit inside Telegram's ten seconds
+
   @RDM-01 @build
   Scenario: The README is the brand model's
     Given the model in app/src/Readme.lex.tex

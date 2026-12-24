@@ -12,11 +12,14 @@ import { blake3Hex } from "../hosts/web/vendor/prism-code/src/blake3.mjs";
 
 export const SCHEME = "holospace/ci-pass/1";
 
-/** The κ of a run's inputs: `tree` a git tree id, `image` the runner image ("ubuntu24 20251130.1"). */
-export const ciKappa = ({ tree, image }) => {
+/** The record of a run's inputs: `tree` a git tree id, `image` the runner image ("ubuntu24 20251130.1"). */
+export const ciRecord = ({ tree, image }) => {
   if (!/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(tree)) throw new Error(`${tree} is no git tree id`);
-  return `blake3:${blake3Hex(new TextEncoder().encode(`${SCHEME}\ntree ${tree}\nimage ${image}\n`))}`;
+  return new TextEncoder().encode(`${SCHEME}\ntree ${tree}\nimage ${image}\n`);
 };
+
+/** The κ of those inputs: the BLAKE3 of their record, the exact bytes a mark keeps. */
+export const ciKappa = (inputs) => `blake3:${blake3Hex(ciRecord(inputs))}`;
 
 export const SCOPED_SCHEME = "holospace/ci-pass-scoped/1";
 
@@ -26,14 +29,23 @@ export const SCOPED_SCHEME = "holospace/ci-pass-scoped/1";
  * κ as it was, so a pull request that touches only docs/ or another kernel never rebuilds the desktop installers. The
  * paths are the workflow's own path filter: whatever the filter says can start the job is what the κ holds it to.
  */
-export const scopedKappa = ({ scope, entries, image }) => {
+export const scopedRecord = ({ scope, entries, image }) => {
   if (!/^[a-z0-9-]+$/.test(scope)) throw new Error(`${scope} is no scope name`);
   const lines = [...entries].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)).map(([path, id]) => {
     if (id !== "absent" && !/^[0-9a-f]{40}([0-9a-f]{24})?$/.test(id)) throw new Error(`${id} is no git object id`);
     return `path ${path} ${id}\n`;
   });
-  return `blake3:${blake3Hex(new TextEncoder().encode(`${SCOPED_SCHEME}\nscope ${scope}\nimage ${image}\n${lines.join("")}`))}`;
+  return new TextEncoder().encode(`${SCOPED_SCHEME}\nscope ${scope}\nimage ${image}\n${lines.join("")}`);
 };
+
+/** The κ of those inputs: the BLAKE3 of their record, the exact bytes a mark keeps. */
+export const scopedKappa = (inputs) => `blake3:${blake3Hex(scopedRecord(inputs))}`;
+
+/**
+ * Hologram's root record at a commit: its tree, and one line per scope a workflow keeps passes for, the κ of a kept pass
+ * whose record names that commit's inputs, or "none". A list of which passes exist for the tree, not a proof of anything.
+ */
+export const ROOT_SCHEME = "holospace/root/1";
 
 /**
  * The paths a workflow's `pull_request` filter names, as the κ reads them: read from the workflow file itself, so the κ
@@ -74,23 +86,43 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
   // The runner image and the exact Node.js: "22" in a workflow is whichever 22 is newest that day.
   const image = `${process.env.ImageOS ?? "local"} ${process.env.ImageVersion ?? "local"} node ${process.version}`;
   //   node .github/ci-kappa.mjs --scope <name> <path>...   the κ of only those paths (files or directories) at HEAD
-  //   node .github/ci-kappa.mjs --workflow <file> <scope> [--without <path>...]
+  //   node .github/ci-kappa.mjs --workflow <file> <scope> <record> [--without <path>...]
   //   the κ of the paths that workflow's pull_request filter names (less any --without), the workflow, this script and
-  //   the kappa-pass action that judges a pass
-  if (process.argv[2] === "--workflow") {
-    const [file, scope, ...rest] = process.argv.slice(3);
-    const without = rest[0] === "--without" ? rest.slice(1) : [];
-    const { readFileSync } = await import("node:fs");
-    const paths = [...new Set([...filterPaths(readFileSync(file, "utf8")), file, ".github/ci-kappa.mjs", ".github/actions/kappa-pass"])]
-      .filter((p) => !without.includes(p));
-    process.stdout.write(`${scopedKappa({ scope, entries: paths.map((p) => [p, objectId("HEAD", p)]), image })}\n`);
-    process.stderr.write(`κ paths: ${paths.join(" ")}\n`);
-  } else if (process.argv[2] === "--scope") {
-    const [scope, ...paths] = process.argv.slice(3);
-    if (!scope || paths.length === 0) throw new Error("usage: ci-kappa.mjs --scope <name> <path>...");
-    process.stdout.write(`${scopedKappa({ scope, entries: paths.map((p) => [p, objectId("HEAD", p)]), image })}\n`);
-  } else {
-    const tree = process.argv[2] ?? execFileSync("git", ["rev-parse", "HEAD^{tree}"], { encoding: "utf8" }).trim();
-    process.stdout.write(`${ciKappa({ tree, image })}\n`);
-  }
+  //   the kappa-pass action that judges a pass; <record> receives the exact bytes that κ is the BLAKE3 of
+  //   node .github/ci-kappa.mjs --of <file>   the κ of a file's bytes: a kept record's must be its mark's name
+  //   node .github/ci-kappa.mjs --record <out> <tree>   a tree's κ, its record written to <out>
+  //   node .github/ci-kappa.mjs --root <out> <tree> "<scope> <κ|none>"...   Hologram's root record at a commit: its
+  //   tree, and for each scope the κ of a kept pass that names this commit's inputs, or none; written to <out>
+  //   node .github/ci-kappa.mjs [tree]        the whole tree's κ
+  const { readFileSync, writeFileSync } = await import("node:fs");
+  const [mode, ...args] = process.argv.slice(2);
+  const scoped = (scope, paths) => scopedRecord({ scope, entries: paths.map((p) => [p, objectId("HEAD", p)]), image });
+  const modes = {
+    "--of": ([file]) => `blake3:${blake3Hex(readFileSync(file))}`,
+    "--workflow": ([file, scope, out, ...rest]) => {
+      const without = rest[0] === "--without" ? rest.slice(1) : [];
+      const paths = [...new Set([...filterPaths(readFileSync(file, "utf8")), file, ".github/ci-kappa.mjs", ".github/actions/kappa-pass"])]
+        .filter((p) => !without.includes(p));
+      const record = scoped(scope, paths);
+      writeFileSync(out, record);
+      process.stderr.write(`κ paths: ${paths.join(" ")}\n`);
+      return `blake3:${blake3Hex(record)}`;
+    },
+    "--record": ([out, tree]) => {
+      const record = ciRecord({ tree, image });
+      writeFileSync(out, record);
+      return `blake3:${blake3Hex(record)}`;
+    },
+    "--root": ([out, tree, ...scopes]) => {
+      const record = new TextEncoder().encode(`${ROOT_SCHEME}\ntree ${tree}\n${scopes.map((s) => `scope ${s}\n`).sort().join("")}`);
+      writeFileSync(out, record);
+      return `blake3:${blake3Hex(record)}`;
+    },
+    "--scope": ([scope, ...paths]) => {
+      if (!scope || paths.length === 0) throw new Error("usage: ci-kappa.mjs --scope <name> <path>...");
+      return `blake3:${blake3Hex(scoped(scope, paths))}`;
+    },
+  };
+  const whole = () => ciKappa({ tree: mode ?? execFileSync("git", ["rev-parse", "HEAD^{tree}"], { encoding: "utf8" }).trim(), image });
+  process.stdout.write(`${(modes[mode] ?? whole)(args)}\n`);
 }
