@@ -1890,6 +1890,49 @@ definition{
 }
 
 definition{
+  name: ripplePeriodMs,
+  parameters: [],
+  result: Nat,
+  body: 2800
+}
+
+definition{
+  name: telegramLoopWaves,
+  parameters: [],
+  result: Nat,
+  body: 3
+}
+
+definition{
+  name: telegramLoopMs,
+  parameters: [],
+  result: Nat,
+  body: (prim multiply (telegramLoopWaves) (ripplePeriodMs) : Nat)
+}
+
+definition{
+  name: telegramHolds,
+  parameters: [],
+  result: Bool,
+  body: ((((prim multiply 2 (xMarkOffset) : Nat) + (xMarkSize)) =? (xAvatarSize)) && ((dotsInsideFrom (logomarkDots) (corners (logomarkDots)) 0) && ((rippleHolds) && (((squareOf (ripplePeriodMs)) =? 7840000) && ((telegramLoopMs) <=? 10000)))))
+}
+
+theorem{
+  name: the_telegram_avatar_loops_inside_the_crop,
+  parameters: [],
+  statement: ((telegramHolds) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: telegramAvatarFile,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim utf8_encode "<svg xmlns=\"http://www.w3.org/2000/svg\" width=\"" : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 " : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode " " : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" role=\"img\" aria-label=\"Hologram\">" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<title>Hologram</title>" : Bytes) (prim append 0x0a (prim append (prim append (prim utf8_encode "<style>.hologram-mark circle{animation:hologram-pulse " : Bytes) (prim append (fixedTwo (ripplePeriodMs)) (prim utf8_encode "s ease-in-out infinite}@keyframes hologram-pulse{0\u0025{opacity:var(--b)}30\u0025{opacity:var(--p)}60\u0025{opacity:var(--b)}100\u0025{opacity:var(--b)}}@media (prefers-reduced-motion: reduce){.hologram-mark circle{animation:none}}</style>" : Bytes) : Bytes) : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<rect width=\"" : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xAvatarSize)) (prim append (prim utf8_encode "\" fill=\"#000000\"/>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "<svg x=\"" : Bytes) (prim append (numberText (xMarkOffset)) (prim append (prim utf8_encode "\" y=\"" : Bytes) (prim append (numberText (xMarkOffset)) (prim append (prim utf8_encode "\" width=\"" : Bytes) (prim append (numberText (xMarkSize)) (prim append (prim utf8_encode "\" height=\"" : Bytes) (prim append (numberText (xMarkSize)) (prim append (prim utf8_encode "\" viewBox=\"0 0 208 208\" fill=\"#ffffff\">" : Bytes) (prim append (rippleText) (prim append (prim utf8_encode "</svg>" : Bytes) (prim append 0x0a (prim append (prim utf8_encode "</svg>" : Bytes) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)
+}
+
+definition{
   name: markDotsFrom,
   parameters: [xs : (List Nat), fuel : Nat, k : Nat],
   result: Bytes,
@@ -3776,7 +3819,7 @@ definition{
   name: outputFiles,
   parameters: [],
   result: Bytes,
-  body: (prim utf8_encode "svg hologram black\u0009Hologram_Wordmark_Black.svg\u000asvg hologram white\u0009Hologram_Wordmark_White.svg\u000asvg holohub black\u0009HoloHub_Wordmark_Black.svg\u000asvg holohub white\u0009HoloHub_Wordmark_White.svg\u000asvg banner white\u0009Hologram_Banner_White.svg\u000asvg banner black\u0009Hologram_Banner_Black.svg\u000asvg lockup black\u0009Hologram_Lockup_Black.svg\u000asvg lockup white\u0009Hologram_Lockup_White.svg\u000asvg x avatar\u0009Hologram_X_Avatar.svg\u000asvg x header\u0009Hologram_X_Header.svg\u000asvg x header earth\u0009Hologram_X_Header_Earth.svg\u000asvg linkedin cover\u0009Hologram_LinkedIn_Cover.svg\u000asvg logomark black\u0009Hologram_Logomark_Black.svg\u000asvg logomark white\u0009Hologram_Logomark_White.svg\u000asvg readme demo\u0009Hologram_Readme_Demo.svg\u000acss hologram warm\u0009hologram-warm.css\u000ajson hologram tokens\u0009hologram-tokens.json\u000acss hologram theme\u0009hologram-theme.css\u000asvg swatch 0a0a0a\u0009swatches/0a0a0a.svg\u000asvg swatch 151312\u0009swatches/151312.svg\u000asvg swatch 171717\u0009swatches/171717.svg\u000asvg swatch 1e1c1b\u0009swatches/1e1c1b.svg\u000asvg swatch 1f7a4d\u0009swatches/1f7a4d.svg\u000asvg swatch 262626\u0009swatches/262626.svg\u000asvg swatch 282624\u0009swatches/282624.svg\u000asvg swatch 302b28\u0009swatches/302b28.svg\u000asvg swatch 5fd18b\u0009swatches/5fd18b.svg\u000asvg swatch 737373\u0009swatches/737373.svg\u000asvg swatch 757371\u0009swatches/757371.svg\u000asvg swatch 767472\u0009swatches/767472.svg\u000asvg swatch 8a857e\u0009swatches/8a857e.svg\u000asvg swatch a1a1a1\u0009swatches/a1a1a1.svg\u000asvg swatch a8a399\u0009swatches/a8a399.svg\u000asvg swatch deddd4\u0009swatches/deddd4.svg\u000asvg swatch e0dfd6\u0009swatches/e0dfd6.svg\u000asvg swatch e5e5e5\u0009swatches/e5e5e5.svg\u000asvg swatch e7000b\u0009swatches/e7000b.svg\u000asvg swatch e7e5e3\u0009swatches/e7e5e3.svg\u000asvg swatch e93b01\u0009swatches/e93b01.svg\u000asvg swatch eae9e1\u0009swatches/eae9e1.svg\u000asvg swatch f3f3ee\u0009swatches/f3f3ee.svg\u000asvg swatch f5f5f5\u0009swatches/f5f5f5.svg\u000asvg swatch f6f5f4\u0009swatches/f6f5f4.svg\u000asvg swatch fafafa\u0009swatches/fafafa.svg\u000asvg swatch ff6467\u0009swatches/ff6467.svg\u000asvg swatch ffffff\u0009swatches/ffffff.svg\u000asvg swatch ffffff1a\u0009swatches/ffffff1a.svg\u000asvg swatch ffffff26\u0009swatches/ffffff26.svg\u000a" : Bytes)
+  body: (prim utf8_encode "svg hologram black\u0009Hologram_Wordmark_Black.svg\u000asvg hologram white\u0009Hologram_Wordmark_White.svg\u000asvg holohub black\u0009HoloHub_Wordmark_Black.svg\u000asvg holohub white\u0009HoloHub_Wordmark_White.svg\u000asvg banner white\u0009Hologram_Banner_White.svg\u000asvg banner black\u0009Hologram_Banner_Black.svg\u000asvg lockup black\u0009Hologram_Lockup_Black.svg\u000asvg lockup white\u0009Hologram_Lockup_White.svg\u000asvg x avatar\u0009Hologram_X_Avatar.svg\u000asvg x header\u0009Hologram_X_Header.svg\u000asvg x header earth\u0009Hologram_X_Header_Earth.svg\u000asvg linkedin cover\u0009Hologram_LinkedIn_Cover.svg\u000asvg telegram avatar\u0009Hologram_Telegram_Avatar.svg\u000asvg logomark black\u0009Hologram_Logomark_Black.svg\u000asvg logomark white\u0009Hologram_Logomark_White.svg\u000asvg readme demo\u0009Hologram_Readme_Demo.svg\u000acss hologram warm\u0009hologram-warm.css\u000ajson hologram tokens\u0009hologram-tokens.json\u000acss hologram theme\u0009hologram-theme.css\u000asvg swatch 0a0a0a\u0009swatches/0a0a0a.svg\u000asvg swatch 151312\u0009swatches/151312.svg\u000asvg swatch 171717\u0009swatches/171717.svg\u000asvg swatch 1e1c1b\u0009swatches/1e1c1b.svg\u000asvg swatch 1f7a4d\u0009swatches/1f7a4d.svg\u000asvg swatch 262626\u0009swatches/262626.svg\u000asvg swatch 282624\u0009swatches/282624.svg\u000asvg swatch 302b28\u0009swatches/302b28.svg\u000asvg swatch 5fd18b\u0009swatches/5fd18b.svg\u000asvg swatch 737373\u0009swatches/737373.svg\u000asvg swatch 757371\u0009swatches/757371.svg\u000asvg swatch 767472\u0009swatches/767472.svg\u000asvg swatch 8a857e\u0009swatches/8a857e.svg\u000asvg swatch a1a1a1\u0009swatches/a1a1a1.svg\u000asvg swatch a8a399\u0009swatches/a8a399.svg\u000asvg swatch deddd4\u0009swatches/deddd4.svg\u000asvg swatch e0dfd6\u0009swatches/e0dfd6.svg\u000asvg swatch e5e5e5\u0009swatches/e5e5e5.svg\u000asvg swatch e7000b\u0009swatches/e7000b.svg\u000asvg swatch e7e5e3\u0009swatches/e7e5e3.svg\u000asvg swatch e93b01\u0009swatches/e93b01.svg\u000asvg swatch eae9e1\u0009swatches/eae9e1.svg\u000asvg swatch f3f3ee\u0009swatches/f3f3ee.svg\u000asvg swatch f5f5f5\u0009swatches/f5f5f5.svg\u000asvg swatch f6f5f4\u0009swatches/f6f5f4.svg\u000asvg swatch fafafa\u0009swatches/fafafa.svg\u000asvg swatch ff6467\u0009swatches/ff6467.svg\u000asvg swatch ffffff\u0009swatches/ffffff.svg\u000asvg swatch ffffff1a\u0009swatches/ffffff1a.svg\u000asvg swatch ffffff26\u0009swatches/ffffff26.svg\u000a" : Bytes)
 }
 
 \end{semanticmodule}
