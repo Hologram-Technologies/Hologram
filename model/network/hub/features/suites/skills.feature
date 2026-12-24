@@ -49,4 +49,18 @@ Feature: skills
     Given the model in app/src/Skills/
     When prism-code check has Lean's kernel prove Skills.Wallet.an_unknown_skill_never_acts
     Then prism-code build replays skill 1, balance, answered q: done
-    And skill 0 and skill 17 are answered q: not a wallet skill
+    And skill 0 and skill 22 are answered q: not a wallet skill
+
+  @QAG-08 @build
+  Scenario: Q never makes a wallet or shows or exports a seed, at any level or with any yes; only the person does, on their dashboard
+    Given the model in app/src/Skills/
+    When prism-code check has Lean's kernel prove Skills.Wallet.q_never_makes_a_wallet_or_shows_a_seed
+    Then prism-code build replays an address viewed at Read, answered q: done
+    And making a wallet or exporting a seed, at Own with the person's yes, is answered q: only you can, on your dashboard
+
+  @QAG-09 @build
+  Scenario: A send never goes without the person's fresh yes, even at Own
+    Given the model in app/src/Skills/
+    When prism-code check has Lean's kernel prove Skills.Wallet.a_send_never_goes_without_the_persons_yes
+    Then prism-code build replays a send at Own with the person's yes, answered q: done
+    And without it, at Own, answered q: ask the person

@@ -577,6 +577,20 @@ failure = "q: not a wallet skill"
 negative = "QAG-07"
 
 [[id]]
+id = "QAG-08"
+level = "build"
+suite = "skills"
+statement = "Q never makes a wallet or shows or exports a seed, at any level or with any yes; only the person does, on their dashboard"
+theorems = ["Skills.Wallet.q_never_makes_a_wallet_or_shows_a_seed"]
+
+[[id]]
+id = "QAG-09"
+level = "build"
+suite = "skills"
+statement = "A send never goes without the person's fresh yes, even at Own"
+theorems = ["Skills.Wallet.a_send_never_goes_without_the_persons_yes"]
+
+[[id]]
 id = "SIG-05"
 level = "build"
 suite = "sign"
