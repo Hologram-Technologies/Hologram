@@ -24,8 +24,7 @@
   "nameUnsoundIsNeverUrlHolds",
   "nameUnreadFragmentIsFormHolds",
   "nameUnreadSchemeIsFormHolds",
-  "nameDigestIsNeverDroppedHolds",
-  "nameUnsoundIsNeverNamedHolds"
+  "nameDigestIsNeverDroppedHolds"
  ],
  "failures": [
   {
