@@ -344,6 +344,24 @@ jobs:
         with:
           path: hosts/web/test/.toolchain
           key: toolchain-${{ hashFiles('hosts/web/toolchain-pin.mjs') }}
+      # The entry model's pages (llms.txt, telegram.html, stores.json) are printed, not kept in the tree, so the browsers
+      # are given them as pages.yml gives the site: the entry is built here and its answers written into hosts/web.
+      - name: prism-code's proof store, from the nearest earlier run
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.prism/kappa/proofs
+          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('model/foundation/sandbox/**', 'model/compute/workspace/**', 'model/compute/runtime/**', 'model/foundation/agent/**', 'model/foundation/voice/**', 'model/network/networking/**', 'model/network/fleet/**', 'model/network/names/**', 'model/foundation/door/**', 'model/foundation/skill/**', 'model/foundation/onboarding/**', 'model/network/browser/**', 'model/foundation/home/**') }}
+          restore-keys: prism-proofs-${{ env.TOOLS }}-
+      - name: Build the agents' entry
+        working-directory: model/foundation/entry
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: The entry's pages, printed
+        working-directory: hosts/web
+        run: |
+          for path in llms.txt telegram.html stores.json; do
+            if [ -e "$path" ]; then echo "$path is printed by the entry model; a typed copy is in the tree"; exit 1; fi
+            npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input "hologram/$path" --rm > "$path"
+          done
       - name: Install the browser
         run: |
           npm install -g playwright@1.56.1

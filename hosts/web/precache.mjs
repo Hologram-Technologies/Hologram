@@ -37,7 +37,7 @@ const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // project page starts the kernel worker and the Node worker by address, and the GitHub page fetches its style and model.
 const LATER_PAGES = ["names.html", "machines.html", "linux-view.html", "linux-view.css", "catalog.html", "project.html"];
 const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs", "linux-view.mjs", "catalog-page.mjs", "project.mjs"];
-const LATER_KERNELS = ["kernels/holospace-names-kernel.holo"];
+const LATER_KERNELS = ["kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"];
 // An outside agent and the Linux machine (home.mjs, "Connect an agent to Linux…"): the bridge's modules are one bundle,
 // agent-page.bundle.mjs, loaded only when the person asks. The app's release is exactly these lists, so a file a page
 // loads later and that is named in none of them is not in the app at all: the app answered "Failed to fetch

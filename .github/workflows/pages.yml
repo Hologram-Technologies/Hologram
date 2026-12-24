@@ -26,6 +26,7 @@ on:
       - "model/network/networking/**"
       - "model/network/fleet/**"
       - "model/network/names/**"
+      - "model/foundation/door/**"
       - "model/foundation/skill/**"
       - "model/network/browser/**"
       - "model/foundation/voice/**"
@@ -203,7 +204,7 @@ jobs:
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.prism/kappa/proofs
-          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('model/foundation/sandbox/**', 'model/compute/workspace/**', 'model/compute/runtime/**', 'model/foundation/agent/**', 'model/foundation/voice/**', 'model/network/networking/**', 'model/network/fleet/**', 'model/network/names/**', 'model/foundation/skill/**', 'model/foundation/onboarding/**', 'model/network/browser/**', 'model/foundation/home/**') }}
+          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('model/foundation/sandbox/**', 'model/compute/workspace/**', 'model/compute/runtime/**', 'model/foundation/agent/**', 'model/foundation/voice/**', 'model/network/networking/**', 'model/network/fleet/**', 'model/network/names/**', 'model/foundation/door/**', 'model/foundation/skill/**', 'model/foundation/onboarding/**', 'model/network/browser/**', 'model/foundation/home/**') }}
           restore-keys: prism-proofs-${{ env.TOOLS }}-
       # Only proofs are carried. prism-code counts a theorem proved when its verdict is in kappa/kernel-path, without asking Lean's kernel.
       # Kept proofs are judged again; kept verdicts are not, so none is brought from an earlier run.
@@ -352,6 +353,23 @@ jobs:
         if: steps.kernel-names.outputs.reused != 'true'
         working-directory: model/network/names
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # The door kernel, in model/foundation/door (made by npx prism-code init): which of the two a launch link uses (HK-1065).
+      # Opened when the launch page asks its word, never at frame start. The same gates, there.
+      - name: The door kernel's verified build of its κ, or the nearest kept
+        id: kernel-door
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: door
+          kappa: ${{ steps.kappa.outputs.door }}
+          reuse: ${{ github.event_name == 'pull_request' }}
+      - name: Build the door kernel
+        if: steps.kernel-door.outputs.reused != 'true'
+        working-directory: model/foundation/door
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: Verify the door kernel
+        if: steps.kernel-door.outputs.reused != 'true'
+        working-directory: model/foundation/door
+        run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The skill kernel, in skill/ (made by npx prism-code init): whether a skill record is admitted (SKILL-01 to
       # SKILL-04). Opened when a record is checked, never at frame start. The same gates, there.
       # The skill kernel's QSkill is the one model's Skill folder (model/network/hub/app/src/Skill), placed here for the build.
@@ -464,7 +482,7 @@ jobs:
       # build writes CONFORMANCE.md from model/ids.toml, also when it reuses a kept build; the committed bytes must be
       # that output (R1).
       - name: CONFORMANCE.md is generated, not edited
-        run: git diff --exit-code -- model/foundation/sandbox/CONFORMANCE.md model/compute/workspace/CONFORMANCE.md model/compute/runtime/CONFORMANCE.md model/foundation/agent/CONFORMANCE.md model/network/networking/CONFORMANCE.md model/network/fleet/CONFORMANCE.md model/network/names/CONFORMANCE.md model/foundation/skill/CONFORMANCE.md model/foundation/onboarding/CONFORMANCE.md model/network/browser/CONFORMANCE.md model/foundation/home/CONFORMANCE.md model/foundation/voice/CONFORMANCE.md model/foundation/interface/CONFORMANCE.md model/foundation/ui-kit/CONFORMANCE.md model/foundation/entry/CONFORMANCE.md model/foundation/brand/CONFORMANCE.md
+        run: git diff --exit-code -- model/foundation/sandbox/CONFORMANCE.md model/compute/workspace/CONFORMANCE.md model/compute/runtime/CONFORMANCE.md model/foundation/agent/CONFORMANCE.md model/network/networking/CONFORMANCE.md model/network/fleet/CONFORMANCE.md model/network/names/CONFORMANCE.md model/foundation/door/CONFORMANCE.md model/foundation/skill/CONFORMANCE.md model/foundation/onboarding/CONFORMANCE.md model/network/browser/CONFORMANCE.md model/foundation/home/CONFORMANCE.md model/foundation/voice/CONFORMANCE.md model/foundation/interface/CONFORMANCE.md model/foundation/ui-kit/CONFORMANCE.md model/foundation/entry/CONFORMANCE.md model/foundation/brand/CONFORMANCE.md
       # Kept only now, once every kernel is built, verified and its CONFORMANCE.md is the generated one: a build that
       # failed a gate is never kept. The kernels' builds are kept from main only, as the Linux machine is below: what a
       # pull request built is never another branch's evidence, and its copies would only crowd main's out of the cache.
@@ -531,6 +549,13 @@ jobs:
           kernel: names
           kappa: ${{ steps.kappa.outputs.names }}
           keep: true
+      - name: Keep the door kernel's verified build under its κ, from main
+        if: github.ref == 'refs/heads/main' && steps.kernel-door.outputs.hit != 'true'
+        uses: ./.github/actions/kernel-kappa
+        with:
+          kernel: door
+          kappa: ${{ steps.kappa.outputs.door }}
+          keep: true
       - name: Keep prism-code's proof store
         if: steps.proofs.outputs.cache-hit != 'true'
         uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -548,6 +573,16 @@ jobs:
         env:
           BASE_URL: ${{ steps.pages.outputs.base_url }}
         run: echo "SITE=${BASE_URL:-https://hologram-technologies.github.io/holospace}" >> "$GITHUB_ENV"
+      # The pages the entry model answers for the shell (model/foundation/entry/), printed into hosts/web before the
+      # precache list and the site copy, so both read one print. A copy already in the tree is refused, never overwritten:
+      # a check of this workflow, not a rule of the model, until the printed site index after Step 1 replaces it.
+      - name: The entry's pages, printed
+        working-directory: hosts/web
+        run: |
+          for path in llms.txt telegram.html stores.json; do
+            if [ -e "$path" ]; then echo "$path is printed by the entry model; a typed copy is in the tree"; exit 1; fi
+            npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input "hologram/$path" --rm > "$path"
+          done
       # The frame, the bundles and the precache list: seconds, and built every run.
       - name: The shell's frame, bundles and precache list
         working-directory: hosts/web
@@ -589,7 +624,7 @@ jobs:
           # The agent's entry (docs/AGENTS-MCP.md 8e): its page, how to connect, and the UOR MCP core it serves by its pinned label.
           # llms.txt and .well-known/mcp.json are what the entry's holo answers for their paths (model/foundation/entry/), written here.
           mkdir -p _site/.well-known _site/mcp-bridge && cp mcp-bridge/hologram-core.json mcp-bridge/hologram-core.wasm _site/mcp-bridge/
-          npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input hologram/llms.txt --rm > _site/llms.txt
+          cp llms.txt telegram.html stores.json _site/
           npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input hologram/.well-known/mcp.json --rm > _site/.well-known/mcp.json
           # Prism ID, which the homepage's account uses (account.mjs), at the path it is imported from.
           mkdir -p _site/frame/source/identity && cp -r frame/source/identity/prism-id.mjs _site/frame/source/identity/
@@ -611,13 +646,25 @@ jobs:
       - name: The agents' entry is the model's answer
         run: |
           holo=model/foundation/entry/app/.prism/build/entry.holo
-          for path in llms.txt .well-known/mcp.json; do
+          for path in llms.txt .well-known/mcp.json telegram.html stores.json; do
             npx -y "prism-code@${PRISM_CODE}" run "$holo" --input "hologram/$path" --rm | cmp - "hosts/web/_site/$path"
           done
           for site in hologram holohub; do
             npx -y "prism-code@${PRISM_CODE}" run "$holo" --input "$site/.well-known/mcp.json" --rm | node -e 'JSON.parse(require("fs").readFileSync(0, "utf8"))'
             test -n "$(npx -y "prism-code@${PRISM_CODE}" run "$holo" --input "$site/llms.txt" --rm)"
           done
+      # A pull request's built site, kept three days so it can be looked at before a release: the unreleased site, readable
+      # by anyone signed in to GitHub, not a publication. machine/dist (GPL parts) is left out: no new place serves them.
+      - name: Keep the built site for a look before a release
+        if: github.event_name == 'pull_request'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: site-built
+          path: |
+            hosts/web/_site
+            !hosts/web/_site/machine/dist/**
+          include-hidden-files: true
+          retention-days: 3
       - name: The site
         run: |
           address=$(node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync("model/foundation/sandbox/verify.json","utf8")).summary.address)')
@@ -635,6 +682,7 @@ jobs:
           mkdir -p site/net && cp model/network/networking/app/.prism/site/app.holo model/network/networking/app/.prism/site/app.holo.json site/net/
           mkdir -p site/fleet && cp model/network/fleet/app/.prism/site/app.holo model/network/fleet/app/.prism/site/app.holo.json site/fleet/
           mkdir -p site/names && cp model/network/names/app/.prism/site/app.holo model/network/names/app/.prism/site/app.holo.json site/names/
+          mkdir -p site/door && cp model/foundation/door/app/.prism/site/app.holo model/foundation/door/app/.prism/site/app.holo.json site/door/
           mkdir -p site/home && cp model/foundation/home/app/.prism/site/app.holo model/foundation/home/app/.prism/site/app.holo.json site/home/
           # The theme's builder is a build step, not a page.
           rm -f site/plymouth/build.mjs
