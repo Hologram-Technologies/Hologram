@@ -1,0 +1,22 @@
+\begin{lexlean}{Kappa.Rule}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.VerdictRoute}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: emptyLabel, parameters: [], result: Bytes, body: 0x626c616b65333a61663133343962396635663961316136613034303464656133366463633934393962636232356339616463313132623763633961393363616534316633323632}
+
+definition{name: upperLabel, parameters: [], result: Bytes, body: 0x626c616b65333a41663133343962396635663961316136613034303464656133366463633934393962636232356339616463313132623763633961393363616534316633323632}
+
+theorem{name: KO_14_a_kappa_label_is_71_bytes, parameters: [], statement: ((Foundation.Text::len (emptyLabel)) = 71), proof: decide{}, axioms: []}
+
+theorem{name: KO_14_a_kappa_label_begins_with_blake3_and_a_colon, parameters: [], statement: (((((((((Foundation.Text::at (emptyLabel) 0) =? 98) && ((Foundation.Text::at (emptyLabel) 1) =? 108)) && ((Foundation.Text::at (emptyLabel) 2) =? 97)) && ((Foundation.Text::at (emptyLabel) 3) =? 107)) && ((Foundation.Text::at (emptyLabel) 4) =? 101)) && ((Foundation.Text::at (emptyLabel) 5) =? 51)) && ((Foundation.Text::at (emptyLabel) 6) =? 58)) = true), proof: decide{}, axioms: []}
+
+theorem{name: KO_14_its_64_digits_are_small_hex, parameters: [], statement: ((Kappa.VerdictRoute::labelPart (emptyLabel) 7 64) = true), proof: decide{}, axioms: []}
+
+theorem{name: KO_14_a_capital_hex_digit_is_no_kappa_label, parameters: [], statement: ((Kappa.VerdictRoute::labelPart (upperLabel) 7 64) = false), proof: decide{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}
