@@ -32,3 +32,8 @@ id = "LI-01"
 level = "open"
 statement = "LinkedIn's sizes (logo 400 by 400 shown square, cover 4200 by 700) come from LinkedIn's help page on Page image specifications, read 2026-12-19; the logo square's right edge, about x 797 of the 4200 cover, was measured from the owner's screenshot of the desktop page and rounded up to 800. LinkedIn's phone layout and its own recompression were not checked."
 
+
+[[claim]]
+id = "TG-01"
+level = "open"
+statement = "Telegram's figures were read in Telegram Web A (web.telegram.org/a) on 2026-12-24 in the owner's session, not proved: a group photo is shown as a circle; its still is kept at 640 by 640 with a 160 thumbnail; a video photo played back at 800 by 800; the photo input accepts PNG, JPEG, GIF, MP4 and QuickTime. The 10,000 ms cap on a video photo is Telegram's as commonly stated and was not measured; the 8,400 ms video was accepted. The model writes the SVG only: the MP4 Telegram needs is rendered from it outside the model, by a browser and an encoder, at 800 by 800 and 30 frames a second, and is not a model object and has no kappa here. The still Telegram shows in lists is one frame chosen by hand. The banner's 1.012 breathe is left out because 4,600 ms and 2,800 ms share no loop under the cap. Telegram's phone and desktop apps were not checked."

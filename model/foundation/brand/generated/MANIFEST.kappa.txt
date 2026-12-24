@@ -14,6 +14,7 @@ blake3:fd20a704f2fde4f50620173900a42c6a7a75ea97824b7254118f917a29ed9eeb    3134 
 blake3:dd314e261f702bdc84ed3194f3f2110c04741cdd6c97abd410b153683da032bf    1786  Hologram_X_Header.svg  request "svg x header"
 blake3:d0a5e1f86309b548e1e8229bf9c0b2b9b6af8c73fb0b1c57368494219d9ca0cb    3706  Hologram_X_Header_Earth.svg  request "svg x header earth"
 blake3:f115d173f3be3a6251d9a3f04fadb7628f798d1a3c1033557071166a498da033    3711  Hologram_LinkedIn_Cover.svg  request "svg linkedin cover"
+blake3:e56ef3cbe5559d752c59a2faa8e8277d449332e98c5a953c50dd0fe212069c7f    7922  Hologram_Telegram_Avatar.svg  request "svg telegram avatar"; animated, the source the Telegram video photo is rendered from (TG-01)
 blake3:f62bfcc355f2fe449b953e23cb31f852f784cc205fca8fd402a1f6a090f14f97    3225  Hologram_Logomark_Black.svg  request "svg logomark black"; the same bytes holohub.io serves at logos/Hologram_Logomark_Black.svg
 blake3:03259f41a09a91e9908cefd13836781ab17e9a6110fbf88a884a10c7fae69576    3225  Hologram_Logomark_White.svg  request "svg logomark white"; the same bytes holohub.io serves at logos/Hologram_Logomark_White.svg
 blake3:471f9c8bf7d7c0d1fab0267fe762ec7222149796c78a115619d47b4697887b2b    5406  Hologram_Readme_Demo.svg  request "svg readme demo"
