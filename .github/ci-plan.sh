@@ -104,17 +104,39 @@ case "$event" in workflow_dispatch|schedule) reuse=false ;; esac
 # The run that kept the mark $1 on the inputs of κ $2 (an unexpired $1-<κ hex>: shell-test-pass, shell-node-pass or
 # shell-browsers-pass), or nothing; $3 stands in for GitHub's answer when it is given. Only a
 # run of this repository's own code counts: a fork's pull request runs its own workflow and could upload any mark.
+# A mark holds the record its name is the κ of (ci-kappa.mjs --record): it counts only when that record hashes to the
+# name. A mark of the older form, which holds only its name, does not count; one whose record does not hash to its name
+# is refused, and the plan fails (refused_marks).
+refused="${RUNNER_TEMP:-${TMPDIR:-/tmp}}/kappa-refused-$$"
 passed_mark() {
-  local found
+  local found id kept
+  # The stand-in ($3, from PASSED, NODE_PASSED or BROWSERS_PASSED) is test/ci-plan.test.mjs's alone: the two workflows
+  # that run this script, shell-test.yml (plan) and pages.yml (release), set none of the three, so no workflow run
+  # reaches this path, and every run's found mark goes through the check below.
   if [ "$#" = 3 ]; then found=$3
   else
-    found=$(gh api "repos/$repo/actions/artifacts?name=$1-${2#blake3:}&per_page=5" \
-      --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == ${REPO_ID:?REPO_ID names the repository by id})][0].workflow_run.id // empty") || return 1
+    read -r found id < <(gh api "repos/$repo/actions/artifacts?name=$1-${2#blake3:}&per_page=5" \
+      --jq "[.artifacts[] | select(.expired == false and .workflow_run.head_repository_id == ${REPO_ID:?REPO_ID names the repository by id})][0] // empty | \"\\(.workflow_run.id) \\(.id)\"") || return 1
+    [ -n "$found" ] || return 1
+    kept=$(mktemp -d)
+    gh api "repos/$repo/actions/artifacts/$id/zip" > "$kept/mark.zip" && unzip -q -o "$kept/mark.zip" -d "$kept" || return 1
+    [ -f "$kept/record" ] || return 1
+    if [ "$(node "$here/ci-kappa.mjs" --of "$kept/record")" != "$2" ]; then
+      echo "::error::mark $1-${2#blake3:} of run $found holds a record that is not its κ" >&2
+      touch "$refused"
+      return 1
+    fi
+    echo "$1: mark of run $found holds its record: BLAKE3 equals its name" >&2
   fi
   [ -n "$found" ] && printf '%s\n' "$found"
 }
+# A refused mark fails the plan: what a pass mark says must never be taken when its record says otherwise.
+refused_marks() { [ ! -e "$refused" ] || exit 1; }
 
-if [ "$reuse" = true ] && run=$(passed_mark shell-test-pass "$kappa" ${PASSED+"$PASSED"}); then
+found_whole=false
+if [ "$reuse" = true ] && run=$(passed_mark shell-test-pass "$kappa" ${PASSED+"$PASSED"}); then found_whole=true; fi
+refused_marks
+if [ "$found_whole" = true ]; then
   emit false false "These inputs, ${kappa:0:19}…, passed whole in run $run of this workflow: nothing is run again."
   exit 0
 fi
@@ -132,6 +154,7 @@ if [ "$reuse" = true ] && run=$(passed_mark shell-browsers-pass "$browsers_kappa
   engines=false
   kept="$kept The browsers passed on every file they read in run $run, kept as $browsers_kappa: reused, not run again."
 fi
+refused_marks
 
 case "$event" in
   pull_request)
