@@ -2500,3 +2500,14 @@ kappa = "blake3:2b44a18aa9f7236fcb2671bdb6c4386f21a30ba878c8f393e3d5f96aa3cbe6ce
 [[allowance.file]]
 file = "model/foundation/brand/docs/qortara/governance-actions/external-instruction-lock-8931c560d6673f1b327e.json"
 kappa = "blake3:0bcfc8900c4b21d5d15d659e06d3f301caa0fe7e6831ae950a8f5f96709b16af"
+
+# The machine policy model's production request: LexLean's two target digests, each stored once (pull request 606).
+[[allowance]]
+name = "machine-model-request"
+source = "named"
+rev = "5b76539d37644b6aa8c93cbea3106cdf8f069578"
+prefix = ""
+approved = "owner, 2026-12-22, Fuse session: yes (the machine model's production request by name, 2 stored kappa: LexLean 0.4.6's rust-core and rust-std target digests)"
+[[allowance.file]]
+file = "model/compute/machine/model/production/request.json"
+kappa = "blake3:16bda7b74012ae8cd3809c5832e5dc991fb01d5d76d1033e74bdde23c16f8f21"
