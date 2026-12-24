@@ -9,7 +9,7 @@ definition{
   name: kindBreaksInv001,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
 }
 
 theorem{
@@ -21,6 +21,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -30,12 +31,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -58,7 +63,7 @@ definition{
   name: kindBreaksInv002,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
 }
 
 theorem{
@@ -70,6 +75,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -79,12 +85,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -107,7 +117,7 @@ definition{
   name: kindBreaksInv003,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
 }
 
 theorem{
@@ -119,6 +129,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -128,12 +139,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -156,7 +171,7 @@ definition{
   name: kindBreaksInv004,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
 }
 
 theorem{
@@ -168,6 +183,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -177,12 +193,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -205,7 +225,7 @@ definition{
   name: kindBreaksInv005,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
 }
 
 theorem{
@@ -217,6 +237,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -226,12 +247,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -254,7 +279,7 @@ definition{
   name: kindBreaksInv006,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
 }
 
 theorem{
@@ -266,6 +291,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -275,12 +301,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -303,7 +333,7 @@ definition{
   name: kindBreaksInv007,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
 }
 
 theorem{
@@ -315,6 +345,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -324,12 +355,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -352,7 +387,7 @@ definition{
   name: kindBreaksInv008,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
 }
 
 theorem{
@@ -364,6 +399,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -373,12 +409,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -401,7 +441,7 @@ definition{
   name: kindBreaksInv009,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
 }
 
 theorem{
@@ -413,6 +453,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -422,12 +463,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -450,7 +495,7 @@ definition{
   name: kindBreaksInv010,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
 }
 
 theorem{
@@ -462,6 +507,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -471,12 +517,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -499,7 +549,7 @@ definition{
   name: kindBreaksInv011,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
 }
 
 theorem{
@@ -511,6 +561,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -520,12 +571,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -548,7 +603,7 @@ definition{
   name: kindBreaksInv012,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
 }
 
 theorem{
@@ -560,6 +615,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -569,12 +625,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -597,7 +657,7 @@ definition{
   name: kindBreaksInv013,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
 }
 
 theorem{
@@ -609,6 +669,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -618,12 +679,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -646,7 +711,7 @@ definition{
   name: kindBreaksInv014,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
 }
 
 theorem{
@@ -658,6 +723,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -667,12 +733,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -695,7 +765,7 @@ definition{
   name: kindBreaksInv015,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
 }
 
 theorem{
@@ -707,6 +777,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -716,12 +787,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -744,7 +819,7 @@ definition{
   name: kindBreaksInv016,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
 }
 
 theorem{
@@ -756,6 +831,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -765,12 +841,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -793,7 +873,7 @@ definition{
   name: kindBreaksInv017,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
 }
 
 theorem{
@@ -805,6 +885,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -814,12 +895,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -842,7 +927,7 @@ definition{
   name: kindBreaksInv018,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
 }
 
 theorem{
@@ -854,6 +939,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -863,12 +949,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -891,7 +981,7 @@ definition{
   name: kindBreaksInv019,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
 }
 
 theorem{
@@ -903,6 +993,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -912,12 +1003,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -940,7 +1035,7 @@ definition{
   name: kindBreaksInv020,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
 }
 
 theorem{
@@ -952,6 +1047,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -961,12 +1057,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -989,7 +1089,7 @@ definition{
   name: kindBreaksInv021,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData))))
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentData))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData))))
 }
 
 theorem{
@@ -1001,6 +1101,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1010,12 +1111,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1038,7 +1143,7 @@ definition{
   name: kindBreaksInv022,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
 }
 
 theorem{
@@ -1050,6 +1155,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1059,12 +1165,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1087,7 +1197,7 @@ definition{
   name: kindBreaksInv023,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
 }
 
 theorem{
@@ -1099,6 +1209,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1108,12 +1219,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1136,7 +1251,7 @@ definition{
   name: kindBreaksInv024,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemePackage))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemePackage))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
 }
 
 theorem{
@@ -1148,6 +1263,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1157,12 +1273,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1185,7 +1305,7 @@ definition{
   name: kindBreaksInv025,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeLabel))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeLabel))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
 }
 
 theorem{
@@ -1197,6 +1317,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1206,12 +1327,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1234,7 +1359,7 @@ definition{
   name: kindBreaksInv026,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeLabel))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel))))
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeLabel))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel))))
 }
 
 theorem{
@@ -1246,6 +1371,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1255,12 +1381,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1283,7 +1413,7 @@ definition{
   name: kindBreaksInv027,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemePackage))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage))))
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemePackage))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage))))
 }
 
 theorem{
@@ -1295,6 +1425,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1304,12 +1435,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1332,7 +1467,7 @@ definition{
   name: kindBreaksInv028,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned))))
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned))))
 }
 
 theorem{
@@ -1344,6 +1479,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1353,12 +1489,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1381,7 +1521,7 @@ definition{
   name: kindBreaksInv029,
   parameters: [request : HolospaceKind::KindRequest],
   result: Bool,
-  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 5)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl))))
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl))))
 }
 
 theorem{
@@ -1393,6 +1533,7 @@ theorem{
       HolospaceKind::kindAnswerData,
       HolospaceKind::kindAnswerForm,
       HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
       HolospaceKind::kindAnswerPackage,
       HolospaceKind::kindAnswerPinned,
       HolospaceKind::kindAnswerUrl,
@@ -1402,12 +1543,16 @@ theorem{
       HolospaceKind::kindFragmentMalformed,
       HolospaceKind::kindFragmentNone,
       HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
       HolospaceKind::kindFragmentSha512,
       HolospaceKind::kindJudge,
       HolospaceKind::kindRule1,
       HolospaceKind::kindRule10,
       HolospaceKind::kindRule11,
       HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
       HolospaceKind::kindRule2,
       HolospaceKind::kindRule3,
       HolospaceKind::kindRule4,
@@ -1421,6 +1566,546 @@ theorem{
       HolospaceKind::kindSchemeOther,
       HolospaceKind::kindSchemePackage,
       kindBreaksInv029
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv030,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256d))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerUrl)))
+}
+
+theorem{
+  name: kindInv030Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv030 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv030
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv031,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256d))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPinned)))
+}
+
+theorem{
+  name: kindInv031Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv031 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv031
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv032,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256d))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerData)))
+}
+
+theorem{
+  name: kindInv032Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv032 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv032
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv033,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256d))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerLabel)))
+}
+
+theorem{
+  name: kindInv033Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv033 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv033
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv034,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256d))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerPackage)))
+}
+
+theorem{
+  name: kindInv034Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv034 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv034
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv035,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request body) =? (HolospaceKind::kindBodyMalformed))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerNamed)))
+}
+
+theorem{
+  name: kindInv035Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv035 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv035
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv036,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeOther))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerNamed)))
+}
+
+theorem{
+  name: kindInv036Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv036 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv036
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv037,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentNone))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerNamed)))
+}
+
+theorem{
+  name: kindInv037Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv037 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv037
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv038,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256))) && ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerNamed)))
+}
+
+theorem{
+  name: kindInv038Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv038 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv038
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: kindBreaksInv039,
+  parameters: [request : HolospaceKind::KindRequest],
+  result: Bool,
+  body: ((((((((project request scheme) <? 4) && ((project request body) <? 2)) && ((project request fragment) <? 6)) && ((project request scheme) =? (HolospaceKind::kindSchemeHttps))) && ((project request body) =? (HolospaceKind::kindBodySound))) && ((project request fragment) =? (HolospaceKind::kindFragmentSha256d))) && (not ((HolospaceKind::kindJudge request) =? (HolospaceKind::kindAnswerNamed))))
+}
+
+theorem{
+  name: kindInv039Holds,
+  parameters: [request : HolospaceKind::KindRequest],
+  statement: ((kindBreaksInv039 request) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceKind::kindAnswerData,
+      HolospaceKind::kindAnswerForm,
+      HolospaceKind::kindAnswerLabel,
+      HolospaceKind::kindAnswerNamed,
+      HolospaceKind::kindAnswerPackage,
+      HolospaceKind::kindAnswerPinned,
+      HolospaceKind::kindAnswerUrl,
+      HolospaceKind::kindBodyMalformed,
+      HolospaceKind::kindBodySound,
+      HolospaceKind::kindFragmentData,
+      HolospaceKind::kindFragmentMalformed,
+      HolospaceKind::kindFragmentNone,
+      HolospaceKind::kindFragmentSha256,
+      HolospaceKind::kindFragmentSha256d,
+      HolospaceKind::kindFragmentSha512,
+      HolospaceKind::kindJudge,
+      HolospaceKind::kindRule1,
+      HolospaceKind::kindRule10,
+      HolospaceKind::kindRule11,
+      HolospaceKind::kindRule12,
+      HolospaceKind::kindRule13,
+      HolospaceKind::kindRule14,
+      HolospaceKind::kindRule15,
+      HolospaceKind::kindRule2,
+      HolospaceKind::kindRule3,
+      HolospaceKind::kindRule4,
+      HolospaceKind::kindRule5,
+      HolospaceKind::kindRule6,
+      HolospaceKind::kindRule7,
+      HolospaceKind::kindRule8,
+      HolospaceKind::kindRule9,
+      HolospaceKind::kindSchemeHttps,
+      HolospaceKind::kindSchemeLabel,
+      HolospaceKind::kindSchemeOther,
+      HolospaceKind::kindSchemePackage,
+      kindBreaksInv039
     ]
   },
   axioms: [Quot.sound, propext]
