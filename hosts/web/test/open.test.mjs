@@ -81,6 +81,8 @@ test("fetching by name does what the admission kernel says, for every case", asy
   const retried = await fetchByName(blake, ["bad", "missing", "good"], kernels, { fetchBytes });
   assert.deepEqual(retried.trail.map((t) => t.answer), ["retry", "unreachable", "accept"]);
   assert.deepEqual(retried.bytes, good);
+  assert.deepEqual((await fetchByName(blake, ["good", "bad"], kernels, { fetchBytes })).trail.map((t) => t.answer), ["accept"]);
+  await assert.rejects(fetchByName(blake, ["bad", "missing", "missing"], kernels, { fetchBytes }), { code: "admission.unavailable", trail: [{ source: "bad", answer: "retry" }, { source: "missing", answer: "unreachable" }, { source: "missing", answer: "unreachable" }] });
 
   await assert.rejects(fetchByName(blake, ["bad"], kernels, { fetchBytes }), { code: "admission.rejected" });
   await assert.rejects(fetchByName(blake, ["bad", "bad"], kernels, { fetchBytes }), { code: "admission.rejected" });
