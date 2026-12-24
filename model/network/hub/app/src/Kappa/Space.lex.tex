@@ -427,6 +427,18 @@ theorem{name: SPC_31_a_machine_with_names_is_asked, parameters: [x : Nat, more :
 
 theorem{name: SPC_31_a_yes_gives_a_machine_with_no_names_nothing, parameters: [], statement: ((reachNames 1 (nil Nat)) = (nil Nat)), proof: reflexivity{}, axioms: []}
 
+definition{name: namesOfFile, parameters: [fileK : Nat, recordK : Nat, names : (List Nat)], result: (List Nat), body: (if ((recordK =? 0) || (not (fileK =? recordK))) then (nil Nat) else names)}
+
+theorem{name: SPC_32_a_file_whose_kappa_the_record_names_gives_its_names, parameters: [names : (List Nat)], statement: ((namesOfFile 7 7 names) = names), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_32_a_file_whose_kappa_differs_gives_no_name, parameters: [names : (List Nat)], statement: ((namesOfFile 8 7 names) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_32_a_record_that_names_no_kappa_gives_no_name, parameters: [names : (List Nat)], statement: ((namesOfFile 7 0 names) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_32_a_counted_yes_gives_nothing_from_a_changed_file, parameters: [names : (List Nat)], statement: ((reachNames 1 (namesOfFile 8 7 names)) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_32_a_counted_yes_gives_the_files_names, parameters: [names : (List Nat)], statement: ((reachNames 1 (namesOfFile 7 7 names)) = names), proof: reflexivity{}, axioms: []}
+
 definition{name: liveNames, parameters: [answers : (List Nat), names : (List Nat)], result: (List Nat), body: (reachNames (latestAnswer answers) names)}
 
 theorem{name: SPC_29_a_counted_no_closes_the_names_at_once, parameters: [more : (List Nat), names : (List Nat)], statement: ((liveNames (cons 2 more) names) = (nil Nat)), proof: reflexivity{}, axioms: []}

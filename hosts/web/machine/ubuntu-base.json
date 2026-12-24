@@ -1,6 +1,7 @@
 {
   "comment": "Ubuntu 26.04 for hologram-hv. Not an official Ubuntu image.",
   "base": "blake3:8eb5cabfe2f3bd129e1baf0d790e4965c7cdccf0edb9778040ef670465c2006d",
+  "reach": "blake3:09a0b87147f2538a984dea2c040365566f033247aaeb7fe5990508718ba3d17e",
   "arch": "x86_64",
   "system": "Ubuntu 26.04 LTS, KDE Plasma 6.6, linux 7.0.0-44-generic",
   "parts": {

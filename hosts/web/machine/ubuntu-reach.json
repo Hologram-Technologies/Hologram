@@ -1,0 +1,33 @@
+{
+  "schema": "prism/capabilities/1",
+  "sets": {
+    "default": {
+      "allow-outbound-hosts": [
+        "*://archive.ubuntu.com:80",
+        "*://archive.ubuntu.com:443",
+        "*://*.archive.ubuntu.com:80",
+        "*://*.archive.ubuntu.com:443",
+        "*://security.ubuntu.com:80",
+        "*://security.ubuntu.com:443",
+        "*://*.security.ubuntu.com:80",
+        "*://*.security.ubuntu.com:443",
+        "*://api.snapcraft.io:80",
+        "*://api.snapcraft.io:443",
+        "*://*.api.snapcraft.io:80",
+        "*://*.api.snapcraft.io:443",
+        "*://dashboard.snapcraft.io:80",
+        "*://dashboard.snapcraft.io:443",
+        "*://*.dashboard.snapcraft.io:80",
+        "*://*.dashboard.snapcraft.io:443",
+        "*://login.ubuntu.com:80",
+        "*://login.ubuntu.com:443",
+        "*://*.login.ubuntu.com:80",
+        "*://*.login.ubuntu.com:443",
+        "*://snapcraftcontent.com:80",
+        "*://snapcraftcontent.com:443",
+        "*://*.snapcraftcontent.com:80",
+        "*://*.snapcraftcontent.com:443"
+      ]
+    }
+  }
+}

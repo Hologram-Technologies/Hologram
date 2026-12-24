@@ -4960,3 +4960,10 @@ level = "build"
 suite = "kappa-space"
 statement = "A machine whose image names no site is never asked, and a yes gives it nothing. In askFor, 1 means ask the person and 2 means never ask; 2 there is not a refusal. Host vectors wait for host code: no host reads this rule yet."
 theorems = ["Kappa.Space.SPC_31_a_machine_with_no_names_is_never_asked", "Kappa.Space.SPC_31_a_machine_with_names_is_asked", "Kappa.Space.SPC_31_a_yes_gives_a_machine_with_no_names_nothing"]
+
+[[id]]
+id = "SPC-32"
+level = "build"
+suite = "kappa-space"
+statement = "A machine's names are read from one capability file that the image's record names by its kappa (BLAKE3 of the file's whole bytes); a file whose kappa is not the one the record names, or a record that names none, gives no name, and a counted yes then gives nothing. Whether the kappas match is told to the rule as a number, not proved. Limits: shown at the stated values only. Left out: the counted yes, which is SPC-28 and SPC-29."
+theorems = ["Kappa.Space.SPC_32_a_file_whose_kappa_the_record_names_gives_its_names", "Kappa.Space.SPC_32_a_file_whose_kappa_differs_gives_no_name", "Kappa.Space.SPC_32_a_record_that_names_no_kappa_gives_no_name", "Kappa.Space.SPC_32_a_counted_yes_gives_nothing_from_a_changed_file", "Kappa.Space.SPC_32_a_counted_yes_gives_the_files_names"]

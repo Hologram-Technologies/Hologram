@@ -37,8 +37,6 @@ env:
   SCREEN: ${{ inputs.screen || '1920x1080' }}
   MEM_MIB: ${{ inputs.mem_mib || '3072' }}
   CPUS: ${{ inputs.cpus || '4' }}
-  # The names Ubuntu's apt and snapd need (Canonical's own lists); hologram-hv lets a listed name's subdomains through.
-  ALLOW: archive.ubuntu.com,security.ubuntu.com,api.snapcraft.io,dashboard.snapcraft.io,login.ubuntu.com,snapcraftcontent.com
 jobs:
   boot:
     runs-on: ubuntu-24.04
@@ -53,6 +51,14 @@ jobs:
           grep -m1 "model name" /proc/cpuinfo; nproc; free -m | sed -n 2p
       - name: The tools that make an Ubuntu root
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap ubuntu-keyring e2fsprogs zstd xz-utils b3sum jq
+      # The names Ubuntu's apt and snapd need (Canonical's own lists), from the one file the page reads too, held to the
+      # κ the image's record names for it; hologram-hv lets a listed name's subdomains through.
+      - name: The names the machine may reach
+        run: |
+          f=hosts/web/machine/ubuntu-reach.json
+          test "blake3:$(b3sum --no-names "$f")" = "$(jq -r .reach hosts/web/machine/ubuntu-base.json)"
+          echo "ALLOW=$(jq -r '[.sets.default["allow-outbound-hosts"][] | sub("^[^:]+://"; "") | sub("^[*][.]"; "") | sub(":[^:]*$"; "")] | reduce .[] as $n ([]; if any(.[]; . == $n) then . else . + [$n] end) | join(",")' "$f")" >> "$GITHUB_ENV"
+          grep '^ALLOW=' "$GITHUB_ENV"
       # The root is the same for the same inputs (root.sh: Canonical's snapshot at one instant, fixed times and seeds),
       # so a root already built from these files is taken back instead of built again: a run that changes only the
       # engine, the tests or this file starts at the boot, and does not wait on snapshot.ubuntu.com. A run that makes
@@ -163,9 +169,9 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/ubuntu"
           v() { sed -n "s/^$1 //p" import.txt; }
-          jq -n --arg base "$(v base)" --arg kernel "$(v kernel)" --arg initrd "$(v initrd)" --arg disk "$(v disk)" \
+          jq -n --arg reach "blake3:$(b3sum --no-names "$GITHUB_WORKSPACE/hosts/web/machine/ubuntu-reach.json")" --arg base "$(v base)" --arg kernel "$(v kernel)" --arg initrd "$(v initrd)" --arg disk "$(v disk)" \
             --arg rel "$(cat kernel-release.txt)" --arg sha "$(sed -n 's/  disk.img$//p' SHA256SUMS)" --argjson bytes "$(stat -c %s disk.img)" \
-            '{comment: "Ubuntu 26.04 for hologram-hv, as built by this run. Not published: no file has a place to be fetched from.", base: $base, arch: "x86_64", system: ("Ubuntu 26.04 LTS, KDE Plasma 6.6, linux " + $rel), parts: {kernel: $kernel, initrd: $initrd, disk: $disk}, files: {disk: {unpacked: {bytes: $bytes, sha256: $sha}}}}' \
+            '{comment: "Ubuntu 26.04 for hologram-hv, as built by this run. Not published: no file has a place to be fetched from.", base: $base, reach: $reach, arch: "x86_64", system: ("Ubuntu 26.04 LTS, KDE Plasma 6.6, linux " + $rel), parts: {kernel: $kernel, initrd: $initrd, disk: $disk}, files: {disk: {unpacked: {bytes: $bytes, sha256: $sha}}}}' \
             | tee ubuntu-native-base.json
       # Cold boot to the desktop with nothing else asked of the machine: these are the stage's timings. The command
       # after the measurement says what drew the screen and opens a terminal for the second picture.

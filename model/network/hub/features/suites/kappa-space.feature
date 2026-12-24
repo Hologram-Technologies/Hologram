@@ -193,3 +193,13 @@ Feature: kappa-space
     And prism-code check has Lean's kernel prove Kappa.Space.SPC_31_a_machine_with_names_is_asked
     And prism-code check has Lean's kernel prove Kappa.Space.SPC_31_a_yes_gives_a_machine_with_no_names_nothing
     Then prism-code build replays the hub vectors
+
+  @SPC-32 @build
+  Scenario: A machine's names come from one file named by its kappa in the image's record
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_file_whose_kappa_the_record_names_gives_its_names
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_file_whose_kappa_differs_gives_no_name
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_record_that_names_no_kappa_gives_no_name
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_counted_yes_gives_nothing_from_a_changed_file
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_counted_yes_gives_the_files_names
+    Then prism-code build replays the hub vectors

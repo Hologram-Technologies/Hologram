@@ -10,6 +10,7 @@
 import { attachDisplay } from "./machine-display.mjs";
 import { startNativeMachine } from "./machine-native-display.mjs";
 import { forgetFrames, frameCache, keepFrame, keptFrame, paintFrame, snapshotOf } from "./linux-last-frame.mjs";
+import { kappa } from "./hash.mjs";
 
 /** The machine the front door opens: one per person's app, by this name. */
 export const MACHINE = "desktop";
@@ -23,16 +24,17 @@ const IMAGE_AUTO = "holo.linux-image-auto"; // the image decided for this device
 /**
  * The Linux images a person can choose, Alpine first and the one used when nothing is chosen. Each is its own machine
  * (`id`), so one's sleep is never woken as the other; `manifest` is the release's record of its published image,
- * `allow` the names its guest may reach, `scale` whether the image draws larger on a dense display by its own
- * `holo-scale` (Ubuntu's Plasma; KWin does the scaling), and `sized` whether its processors and memory are the fleet
- * kernel's choice for this device (Alpine keeps the engine's own size, as its sleeping machines have).
+ * `reach` the file of names its guest may reach (one capability file, named by its κ in the record; Alpine has none),
+ * `scale` whether the image draws larger on a dense display by its own `holo-scale` (Ubuntu's Plasma; KWin does the
+ * scaling), and `sized` whether its processors and memory are the fleet kernel's choice for this device (Alpine keeps
+ * the engine's own size, as its sleeping machines have).
  */
 export const IMAGES = Object.freeze({
-  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: "./machine/native-base.json", allow: Object.freeze([]), scale: false, sized: false }),
+  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: "./machine/native-base.json", scale: false, sized: false }),
   ubuntu: Object.freeze({
     id: "ubuntu", name: "Ubuntu", manifest: "./machine/ubuntu-base.json", scale: true, sized: true,
-    // What apt and snap need, each host by name (shell/machine/ubuntu, measured in its workflow).
-    allow: Object.freeze(["archive.ubuntu.com", "security.ubuntu.com", "api.snapcraft.io", "dashboard.snapcraft.io", "login.ubuntu.com", "snapcraftcontent.com"]),
+    // What apt and snap need, each host by name: the one list, also read by the image's workflow (ubuntu.yml).
+    reach: "./machine/ubuntu-reach.json",
   }),
 });
 
@@ -195,6 +197,31 @@ export async function manifestHere(get = fetch, file = IMAGES.alpine.manifest) {
   } catch { return null; }
 }
 
+/**
+ * The names a capability file (prism/capabilities/1) lets a guest reach: each host of its default set's outbound
+ * entries, once, in order, without a leading `*.`.
+ */
+export function namesOf(file) {
+  const hosts = file?.sets?.default?.["allow-outbound-hosts"];
+  if (!Array.isArray(hosts)) return [];
+  return [...new Set(hosts.map((entry) => String(entry).replace(/^[^:]+:\/\//, "").replace(/^\*\./, "").replace(/:[^:]*$/, "")))];
+}
+
+/**
+ * The names an image may reach: its `reach` file, held to the κ its `record` names for it (`record.reach`, BLAKE3 of the
+ * file's whole bytes). None when the image has no file, the record names no κ, the file is not here, or its bytes are
+ * not that κ.
+ */
+export async function reachHere(record, file, get = fetch) {
+  if (!file || typeof record?.reach !== "string") return [];
+  try {
+    const answer = await get(new URL(file, import.meta.url));
+    if (!answer.ok) return [];
+    const bytes = new Uint8Array(await answer.arrayBuffer());
+    return kappa(bytes) === record.reach ? namesOf(JSON.parse(new TextDecoder().decode(bytes))) : [];
+  } catch { return []; }
+}
+
 /** What is said while the app gets the image, the first time only: `progress` is the app's { stage, done, total }. */
 export function progressWords({ stage, done = 0, total = 0 } = {}) {
   if (stage === "import") return "Getting Linux ready. This happens once.";
@@ -218,8 +245,8 @@ const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typ
 /**
  * Start the entry in `layer` (an empty element over the page, under the top bar). Gives { state, can, enter(), leave() }.
  * state.phase: idle | waking | linux | refused; state.image: the image in use (a name of IMAGES). `start` and `attach`
- * are the machine's and the display's (given for tests). `size`, when given (sizeHere), answers { processors, memoryMiB } for
- * the first start of an image that is `sized`; the answer is kept and used for that machine from then on.
+ * are the machine's and the display's, and `reach` reads an image's names (reachHere); each is given for tests. `size`,
+ * when given (sizeHere), answers { processors, memoryMiB } for the first start of an image that is `sized`; the answer is kept and used for that machine from then on.
  * `splash`, when given, draws over the wait: splash(box, words, progress) is called each time the wait's sentence or its
  * numbers change, with box the wait's `div.linux-note` (the same element through one wait, its sentence in a <p>),
  * words the sentence and progress 0..1, or null when it is not known. It may return a function, called once when the
@@ -230,7 +257,7 @@ const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typ
  * `onState`, when given, is told each phase as it begins, with the reason when it is a refusal. When the page goes
  * away its watch of the screen is ended and the machine left running.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null, frames = frameCache(), paint = paintFrame }) {
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, reach = reachHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null, frames = frameCache(), paint = paintFrame }) {
   // `first` null means the person chose none: the image is decided from the device at the first start (imageHere).
   const state = { phase: "idle", reason: "", image: imageOf(first) };
   // Every change of phase goes through here, so a page that holds this entry (`onState`) hears each one as it happens.
@@ -364,8 +391,9 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
 
   // An image with names to reach gets them only on the person's yes, asked before it starts: the app holds a machine to
   // the names it was started with. "Not now" gives none, and the next start asks again.
-  const namesFor = async (image) => {
-    if (!image.allow.length || updates()) return [...image.allow];
+  const namesFor = async (image, record) => {
+    const names = await reach(record, image.reach);
+    if (!names.length || updates()) return names;
     const yes = await new Promise((said) => {
       const row = el("div", { className: "linux-row" });
       row.append(el("button", { type: "button", textContent: "Allow updates", onclick: () => said(true) }), el("button", { type: "button", textContent: "Not now", onclick: () => said(false) }));
@@ -374,7 +402,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     keepUpdates(yes);
     waiting("Starting Linux");
     try { onImage?.(state.image); } catch { /* the menu's mark only */ }
-    return yes ? [...image.allow] : [];
+    return yes ? names : [];
   };
 
   const enter = async () => {
@@ -389,7 +417,12 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (!decided) { state.image = await imageHere(bridge, sizeOf, sizes()); decided = true; try { onImage?.(state.image); } catch { /* the menu's mark only */ } }
       if (state.phase !== "waking") return;
       const image = IMAGES[state.image];
-      const allow = await namesFor(image);
+      // Only Alpine may start with no record here (the app holds its own): any other image started without its record
+      // would come up as whatever the app has, under the wrong name. The record also names the κ of the image's names.
+      const record = await manifest(undefined, image.manifest);
+      if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
+      if (state.phase !== "waking") return;
+      const allow = await namesFor(image, record);
       if (state.phase !== "waking") return;
       await keeping; // a frame still being kept from the last leave is kept first, so this start neither misses nor drops it
       if (await showStill(image.id, [width, height])) waiting(STILL_WORDS);
@@ -398,10 +431,6 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       const onProgress = (progress) => { if (state.phase === "waking" && !still) waiting(progressWords(progress), share(progress)); };
       // The machine's size is asked before every start; it sizes a cold start only (a sleep wakes with its own).
       const sized = sizeOf && image.sized ? await sizeAsked(() => sizeOf(bridge)) : null;
-      // Only Alpine may start with no record here (the app holds its own): any other image started without its record
-      // would come up as whatever the app has, under the wrong name.
-      const record = await manifest(undefined, image.manifest);
-      if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
       machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow, memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       // A machine that was already running keeps the screen it had: it is asked for this page's, so a screen sized

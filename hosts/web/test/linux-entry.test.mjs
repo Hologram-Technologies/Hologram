@@ -3,7 +3,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeAsked, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry, STILL_WORDS } from "../linux-entry.mjs";
+import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeAsked, IMAGES, MACHINE, manifestHere, namesOf, progressWords, reachHere, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry, STILL_WORDS } from "../linux-entry.mjs";
+import { kappa } from "../hash.mjs";
+
+// Ubuntu's names, as its one file gives them.
+const UBUNTU = namesOf(JSON.parse(readFileSync(new URL("../machine/ubuntu-reach.json", import.meta.url), "utf8")));
+const reachUbuntu = async (_record, file) => (file ? [...UBUNTU] : []);
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -59,7 +64,37 @@ test("Alpine is the image unless Ubuntu was chosen, and each is its own machine"
   assert.equal(imageOf("constructor"), "alpine");
   assert.equal(IMAGES.alpine.id, MACHINE);
   assert.notEqual(IMAGES.ubuntu.id, IMAGES.alpine.id);
-  assert.deepEqual(IMAGES.alpine.allow, []);
+  assert.equal(IMAGES.alpine.reach, undefined);
+});
+
+test("Ubuntu's names are one file, held to its κ in the image's record: the page and the image's workflow both read it, and changed bytes give none", async () => {
+  const at = (path) => new URL(path, import.meta.url);
+  const bytes = new Uint8Array(readFileSync(at("../machine/ubuntu-reach.json")));
+  const record = JSON.parse(readFileSync(at("../machine/ubuntu-base.json"), "utf8"));
+  assert.equal(kappa(bytes), record.reach);
+  assert.deepEqual(UBUNTU, ["archive.ubuntu.com", "security.ubuntu.com", "api.snapcraft.io", "dashboard.snapcraft.io", "login.ubuntu.com", "snapcraftcontent.com"]);
+  const asked = [];
+  const get = (held) => async (url) => { asked.push(String(url)); return { ok: true, arrayBuffer: async () => held.slice().buffer }; };
+  assert.deepEqual(await reachHere(record, IMAGES.ubuntu.reach, get(bytes)), UBUNTU);
+  assert.ok(asked[0].endsWith("/machine/ubuntu-reach.json"));
+  // One name changed by one byte: still a well-formed file, but not the κ the record names, so no name at all.
+  const changed = bytes.slice();
+  changed[new TextDecoder().decode(bytes).indexOf("archive")] = "b".charCodeAt(0);
+  assert.deepEqual(namesOf(JSON.parse(new TextDecoder().decode(changed)))[0], "brchive.ubuntu.com");
+  assert.deepEqual(await reachHere(record, IMAGES.ubuntu.reach, get(changed)), []);
+  // No κ in the record, no file for the image, a file that is not here, a fetch that fails: no name.
+  assert.deepEqual(await reachHere({ ...record, reach: undefined }, IMAGES.ubuntu.reach, get(bytes)), []);
+  assert.deepEqual(await reachHere(null, IMAGES.ubuntu.reach, get(bytes)), []);
+  assert.deepEqual(await reachHere(record, IMAGES.alpine.reach, get(bytes)), []);
+  assert.deepEqual(await reachHere(record, IMAGES.ubuntu.reach, async () => ({ ok: false })), []);
+  assert.deepEqual(await reachHere(record, IMAGES.ubuntu.reach, async () => { throw new Error("offline"); }), []);
+  // The image's workflow reads the same file and holds it to the same κ; it keeps no list of its own.
+  const flow = readFileSync(at("../../../.github/workflows/ubuntu.yml"), "utf8");
+  assert.ok(flow.includes("hosts/web/machine/ubuntu-reach.json"));
+  for (const name of UBUNTU) assert.ok(!flow.includes(name), `ubuntu.yml names ${name} itself`);
+  // The site and the offline copy carry the file beside the record.
+  assert.ok(readFileSync(at("../../../.github/workflows/pages.yml"), "utf8").includes("machine/ubuntu-reach.json"));
+  assert.ok(readFileSync(at("../precache.mjs"), "utf8").includes('"machine/ubuntu-reach.json"'));
 });
 
 test("Ubuntu's manifest names the published image, in the shape the app's parser reads", () => {
@@ -105,7 +140,7 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     const manifest = async (get, file) => ({ base: "blake3:ab", file });
     const size = async () => { asked.push("size"); return { name: "medium", processors: 4, memoryMiB: 3072 }; };
     const screens = [];
-    const entry = startLinuxEntry({ layer, bridge: { screen: async (ask) => { screens.push(ask); } }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
+    const entry = startLinuxEntry({ layer, bridge: { screen: async (ask) => { screens.push(ask); } }, manifest, reach: reachUbuntu, start, attach: () => ({ stop() {} }), size, image: "alpine" });
     await entry.enter();
     assert.equal(entry.state.phase, "linux");
     // A machine found awake at another size is asked for this box's size, so it is not drawn stretched.
@@ -121,7 +156,7 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     assert.equal(entry.state.phase, "linux");
     assert.equal(starts[1].id, "ubuntu");
     assert.equal(starts[1].manifest.file, "./machine/ubuntu-base.json");
-    assert.deepEqual(starts[1].allow, [...IMAGES.ubuntu.allow]);
+    assert.deepEqual(starts[1].allow, UBUNTU);
     assert.deepEqual([starts[1].memory, starts[1].vcpus], [3072, 4]);
     // Alpine keeps the engine's own size; only Ubuntu's is asked.
     assert.deepEqual([starts[0].memory, starts[0].vcpus], [undefined, undefined]);
@@ -605,14 +640,14 @@ test("Ubuntu goes online only after the person's yes: no answer, no, and a damag
     const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 800, height: 600 }) };
     const starts = [];
     const start = async (_bridge, options) => { starts.push(options.allow); return { display: {}, stop() {}, run() {} }; };
-    const entry = startLinuxEntry({ layer, bridge: { async screen() {} }, manifest: async () => ({ base: "x" }), start, attach: () => ({ stop() {} }), image });
+    const entry = startLinuxEntry({ layer, bridge: { async screen() {} }, manifest: async () => ({ base: "x" }), reach: reachUbuntu, start, attach: () => ({ stop() {} }), image });
     const entered = entry.enter();
     await settle();
     const asked = buttons(layer);
     if (starts.length === 0 && press !== null) { asked[press].onclick(); await entered; }
     return { allow: starts[0], asked: asked.length, entry };
   };
-  const all = [...IMAGES.ubuntu.allow];
+  const all = [...UBUNTU];
   try {
     // No answer kept: nothing starts until the person says, so nothing is handed over.
     assert.deepEqual(await run(shelf(), "ubuntu").then(({ allow, asked }) => ({ allow, asked })), { allow: undefined, asked: 2 });
