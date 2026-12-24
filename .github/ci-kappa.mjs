@@ -42,6 +42,12 @@ export const scopedRecord = ({ scope, entries, image }) => {
 export const scopedKappa = (inputs) => `blake3:${blake3Hex(scopedRecord(inputs))}`;
 
 /**
+ * Hologram's root record at a commit: its tree, and one line per scope a workflow keeps passes for, the κ of a kept pass
+ * whose record names that commit's inputs, or "none". A list of which passes exist for the tree, not a proof of anything.
+ */
+export const ROOT_SCHEME = "holospace/root/1";
+
+/**
  * The paths a workflow's `pull_request` filter names, as the κ reads them: read from the workflow file itself, so the κ
  * and the filter cannot drift apart. A glob is cut to the directory before its first wildcard ("hosts/web/**" is shell,
  * "hosts/web/test/specs/app*.json" is hosts/web/test/specs), which holds the κ to at least what the filter can start on. A
@@ -85,6 +91,8 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
   //   the kappa-pass action that judges a pass; <record> receives the exact bytes that κ is the BLAKE3 of
   //   node .github/ci-kappa.mjs --of <file>   the κ of a file's bytes: a kept record's must be its mark's name
   //   node .github/ci-kappa.mjs --record <out> <tree>   a tree's κ, its record written to <out>
+  //   node .github/ci-kappa.mjs --root <out> <tree> "<scope> <κ|none>"...   Hologram's root record at a commit: its
+  //   tree, and for each scope the κ of a kept pass that names this commit's inputs, or none; written to <out>
   //   node .github/ci-kappa.mjs [tree]        the whole tree's κ
   const { readFileSync, writeFileSync } = await import("node:fs");
   const [mode, ...args] = process.argv.slice(2);
@@ -102,6 +110,11 @@ if (process.argv[1] && import.meta.url.endsWith(process.argv[1].replace(/\\/g, "
     },
     "--record": ([out, tree]) => {
       const record = ciRecord({ tree, image });
+      writeFileSync(out, record);
+      return `blake3:${blake3Hex(record)}`;
+    },
+    "--root": ([out, tree, ...scopes]) => {
+      const record = new TextEncoder().encode(`${ROOT_SCHEME}\ntree ${tree}\n${scopes.map((s) => `scope ${s}\n`).sort().join("")}`);
       writeFileSync(out, record);
       return `blake3:${blake3Hex(record)}`;
     },

@@ -104,6 +104,13 @@ statement = "The banner's mark ripples outward: each of the 70 dots of logomarkD
 theorems = ["Brand.the_logomark_dots_ripple_outward_at_one_speed"]
 
 [[id]]
+id = "BRD-20"
+level = "build"
+suite = "brand"
+statement = "The Telegram avatar is the X avatar's frame carrying the banner's ripple: the same 400 square, black ground and mark drawn at 312 and centred, so every dot sits inside the circle Telegram crops to; the mark does not move or scale, only each dot's opacity changes, by the levels and delays of BRD-19; one wave takes 2,800 ms, the square of which is the 7,840,000 BRD-19's bound uses; a rendered loop of three waves is 8,400 ms, inside Telegram's 10,000 ms"
+theorems = ["Brand.the_telegram_avatar_loops_inside_the_crop"]
+
+[[id]]
 id = "RDM-01"
 level = "build"
 suite = "brand"
