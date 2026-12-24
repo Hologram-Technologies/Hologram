@@ -26,11 +26,15 @@ class K:
         out = parts[0]
         for x in parts[1:]: out = f"({out} && {x})"
         return out
+    def reasons(self):
+        # The import of the shared list of answers a word's spec names ("reasons"), for its model and its proofs alike.
+        shared = self.s.get("reasons")
+        return f"\\importmodule{{{shared['module']}}}\n" if shared else ""
 
     def model(self):
         p, R, L = self.p, self.req, "(Foundation.Bytes::byteLength s)"
         shared = self.s.get("reasons")
-        out = [HEAD.format(m=self.mod, imports="\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n" + (f"\\importmodule{{{shared['module']}}}\n" if shared else ""))]
+        out = [HEAD.format(m=self.mod, imports="\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n" + self.reasons())]
         defs = []
         for f in self.fields:
             for i, v in enumerate(f["values"]):
@@ -93,8 +97,7 @@ class K:
     def proofs(self):
         p, q = self.p, self.mod + "::"
         shared = self.s.get("reasons")
-        reasons = f"\\importmodule{{{shared['module']}}}\n" if shared else ""
-        out = HEAD.format(m=self.mod + "Proofs", imports=f"\\importmodule{{{self.mod}}}\n" + reasons)
+        out = HEAD.format(m=self.mod + "Proofs", imports=f"\\importmodule{{{self.mod}}}\n" + self.reasons())
         names = [self.a(o) for o in self.s["outcomes"]] + [self.c(f["name"], v) for f in self.fields for v in f["values"]]
         names += [f"{p}Judge"] + [f"{p}Rule{i}" for i in range(1, len(self.s["rules"]) + 1)]
         names = sorted(names)

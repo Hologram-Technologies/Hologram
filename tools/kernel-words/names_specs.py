@@ -134,7 +134,7 @@ A.spec("kind", "HK-1007", "What kind of name a pasted text is",
  "A pasted text is read as a label, a package, a URL with a digest or a bare URL only when it begins as one and is written as that kind requires; what follows a # is read as a digest or the whole name is refused, so a digest is never dropped and the kinds never cross; a URL followed by a named hash other than plain SHA-256 is read as named, with the hash's name kept in the answer")
 # Its theorems are stated over the 48 requests its fields define, each written out, and proved by evaluating them: with
 # the fields free, the proof search splits on every rule's conditions and 15 rules did not build within CI's hour.
-A.SPECS[-1]["proofs"] = "closed"
+A.SPECS[-1]["more"] = {"proofs": "closed"}
 
 # HK-1010 same: the five answers of arXiv 2610.24916, Algorithm 1 (CheckReference, then the exact read, then the comparison)
 A.spec("same", "HK-1010", "Whether bytes are the data their owner published",
