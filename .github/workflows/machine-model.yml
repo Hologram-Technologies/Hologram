@@ -8,9 +8,9 @@ name: machine model
 on:
   push:
     branches: [main]
-    paths: [model/compute/machine/**, .github/workflows/machine-model.yml]
+    paths: [model/compute/machine/**, hosts/web/hash.mjs, .github/workflows/machine-model.yml]
   pull_request:
-    paths: [model/compute/machine/**, .github/workflows/machine-model.yml]
+    paths: [model/compute/machine/**, hosts/web/hash.mjs, .github/workflows/machine-model.yml]
   workflow_dispatch:
 
 permissions:
