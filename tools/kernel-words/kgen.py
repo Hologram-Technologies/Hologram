@@ -106,6 +106,17 @@ class K:
             judged = f"(({q}{p}Judge request) =? ({q}{self.a(prop['then'])}))"
             last = judged if prop["kind"] == "never" else f"(not {judged})"
             body = self.conj(bounds + conds + [last])
+            if self.s.get("proofs") == "closed":
+                # The closed form: the guarantee over every request the fields define, each written out, so `decide`
+                # evaluates the judge on each and nothing is split. It says nothing of a request whose field is outside
+                # its values; the word's decoder yields none (each Parse answers only a listed value).
+                combos = [[]]
+                for f in self.fields: combos = [c + [(f["name"], i)] for c in combos for i in range(len(f["values"]))]
+                asks = [f"({p}BreaksInv{num} (record {q}{self.req} {{{', '.join(f'{n} := {i}' for n, i in c)}}}))" for c in combos]
+                some = asks[0]
+                for x in asks[1:]: some = f"({some} || {x})"
+                parts.append(f"definition{{\n  name: {p}BreaksInv{num},\n  parameters: [request : {q}{self.req}],\n  result: Bool,\n  body: {body}\n}}\n\ndefinition{{\n  name: {p}SomeBreaksInv{num},\n  parameters: [],\n  result: Bool,\n  body: {some}\n}}\n\ntheorem{{\n  name: {p}Inv{num}Holds,\n  parameters: [],\n  statement: (({p}SomeBreaksInv{num}) = false),\n  proof: decide{{}},\n  axioms: []\n}}\n\n")
+                continue
             dl = ",\n".join(f"      {q}{n}" for n in names) + f",\n      {p}BreaksInv{num}"
             parts.append(f"definition{{\n  name: {p}BreaksInv{num},\n  parameters: [request : {q}{self.req}],\n  result: Bool,\n  body: {body}\n}}\n\ntheorem{{\n  name: {p}Inv{num}Holds,\n  parameters: [request : {q}{self.req}],\n  statement: (({p}BreaksInv{num} request) = false),\n  proof: linear_arithmetic{{\n    definitions: [\n{dl}\n    ]\n  }},\n  axioms: [Quot.sound, propext]\n}}\n\n")
         # Each answer is the shared list's own code, proved, so the word and the list cannot drift apart.

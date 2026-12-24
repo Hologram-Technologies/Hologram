@@ -115,13 +115,26 @@ A.spec("kind", "HK-1007", "What kind of name a pasted text is",
   ("always", [("scheme", "label"), ("body", "sound"), ("fragment", "none")], "label", "a sound label is always read as one"),
   ("always", [("scheme", "package"), ("body", "sound"), ("fragment", "none")], "package", "a sound package name is always read as one"),
   ("always", [("scheme", "https"), ("body", "sound"), ("fragment", "sha256")], "pinned", "a sound URL with a SHA-256 is always pinned"),
-  ("always", [("scheme", "https"), ("body", "sound"), ("fragment", "none")], "url", "a sound URL alone is always a bare URL")],
+  ("always", [("scheme", "https"), ("body", "sound"), ("fragment", "none")], "url", "a sound URL alone is always a bare URL"),
+  ("never", [("fragment", "sha256d")], "url", "a URL with a named hash is never read as a bare URL: the digest is never dropped"),
+  ("never", [("fragment", "sha256d")], "pinned", "nor as pinned, which means plain SHA-256"),
+  ("never", [("fragment", "sha256d")], "data", "nor as a digest of data"),
+  ("never", [("fragment", "sha256d")], "label", "no label takes one"),
+  ("never", [("fragment", "sha256d")], "package", "and no package"),
+  ("never", [("body", "malformed")], "named", "a malformed name is never one"),
+  ("never", [("scheme", "other")], "named", "nor an unread scheme"),
+  ("never", [("fragment", "none")], "named", "nor a URL without a digest"),
+  ("never", [("fragment", "sha256")], "named", "and a plain SHA-256 is never read as a named hash"),
+  ("always", [("scheme", "https"), ("body", "sound"), ("fragment", "sha256d")], "named", "a sound URL with SHA-256 taken twice is always read as named")],
  [("label sound none", "label"), ("package sound none", "package"), ("package sound sha512", "package"), ("package sound sha256", "package"),
   ("https sound sha256", "pinned"), ("https sound none", "url"), ("https sound sha512", "form"), ("label sound sha256", "form"),
   ("other sound none", "form"), ("https malformed none", "form"), ("https sound malformed", "form"),
   ("https sound data", "data"), ("label sound data", "form"), ("package sound data", "form"),
   ("https sound sha256d", "named"), ("label sound sha256d", "form"), ("package sound sha256d", "form"), ("https malformed sha256d", "form"), ("other sound sha256d", "form")],
  "A pasted text is read as a label, a package, a URL with a digest or a bare URL only when it begins as one and is written as that kind requires; what follows a # is read as a digest or the whole name is refused, so a digest is never dropped and the kinds never cross; a URL followed by a named hash other than plain SHA-256 is read as named, with the hash's name kept in the answer")
+# Its theorems are stated over the 48 requests its fields define, each written out, and proved by evaluating them: with
+# the fields free, the proof search splits on every rule's conditions and 15 rules did not build within CI's hour.
+A.SPECS[-1]["proofs"] = "closed"
 
 # HK-1010 same: the five answers of arXiv 2610.24916, Algorithm 1 (CheckReference, then the exact read, then the comparison)
 A.spec("same", "HK-1010", "Whether bytes are the data their owner published",
@@ -212,7 +225,7 @@ NAME = {
   "url <host> <url>": "an https URL alone",
   "form": "refused: not a name this kernel reads",
  },
- "theorems": ["nameUnsoundIsNeverLabelHolds", "nameUnsoundIsNeverDataHolds", "nameUnsoundIsNeverPackageHolds", "nameUnsoundIsNeverPinnedHolds", "nameUnsoundIsNeverUrlHolds", "nameUnreadFragmentIsFormHolds", "nameUnreadSchemeIsFormHolds", "nameDigestIsNeverDroppedHolds"],
+ "theorems": ["nameUnsoundIsNeverLabelHolds", "nameUnsoundIsNeverDataHolds", "nameUnsoundIsNeverPackageHolds", "nameUnsoundIsNeverPinnedHolds", "nameUnsoundIsNeverUrlHolds", "nameUnreadFragmentIsFormHolds", "nameUnreadSchemeIsFormHolds", "nameDigestIsNeverDroppedHolds", "nameUnsoundIsNeverNamedHolds"],
  "failures": [{"id": "HK-1009", "answer": "form", "statement": "A pasted text that is not a label, an npm package URL or an https URL, or is not written as one, is refused", "when": "a name request carries a text the kind word answers form for"}],
  "vectors": [{"request": q, "response": a} for q, a in [
   (f"blake3:{A64}", f"label blake3:{A64}"),

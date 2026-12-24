@@ -24,6 +24,7 @@ def write(repo, d):
          "otherwise": d["otherwise"], "otherwiseWhy": d["owhy"],
          "properties": [prop(i + 1, *p) for i, p in enumerate(d["props"])],
          "examples": [{"request": q, "response": a} for q, a in d["examples"]]}
+    if d.get("proofs"): s["proofs"] = d["proofs"]  # how kgen.py states the word's theorems; absent, as before
     names = [f[0] for f in d["fields"]]
     def judge(vals):
         for r in s["rules"]:
