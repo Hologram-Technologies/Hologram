@@ -37,7 +37,7 @@ for (const word of ["bind", "kind", "ready", "same"]) {
 
   test(`${word}: the pinned holo answers as its rule table does on all ${requests.length} requests, through the shell's asker`, async () => {
     assert.deepEqual(FIELDS[word], spec.fields.map((f) => f.name));
-    assert.ok(spec.rules.length <= 12, "a judge proved with linear_arithmetic stays at 12 rules or fewer on LexLean 0.4.3");
+    assert.ok(spec.proofs === "closed" || spec.rules.length <= 12, "a judge proved with linear_arithmetic stays at 12 rules or fewer; one whose spec says proofs: closed is proved case by case and is not bound");
     const expect = reference(spec);
     for (const request of requests) {
       assert.equal(lineOf(word, request), line(spec, request));
@@ -90,7 +90,8 @@ function referenceRead(text) {
   if (/^blake3:[0-9a-f]{64}$/.test(text)) return `label ${text}`;
   const pkg = /^pkg:npm\/(?:%40([a-z0-9._-]+)\/)?([a-z0-9._-]+)@([0-9A-Za-z.+-]+)(?:#(sha256-[0-9a-f]{64}|sha512-[0-9a-f]{128}))?$/.exec(text);
   if (pkg) return `package ${pkg[1] ? `@${pkg[1]}/` : ""}${pkg[2]} ${pkg[3]} ${pkg[4] ?? "none"}`;
-  const url = /^(https:\/\/([a-z0-9.-]+)\/[\x21\x22\x24-\x7e]*)(?:#sha256-([0-9a-f]{64})|#data-sha256-([0-9a-f]{64}))?$/.exec(text);
+  const url = /^(https:\/\/([a-z0-9.-]+)\/[\x21\x22\x24-\x7e]*)(?:#sha256-([0-9a-f]{64})|#data-sha256-([0-9a-f]{64})|#sha256d-([0-9a-f]{64}))?$/.exec(text);
+  if (url?.[5]) return `named ${url[2]} ${url[1]} sha256d ${url[5]}`;
   if (url?.[4]) return `data ${url[2]} ${url[1]} ${url[4]}`;
   if (url) return url[3] ? `pinned ${url[2]} ${url[1]} ${url[3]}` : `url ${url[2]} ${url[1]}`;
   return "form";
