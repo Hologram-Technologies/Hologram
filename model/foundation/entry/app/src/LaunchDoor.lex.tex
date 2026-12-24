@@ -66,6 +66,6 @@ definition{
   body: ((doorHas (prim utf8_encode "tgWebAppData" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppThemeParams" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppVersion" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppPlatform" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppBotInline" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppDefaultColors" : Bytes)) || ((doorHas (prim utf8_encode "initData" : Bytes)) || ((doorHas (prim utf8_encode "Telegram" : Bytes)) || ((doorHas (prim utf8_encode "telegram.org" : Bytes)) || ((doorHas (prim utf8_encode "://" : Bytes)) || ((doorHas (prim utf8_encode "fetch" : Bytes)) || ((doorHas (prim utf8_encode "XMLHttpRequest" : Bytes)) || ((doorHas (prim utf8_encode "sendBeacon" : Bytes)) || ((doorHas (prim utf8_encode "WebSocket" : Bytes)) || ((doorHas (prim utf8_encode "postMessage" : Bytes)) || ((doorHas (prim utf8_encode "localStorage" : Bytes)) || ((doorHas (prim utf8_encode "sessionStorage" : Bytes)) || ((doorHas (prim utf8_encode "indexedDB" : Bytes)) || ((doorHas (prim utf8_encode "cookie" : Bytes)) || (doorHas (prim utf8_encode "console" : Bytes)))))))))))))))))))))
 }
 
-definition{name: doorNamesTheStartValue, parameters: [], result: Bool, body: (doorHas (prim utf8_encode "tgWebAppStartParam" : Bytes))}
+definition{name: doorScan, parameters: [], result: Bytes, body: (if (doorHasForbidden) then (prim utf8_encode "found" : Bytes) else (prim utf8_encode "none" : Bytes))}
 \end{semanticmodule}
 \end{lexlean}

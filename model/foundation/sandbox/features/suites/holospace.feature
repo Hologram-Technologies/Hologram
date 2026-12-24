@@ -54,8 +54,8 @@ Feature: holospace
     And requests that begin with start are answered by the Holospace kernel, by HolospaceStart
 
   @HK-1065 @build
-  Scenario: A launch link opens what its own address names whenever that is an app or a bundle; a start value is used only when the address names neither; with neither and no start value the start page opens; and the answer is one of three fixed words, so it carries nothing of the request.
-    Given the model in app/src/HolospaceLaunchProofs.lex.tex and app/src/HolospaceLaunchWordsProofs.lex.tex
-    When prism-code check proves its 11 theorems with Lean's kernel
+  Scenario: A launch link opens what its own address names whenever that is an app or a bundle; a start value is used only when the address names neither; with neither and no start value the start page opens; that every answer is one of three fixed words is shown by replay of nine vectors through the kernel's own reader on every build; it is not a theorem, because this prover does not cover equality over bytes.
+    Given the model in app/src/HolospaceLaunchProofs.lex.tex
+    When prism-code check proves its 10 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with launch are answered by the Holospace kernel, by HolospaceLaunch

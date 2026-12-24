@@ -310,7 +310,9 @@ definition{name: noSuchFile, parameters: [], result: Bytes, body: 0x6e6f20737563
 
 definition{name: noSuchFileFor, parameters: [path : Bytes], result: Bytes, body: (noSuchFile)}
 
-definition{name: answerAfterHologramDoor, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x686f6c6f6772616d2f73746f7265732e6a736f6e : Bool) then (LaunchDoor::stores) else (noSuchFileFor path)), axioms: [Quot.sound, propext]}
+definition{name: answerAfterHologramStores, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x7363616e20686f6c6f6772616d2f74656c656772616d2e68746d6c : Bool) then (LaunchDoor::doorScan) else (noSuchFileFor path)), axioms: [Quot.sound, propext]}
+
+definition{name: answerAfterHologramDoor, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x686f6c6f6772616d2f73746f7265732e6a736f6e : Bool) then (LaunchDoor::stores) else (answerAfterHologramStores path)), axioms: [Quot.sound, propext]}
 
 definition{name: answerAfterHolohubJson, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x686f6c6f6772616d2f74656c656772616d2e68746d6c : Bool) then (LaunchDoor::door) else (answerAfterHologramDoor path)), axioms: [Quot.sound, propext]}
 
