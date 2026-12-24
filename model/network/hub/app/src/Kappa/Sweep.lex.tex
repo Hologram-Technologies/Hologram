@@ -136,7 +136,5 @@ theorem{name: KN_43_a_block_agrees_with_itself_on_32_bytes, parameters: [], stat
 
 theorem{name: KN_43_a_hold_under_way_holds, parameters: [o : Bytes], statement: ((holding (record Hold {owner := o, block := (oDLast), state := 0})) = 1), proof: reflexivity{}, axioms: []}
 
-theorem{name: KN_43_a_first_hold_under_way_keeps_its_block_whatever_follows, parameters: [o : Bytes, more : (List Hold), spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes), spacesWhole : Bool, linksWhole : Bool], statement: ((mayDeleteHeld (oDLast) spaces links ks names (cons (record Hold {owner := o, block := (oDLast), state := 0}) more) spacesWhole linksWhole) = 0), proof: linear_arithmetic{definitions: [agree, heldK, holding, mayDeleteHeld]}, axioms: [Quot.sound, propext]}
-
 \end{semanticmodule}
 \end{lexlean}

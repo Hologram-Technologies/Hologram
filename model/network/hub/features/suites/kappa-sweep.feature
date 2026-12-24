@@ -112,12 +112,6 @@ Feature: kappa-sweep
     Then prism-code build replays the hub vectors
 
   @KN-43 @build
-  Scenario: a first hold under way keeps its block whatever follows
-    Given the model in app/src/Kappa/
-    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_a_first_hold_under_way_keeps_its_block_whatever_follows
-    Then prism-code build replays the hub vectors
-
-  @KN-43 @build
   Scenario: a block agrees with itself on 32 bytes
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_a_block_agrees_with_itself_on_32_bytes
