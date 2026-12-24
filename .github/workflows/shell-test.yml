@@ -120,9 +120,24 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
+      # The corpus is other people's published apps, pinned by hosts/web/corpus.json and fetched by name: first from the
+      # kept copy below, then from the registry. The kept copy is written on main only (a push that runs these tests, or the daily run), from a run that admitted every name,
+      # and read by every pull request; every name read from it is checked again, so a wrong copy is skipped, never served.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Collect the compatibility corpus
-        run: npm run collect
+        id: corpus
+        run: |
+          set -o pipefail
+          npm run collect | tee "$RUNNER_TEMP/collect.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          ! grep -qE '^([0-9]+) of \1 kept' "$RUNNER_TEMP/collect.txt" || echo "whole=true" >> "$GITHUB_OUTPUT"
+      - if: ${{ matrix.node == '1/4' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.corpus.outputs.whole == 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Kernels, open path, host and compatibility
         env:
           TEST_PART: ${{ matrix.node }}
@@ -247,8 +262,17 @@ jobs:
       - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
         working-directory: .
         run: bash .github/browsers-tree.sh --take-away
+      # The corpus is other people's published apps, pinned by hosts/web/corpus.json and fetched by name: first from the
+      # kept copy below, then from the registry. The kept copy is written on main only (a push that runs these tests, or the daily run), from a run that admitted every name,
+      # and read by every pull request; every name read from it is checked again, so a wrong copy is skipped, never served.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Collect the compatibility corpus
-        run: npm run collect
+        run: |
+          set -o pipefail
+          npm run collect | tee -a "$GITHUB_STEP_SUMMARY"
       # The Linux machine (machine/build.mjs) is a function of the files its build reads, under the tools that ran it, so it
       # is kept by the label of those inputs, the same key pages.yml keeps it under: built once per input, by whichever
       # run meets those inputs first, and booted again (about 7 minutes) only when one changed. Kept from main only, so a
