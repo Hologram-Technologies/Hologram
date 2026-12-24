@@ -1485,6 +1485,26 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
+
+  test(`${name}: a Telegram link names the app by its start parameter; the hash wins when it names one, and a wrong name is refused`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await browser.newPage();
+      const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/evaluator-loan.holo"))));
+      const launch = "tgWebAppData=member&tgWebAppVersion=9.6&tgWebAppPlatform=weba";
+      const open = async (link) => {
+        await page.goto(link);
+        await page.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
+        return page.evaluate(() => [window.holospace.error, window.holospace.app?.address ?? null]);
+      };
+      // As Telegram opens it: the label in the query, its own keys in the hash (here with the bytes' address beside them).
+      assert.deepEqual(await open(`${url}space.html?tgWebAppStartParam=${address.slice(7)}#${launch}&holo=./fixtures/evaluator-loan.holo`), [null, address]);
+      // A hash that names an app is the link's own word, whatever Telegram adds.
+      assert.deepEqual(await open(`${url}space.html?tgWebAppStartParam=${"cd".repeat(32)}#app=${address}&holo=./fixtures/evaluator-loan.holo&${launch}`), [null, address]);
+      // Not a label: refused in the page's own words, nothing opened.
+      assert.deepEqual(await open(`${url}space.html?tgWebAppStartParam=not-a-label#${launch}`), ["app.address", null]);
+    } finally { await browser.close(); }
+  });
 }
 
 // The frame's address bar opens another app in its own holospace by the name the Prism index gives it, its SHA-256.

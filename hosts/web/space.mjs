@@ -183,7 +183,14 @@ const holoLink = (() => {
   if (!hash.startsWith("holo://")) return null;
   try { return parseHoloLink(hash, location.href); } catch (error) { return { error }; }
 })();
-const asked = holoLink?.label ? new URLSearchParams({ app: holoLink.label }) : new URLSearchParams(holoLink ? "" : location.hash.slice(1));
+// A Telegram Mini App link (t.me/<bot>/<app>?startapp=<64 hex>) opens this page with the app's label as the query's
+// tgWebAppStartParam and Telegram's own launch data, the member's, in the hash as tgWebApp* keys. Those keys are dropped,
+// never read or kept; the start parameter names the app only when what is left of the hash names none, and it is held
+// to a BLAKE3 label below like any link.
+const hashAsked = new URLSearchParams([...new URLSearchParams(holoLink ? "" : location.hash.slice(1))].filter(([key]) => !key.startsWith("tgWebApp")));
+const started = new URLSearchParams(location.search).get("tgWebAppStartParam");
+if (started !== null && !hashAsked.has("app") && !hashAsked.has("bundle")) hashAsked.set("app", `blake3:${started}`);
+const asked = holoLink?.label ? new URLSearchParams({ app: holoLink.label }) : hashAsked;
 // A holospace with no app named opens on a start page (welcome, below), with no bar above it; a project begun from
 // it (&new) has none either. The starter (starter/) is the app `npx prism-code init` and `build` make, with the
 // project it was built in beside it as workspace.json, as `prism-code run` writes one: the editor shows that project.
