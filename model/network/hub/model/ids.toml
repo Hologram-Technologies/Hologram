@@ -4647,6 +4647,55 @@ statement = "An old skill record is converted once: rewritten only when the mode
 theorems = ["Skill.QKeep.QKP_05_an_old_record_is_rewritten_only_when_the_model_admits_it", "Skill.QKeep.QKP_05_after_conversion_nothing_of_the_old_form_is_read", "Skill.QKeep.QKP_05_an_old_record_the_model_refuses_is_dropped_and_shown", "Skill.QKeep.QKP_05_an_alias_whose_skill_is_dropped_is_dropped"]
 
 [[id]]
+id = "QRP-01"
+level = "build"
+suite = "q-reply"
+statement = "In Telegram, Q is silent in every chat the sender does not mark as named in its reply rule. Left out: which chat is named, which the sender hands in; the model holds no chat name"
+theorems = ["Skill.QReply.QRP_01_outside_a_named_chat_q_is_silent", "Skill.QReply.QRP_01_a_chat_not_named_is_silent_whatever_else_holds"]
+
+[[id]]
+id = "QRP-02"
+level = "build"
+suite = "q-reply"
+statement = "In a named chat, Q's reply is exactly the bytes a kept answering skill printed, after a one-line mark the sender takes off; a request, and so a reply, is at most 4,096 bytes (the skill kernel's own bound), which is within Telegram's 4,096 characters"
+theorems = ["Skill.QReply.QRP_02_a_reply_is_exactly_the_skills_printed_bytes", "Skill.QReply.QRP_02_a_reply_line_is_its_mark_then_the_printed_bytes"]
+
+[[id]]
+id = "QRP-03"
+level = "build"
+suite = "q-reply"
+statement = "Q replies once per message and never when the member has had 5 replies or the chat 30 in the hour; a welcome counts inside the chat's ceiling and at the ceiling is neither sent nor queued. Left out: the counts and whether a message was answered, which the sender hands in"
+theorems = ["Skill.QReply.QRP_03_no_reply_when_answered_or_at_a_ceiling", "Skill.QReply.QRP_03_a_welcome_at_the_chat_ceiling_is_not_sent_or_queued"]
+
+[[id]]
+id = "QRP-04"
+level = "build"
+suite = "q-reply"
+statement = "When no kept answering skill matches a message, Q is silent; by form, no answer of the rule calls a language model. Left out: whether a skill matched, which the sender hands in"
+theorems = ["Skill.QReply.QRP_04_no_kept_skill_means_silent"]
+
+[[id]]
+id = "QRP-05"
+level = "build"
+suite = "q-reply"
+statement = "In a named chat, any act on the never-list is asked of the owner, whatever the message says, and an ask counts inside the chat's hourly ceiling: at the ceiling Q stays silent. Left out: whether a message asks a never-list act, which is decided outside this model, from untrusted text"
+theorems = ["Skill.QReply.QRP_05_a_never_list_act_asks", "Skill.QReply.QRP_05_an_ask_at_the_chat_ceiling_is_silent"]
+
+[[id]]
+id = "QRP-06"
+level = "build"
+suite = "q-reply"
+statement = "A reply holds no link or ping of the scanned forms except an address on gethologram.ai. Scanned, in any letter case: ://, www., t.me/, @ and #; inside an address on gethologram.ai nothing more is scanned until the next space, so an app address with its # is allowed. The scan is a second line: the first is that a reply holds only what a kept skill printed. Left out: bare domains, phone numbers, /commands and any other form Telegram turns into a link"
+theorems = ["Skill.QReply.QRP_06_a_reply_carries_no_scanned_link_but_a_gethologram_address", "Skill.QReply.QRP_06_an_object_address_on_gethologram_is_clean", "Skill.QReply.QRP_06_a_link_to_another_site_is_not_clean", "Skill.QReply.QRP_06_a_telegram_link_is_not_clean", "Skill.QReply.QRP_06_a_www_address_is_not_clean", "Skill.QReply.QRP_06_plain_words_are_clean", "Skill.QReply.QRP_06_an_upper_case_link_is_not_clean", "Skill.QReply.QRP_06_an_upper_case_www_address_is_not_clean", "Skill.QReply.QRP_06_an_upper_case_telegram_link_is_not_clean", "Skill.QReply.QRP_06_a_mention_of_a_member_is_not_clean", "Skill.QReply.QRP_06_a_hashtag_is_not_clean", "Skill.QReply.QRP_06_an_app_address_on_gethologram_is_clean_with_its_hash"]
+
+[[id]]
+id = "QRP-07"
+level = "build"
+suite = "q-reply"
+statement = "Unprompted, Q posts only its fixed introduction, once per chat when it is first added, and its fixed welcome, once per member ever, as a reply to that member's join notice; with no join notice there is no welcome"
+theorems = ["Skill.QReply.QRP_07_q_posts_unprompted_only_its_introduction_and_welcome", "Skill.QReply.QRP_07_the_introduction_is_its_fixed_bytes", "Skill.QReply.QRP_07_the_welcome_is_its_fixed_bytes", "Skill.QReply.QRP_07_no_second_introduction", "Skill.QReply.QRP_07_no_second_welcome_for_a_member"]
+
+[[id]]
 id = "KRC-01"
 level = "build"
 suite = "kappa-record"
