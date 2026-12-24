@@ -68,19 +68,35 @@ test("Alpine is the image unless Ubuntu was chosen, and each is its own machine"
   assert.equal(IMAGES.ubuntu.allow, undefined, "an image's names are its record's, not kept here");
 });
 
-test("an image's names are the list its record carries (SPC-32): anything missing or of the wrong shape gives none, and the ask never rejects", async () => {
+test("an image's names are those its record's list hands over (SPC-32, SPC-33): anything missing or not of the one form gives none, and the ask never rejects", async () => {
   assert.deepEqual(await reachOf(UBUNTU_RECORD), UBUNTU);
   const alpine = JSON.parse(readFileSync(new URL("../machine/native-base.json", import.meta.url), "utf8"));
   assert.deepEqual(await reachOf(alpine), []);
   const list = (hosts) => ({ reach: { schema: "prism/capabilities/1", sets: { default: { "allow-outbound-hosts": hosts } } } });
-  assert.deepEqual(await reachOf(list(["*://a.example:443", "*://*.a.example:80", "b.example"])), ["a.example", "b.example"]);
-  for (const bad of [null, undefined, {}, { reach: "x" }, { reach: {} }, { reach: { sets: {} } }, { reach: { sets: { default: {} } } }, list("*://a.example:443"), list([443]), list([{ host: "a.example" }]), list([["a.example"]]), list(["a.example", null])]) {
+  const whole = (d) => [`*://${d}:80`, `*://${d}:443`, `*://*.${d}:80`, `*://*.${d}:443`];
+  // SPC-33: a name is handed over only with all four of its entries; each of the 16 sums of them, in every order of one.
+  const four = whole("a.example");
+  for (let sum = 0; sum < 16; sum += 1) {
+    const some = four.filter((_, bit) => sum & (1 << bit));
+    assert.deepEqual(await reachOf(list([...some, ...whole("b.example")])), sum === 15 ? ["a.example", "b.example"] : ["b.example"], `sum ${sum}`);
+  }
+  // A lone apex, a lone wildcard and one web port give no name; the same entry twice changes nothing.
+  assert.deepEqual(await reachOf(list(["*://a.example:80", "*://a.example:443"])), []);
+  assert.deepEqual(await reachOf(list(["*://*.a.example:80", "*://*.a.example:443"])), []);
+  assert.deepEqual(await reachOf(list(["*://a.example:443", "*://*.a.example:443"])), []);
+  assert.deepEqual(await reachOf(list([...four, ...four])), ["a.example"]);
+  // One entry not of the one form gives no name at all, for every name in the list.
+  const malformed = ["*://A.example:443", "*://a.example:443 ", "*://a.example:4430", "*://a.example:8080", "*://a.ex ample:443", "*://a.example.:443", "*://.a.example:443", "*://a..example:443", "https://a.example:443", "a.example", "*://a.example", "*://**.a.example:443", "*://a_b.example:443", "*://a.example:443/"];
+  for (const bad of malformed) assert.deepEqual(await reachOf(list([...four, ...whole("b.example"), bad])), [], bad);
+  // Anything missing or of the wrong shape gives none, and the read never rejects.
+  for (const bad of [null, undefined, {}, { reach: "x" }, { reach: {} }, { reach: { sets: {} } }, { reach: { sets: { default: {} } } }, list("*://a.example:443"), list([443]), list([{ host: "a.example" }]), list([["a.example"]]), list([...four, null])]) {
     await assert.doesNotReject(reachOf(bad));
     assert.deepEqual(await reachOf(bad), [], JSON.stringify(bad));
   }
-  // The image's workflow reads the same list from the record and keeps none of its own.
+  // The image's workflow asks this same function of the same record, and reads the list no other way.
   const flow = readFileSync(new URL("../../../.github/workflows/ubuntu.yml", import.meta.url), "utf8");
-  assert.ok(flow.includes(".reach.sets.default"));
+  assert.ok(flow.includes("hosts/web/linux-entry.mjs") && flow.includes("reachOf"));
+  assert.ok(!flow.includes("allow-outbound-hosts") && !flow.includes("sub("), "ubuntu.yml keeps no reading of its own");
   for (const name of UBUNTU) assert.ok(!flow.includes(name), `ubuntu.yml names ${name} itself`);
 });
 

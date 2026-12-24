@@ -4967,3 +4967,10 @@ level = "build"
 suite = "kappa-space"
 statement = "A machine's names are the list its image's record carries, in Prism's capability-list form; a missing record, a record with no list, or a list of the wrong shape gives no name, and a counted yes then gives exactly the record's names or nothing. Whether the record carries a well-formed list is told to the rule as a number, not proved. Limits: shown at the stated values only. Left out: the counted yes, which is SPC-28 and SPC-29."
 theorems = ["Kappa.Space.SPC_32_a_record_with_its_list_gives_its_names", "Kappa.Space.SPC_32_a_record_without_a_well_formed_list_gives_no_name", "Kappa.Space.SPC_32_a_counted_yes_gives_the_records_names", "Kappa.Space.SPC_32_a_counted_yes_gives_nothing_without_a_list"]
+
+[[id]]
+id = "SPC-33"
+level = "build"
+suite = "kappa-space"
+statement = "A name d is handed over to the machine only when the image's list holds all four of *://d:80, *://d:443, *://*.d:80 and *://*.d:443, since the machine grants a listed name with every subdomain on ports 80 and 443 and nothing finer; any other set of entries for d gives no name for d. Which entries are of the one form the rule reads (any scheme written *, an optional *., a name of a-z, 0-9, - and ., and port 80 or 443), and the gathering of each name's four facts from them, are the shell's (linux-entry.mjs reachOf), told to the rule as a number; a list with any entry not of that form gives no name at all. The rule states only the grant. Limits: shown at the stated values only; what the machine grants for a name is read from its own policy, not proved here."
+theorems = ["Kappa.Space.SPC_33_all_four_facts_hand_the_name_over", "Kappa.Space.SPC_33_without_the_name_on_80_nothing_is_handed_over", "Kappa.Space.SPC_33_without_the_name_on_443_nothing_is_handed_over", "Kappa.Space.SPC_33_without_the_wildcard_on_80_nothing_is_handed_over", "Kappa.Space.SPC_33_without_the_wildcard_on_443_nothing_is_handed_over", "Kappa.Space.SPC_33_no_facts_hand_nothing_over", "Kappa.Space.SPC_33_a_handed_over_name_is_one_the_record_lists"]

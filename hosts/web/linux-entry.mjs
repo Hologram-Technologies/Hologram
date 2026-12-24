@@ -79,14 +79,30 @@ export function machinesHeld(listed) {
 /** `ask`'s answer, or `none` when it throws or rejects: never a rejection. */
 const quiet = async (ask, none) => { try { return await ask(); } catch { return none; } };
 
+// The one form of an entry the reach rule reads (Kappa.Space SPC-33): any scheme, an optional wildcard "*.", a name of
+// letters, digits, "-" and "." only, and a web port. A list with any other entry gives no name at all.
+const ENTRY = /^\*:\/\/(\*\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*):(80|443)$/;
+// What one entry tells the rule about its name: the name itself on 80 or 443, or its wildcard on 80 or 443 (a wildcard
+// that is not there reads as undefined).
+const FACT = Object.freeze({ "undefined:80": 1, "undefined:443": 2, "*.:80": 4, "*.:443": 8 });
+// The one sum the rule hands a name over at (Kappa.Space.grantOf): all four. Every other sum gives none.
+const GRANTED = 15;
+
 /**
- * The names an image's guest may reach: the hosts of its record's `reach` (Prism's capability list,
- * prism/capabilities/1: each entry of sets.default's allow-outbound-hosts), once each, in order, without a scheme, a
- * leading `*.` or a port. A missing record, a record with no list, or a list of the wrong shape gives none (Kappa.Space
- * SPC-32); this never rejects. What apt and snap need for Ubuntu is listed in its record (ubuntu-base.json), which its
- * workflow (ubuntu.yml) reads too.
+ * The names an image's guest may reach: those of its record's `reach` (Prism's capability list, prism/capabilities/1,
+ * sets.default's allow-outbound-hosts) whose entries together hand the name over (SPC-33), in the list's order. An entry
+ * is read only whole, by ENTRY, and never taken apart further; a missing record, a record with no list, or any entry
+ * not of that form gives none (SPC-32). This never rejects. Ubuntu's list is its record's (ubuntu-base.json), which its
+ * workflow (ubuntu.yml) reads through this same function.
  */
-export const reachOf = (record) => quiet(async () => [...new Set(record.reach.sets.default["allow-outbound-hosts"].map((entry) => entry.replace(/^[^:]+:\/\//, "").replace(/^\*\./, "").replace(/:[^:]*$/, "")))], []);
+export const reachOf = (record) => quiet(async () => {
+  const facts = new Map();
+  for (const entry of record.reach.sets.default["allow-outbound-hosts"]) {
+    const [, wild, name, port] = ENTRY.exec(entry);
+    facts.set(name, facts.get(name) | FACT[`${wild}:${port}`]);
+  }
+  return [...facts].flatMap(([name, sum]) => ({ true: [name], false: [] })[sum === GRANTED]);
+}, []);
 
 /**
  * The image for this device, decided once and kept (`store` is localStorage's shape): the person's choice when there

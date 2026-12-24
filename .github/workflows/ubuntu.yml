@@ -51,12 +51,11 @@ jobs:
           grep -m1 "model name" /proc/cpuinfo; nproc; free -m | sed -n 2p
       - name: The tools that make an Ubuntu root
         run: sudo apt-get update -qq && sudo apt-get install -y -qq mmdebstrap ubuntu-keyring e2fsprogs zstd xz-utils b3sum jq
-      # The names Ubuntu's apt and snapd need (Canonical's own lists), from the image's record, the one list the page
-      # reads too; hologram-hv lets a listed name's subdomains through.
+      # The names Ubuntu's apt and snapd need (Canonical's own lists), from the image's record, read by the page's own
+      # function (linux-entry.mjs reachOf), so there is one reading of the list (Kappa.Space SPC-32, SPC-33).
       - name: The names the machine may reach
         run: |
-          f=hosts/web/machine/ubuntu-base.json
-          echo "ALLOW=$(jq -r '[.reach.sets.default["allow-outbound-hosts"][] | sub("^[^:]+://"; "") | sub("^[*][.]"; "") | sub(":[^:]*$"; "")] | reduce .[] as $n ([]; if any(.[]; . == $n) then . else . + [$n] end) | join(",")' "$f")" >> "$GITHUB_ENV"
+          echo "ALLOW=$(node --input-type=module -e 'import { readFileSync } from "node:fs"; import { pathToFileURL } from "node:url"; const { reachOf } = await import(pathToFileURL(process.argv[1]).href); console.log((await reachOf(JSON.parse(readFileSync(process.argv[2], "utf8")))).join(","));' hosts/web/linux-entry.mjs hosts/web/machine/ubuntu-base.json)" >> "$GITHUB_ENV"
           grep '^ALLOW=' "$GITHUB_ENV"
       # The root is the same for the same inputs (root.sh: Canonical's snapshot at one instant, fixed times and seeds),
       # so a root already built from these files is taken back instead of built again: a run that changes only the

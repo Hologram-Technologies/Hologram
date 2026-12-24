@@ -437,6 +437,22 @@ theorem{name: SPC_32_a_counted_yes_gives_the_records_names, parameters: [names :
 
 theorem{name: SPC_32_a_counted_yes_gives_nothing_without_a_list, parameters: [names : (List Nat)], statement: ((reachNames 1 (namesOfRecord 0 names)) = (nil Nat)), proof: reflexivity{}, axioms: []}
 
+definition{name: grantOf, parameters: [facts : Nat], result: Nat, body: (if (facts =? 15) then 1 else 0)}
+
+theorem{name: SPC_33_all_four_facts_hand_the_name_over, parameters: [], statement: ((grantOf 15) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_33_without_the_name_on_80_nothing_is_handed_over, parameters: [], statement: ((grantOf 14) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_33_without_the_name_on_443_nothing_is_handed_over, parameters: [], statement: ((grantOf 13) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_33_without_the_wildcard_on_80_nothing_is_handed_over, parameters: [], statement: ((grantOf 11) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_33_without_the_wildcard_on_443_nothing_is_handed_over, parameters: [], statement: ((grantOf 7) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_33_no_facts_hand_nothing_over, parameters: [], statement: ((grantOf 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: SPC_33_a_handed_over_name_is_one_the_record_lists, parameters: [names : (List Nat)], statement: ((namesOfRecord (grantOf 15) names) = names), proof: reflexivity{}, axioms: []}
+
 definition{name: liveNames, parameters: [answers : (List Nat), names : (List Nat)], result: (List Nat), body: (reachNames (latestAnswer answers) names)}
 
 theorem{name: SPC_29_a_counted_no_closes_the_names_at_once, parameters: [more : (List Nat), names : (List Nat)], statement: ((liveNames (cons 2 more) names) = (nil Nat)), proof: reflexivity{}, axioms: []}
