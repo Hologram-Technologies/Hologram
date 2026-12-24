@@ -114,10 +114,11 @@ const standIn = await (async () => {
 })();
 
 // The site's own objects, where stores.json names them (./self/kappa/<hex>): the loan app under its own label, and the same
-// bytes under the Calculator's label, which they are not. Every hex asked is noted.
+// bytes under the Calculator's label, which they are not, while the test of them runs (`on`); for every other test the site
+// holds neither. Every hex asked is noted.
 const selfKappa = await (async () => {
   const [loan, calculator] = await Promise.all(["evaluator-loan", "Calculator"].map(async (name) => new Uint8Array(await readFile(join(root, `fixtures/${name}.holo`)))));
-  return { bytes: loan, held: standIn.labelOf(loan).slice(7), planted: standIn.labelOf(calculator).slice(7), asked: [] };
+  return { bytes: loan, held: standIn.labelOf(loan).slice(7), planted: standIn.labelOf(calculator).slice(7), asked: [], on: false };
 })();
 
 // Prism IDE itself, for the test of the whole edit loop. HOLOSPACE_IDE_SITE names a folder PrismPM's IDE tools wrote
@@ -183,7 +184,7 @@ const server = createServer(async (request, response) => {
       return response.end(JSON.stringify({ format: "holo-game", v: 1, title: "A test ROM", system: "gb", rom: "AAAA" }));
     }
     if (pathname.startsWith("/self/kappa/")) selfKappa.asked.push(pathname.slice(12));
-    if (pathname === `/self/kappa/${selfKappa.held}` || pathname === `/self/kappa/${selfKappa.planted}`) {
+    if (selfKappa.on && (pathname === `/self/kappa/${selfKappa.held}` || pathname === `/self/kappa/${selfKappa.planted}`)) {
       response.setHeader("content-type", types[".holo"]);
       return response.end(selfKappa.bytes);
     }
@@ -1500,6 +1501,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
   test(`${name}: a label alone opens an app the site itself holds; one it does not hold waits for its file, and other bytes are refused`, async () => {
     const browser = await playwright[name].launch();
+    selfKappa.on = true;
     try {
       // Each case in a fresh page with an empty store: only the site's own objects (stores.json) can answer.
       const opened = async (hex) => {
@@ -1518,7 +1520,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Other bytes under a label: asked for and answered, refused because they are not that label, and the page waits.
       assert.deepEqual(await opened(selfKappa.planted), [null, true]);
       assert.deepEqual([unheld, selfKappa.planted].filter((hex) => !selfKappa.asked.includes(hex)), [], "the site's own objects were asked");
-    } finally { await browser.close(); }
+    } finally { selfKappa.on = false; await browser.close(); }
   });
 }
 
@@ -2500,7 +2502,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const forged = await (await browser.newContext()).newPage();
       await forged.goto(`${url}space.html#holo://${label}?from=${url}store/`);
       await forged.waitForFunction(() => !document.getElementById("choose").hidden, null, { timeout: 60_000 });
-      assert.match(await forged.evaluate(() => document.getElementById("verdict").textContent), /None of the 1 stores asked holds/);
+      assert.match(await forged.evaluate(() => document.getElementById("verdict").textContent), /None of the 2 stores asked holds/);
       const bad = await (await browser.newContext()).newPage();
       await bad.goto(`${url}space.html#holo://sha256:${label.slice(7)}`);
       await bad.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
