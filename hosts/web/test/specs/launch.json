@@ -1,0 +1,47 @@
+{
+  "schema": "holospace/kernel-spec/1",
+  "actors": [],
+  "limits": {},
+  "meanings": {},
+  "name": "holospace-launch",
+  "title": "What a launch link opens (HK-1065)",
+  "word": "launch",
+  "purpose": "decide, when a page is opened by a link that may carry a start value beside the address's own request, which of the two is opened",
+  "statement": "A launch link opens what its own address names whenever that is an app or a bundle; a start value is used only when the address names neither; with neither and no start value the start page opens; and the answer is one of three fixed words, so it carries nothing of the request.",
+  "proofs": "closed",
+  "fields": [
+    {"kind": "choice", "name": "app", "values": ["noapp", "app"], "means": "whether the address's own request names an app"},
+    {"kind": "choice", "name": "bundle", "values": ["nobundle", "bundle"], "means": "whether the address's own request names a bundle"},
+    {"kind": "choice", "name": "param", "values": ["noparam", "param"], "means": "whether a start value is present beside the address"}
+  ],
+  "outcomes": ["hash", "param", "start"],
+  "rules": [
+    {"id": "REQ-001", "when": [{"field": "app", "op": "is", "value": "app"}], "then": "hash", "why": "the address's own request wins when it names an app", "says": "when app is app then hash"},
+    {"id": "REQ-002", "when": [{"field": "bundle", "op": "is", "value": "bundle"}], "then": "hash", "why": "the address's own request wins when it names a bundle", "says": "when bundle is bundle then hash"},
+    {"id": "REQ-003", "when": [{"field": "param", "op": "is", "value": "param"}], "then": "param", "why": "with nothing named by the address, the start value is used", "says": "when param is param then param"}
+  ],
+  "otherwise": "start",
+  "otherwiseWhy": "nothing is named and no start value is present",
+  "properties": [
+    {"id": "INV-001", "kind": "always", "when": [{"field": "app", "op": "is", "value": "app"}], "then": "hash", "why": "an app named by the address is always what opens", "says": "always when app is app then hash"},
+    {"id": "INV-002", "kind": "always", "when": [{"field": "bundle", "op": "is", "value": "bundle"}], "then": "hash", "why": "a bundle named by the address is always what opens", "says": "always when bundle is bundle then hash"},
+    {"id": "INV-003", "kind": "never", "when": [{"field": "app", "op": "is", "value": "app"}], "then": "param", "why": "a start value never replaces an app the address names", "says": "never when app is app then param"},
+    {"id": "INV-004", "kind": "never", "when": [{"field": "bundle", "op": "is", "value": "bundle"}], "then": "param", "why": "a start value never replaces a bundle the address names", "says": "never when bundle is bundle then param"},
+    {"id": "INV-005", "kind": "never", "when": [{"field": "param", "op": "is", "value": "noparam"}], "then": "param", "why": "no start value is used when none is present", "says": "never when param is noparam then param"},
+    {"id": "INV-006", "kind": "always", "when": [{"field": "app", "op": "is", "value": "noapp"}, {"field": "bundle", "op": "is", "value": "nobundle"}, {"field": "param", "op": "is", "value": "param"}], "then": "param", "why": "with nothing named by the address, a present start value is used", "says": "always when app is noapp and bundle is nobundle and param is param then param"},
+    {"id": "INV-007", "kind": "always", "when": [{"field": "app", "op": "is", "value": "noapp"}, {"field": "bundle", "op": "is", "value": "nobundle"}, {"field": "param", "op": "is", "value": "noparam"}], "then": "start", "why": "with nothing named and no start value, the start page opens", "says": "always when app is noapp and bundle is nobundle and param is noparam then start"},
+    {"id": "INV-008", "kind": "never", "when": [{"field": "app", "op": "is", "value": "app"}], "then": "start", "why": "the start page never replaces an app the address names", "says": "never when app is app then start"},
+    {"id": "INV-009", "kind": "never", "when": [{"field": "bundle", "op": "is", "value": "bundle"}], "then": "start", "why": "the start page never replaces a bundle the address names", "says": "never when bundle is bundle then start"},
+    {"id": "INV-010", "kind": "never", "when": [{"field": "param", "op": "is", "value": "param"}], "then": "start", "why": "the start page never opens when a start value is present", "says": "never when param is param then start"}
+  ],
+  "examples": [
+    {"request": "noapp nobundle noparam", "response": "start"},
+    {"request": "noapp nobundle param", "response": "param"},
+    {"request": "noapp bundle noparam", "response": "hash"},
+    {"request": "noapp bundle param", "response": "hash"},
+    {"request": "app nobundle noparam", "response": "hash"},
+    {"request": "app nobundle param", "response": "hash"},
+    {"request": "app bundle noparam", "response": "hash"},
+    {"request": "app bundle param", "response": "hash"}
+  ]
+}

@@ -38,3 +38,10 @@ level = "build"
 suite = "entry"
 statement = "gethologram.ai and holohub.io share one entry: each site's llms.txt ends in the same body and each mcp.json in the same tail, and only the opening names the site"
 theorems = ["EntryProofs.hologramJsonEndsInTheSharedTail", "EntryProofs.hologramLlmsEndsInTheSharedBody", "EntryProofs.holohubJsonEndsInTheSharedTail", "EntryProofs.holohubLlmsEndsInTheSharedBody"]
+
+[[id]]
+id = "AE-02"
+level = "build"
+suite = "entry"
+statement = "The launch page's text is fixed by the model and holds none of twenty listed strings; it reads one value by name; the stores file holds one store"
+theorems = ["LaunchDoorProofs.doorNamesNoForbiddenString", "LaunchDoorProofs.doorReadsTheStartValueByName", "LaunchDoorProofs.storesHoldsOneStore"]

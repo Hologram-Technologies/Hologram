@@ -1,0 +1,30 @@
+\begin{lexlean}{HolospaceLaunchWordsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceLaunch}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: launchIsFixedWord,
+  parameters: [answer : Bytes],
+  result: Bool,
+  body: (((prim equal answer 0x68617368 : Bool) || (prim equal answer 0x706172616d : Bool)) || (prim equal answer 0x7374617274 : Bool))
+}
+
+definition{
+  name: launchEveryAnswerIsFixed,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchIsFixedWord (HolospaceLaunch::launchDispatch 0x6e6f617070206e6f62756e646c65206e6f706172616d)) && (launchIsFixedWord (HolospaceLaunch::launchDispatch 0x6e6f617070206e6f62756e646c6520706172616d))) && (launchIsFixedWord (HolospaceLaunch::launchDispatch 0x6e6f6170702062756e646c65206e6f706172616d))) && (launchIsFixedWord (HolospaceLaunch::launchDispatch 0x6e6f6170702062756e646c6520706172616d))) && (launchIsFixedWord (HolospaceLaunch::launchDispatch 0x617070206e6f62756e646c65206e6f706172616d))) && (launchIsFixedWord (HolospaceLaunch::launchDispatch 0x617070206e6f62756e646c6520706172616d))) && (launchIsFixedWord (HolospaceLaunch::launchDispatch 0x6170702062756e646c65206e6f706172616d))) && (launchIsFixedWord (HolospaceLaunch::launchDispatch 0x6170702062756e646c6520706172616d)))
+}
+
+theorem{
+  name: launchAnswerCarriesNothingOfTheRequest,
+  parameters: [],
+  statement: ((launchEveryAnswerIsFixed) = true),
+  proof: decide{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

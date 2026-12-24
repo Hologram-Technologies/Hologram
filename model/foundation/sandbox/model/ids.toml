@@ -48,3 +48,10 @@ level = "build"
 suite = "holospace"
 statement = "A holospace opens on what it was asked for: a named app is always opened as itself, and nothing else opens one; the start page is shown when it is asked for, and when nothing is named unless the person turned it off, and then a project is begun; a choice made on the start page is the one carried out"
 theorems = ["HolospaceStartProofs.startInv001Holds", "HolospaceStartProofs.startInv002Holds", "HolospaceStartProofs.startInv003Holds", "HolospaceStartProofs.startInv004Holds", "HolospaceStartProofs.startInv005Holds", "HolospaceStartProofs.startInv006Holds"]
+
+[[id]]
+id = "HK-1065"
+level = "build"
+suite = "holospace"
+statement = "A launch link opens what its own address names whenever that is an app or a bundle; a start value is used only when the address names neither; with neither and no start value the start page opens; and the answer is one of three fixed words, so it carries nothing of the request."
+theorems = ["HolospaceLaunchProofs.launchInv001Holds", "HolospaceLaunchProofs.launchInv002Holds", "HolospaceLaunchProofs.launchInv003Holds", "HolospaceLaunchProofs.launchInv004Holds", "HolospaceLaunchProofs.launchInv005Holds", "HolospaceLaunchProofs.launchInv006Holds", "HolospaceLaunchProofs.launchInv007Holds", "HolospaceLaunchProofs.launchInv008Holds", "HolospaceLaunchProofs.launchInv009Holds", "HolospaceLaunchProofs.launchInv010Holds", "HolospaceLaunchWordsProofs.launchAnswerCarriesNothingOfTheRequest"]

@@ -1,0 +1,166 @@
+\begin{lexlean}{HolospaceLaunch}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: launchAppNoapp, parameters: [], result: Nat, body: 0}
+
+definition{name: launchAppApp, parameters: [], result: Nat, body: 1}
+
+definition{name: launchBundleNobundle, parameters: [], result: Nat, body: 0}
+
+definition{name: launchBundleBundle, parameters: [], result: Nat, body: 1}
+
+definition{name: launchParamNoparam, parameters: [], result: Nat, body: 0}
+
+definition{name: launchParamParam, parameters: [], result: Nat, body: 1}
+
+definition{name: launchAnswerHash, parameters: [], result: Nat, body: 0}
+
+definition{name: launchAnswerParam, parameters: [], result: Nat, body: 1}
+
+definition{name: launchAnswerStart, parameters: [], result: Nat, body: 2}
+
+structure{
+  name: LaunchRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: app, type: Nat},
+    {name: bundle, type: Nat},
+    {name: param, type: Nat}
+  ]
+}
+
+definition{
+  name: launchByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: launchParseApp,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f617070 : Bool) then (ctor Option.some [Nat] (launchAppNoapp)) else (if (prim equal value 0x617070 : Bool) then (ctor Option.some [Nat] (launchAppApp)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: launchParseBundle,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f62756e646c65 : Bool) then (ctor Option.some [Nat] (launchBundleNobundle)) else (if (prim equal value 0x62756e646c65 : Bool) then (ctor Option.some [Nat] (launchBundleBundle)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: launchParseParam,
+  parameters: [value : Bytes],
+  result: (Option Nat),
+  body: (if (prim equal value 0x6e6f706172616d : Bool) then (ctor Option.some [Nat] (launchParamNoparam)) else (if (prim equal value 0x706172616d : Bool) then (ctor Option.some [Nat] (launchParamParam)) else (ctor Option.none [Nat])))
+}
+
+definition{
+  name: launchSliceOf,
+  parameters: [s : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice s start count : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part)
+}
+
+definition{
+  name: launchFieldEnd,
+  parameters: [s : Bytes, i : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => i
+    | Nat.succ rest => (match (launchByteAt s i)
+      | Option.none => i
+      | Option.some d => (if (d =? 32) then i else (launchFieldEnd s (i + 1) rest)))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: launchDecodeField3,
+  parameters: [s : Bytes, start : Nat, v1 : Nat, v2 : Nat],
+  result: (Option LaunchRequest),
+  body: (let e : Nat := (launchFieldEnd s start (Foundation.Bytes::byteLength s)); (match (launchParseParam (launchSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [LaunchRequest])
+    | Option.some v3 => (if (e =? (Foundation.Bytes::byteLength s)) then (ctor Option.some [LaunchRequest] (record LaunchRequest {app := v1, bundle := v2, param := v3})) else (ctor Option.none [LaunchRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: launchDecodeField2,
+  parameters: [s : Bytes, start : Nat, v1 : Nat],
+  result: (Option LaunchRequest),
+  body: (let e : Nat := (launchFieldEnd s start (Foundation.Bytes::byteLength s)); (match (launchParseBundle (launchSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [LaunchRequest])
+    | Option.some v2 => (if (e <? (Foundation.Bytes::byteLength s)) then (launchDecodeField3 s (e + 1) v1 v2) else (ctor Option.none [LaunchRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: launchDecodeField1,
+  parameters: [s : Bytes, start : Nat],
+  result: (Option LaunchRequest),
+  body: (let e : Nat := (launchFieldEnd s start (Foundation.Bytes::byteLength s)); (match (launchParseApp (launchSliceOf s start (prim subtract e start : Nat)))
+    | Option.none => (ctor Option.none [LaunchRequest])
+    | Option.some v1 => (if (e <? (Foundation.Bytes::byteLength s)) then (launchDecodeField2 s (e + 1) v1) else (ctor Option.none [LaunchRequest])))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: launchRule1,
+  parameters: [request : LaunchRequest],
+  result: Bool,
+  body: ((project request app) =? (launchAppApp))
+}
+
+definition{
+  name: launchRule2,
+  parameters: [request : LaunchRequest],
+  result: Bool,
+  body: ((project request bundle) =? (launchBundleBundle))
+}
+
+definition{
+  name: launchRule3,
+  parameters: [request : LaunchRequest],
+  result: Bool,
+  body: ((project request param) =? (launchParamParam))
+}
+
+definition{
+  name: launchJudge,
+  parameters: [request : LaunchRequest],
+  result: Nat,
+  body: (if (launchRule1 request) then (launchAnswerHash) else (if (launchRule2 request) then (launchAnswerHash) else (if (launchRule3 request) then (launchAnswerParam) else (launchAnswerStart))))
+}
+
+definition{
+  name: launchEncodeAnswer,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? (launchAnswerHash)) then 0x68617368 else (if (code =? (launchAnswerParam)) then 0x706172616d else (if (code =? (launchAnswerStart)) then 0x7374617274 else 0x696e76616c6964)))
+}
+
+definition{
+  name: launchDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (match (launchDecodeField1 value 0)
+    | Option.none => 0x696e76616c6964
+    | Option.some request => (launchEncodeAnswer (launchJudge request)))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
