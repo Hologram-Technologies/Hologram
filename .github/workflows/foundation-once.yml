@@ -35,3 +35,88 @@ jobs:
           bash .github/foundation-once.sh "$planted"
           echo "% planted" >> "$planted/other/app/src/Foundation/Bytes.lex.tex"
           if bash .github/foundation-once.sh "$planted"; then echo "a differing copy was not refused"; exit 1; fi
+
+  # Hologram's root record (Step 2): on each push to main, one record naming the commit's tree and, for every scope a
+  # workflow keeps passes for, the κ of a kept pass whose record names this commit's inputs, or "none". The scopes are
+  # read from the workflows (those that call kappa-pass, and the marks shell-test.yml names), never listed here. A list
+  # of which passes exist for the tree, not a proof of anything; it never gates and never skips a job.
+  root:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Hologram's root record, the passes kept for this tree
+        id: r
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          REPO_ID: ${{ github.repository_id }}
+        run: |
+          set -euo pipefail
+          tree=$(git rev-parse 'HEAD^{tree}')
+          browsers=$(bash .github/browsers-tree.sh)
+          # Each scope and the workflow that keeps its marks.
+          scopes=()
+          for f in $(grep -l 'uses: ./.github/actions/kappa-pass' .github/workflows/*.yml); do
+            for s in $(sed -n 's/^ *scope: *//p' "$f"); do scopes+=("$s $f"); done
+          done
+          for s in $(grep -oE '[a-z-]+-pass-\$\{KAPPA' .github/workflows/shell-test.yml | sed 's/-pass-.*//' | sort -u); do
+            scopes+=("$s .github/workflows/shell-test.yml")
+          done
+          # A kept record names this commit's inputs when each of its tree and path lines does.
+          holds() {
+            local k a b
+            while read -r k a b; do
+              case $k in
+                tree) [ "$a" = "$tree" ] || [ "$a" = "$browsers" ] || return 1 ;;
+                path) [ "$(git rev-parse -q --verify "HEAD:$a" || echo absent)" = "$b" ] || return 1 ;;
+              esac
+            done < "$1"
+          }
+          # The κ of the newest kept pass of a scope, in this repository's own successful runs, whose record hashes to
+          # its name and names this commit's inputs; or none.
+          found() {
+            local s=$1 f=$2 dir="$RUNNER_TEMP/kept/$1" run a k
+            for run in $(gh api "repos/$REPO/actions/workflows/${f##*/}/runs?status=success&per_page=10" \
+                --jq ".workflow_runs[] | select(.head_repository.id == $REPO_ID) | .id" < /dev/null); do
+              for a in $(gh api "repos/$REPO/actions/runs/$run/artifacts" \
+                  --jq ".artifacts[] | select(.expired == false and (.name | startswith(\"$s-pass-\"))) | \"\(.id)=\(.name)\"" < /dev/null); do
+                rm -rf "$dir"; mkdir -p "$dir"
+                gh api "repos/$REPO/actions/artifacts/${a%%=*}/zip" > "$dir/mark.zip" < /dev/null && unzip -q -o "$dir/mark.zip" -d "$dir" || continue
+                [ -f "$dir/record" ] || continue
+                k=$(node .github/ci-kappa.mjs --of "$dir/record")
+                [ "$k" = "blake3:${a#*=$s-pass-}" ] || { echo "::error::mark ${a#*=} of run $run holds a record that is not its κ" >&2; touch "$RUNNER_TEMP/refused"; continue; }
+                holds "$dir/record" || continue
+                echo "$s: mark ${a#*=} of run $run holds its record, and it names this commit's inputs" >&2
+                echo "$k"; return 0
+              done
+            done
+            echo "$s: no kept pass names this commit's inputs" >&2
+            echo none
+          }
+          lines=()
+          for e in "${scopes[@]}"; do lines+=("${e%% *} $(found ${e%% *} ${e#* })"); done
+          [ ! -e "$RUNNER_TEMP/refused" ] || exit 1
+          mkdir -p "$RUNNER_TEMP/root"
+          record="$RUNNER_TEMP/root/record"
+          root=$(node .github/ci-kappa.mjs --root "$record" "$tree" "${lines[@]}")
+          [ "$(node .github/ci-kappa.mjs --of "$record")" = "$root" ] || { echo "::error::the root record written is not $root"; exit 1; }
+          # The check refuses a record one byte off: shown on every run, on a copy.
+          planted="$RUNNER_TEMP/root-planted"
+          node -e 'const fs = require("fs"), b = fs.readFileSync(process.argv[1]); b[0] ^= 1; fs.writeFileSync(process.argv[2], b)' "$record" "$planted"
+          ! cmp -s "$record" "$planted" || { echo "::error::the planted copy is the record"; exit 1; }
+          [ "$(node .github/ci-kappa.mjs --of "$planted")" != "$root" ] || { echo "::error::a root record one byte off passed the check"; exit 1; }
+          echo "root: a record one byte off is refused"
+          { echo "Hologram's root record $root (the passes kept for this tree; a list, not a proof):"; cat "$record"; } | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "name=hologram-root-${root#blake3:}" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: ${{ steps.r.outputs.name }}
+          path: ${{ runner.temp }}/root/record
+          retention-days: 90
