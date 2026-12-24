@@ -12,7 +12,8 @@ from cover_word import covering
 
 INVALID = "0x696e76616c6964"
 # One row a kernel: its name, folder and words; the longest request its router reads; what it decides (the application
-# record), what it is (prism.toml), the title its view files carried before, and how its feature file opens.
+# record), what it is (prism.toml), the page files it keeps with the title they carried before, and how its feature file
+# opens. A kernel that keeps no page file is given the text page the build writes from its record.
 KERNELS = [
     {"name": "net", "folder": "model/network/networking", "words": ["peer", "carry", "serve", "flow", "reach", "machine"], "request": 112,
      "desc": ("decide what crosses between two tabs of a holospace: whether a session with another tab is opened, by which path a "
@@ -20,7 +21,7 @@ KERNELS = [
               "whether an arriving frame of a self-verifying stream is used, where a connection from a guest or a container goes, and who sees and who controls a machine from another device, one request and one answer each. The other kernels "
               "decide the rest."),
      "about": "The Holospace net kernel: the decisions about what crosses between two tabs (sessions, paths, answers, the frames of a stream), loaded when first asked.",
-     "was": "Holospace runtime kernel",
+     "views": ["index.html", "app.js"], "was": "Holospace runtime kernel",
      "opens": ("  The Prism application in app/ of this folder: the Holospace net kernel, loaded only when a holospace first\n"
                "  asks one of its words. One request is a kernel word followed by that kernel's fields, and one LexLean module decides\n"
                "  each word. Each claim is every theorem of one module, named in model/ids.toml. The Holospace kernel, the work\n"
@@ -30,7 +31,7 @@ KERNELS = [
      "desc": ("decide, when a page is opened by a link that may carry a start value beside the address's own request, which of the "
               "two is used, one request and one answer. The other kernels decide the rest."),
      "about": "The Holospace door kernel: which of the two a launch link uses, the address's own request or a start value; asked only by the launch page.",
-     "was": "Prism app",
+     "views": [],
      "opens": ("  The Prism application in app/ of this folder: the Holospace door kernel, asked only by the launch page. One\n"
                "  request is a kernel word followed by that kernel's fields, and one LexLean module decides the word. The claim is\n"
                "  every theorem of that module, named in model/ids.toml. The other kernels decide the rest; this kernel answers\n"
@@ -103,7 +104,7 @@ def assemble(repo, c):
     s = re.sub(r'^name = ".*"$', f'name = "holospace-{name}-kernel"', s, count=1, flags=re.M)
     s = re.sub(r'^description = ".*"$', f'description = "{c["about"]}"', s, count=1, flags=re.M)
     p.write_bytes(s.encode("utf-8"))
-    for view in ["index.html", "app.js"]:
+    for view in c["views"]:
         p = net / "app" / "view" / view
         p.write_bytes(p.read_text(encoding="utf-8").replace(c["was"], title).encode("utf-8"))
 

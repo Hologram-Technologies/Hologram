@@ -654,7 +654,7 @@ jobs:
             test -n "$(npx -y "prism-code@${PRISM_CODE}" run "$holo" --input "$site/llms.txt" --rm)"
           done
       # A pull request's built site, kept three days so it can be looked at before a release: the unreleased site, readable
-      # by anyone signed in to GitHub, not a publication. machine/dist (GPL parts) is left out: no new place serves them.
+      # by anyone signed in to GitHub, not a publication. machine/dist is built, not in the tree, and holds GPL parts, so it is left out: the artifact serves nothing the repository does not already.
       - name: Keep the built site for a look before a release
         if: github.event_name == 'pull_request'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
