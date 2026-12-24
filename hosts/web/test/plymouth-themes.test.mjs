@@ -1,19 +1,18 @@
 // A chosen boot splash is fetched checked and kept by κ (plymouth-themes.mjs): over a real manifest from the index
-// (plymouth/themes/adi1090x-circle-hud.json) and a stand-in for the network that serves this repository's own copy
-// of two of its files.
+// (plymouth/themes/adi1090x-circle-hud.json) and a stand-in for the network. The site carries none of the theme's files,
+// so the stand-in's script is made here, and the manifest's entry for it names those bytes.
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { gitBlobId, openTheme, sourceUrl, themeFile } from "../plymouth-themes.mjs";
 
 const here = (path) => new URL(`../${path}`, import.meta.url);
-const manifest = JSON.parse(await readFile(here("plymouth/themes/adi1090x-circle-hud.json"), "utf8"));
-const script = new Uint8Array(await readFile(here("plymouth/circle_hud/circle_hud.script")));
+const pinned = JSON.parse(await readFile(here("plymouth/themes/adi1090x-circle-hud.json"), "utf8"));
+const script = new TextEncoder().encode("// A stand-in for circle_hud.script, made by this test.\n");
+const manifest = { ...pinned, files: { ...pinned.files, "circle_hud.script": [await gitBlobId(script), script.length] } };
 
 test("a file's git blob id is git's own", async () => {
   assert.equal(await gitBlobId(new TextEncoder().encode("hello\n")), "ce013625030ba8dba906f756967f9e9ca394464a");
-  // The script this repository carries is, byte for byte, the one the index recorded at the pinned commit.
-  assert.equal(await gitBlobId(script), manifest.files["circle_hud.script"][0]);
 });
 
 test("a file comes from the pinned commit, and a file that differs is refused and not kept", async () => {
