@@ -30,7 +30,7 @@ These keep the licence they came with, and Apache-2.0 does not replace it:
 - `services/holohub/spaces`: example apps whose built files carry code by others, under MIT and the other licences stated in them
 - Fonts in `hosts/web/media`, `services/holohub/web/fonts` and `services/holohub/site/fonts`: the SIL Open Font License, beside them
 - Style sheets copied from the Hologram brand kit, such as `hosts/web/brand/hologram-warm.css`: MPL-2.0
-- `hosts/web/plymouth/circle_hud`: GPL-3.0. The other start screens are listed in `hosts/web/plymouth/themes.json` with their licences and fetched from their authors
+- Start screens by others are listed in `hosts/web/plymouth/themes.json` with their licences and fetched from their authors
 - Operating systems and other software that Hologram opens, Linux (GPL-2.0) among them: their own publishers' licences. They run inside an emulated machine, as separate programs
 
 LexLean, PrismPM and `prism-code` are separate projects of the UOR Foundation with their own licences.

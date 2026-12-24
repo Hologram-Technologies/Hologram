@@ -62,3 +62,51 @@ Feature: kappa-sweep
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Sweep.KN_42_links_not_read_whole_delete_nothing_namespaces_not_read
     Then prism-code build replays the hub vectors
+
+  @KN-43 @build
+  Scenario: an orphan under a hold is kept
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_an_orphan_under_a_hold_is_kept
+    Then prism-code build replays the hub vectors
+
+  @KN-43 @build
+  Scenario: a hold of unknown state keeps it
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_a_hold_of_unknown_state_keeps_it
+    Then prism-code build replays the hub vectors
+
+  @KN-43 @build
+  Scenario: once its head is lasting the orphan is left to KN 42
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_once_its_head_is_lasting_the_orphan_is_left_to_KN_42
+    Then prism-code build replays the hub vectors
+
+  @KN-43 @build
+  Scenario: a reached block stays when its hold is released
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_a_reached_block_stays_when_its_hold_is_released
+    Then prism-code build replays the hub vectors
+
+  @KN-43 @build
+  Scenario: its owner releases it after a failed save
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_its_owner_releases_it_after_a_failed_save
+    Then prism-code build replays the hub vectors
+
+  @KN-43 @build
+  Scenario: no other owner releases it
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_no_other_owner_releases_it
+    Then prism-code build replays the hub vectors
+
+  @KN-43 @build
+  Scenario: its owner cannot release it while the save is under way
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_its_owner_cannot_release_it_while_the_save_is_under_way
+    Then prism-code build replays the hub vectors
+
+  @KN-43 @build
+  Scenario: a name one byte longer is not its owner
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Sweep.KN_43_a_name_one_byte_longer_is_not_its_owner
+    Then prism-code build replays the hub vectors
