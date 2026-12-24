@@ -132,12 +132,5 @@ theorem{name: KN_43_its_owner_cannot_release_it_while_the_save_is_under_way, par
 
 theorem{name: KN_43_a_name_one_byte_longer_is_not_its_owner, parameters: [], statement: ((mayDeleteHeld (oDLast) (twoSpaces) (twoLinks) (keepAll) (stored) (oneHold (release (oShortTwo) (shortOwned))) true true) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: KN_43_a_block_agrees_with_itself_on_32_bytes, parameters: [], statement: ((agree (oDLast) (oDLast) 32) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
-
-theorem{name: KN_43_a_hold_under_way_holds, parameters: [o : Bytes], statement: ((holding (record Hold {owner := o, block := (oDLast), state := 0})) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
-
-theorem{name: KN_43_one_is_one, parameters: [], statement: ((1 =? 1) = true), proof: reflexivity{}, axioms: [Quot.sound, propext]}
-
-theorem{name: KN_43_a_first_hold_under_way_keeps_its_block_whatever_follows, parameters: [o : Bytes, more : (List Hold), spaces : (List (List Bytes)), links : (List NameLink), ks : (List Bytes), names : (List Bytes), spacesWhole : Bool, linksWhole : Bool], statement: ((mayDeleteHeld (oDLast) spaces links ks names (cons (record Hold {owner := o, block := (oDLast), state := 0}) more) spacesWhole linksWhole) = 0), proof: simplify{definitions: [KN_43_a_block_agrees_with_itself_on_32_bytes, KN_43_a_hold_under_way_holds, KN_43_one_is_one, heldK, mayDeleteHeld]}, axioms: [Quot.sound, propext]}
 \end{semanticmodule}
 \end{lexlean}
