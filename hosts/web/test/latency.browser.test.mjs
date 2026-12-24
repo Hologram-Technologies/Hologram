@@ -144,7 +144,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           await window.holospace.prepare(dir);
           return { ms: Math.round(performance.now() - started), code: window.holospace.prepared?.at(-1)?.code ?? null };
         }, ["app", PLANTED ? PLANT_MS : 0]);
-        assert.equal(saved.code, 0, "the build made ahead passed");
+        // When the build made ahead refuses, the same model is checked at once and its whole screen is the message: the
+        // cause is kept, never summarised (an intermittent refusal of the same text is the page's toolchain path or the
+        // evaluator under this engine).
+        if (saved.code !== 0) assert.fail(`round ${round}: the build made ahead gave ${saved.code}; the check asked at once gave ${await run("check").then((a) => `${a.status}:\n${a.screen}`)}`);
         steps.saved.push(saved.ms);
         const asked = await run("check");
         assert.equal(asked.status, 0, asked.screen);
