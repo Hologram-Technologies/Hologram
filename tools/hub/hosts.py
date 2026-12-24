@@ -29,6 +29,7 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
     (afflom, UOR-Foundation, Hologram-Technologies) is ever cited: our own carried code counts until it is generated. A generated row may name a file outside the scope too;
   - stored κ: κ literals written into shipped files by hand. Each is either derived from the model (and should be
     regenerated, never stored) or an imported pin of an outside artifact; neither count may rise above the base.
+  - a regular expression's text is data, like a string's: two equal patterns count the same.
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
@@ -149,7 +150,7 @@ def script(text):
             i = TEMPLATE.match(text, i).end()
             t = ") " if closes else "``"
             if text[i - 2:i] == "${": holes.append(depth); t += " ("
-        out.append('""' if t[0] in "\"'" else t)
+        out.append('""' if t[0] in "\"'" else "/r/" if t[0] == "/" and len(t) > 1 else t)
     return "".join(out) + text[i:]
 
 def code_of(text, path):
@@ -218,6 +219,10 @@ def ledger(text):
     return {r["file"]: r for r in tomllib.loads(text).get("host", [])}
 
 def main():
+    # The counter's own cases, run first: equal patterns count the same, and code beside a pattern still counts.
+    for a, b in (("x = /(\\*\\.)?y/;", "x = /(\\*\\.|)y/;"), ("x = /a?b/;", 'x = "";'),
+                 ("x = a / b ? c : d; // a/b", "x = a ? c : d;"), ("x = /\"/; y = a ? b : c;", 'x = ""; y = a ? b : c;')):
+        if count_text(a, "t.mjs") != count_text(b, "t.mjs"): print(f"COUNTER  {a!r} and {b!r} count differently"); return 1
     files, rows, bad = in_scope(), ledger(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}, 0
     generated = {f for f, r in rows.items() if r.get("generated")}
     for r in tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("imported", []):
