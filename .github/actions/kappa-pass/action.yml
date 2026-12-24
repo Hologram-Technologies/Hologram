@@ -7,6 +7,13 @@
 # copy of the workflow and could otherwise upload a mark for any κ, which anyone can compute, without building. It counts
 # only when that run was this very workflow, and its head commit holds every path of the κ exactly as the commit asking
 # does: a branch with another workflow, or other inputs, that uploaded the name keeps no mark that counts.
+#
+# A mark holds the record its name is the κ of: the exact bytes ci-kappa.mjs hashed (scheme, scope, runner image, and
+# each path with git's id of it), so what a pass covered can be read back from the mark. This action writes the record
+# and keeps it in the run as kappa-record-<scope>, which kappa-mark keeps as the mark once the whole pass is in. A mark
+# whose record does not hash to its name fails the job; a mark of the older form, which holds only its own name, does
+# not count, and the job runs. Each run also changes one byte of a copy of its own record and requires the same check to
+# refuse it, so the check is seen to fail on every run.
 name: kappa pass
 description: The scoped κ of a workflow's inputs, and the run that already passed them whole, if any.
 inputs:
@@ -53,27 +60,50 @@ runs:
       run: |
         set -euo pipefail
         said="$RUNNER_TEMP/kappa-paths-$SCOPE"
-        if [ -n "$WITHOUT" ]; then kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" --without $WITHOUT 2> "$said")
-        else kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" 2> "$said"); fi
+        record="$RUNNER_TEMP/kappa-record-$SCOPE/record"
+        mkdir -p "$(dirname "$record")"
+        if [ -n "$WITHOUT" ]; then kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" "$record" --without $WITHOUT 2> "$said")
+        else kappa=$(node .github/ci-kappa.mjs --workflow "$WORKFLOW" "$SCOPE" "$record" 2> "$said"); fi
+        [ "$(node .github/ci-kappa.mjs --of "$record")" = "$kappa" ] || { echo "::error::the record written is not the κ $kappa"; exit 1; }
+        # The check refuses a record one byte off: shown on every run, on a copy.
+        planted="$RUNNER_TEMP/kappa-planted-$SCOPE"
+        node -e 'const fs = require("fs"), b = fs.readFileSync(process.argv[1]); b[0] ^= 1; fs.writeFileSync(process.argv[2], b)' "$record" "$planted"
+        ! cmp -s "$record" "$planted" || { echo "::error::the planted copy is the record"; exit 1; }
+        [ "$(node .github/ci-kappa.mjs --of "$planted")" != "$kappa" ] || { echo "::error::a record one byte off passed the check"; exit 1; }
+        rm -f "$planted"
+        echo "$SCOPE: a record one byte off is refused"
         paths=$(sed -n 's/^κ paths: //p' "$said")
         [ -n "$paths" ] || { echo "::error::no κ paths for $WORKFLOW"; exit 1; }
         mark="$SCOPE-pass-${kappa#blake3:}"
         # Each unexpired mark of this repository's own runs, then two checks on the run that kept it: it is this workflow
         # (GitHub's path for it), and its head commit holds the κ's paths as this commit does. The first that holds counts.
         passed="" attempt=""
-        while read -r run head; do
+        while read -r run head id; do
           [ -n "$run" ] || continue
           ran=$(gh api "repos/$REPO/actions/runs/$run" --jq '"\(.path) \(.run_attempt) \(.head_sha)"' < /dev/null 2>/dev/null) || continue
           read -r path at sha <<< "$ran"
           [ "${path%%@*}" = "$WORKFLOW" ] && [ "$sha" = "$head" ] || continue
           git cat-file -e "$sha^{commit}" 2>/dev/null || git fetch -q --no-tags --depth=1 --filter=blob:none origin "$sha" < /dev/null 2>/dev/null || continue
           git diff --quiet HEAD "$sha" -- $paths < /dev/null 2>/dev/null || continue
+          # The mark's record must hash to its name; one that does not is refused, and fails the job.
+          kept="$RUNNER_TEMP/kappa-kept-$SCOPE"; rm -rf "$kept"; mkdir -p "$kept"
+          gh api "repos/$REPO/actions/artifacts/$id/zip" > "$kept/mark.zip" < /dev/null 2>/dev/null || continue
+          unzip -q -o "$kept/mark.zip" -d "$kept" < /dev/null || continue
+          [ -f "$kept/record" ] || continue
+          [ "$(node .github/ci-kappa.mjs --of "$kept/record")" = "$kappa" ] || { echo "::error::mark $mark of run $run holds a record that is not its κ"; exit 1; }
+          echo "$SCOPE: mark $mark of run $run holds its record: BLAKE3 equals its name"
           passed=$run attempt=$at
           break
         done < <(gh api "repos/$REPO/actions/artifacts?name=$mark&per_page=20" \
-          --jq ".artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $REPO_ID) | \"\\(.workflow_run.id) \\(.workflow_run.head_sha)\"" 2>/dev/null || true)
+          --jq ".artifacts[] | select(.expired == false and .workflow_run.head_repository_id == $REPO_ID) | \"\\(.workflow_run.id) \\(.workflow_run.head_sha) \\(.id)\"" 2>/dev/null || true)
         skip=false
         if [ -n "$passed" ] && { [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; }; then skip=true; fi
         printf 'kappa=%s\nmark=%s\npassed=%s\nattempt=%s\nskip=%s\n' "$kappa" "$mark" "$passed" "$attempt" "$skip" >> "$GITHUB_OUTPUT"
         if [ "$skip" = true ]; then echo "$SCOPE: these inputs ($kappa) passed whole in run $passed, attempt $attempt; nothing is run again."
         else echo "$SCOPE: κ $kappa${passed:+, passed in run $passed, attempt $attempt, but a $EVENT always runs}${passed:-, not yet passed}."; fi | tee -a "$GITHUB_STEP_SUMMARY"
+    - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      with:
+        name: kappa-record-${{ inputs.scope }}
+        path: ${{ runner.temp }}/kappa-record-${{ inputs.scope }}/record
+        retention-days: 1
+        overwrite: true
