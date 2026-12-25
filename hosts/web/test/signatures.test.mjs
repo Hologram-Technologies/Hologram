@@ -232,7 +232,7 @@ test("signature.timestamp: an RFC 3161 timestamp that does not verify", async ()
   assert.deepEqual([judged.outcome, judged.code], ["invalid", "signature.timestamp"]);
 });
 
-test("unjudged only where the verifier cannot run: no WebCrypto, an algorithm the engine lacks, a root that is no root", async () => {
+test("unjudged only where the verifier cannot run: no WebCrypto, an algorithm the engine lacks, the engine's own check failing, a root that is no root", async () => {
   const { privateKey, publicKey } = generateKeyPairSync("ed25519");
   const holo = kit.withBundles(v6, [kit.keyedBundle(kit.statementOf(v6), privateKey, publicKey)]);
   const keys = [publicKey.export({ type: "spki", format: "pem" })];
@@ -250,6 +250,23 @@ test("unjudged only where the verifier cannot run: no WebCrypto, an algorithm th
     assert.equal(none.outcome, "invalid");
     const judged = await judgeSignatures(readAttestations(holo), { blobs: (await import("../vendor/prism-code/src/archive.mjs")).parseArchive(holo).blobs, keys });
     assert.deepEqual([judged.fact, judged.bundles[0].code], ["unjudged", "signature.unavailable"]);
+  } finally {
+    swap(own);
+  }
+  // The engine's own check fails (an OperationError, or an error with no name): that says nothing of the bytes, so
+  // it is unjudged, never invalid, and unjudged still blocks: a check made to fail opens nothing. The error's name
+  // is kept. A key or signature the engine cannot read (DataError) stays invalid, as a sender controls those bytes.
+  const failing = (error) => new Proxy(own.subtle, { get: (target, name) => (name === "verify" ? () => Promise.reject(error) : typeof target[name] === "function" ? target[name].bind(target) : target[name]) });
+  try {
+    for (const error of [new DOMException("the engine failed", "OperationError"), new Error("no name")]) {
+      swap({ subtle: failing(error), getRandomValues: own.getRandomValues.bind(own) });
+      const opened = await openApp(holo, kernels, { signing: { keys } });
+      assert.deepEqual([opened.verdict, opened.facts.signature, opened.error, opened.signatures[0].code, typeof opened.dispatch === "function"], ["blocked", "unjudged", "signature.unjudged", "signature.unavailable", false]);
+      assert.match(opened.signatures[0].problems[0].message, new RegExp(error.name === "Error" ? "\\(Error\\)" : "\\(OperationError\\)"));
+    }
+    swap({ subtle: failing(new DOMException("the signature cannot be read", "DataError")), getRandomValues: own.getRandomValues.bind(own) });
+    const unreadable = await openApp(holo, kernels, { signing: { keys } });
+    assert.deepEqual([unreadable.verdict, unreadable.facts.signature, unreadable.signatures[0].code, typeof unreadable.dispatch === "function"], ["blocked", "invalid", "signature.dsse", false]);
   } finally {
     swap(own);
   }

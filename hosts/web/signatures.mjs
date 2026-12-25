@@ -192,9 +192,20 @@ function ecdsaRaw(der, size) {
 }
 
 /**
+ * What an error WebCrypto threw says. DataError: the bytes it was given cannot be read, which a sender controls, so
+ * false. NotSupportedError: this engine has no such algorithm. Any other: the engine's own check failed, which says
+ * nothing of the bytes. Those two are Unavailable (unjudged, which blocks too), never false.
+ */
+function engineError(error, what) {
+  if (error?.name === "DataError") return false;
+  if (error?.name === "NotSupportedError") throw new Unavailable(`${what} is not available in this engine`);
+  throw new Unavailable(`this engine's own check of ${what} failed (${error?.name || "an error with no name"}), so it could not be checked here`);
+}
+
+/**
  * Whether `signature` over `data` verifies under the key `spki` holds. `hash` overrides the curve's own (a
  * certificate's algorithm names it). False for a key or signature that cannot be read; Unavailable when this
- * engine has no WebCrypto, or none for the key's algorithm.
+ * engine has no WebCrypto, none for the key's algorithm, or its own check fails (engineError).
  */
 async function verifies(spki, data, signature, hash = null) {
   const subtle = globalThis.crypto?.subtle;
@@ -202,19 +213,20 @@ async function verifies(spki, data, signature, hash = null) {
   let kind;
   try { kind = keyKind(spki); } catch { return false; }
   if (kind === null) return false;
+  let raw = signature;
+  if (kind.name !== "Ed25519") { try { raw = ecdsaRaw(signature, kind.size); } catch { return false; } }
+  const what = `${kind.name} ${kind.namedCurve ?? ""}`.trim();
   let key;
   try {
     key = await subtle.importKey("spki", spki, kind.name === "Ed25519" ? { name: "Ed25519" } : { name: "ECDSA", namedCurve: kind.namedCurve }, false, ["verify"]);
   } catch (error) {
-    if (error?.name === "NotSupportedError") throw new Unavailable(`${kind.name} ${kind.namedCurve ?? ""} is not available in this engine`.trim());
-    return false;
+    return engineError(error, what);
   }
   try {
-    if (kind.name === "Ed25519") return await subtle.verify({ name: "Ed25519" }, key, signature, data);
-    return await subtle.verify({ name: "ECDSA", hash: hash ?? kind.hash }, key, ecdsaRaw(signature, kind.size), data);
+    if (kind.name === "Ed25519") return await subtle.verify({ name: "Ed25519" }, key, raw, data);
+    return await subtle.verify({ name: "ECDSA", hash: hash ?? kind.hash }, key, raw, data);
   } catch (error) {
-    if (error?.name === "NotSupportedError") throw new Unavailable(`${kind.name} is not available in this engine`);
-    return false;
+    return engineError(error, what);
   }
 }
 
