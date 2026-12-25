@@ -150,8 +150,10 @@ export function persistTree(vfs, store, name, { tree, delay = 50, onError = () =
       if (watcher) refuse("persist.open", "this tree is already kept");
       // A tree that cannot be read now is refused, and nothing is saved over it. One found damaged or gone is kept
       // aside under its own name, its old name taken away, and the tree begins empty (KN-53).
+      let named;
       try {
-        base = await store.getTag(repository, "current");
+        named = await store.getTag(repository, "current");
+        base = named;
         if (base !== null) {
           const read = await readTree(store, base, { tree });
           vfs.restore(read);
@@ -161,7 +163,7 @@ export function persistTree(vfs, store, name, { tree, delay = 50, onError = () =
           read.inodes.forEach((entry, i) => { if (entry.type === "file" && now[i]?.type === "file") labels.set(now[i].data, entry.label); });
         }
       } catch (error) {
-        kept = await afresh(store, repository, "current", error, base);
+        kept = await afresh(store, repository, "current", error, named);
         base = null;
       }
       // restore() announces itself; the watch starts after it, so a restore is not taken for a change.

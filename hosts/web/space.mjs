@@ -448,9 +448,9 @@ async function begin() {
   // A pulled bundle carries the app's model: it goes into the app's workspace, where Edit opens it, unless the person already has files there.
   // A workspace that cannot be read now is not an empty one: the refusal stands, and nothing is written over it (KN-53).
   if (pulled && pulled.files.size > 0 && (await space.workspace.readDirectory("")).length === 0) await space.workspace.writeFiles([...pulled.files]);
-  // A workspace found damaged was kept aside and begun again: the person is told.
-  const fresh = await space.workspace.kept?.();
-  if (fresh) say("container", fresh);
+  // A workspace found damaged was kept aside and begun again: the person is told. Empty says nothing.
+  const fresh = await space.workspace.kept();
+  say("container", fresh);
   state.pulled = pulled ? { bundle: asked.get("bundle"), files: pulled.files.size } : null;
   say("identity", space.id);
   $("about").hidden = false;
@@ -567,7 +567,8 @@ async function begin() {
     state.container = { id: container.id, limits: container.limits, recovered: container.recovered, lost: container.lost };
     // How it runs is the holospace's business: said in "This holospace". Only what the person should know is said above.
     say("run-state", container.recovered ? `It runs as a container, and took up the ${container.saved().saved} steps saved on an earlier visit.` : "It runs as a container: its own worker, held to the holospace's limits.");
-    if (container.lost) say("container", container.lost);
+    // And so is a history found damaged; with neither, the line stays empty.
+    say("container", `${fresh} ${container.lost}`.trim());
     // A page that is hidden or left keeps what it answered: the steps not yet saved are written now.
     const keep = () => { container.flush().catch(() => {}); };
     document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keep(); });

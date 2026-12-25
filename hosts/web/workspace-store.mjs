@@ -34,7 +34,7 @@ export function storeFolder(store, name) {
   let nodes = null;
   let at = null;
   // The sentence for the person when this workspace was found damaged, kept aside and begun again (KN-53); else null.
-  let kept = null;
+  let kept = "";
   // One change at a time: each reads the folder, writes a manifest and moves the tag.
   let queue = Promise.resolve();
   const inTurn = (work) => { const next = queue.then(work, work); queue = next.catch(() => {}); return next; };

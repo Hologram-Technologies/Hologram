@@ -32,8 +32,33 @@ test("a blob comes back only while its bytes still hash to its label", async () 
   // Someone edits the browser's storage.
   map.set(blobPath(label), enc.encode("kept by c0ntent"));
   await assert.rejects(store.getBlob(label), { code: "store.corrupt" });
-  await assert.rejects(store.getBlob(label), { code: "store.corrupt" }, "the bad bytes are refused each time, never returned");
-  assert.deepEqual(map.get(blobPath(label)), enc.encode("kept by c0ntent"), "and left where they are, so damage loses nothing until it is kept aside (KN-53)");
+  assert.deepEqual(map.get(blobPath(labelOf(enc.encode("kept by c0ntent")))), enc.encode("kept by c0ntent"), "the bad bytes are kept under their own κ, so damage loses nothing (KN-53)");
+  assert.equal(map.has(blobPath(label)), false, "and only then let go of where they were");
+  assert.equal(await store.getBlob(label), null, "so the label is not held, and nothing wrong is ever returned");
+});
+
+test("planted: a damaged blob heals when the right bytes are put again, and the damage stays under its own κ", async () => {
+  const { map, store } = fresh();
+  const bytes = enc.encode("a cached file");
+  const { label } = await store.putBlob(bytes);
+  map.set(blobPath(label), enc.encode("a cached fi1e"));
+  await assert.rejects(store.getBlob(label), { code: "store.corrupt" });
+  assert.equal((await store.putBlob(bytes)).stored, true, "fetched again, the right bytes are written");
+  assert.deepEqual(await store.getBlob(label), bytes, "and the next read is good");
+  assert.deepEqual(map.get(blobPath(labelOf(enc.encode("a cached fi1e")))), enc.encode("a cached fi1e"), "the damage is still kept");
+});
+
+test("planted: damage the store cannot copy is not let go of", async () => {
+  const map = new Map();
+  const keeps = memoryBacking(map);
+  const bad = enc.encode("a cached fi1e");
+  // A backing that accepts a copy and keeps nothing of it.
+  const forgets = { ...keeps, put: async (path, bytes) => { if (path !== blobPath(labelOf(bad))) await keeps.put(path, bytes); } };
+  const store = openStore(forgets, kernels);
+  const { label } = await store.putBlob(enc.encode("a cached file"));
+  map.set(blobPath(label), bad);
+  await assert.rejects(store.getBlob(label), { code: "store.corrupt" });
+  assert.deepEqual(map.get(blobPath(label)), bad, "a copy not read back leaves the damage where it was");
 });
 
 test("a large object is chunks and an OCI manifest; empty and repeated chunks are stored once", async () => {

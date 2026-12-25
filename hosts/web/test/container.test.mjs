@@ -30,7 +30,7 @@ for (const fixture of ["loan.v6.holo", "Calculator.v5.holo", "template.proof.hol
     const { opened, container } = await started(h, bytes);
     assert.match(container.id, /^blake3:[0-9a-f]{64}$/);
     assert.deepEqual(container.limits, { memoryMaxBytes: 64 * 1024 * 1024, cpuTimePerEventMs: 2000, storageQuotaBytes: 64 * 1024 * 1024 });
-    assert.deepEqual([container.phase, container.recovered, container.lost], ["running", false, null]);
+    assert.deepEqual([container.phase, container.recovered, container.lost], ["running", false, ""]);
     for (const vector of opened.vectors) assert.deepEqual(await container.step(asText(vector.request)), [asText(vector.response)]);
     await container.flush();
     assert.deepEqual(container.saved(), { steps: opened.vectors.length, saved: opened.vectors.length, failed: null });
@@ -49,7 +49,7 @@ test("a later visit finds the saved history under the holospace's identity and g
   await first.container.flush();
   // The tab is gone: no suspend, no terminate. Another library over the same storage.
   const again = await started(await open(map), bytes);
-  assert.deepEqual([again.container.recovered, again.container.lost, again.container.phase], [true, null, "running"]);
+  assert.deepEqual([again.container.recovered, again.container.lost, again.container.phase], [true, "", "running"]);
   assert.equal(again.container.id, first.container.id);
   assert.deepEqual(await again.container.journal(), await first.container.journal());
   const next = again.opened.vectors[4];
@@ -130,7 +130,7 @@ test("an app that keeps a session runs as a container: its state carries across 
   await first.container.flush();
   // A later visit: the session is where its steps left it, though no guest memory was saved.
   const again = await started(await open(map), bytes);
-  assert.deepEqual([again.container.recovered, again.container.lost], [true, null]);
+  assert.deepEqual([again.container.recovered, again.container.lost], [true, ""]);
   assert.deepEqual(await again.container.step("d"), [n(3), "abcd"]);
   assert.equal((await again.container.journal()).length, 3);
   // Suspend and resume, on the kernel's word: the session goes on.
@@ -212,7 +212,7 @@ test("planted: a history whose name cannot be read now is refused, and the name 
   await assert.rejects(started(again, bytes), refuses("store.busy"), "a read that failed is not \"no history\"");
   assert.deepEqual(map.get(tag), before, "nothing was written over the name");
   const later = await started(await open(map), bytes);
-  assert.deepEqual([later.container.recovered, later.container.lost], [true, null], "and the history is taken up again once it reads");
+  assert.deepEqual([later.container.recovered, later.container.lost], [true, ""], "and the history is taken up again once it reads");
 });
 
 test("planted: a history cut short is kept aside before the container starts clean, and the next visit is no lock-out", async () => {
@@ -227,5 +227,5 @@ test("planted: a history cut short is kept aside before the container starts cle
   assert.deepEqual([container.recovered, container.lost], [false, "Your earlier work could not be read. It is kept aside, and you are starting fresh."]);
   assert.equal(new TextDecoder().decode(map.get(`tags/aside/holospace/containers/${cut.slice(7)}`)), cut);
   const again = await started(await open(map), bytes);
-  assert.equal(again.container.lost, null, "the old name was taken away; the second visit begins plainly");
+  assert.equal(again.container.lost, "", "the old name was taken away; the second visit begins plainly");
 });

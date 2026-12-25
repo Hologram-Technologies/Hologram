@@ -517,7 +517,7 @@ try {
   const seen = state.holospace;
   machineKindSeen = state.kind;
   // A machine found damaged was kept aside and begun again (KN-53): the person is told, whatever its phase.
-  const note = `${({ fresh: "", durable: ", kept from an earlier visit" })[seen.recovered] ?? `. ${seen.recovered}`}${seen.kept}`;
+  const note = `${({ fresh: "", durable: ", kept from an earlier visit" })[seen.recovered] ?? `. ${seen.recovered}`}${seen.aside}`;
   say("linux-state", note.replace(/^\. /, ""));
   if (seen.phase === "provisioned") $("linux-open").disabled = $("linux-boot").disabled = $("linux-v64").disabled = $("linux-x64").disabled = false;
   else showLinux(seen, note);

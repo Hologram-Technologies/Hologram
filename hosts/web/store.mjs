@@ -85,6 +85,9 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const answer = await kernels.admission.decide(`${found === label ? "matches" : "differs"} blake3 runtime none`);
     if (answer === "accept") return bytes;
     present.delete(label);
+    // In the tab that writes, the damaged bytes are kept under their own κ and read back whole; only then is the
+    // damaged place let go, so the right bytes put later are written there and read good (KN-53).
+    if (discards() && (await keptWhole(bytes))) await backing.delete(path);
     refuse("store.corrupt", `what the store held under ${label} was not that content; it was refused (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`, { held: label, found: [found], bytes });
   }
 
@@ -195,17 +198,20 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
    * whether a new start may be made: the sentence the person is shown, or "failed now". A tab that only reads keeps
    * nothing aside.
    */
-  async function keepAside(repository, tag, { held, found = [], bytes = new Uint8Array(), code }) {
-    if (!discards()) refuse("store.reading", `only the tab that writes this store keeps ${repository}:${tag} aside`);
-    // The damaged bytes, written under their own κ even when this session believes it has them, and read back whole.
+  /** Writes bytes under their own κ, even when this session believes it has them, and says whether they read back whole. */
+  async function keptWhole(bytes) {
     const own = blobPath(labelOf(bytes));
     await backing.put(own, bytes);
+    const copy = await backing.get(own);
+    return copy !== null && labelOf(copy) === labelOf(bytes);
+  }
+  async function keepAside(repository, tag, { held, found = [], bytes = new Uint8Array(), code }) {
+    if (!discards()) refuse("store.reading", `only the tab that writes this store keeps ${repository}:${tag} aside`);
     const aside = `aside/${repository}`;
     const kept = [held, ...found].filter((label) => LABEL.test(String(label)));
     for (const label of kept) await setTag(aside, label.slice(7), label);
     const back = await Promise.all(kept.map((label) => getTag(aside, label.slice(7))));
-    const copy = await backing.get(own);
-    const whole = copy !== null && String([...back, labelOf(copy)]) === String([...kept, labelOf(bytes)]);
+    const whole = (await keptWhole(bytes)) && String(back) === String(kept);
     // With nothing to keep, nothing was written: the rules answer failed now.
     const { ask } = await import("./kappa-decide.mjs");
     return ask(Uint8Array.of(0x65, Math.min(kept.length, 1), Number(whole), ...enc.encode(code)));
