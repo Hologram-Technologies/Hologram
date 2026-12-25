@@ -107,9 +107,10 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
     // `read.label` is what the tag named, so that what could not be read can be kept aside by its name (KN-53).
     read.label = await store.getTag(repositoryOf(space), "state");
     if (read.label === null) return null;
-    // A state that is named and not in the store is refused, never taken for none.
-    const object = await store.getHeld(read.label);
-    if (object.artifactType !== STATE_TYPE || object.config?.identity !== space.id) return null;
+    // A state that is named and not in the store is refused, never taken for none; so is one of another kind or another
+    // holospace, which a fresh start would otherwise write over (KN-53).
+    const object = await store.getObject(read.label);
+    if (object.artifactType !== STATE_TYPE || object.config?.identity !== space.id) refuse("store.foreign", `${read.label} is not this holospace's state`);
     return object;
   }
   async function persist(space, phase, entries) {
@@ -219,7 +220,7 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
     // Kept bytes belong to a suspend: a running or ended holospace has none.
     if (!store || !label || space.life.state.phase !== "suspended") return null;
     const object = await store.getObject(label, { lazy });
-    if (object === null || object.artifactType !== KEPT_TYPE || object.config?.identity !== space.id || object.config?.saved !== space.life.state.saved) return null;
+    if (object.artifactType !== KEPT_TYPE || object.config?.identity !== space.id || object.config?.saved !== space.life.state.saved) return null;
     // With `lazy` this is a function: everything is verified, and the bytes are put together when it is called.
     return object.bytes;
   }

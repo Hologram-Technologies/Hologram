@@ -392,7 +392,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
       const space = await host.provision(definition, arch, { capabilities, scopes: {}, trusted });
       const hex = space.id.slice(space.id.indexOf(":") + 1);
       const repository = `holospace/${hex}`;
-      const kept = await store.getTag(repository, "grants").then((label) => (label ? store.getObject(label) : null)).catch((error) => { if (error?.code === "store.busy") throw error; return null; });
+      // Answers that cannot be read now are refused; answers found damaged are kept aside, and the app asks again (KN-53).
+      const kept = await store.getTag(repository, "grants").then((label) => (label ? store.getObject(label) : null)).catch((error) => afresh(store, repository, "grants", error).then(() => null));
       // Answers kept for another identity are not this app's, whatever tag points at them.
       const mine = kept?.config?.schema === "holospace/grants/1" && kept.config.identity === space.id ? kept.config : { granted: [], denied: [] };
       const page = { granted: [...(mine.granted ?? [])], denied: [...(mine.denied ?? [])] };
@@ -510,7 +511,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
    *   remove(name)
    */
   async function commandTable(repository, identity) {
-    const kept = await store.getTag(repository, "commands").then((label) => (label ? store.getObject(label) : null)).catch((error) => { if (error?.code === "store.busy") throw error; return null; });
+    // A table that cannot be read now is refused; one found damaged is kept aside, and the table begins empty (KN-53).
+    const kept = await store.getTag(repository, "commands").then((label) => (label ? store.getObject(label) : null)).catch((error) => afresh(store, repository, "commands", error).then(() => null));
     const mine = kept?.config?.schema === "holospace/commands/1" && kept.config.identity === identity ? kept.config.commands : {};
     const table = new Map(Object.entries(mine ?? {}).filter(([name, label]) => COMMAND_NAME.test(name) && /^blake3:[0-9a-f]{64}$/.test(label)));
     const save = async () => {

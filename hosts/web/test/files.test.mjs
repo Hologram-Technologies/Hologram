@@ -421,7 +421,7 @@ test("planted: a workspace found damaged is kept aside under its own name before
   map.set(blobPath(old), enc.encode("not that manifest"));
   const folder = storeFolder(openStore(memoryBacking(map), kernels), "main");
   assert.deepEqual(await names(workspaceProvider(folder)), []);
-  assert.equal(folder.kept(), "Your earlier work could not be read and is kept aside.");
+  assert.equal(folder.kept(), "Your earlier work could not be read. It is kept aside, and you are starting fresh.");
   assert.equal(await store.getTag("aside/workspace/main", old.slice(7)), old, "the old version is named aside");
   // Reload without saving: the old name was taken away once its aside was read back, so the second visit is no lock-out.
   const second = storeFolder(openStore(memoryBacking(map), kernels), "main");

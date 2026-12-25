@@ -96,7 +96,7 @@ test("planted: a history that is another container's, left under this holospace'
   const app = await h.app({ address: labelOf(bytes) });
   await h.store.setTag("holospace/containers", app.id.slice(app.id.indexOf(":") + 1), foreign);
   const { container } = await started(h, bytes);
-  assert.deepEqual([container.recovered, container.lost, container.phase], [false, "Your earlier work could not be read and is kept aside.", "running"]);
+  assert.deepEqual([container.recovered, container.lost, container.phase], [false, "Your earlier work could not be read. It is kept aside, and you are starting fresh.", "running"]);
   assert.equal((await container.journal()).length, 0);
   // The history that was not this container's is kept aside under its own name before the new one is begun (KN-53).
   assert.equal(await h.store.getTag("aside/holospace/containers", foreign.slice(7)), foreign);
@@ -152,7 +152,7 @@ test("planted: a session history that does not answer as it says it did is refus
   const forged = await h.kappa.put("blake3", journalBytes({ containerId: container.id, steps: [{ request: enc.encode("ab"), answer: answersBytes([enc.encode("hex:00000009"), enc.encode("ab")]) }] }));
   await h.store.setTag("holospace/containers", `${app.id.slice(app.id.indexOf(":") + 1)}-session`, forged);
   const again = await started(await open(map), bytes);
-  assert.deepEqual([again.container.recovered, again.container.lost], [false, "Your earlier work could not be read and is kept aside."]);
+  assert.deepEqual([again.container.recovered, again.container.lost], [false, "Your earlier work could not be read. It is kept aside, and you are starting fresh."]);
   assert.equal(new TextDecoder().decode(map.get(`tags/aside/holospace/containers/${forged.slice(7)}`)), forged, "the diverged history is kept aside under its own name (KN-53)");
   assert.deepEqual(await again.container.step("x"), [n(1), "x"]);
 });
@@ -224,7 +224,7 @@ test("planted: a history cut short is kept aside before the container starts cle
   const cut = await h.kappa.put("blake3", whole.subarray(0, whole.length - 3));
   await h.store.setTag("holospace/containers", app.id.slice(app.id.indexOf(":") + 1), cut);
   const { container } = await started(h, bytes);
-  assert.deepEqual([container.recovered, container.lost], [false, "Your earlier work could not be read and is kept aside."]);
+  assert.deepEqual([container.recovered, container.lost], [false, "Your earlier work could not be read. It is kept aside, and you are starting fresh."]);
   assert.equal(new TextDecoder().decode(map.get(`tags/aside/holospace/containers/${cut.slice(7)}`)), cut);
   const again = await started(await open(map), bytes);
   assert.equal(again.container.lost, null, "the old name was taken away; the second visit begins plainly");

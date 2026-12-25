@@ -309,7 +309,7 @@ test("durable: damaged or misdirected storage is never resumed", async () => {
   const myTag = map.get(tagOf(mine));
   map.set(tagOf(mine), map.get(tagOf(theirs)));
   let space = await hostOver().provision({ app: "blake3:mine" }, "riscv64");
-  assert.deepEqual([space.recovered, space.life.state.phase], ["fresh", "provisioned"], "another holospace's state is not mine");
+  assert.deepEqual([space.recovered, space.life.state.phase], ["Your earlier work could not be read. It is kept aside, and you are starting fresh.", "provisioned"], "another holospace's state is not mine, and is kept aside before mine starts fresh (KN-53)");
   map.set(tagOf(mine), myTag);
 
   // Someone edits a byte of my stored state.
@@ -318,7 +318,7 @@ test("durable: damaged or misdirected storage is never resumed", async () => {
   const good = map.get(chunk);
   map.set(chunk, enc.encode(dec.decode(good).replace("my secret", "MY secret")));
   space = await hostOver().provision({ app: "blake3:mine" }, "riscv64");
-  assert.deepEqual([space.recovered, space.life.state.phase], ["Your earlier work could not be read and is kept aside.", "provisioned"], "damaged state is not trusted, and the holospace says why it is fresh");
+  assert.deepEqual([space.recovered, space.life.state.phase], ["Your earlier work could not be read. It is kept aside, and you are starting fresh.", "provisioned"], "damaged state is not trusted, and the holospace says why it is fresh");
   // It is kept aside under its own name and read back before the fresh start (KN-53), so the next suspend loses nothing.
   assert.equal(dec.decode(map.get(`tags/aside/holospace/${mine.id.slice(7)}/${dec.decode(myTag).slice(7)}`)), dec.decode(myTag));
 

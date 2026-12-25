@@ -74,7 +74,8 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
   }
   /**
    * The bytes a label stands for, or null when the store does not hold them. Bytes that no longer hash
-   * to the label are refused by the admission kernel, removed, and reported as store.corrupt.
+   * to the label are refused by the admission kernel and reported as store.corrupt, with the bytes found. They are
+   * left where they are: what a damaged thing held is kept aside under its own κ (keepAside) before its name goes.
    */
   async function getBlob(label) {
     const path = blobPath(label);
@@ -83,11 +84,8 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const found = labelOf(bytes);
     const answer = await kernels.admission.decide(`${found === label ? "matches" : "differs"} blake3 runtime none`);
     if (answer === "accept") return bytes;
-    // Only the tab that writes the store moves them from the place they do not belong, keeping them under their own κ
-    // first, so damage loses nothing (KN-53); one that only reads refuses the bytes and leaves them.
-    if (discards()) { await putBlob(bytes); await backing.delete(path); }
     present.delete(label);
-    refuse("store.corrupt", `what the store held under ${label} was not that content; it was ${discards() ? "discarded" : "refused"} (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`, { found: [found] });
+    refuse("store.corrupt", `what the store held under ${label} was not that content; it was refused (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`, { held: label, found: [found], bytes });
   }
 
   /**
@@ -140,8 +138,9 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
    * once it is certain to be used, holding its real data in between and not its empty pages.
    */
   async function getObject(label, { lazy = false } = {}) {
+    // A label that is asked for is named somewhere: one the store does not hold is refused, never taken for none (KN-53).
     const manifestBytes = await getBlob(label);
-    if (manifestBytes === null) return null;
+    if (manifestBytes === null) refuse("store.missing", `${label} is named but not in the store`, { held: label });
     let manifest;
     try { manifest = JSON.parse(dec.decode(manifestBytes)); } catch { refuse("store.manifest", `${label} is not a manifest`); }
     if (manifest?.schemaVersion !== 2 || manifest.mediaType !== MANIFEST_TYPE || !Array.isArray(manifest.layers) || !LABEL.test(manifest.config?.digest ?? "")) refuse("store.manifest", `${label} is not a manifest this store wrote`);
@@ -198,29 +197,28 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
    */
   async function keepAside(repository, tag, { held, found = [], bytes = new Uint8Array(), code }) {
     if (!discards()) refuse("store.reading", `only the tab that writes this store keeps ${repository}:${tag} aside`);
-    await putBlob(bytes);
+    // The damaged bytes, written under their own κ even when this session believes it has them, and read back whole.
+    const own = blobPath(labelOf(bytes));
+    await backing.put(own, bytes);
     const aside = `aside/${repository}`;
     const kept = [held, ...found].filter((label) => LABEL.test(String(label)));
     for (const label of kept) await setTag(aside, label.slice(7), label);
     const back = await Promise.all(kept.map((label) => getTag(aside, label.slice(7))));
+    const copy = await backing.get(own);
+    const whole = copy !== null && String([...back, labelOf(copy)]) === String([...kept, labelOf(bytes)]);
+    // With nothing to keep, nothing was written: the rules answer failed now.
     const { ask } = await import("./kappa-decide.mjs");
-    return ask(Uint8Array.of(0x65, 1, Number(back.join() === kept.join()), ...enc.encode(code)));
+    return ask(Uint8Array.of(0x65, Math.min(kept.length, 1), Number(whole), ...enc.encode(code)));
   }
   /**
    * After a new start (KN-53), the old name is taken away, here and nowhere else, and only while it still holds what was
-   * read, so the next visit does not meet the same damage again. A name that is gone reads as no bytes. It follows
-   * keepAside only, which a tab that only reads is refused.
+   * read, so the next visit does not meet the same damage again. It follows keepAside only, which a tab that only
+   * reads is refused.
    */
   async function dropAside(repository, tag, held) {
-    if (dec.decode(new Uint8Array(await backing.get(tagPath(repository, tag)))) === String(held)) await backing.delete(tagPath(repository, tag));
+    const now = await backing.get(tagPath(repository, tag));
+    if (now !== null && dec.decode(now) === String(held)) await backing.delete(tagPath(repository, tag));
   }
-  /** What a name holds, by `read` (getObject, or getBlob): one that is not in the store is refused (store.missing), never taken for none. */
-  async function getHeld(label, read = getObject) {
-    const held = await read(label);
-    if (held === null) refuse("store.missing", `${label} is named but not in the store`);
-    return held;
-  }
-
   return Object.freeze({
     kind: backing.kind, durable: backing.durable,
     putBlob, getBlob, putObject, getObject,
@@ -236,7 +234,7 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
       const prefix = `${tagPath(repository, "x").slice(0, -1)}`;
       return (await backing.keys(prefix)).map((path) => path.slice(prefix.length)).filter((tag) => !tag.includes("/"));
     },
-    setTag, getTag, keepAside, dropAside, getHeld,
+    setTag, getTag, keepAside, dropAside,
     deleteTag: (repository, tag) => backing.delete(tagPath(repository, tag)),
   });
 }

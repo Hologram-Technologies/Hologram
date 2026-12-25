@@ -43,7 +43,9 @@ export function storeFolder(store, name) {
   async function read(label) {
     const found = new Map();
     if (label === null) return found;
-    const manifest = JSON.parse(dec.decode(await store.getHeld(label, store.getBlob)));
+    const bytes = await store.getBlob(label);
+    if (bytes === null) refuse("store.missing", `${repository} names ${label}, which is not in the store`);
+    const manifest = JSON.parse(dec.decode(bytes));
     if (manifest?.schemaVersion !== 2 || manifest.artifactType !== WORKSPACE_TYPE || !Array.isArray(manifest.layers)) refuse("fs.workspace", `${repository} does not name a workspace`);
     for (const layer of manifest.layers) {
       const path = layer.annotations?.[TITLE];

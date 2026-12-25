@@ -32,8 +32,8 @@ test("a blob comes back only while its bytes still hash to its label", async () 
   // Someone edits the browser's storage.
   map.set(blobPath(label), enc.encode("kept by c0ntent"));
   await assert.rejects(store.getBlob(label), { code: "store.corrupt" });
-  assert.equal(await store.getBlob(label), null, "the bad bytes were discarded, not kept");
-  assert.deepEqual(await store.getBlob(labelOf(enc.encode("kept by c0ntent"))), enc.encode("kept by c0ntent"), "and kept under their own κ, so damage loses nothing (KN-53)");
+  await assert.rejects(store.getBlob(label), { code: "store.corrupt" }, "the bad bytes are refused each time, never returned");
+  assert.deepEqual(map.get(blobPath(label)), enc.encode("kept by c0ntent"), "and left where they are, so damage loses nothing until it is kept aside (KN-53)");
 });
 
 test("a large object is chunks and an OCI manifest; empty and repeated chunks are stored once", async () => {
@@ -129,7 +129,7 @@ test("planted: a tag whose bytes are not a label is refused, then kept aside, re
   map.set("tags/holospace/abc/state", enc.encode("not a label"));
   const error = await store.getTag("holospace/abc", "state").catch((e) => e);
   assert.equal(error.code, "store.unlabelled", "damage is refused, never answered as absent");
-  assert.equal(await afresh(store, "holospace/abc", "state", error), "Your earlier work could not be read and is kept aside.");
+  assert.equal(await afresh(store, "holospace/abc", "state", error), "Your earlier work could not be read. It is kept aside, and you are starting fresh.");
   const first = labelOf(enc.encode("not a label"));
   assert.equal(await store.getTag("aside/holospace/abc", first.slice(7)), first);
   assert.deepEqual(await store.getBlob(first), enc.encode("not a label"), "the damaged bytes are kept as they were");
@@ -163,14 +163,14 @@ test("planted: a damaged object is kept aside with its damaged bytes' own κ; a 
   await store.setTag("holospace/abc", "state", put.manifest);
   map.set(blobPath(put.manifest), enc.encode("not that manifest"));
   const damaged = await store.getObject(put.manifest).catch((e) => e);
-  assert.equal(await afresh(store, "holospace/abc", "state", damaged, put.manifest), "Your earlier work could not be read and is kept aside.");
+  assert.equal(await afresh(store, "holospace/abc", "state", damaged, put.manifest), "Your earlier work could not be read. It is kept aside, and you are starting fresh.");
   assert.equal(await store.getTag("aside/holospace/abc", put.manifest.slice(7)), put.manifest);
   const bad = labelOf(enc.encode("not that manifest"));
   assert.equal(await store.getTag("aside/holospace/abc", bad.slice(7)), bad, "the aside finds the damaged bytes too");
   assert.deepEqual(await store.getBlob(bad), enc.encode("not that manifest"));
   const gone = labelOf(enc.encode("held elsewhere"));
   await store.setTag("holospace/abc", "state", gone);
-  const missing = await store.getHeld(gone).catch((e) => e);
+  const missing = await store.getObject(gone).catch((e) => e);
   assert.equal(missing.code, "store.missing", "a named object not in the store is refused, never taken for none");
   assert.equal(await afresh(store, "holospace/abc", "state", missing, gone), "Your earlier work could not be found here. Its name is kept.");
   assert.equal(await store.getTag("aside/holospace/abc", gone.slice(7)), gone, "the name is kept, so the work is found again if its bytes come back");
@@ -179,4 +179,19 @@ test("planted: a damaged object is kept aside with its damaged bytes' own κ; a 
   await assert.rejects(afresh(store, "holospace/abc", "state", unknown, put.manifest), { code: "store.something-new" });
   await assert.rejects(afresh(store, "holospace/abc", "state", new Error("no code"), put.manifest), { message: "no code" });
   assert.equal((await store.tagsOf("aside/holospace/abc")).length, 3, "an unknown code kept nothing aside");
+});
+
+test("planted: with nothing to keep, or a copy that does not read back whole, no new start is made", async () => {
+  const { store } = fresh();
+  const nameless = Object.assign(new Error("damaged, but nothing named"), { code: "store.corrupt" });
+  await assert.rejects(afresh(store, "holospace/abc", "state", nameless), { message: "damaged, but nothing named" }, "nothing kept is failed now");
+  const map = new Map();
+  const keeps = memoryBacking(map);
+  const bad = enc.encode("damaged bytes");
+  // A backing that accepts the copy and keeps nothing of it.
+  const forgets = { ...keeps, put: async (path, bytes) => { if (path !== blobPath(labelOf(bad))) await keeps.put(path, bytes); } };
+  const leaky = openStore(forgets, kernels);
+  const held = labelOf(enc.encode("a name"));
+  const error = Object.assign(new Error("damaged"), { code: "store.corrupt", found: [labelOf(bad)], bytes: bad });
+  await assert.rejects(afresh(leaky, "holospace/abc", "state", error, held), { message: "damaged" }, "a copy not read back whole is failed now");
 });
