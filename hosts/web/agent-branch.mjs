@@ -16,7 +16,7 @@ import { createVfs } from "./vfs.mjs";
 import { labelOf } from "./store.mjs";
 import { ask, settle, standingWord } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
-import { CORE_PROJECTS, decideDoor, isCore, projectName } from "./door.mjs";
+import { decideDoor, isCore, isCoreProject, projectName } from "./door.mjs";
 import { sourceKind } from "./source-kind.mjs";
 
 export const CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
@@ -144,7 +144,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     // the toolchain creating them, not an agent changing the core. Any other write of them, and any write in a kernel
     // project, is the door word's.
     const bound = ["template.lock", "template-contract.json"].includes(rel.split("/").pop());
-    const made = principal === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !CORE_PROJECTS.includes(nameOf(projectOf(rel) ?? ""));
+    const made = principal === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !isCoreProject(nameOf(projectOf(rel) ?? ""));
     if (!made && isCore(rel, projectOf, nameOf)) {
       const door = await decideDoor(kernels, { reversible: "yes", core: "yes", principal: "agent", consent: "none", checks: "none", alternative: "none" });
       if (door !== "go") refuse("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
