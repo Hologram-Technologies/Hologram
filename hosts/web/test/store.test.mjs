@@ -107,13 +107,13 @@ test("an object with a damaged or missing chunk is refused whole", async () => {
   const good = map.get(third);
   const damaged = good.slice(); damaged[1] ^= 1; map.set(third, damaged);
   await assert.rejects(store.getObject(put.manifest), { code: "store.corrupt" });
-  await assert.rejects(store.getObject(put.manifest), { code: "store.missing" }, "the damaged chunk is gone, so the object is incomplete");
+  await assert.rejects(store.getObject(put.manifest), { code: "store.corrupt" }, "the damaged chunk is refused again, never deleted, so nothing wrong is returned");
   map.set(third, good);
   assert.ok(await store.getObject(put.manifest));
   // A manifest that is not one.
   const { label } = await store.putBlob(enc.encode("not json"));
   await assert.rejects(store.getObject(label), { code: "store.manifest" });
-  assert.equal(await store.getObject(labelOf(enc.encode("absent"))), null);
+  await assert.rejects(store.getObject(labelOf(enc.encode("absent"))), { code: "store.missing" }, "an object asked for is named somewhere: one not held is refused, never taken for none");
 });
 
 test("a tag points at a manifest and can be set conditionally", async () => {

@@ -208,7 +208,7 @@ test("planted: a history whose name cannot be read now is refused, and the name 
   const backing = backingOf(map);
   let once = true;
   const failing = { ...backing, get: async (at) => { if (once && at === tag) { once = false; throw Object.assign(new Error("not now"), { code: "store.busy" }); } return backing.get(at); } };
-  const again = openHolospace({ base: root, fetchBytes: fromDisk, backing: failing, locks: null });
+  const again = await openHolospace({ base: root, fetchBytes: fromDisk, backing: failing, locks: null });
   await assert.rejects(started(again, bytes), refuses("store.busy"), "a read that failed is not \"no history\"");
   assert.deepEqual(map.get(tag), before, "nothing was written over the name");
   const later = await started(await open(map), bytes);

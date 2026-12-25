@@ -408,7 +408,7 @@ test("planted: a workspace read that fails now is refused, and the next save kee
   await assert.rejects(fs.readDirectory(""), refuses("store.busy"), "a read that failed is not an empty workspace");
   await fs.writeFile("c.txt", enc.encode("c"));
   assert.deepEqual(await names(workspaceProvider(storeFolder(openStore(memoryBacking(map), kernels), "main"))), ["a.txt", "b.txt", "c.txt"], "the good version stood, and was read again");
-  assert.equal(folder.kept(), null);
+  assert.equal(await folder.kept(), "");
 });
 
 test("planted: a workspace found damaged is kept aside under its own name before it is begun again", async () => {
@@ -421,19 +421,19 @@ test("planted: a workspace found damaged is kept aside under its own name before
   map.set(blobPath(old), enc.encode("not that manifest"));
   const folder = storeFolder(openStore(memoryBacking(map), kernels), "main");
   assert.deepEqual(await names(workspaceProvider(folder)), []);
-  assert.equal(folder.kept(), "Your earlier work could not be read. It is kept aside, and you are starting fresh.");
+  assert.equal(await folder.kept(), "Your earlier work could not be read. It is kept aside, and you are starting fresh.");
   assert.equal(await store.getTag("aside/workspace/main", old.slice(7)), old, "the old version is named aside");
   // Reload without saving: the old name was taken away once its aside was read back, so the second visit is no lock-out.
   const second = storeFolder(openStore(memoryBacking(map), kernels), "main");
   assert.deepEqual(await names(workspaceProvider(second)), []);
-  assert.equal(second.kept(), null, "the second visit begins plainly; the old version is still named aside");
+  assert.equal(await second.kept(), "", "the second visit begins plainly; the old version is still named aside");
   await workspaceProvider(second).writeFile("d.txt", enc.encode("d"));
   assert.deepEqual(await names(workspaceProvider(storeFolder(openStore(memoryBacking(map), kernels), "main"))), ["d.txt"]);
   assert.equal(await store.getTag("aside/workspace/main", old.slice(7)), old);
   // An empty first start still works.
   const blank = storeFolder(openStore(memoryBacking(), kernels), "main");
   assert.deepEqual(await names(workspaceProvider(blank)), []);
-  assert.equal(blank.kept(), null);
+  assert.equal(await blank.kept(), "");
 });
 
 test("planted: a workspace whose manifest is gone keeps its name aside, and is no lock-out on the next visit", async () => {
@@ -445,7 +445,7 @@ test("planted: a workspace whose manifest is gone keeps its name aside, and is n
   map.delete(blobPath(old));
   const folder = storeFolder(openStore(memoryBacking(map), kernels), "main");
   assert.deepEqual(await names(workspaceProvider(folder)), []);
-  assert.equal(folder.kept(), "Your earlier work could not be found here. Its name is kept.");
+  assert.equal(await folder.kept(), "Your earlier work could not be found here. Its name is kept.");
   const again = storeFolder(openStore(memoryBacking(map), kernels), "main");
   await workspaceProvider(again).writeFile("b.txt", enc.encode("b"));
   assert.deepEqual(await names(workspaceProvider(again)), ["b.txt"]);
