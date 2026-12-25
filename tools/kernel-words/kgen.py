@@ -26,11 +26,15 @@ class K:
         out = parts[0]
         for x in parts[1:]: out = f"({out} && {x})"
         return out
+    def reasons(self):
+        # The import of the shared list of answers a word's spec names ("reasons"), for its model and its proofs alike.
+        shared = self.s.get("reasons")
+        return f"\\importmodule{{{shared['module']}}}\n" if shared else ""
 
     def model(self):
         p, R, L = self.p, self.req, "(Foundation.Bytes::byteLength s)"
         shared = self.s.get("reasons")
-        out = [HEAD.format(m=self.mod, imports="\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n" + (f"\\importmodule{{{shared['module']}}}\n" if shared else ""))]
+        out = [HEAD.format(m=self.mod, imports="\\importmodule{Foundation.Bytes}\n\\importmodule{Foundation.View.Text.V1.Model}\n" + self.reasons())]
         defs = []
         for f in self.fields:
             for i, v in enumerate(f["values"]):
@@ -93,8 +97,7 @@ class K:
     def proofs(self):
         p, q = self.p, self.mod + "::"
         shared = self.s.get("reasons")
-        reasons = f"\\importmodule{{{shared['module']}}}\n" if shared else ""
-        out = HEAD.format(m=self.mod + "Proofs", imports=f"\\importmodule{{{self.mod}}}\n" + reasons)
+        out = HEAD.format(m=self.mod + "Proofs", imports=f"\\importmodule{{{self.mod}}}\n" + self.reasons())
         names = [self.a(o) for o in self.s["outcomes"]] + [self.c(f["name"], v) for f in self.fields for v in f["values"]]
         names += [f"{p}Judge"] + [f"{p}Rule{i}" for i in range(1, len(self.s["rules"]) + 1)]
         names = sorted(names)
@@ -106,6 +109,17 @@ class K:
             judged = f"(({q}{p}Judge request) =? ({q}{self.a(prop['then'])}))"
             last = judged if prop["kind"] == "never" else f"(not {judged})"
             body = self.conj(bounds + conds + [last])
+            if self.s.get("proofs") == "closed":
+                # The closed form: the guarantee over every request the fields define, each written out, so `decide`
+                # evaluates the judge on each and nothing is split. It says nothing of a request whose field is outside
+                # its values; the word's decoder yields none (each Parse answers only a listed value).
+                combos = [[]]
+                for f in self.fields: combos = [c + [(f["name"], i)] for c in combos for i in range(len(f["values"]))]
+                asks = [f"({p}BreaksInv{num} (record {q}{self.req} {{{', '.join(f'{n} := {i}' for n, i in c)}}}))" for c in combos]
+                some = asks[0]
+                for x in asks[1:]: some = f"({some} || {x})"
+                parts.append(f"definition{{\n  name: {p}BreaksInv{num},\n  parameters: [request : {q}{self.req}],\n  result: Bool,\n  body: {body}\n}}\n\ndefinition{{\n  name: {p}SomeBreaksInv{num},\n  parameters: [],\n  result: Bool,\n  body: {some}\n}}\n\ntheorem{{\n  name: {p}Inv{num}Holds,\n  parameters: [],\n  statement: (({p}SomeBreaksInv{num}) = false),\n  proof: decide{{}},\n  axioms: []\n}}\n\n")
+                continue
             dl = ",\n".join(f"      {q}{n}" for n in names) + f",\n      {p}BreaksInv{num}"
             parts.append(f"definition{{\n  name: {p}BreaksInv{num},\n  parameters: [request : {q}{self.req}],\n  result: Bool,\n  body: {body}\n}}\n\ntheorem{{\n  name: {p}Inv{num}Holds,\n  parameters: [request : {q}{self.req}],\n  statement: (({p}BreaksInv{num} request) = false),\n  proof: linear_arithmetic{{\n    definitions: [\n{dl}\n    ]\n  }},\n  axioms: [Quot.sound, propext]\n}}\n\n")
         # Each answer is the shared list's own code, proved, so the word and the list cannot drift apart.

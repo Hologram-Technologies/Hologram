@@ -113,6 +113,14 @@ const standIn = await (async () => {
   return { files, label: labelOf(listing), asked: [], labelOf };
 })();
 
+// The site's own objects, where stores.json names them (./self/kappa/<hex>): the loan app under its own label, and the same
+// bytes under the Calculator's label, which they are not, while the test of them runs (`on`); for every other test the site
+// holds neither. Every hex asked is noted.
+const selfKappa = await (async () => {
+  const [loan, calculator] = await Promise.all(["evaluator-loan", "Calculator"].map(async (name) => new Uint8Array(await readFile(join(root, `fixtures/${name}.holo`)))));
+  return { bytes: loan, held: standIn.labelOf(loan).slice(7), planted: standIn.labelOf(calculator).slice(7), asked: [], on: false };
+})();
+
 // Prism IDE itself, for the test of the whole edit loop. HOLOSPACE_IDE_SITE names a folder PrismPM's IDE tools wrote
 // (ide/tools/build-offline-site.mjs: its ide.json names its label), served here by path: an IDE before it is published.
 // Without it, it is the IDE this repository pins (ide.json), taken by its label from the store it is published in,
@@ -165,6 +173,9 @@ let ideDefault = null;
 let originSetting = null;
 // A Prism store as prism-code push writes one: objects at /store/<64 hex of their label>.
 const storeObjects = new Map();
+// The launch page's cases: the door kernel's pin answered wrong, and a stores.json other than the printed one, with the
+// paths asked under the store that other list names.
+const launchCase = { wrongDoor: false, stores: null, elsewhere: [] };
 const server = createServer(async (request, response) => {
   if (down) return request.socket.destroy();
   try {
@@ -175,6 +186,22 @@ const server = createServer(async (request, response) => {
       response.setHeader("content-type", types[".holo"]);
       return response.end(JSON.stringify({ format: "holo-game", v: 1, title: "A test ROM", system: "gb", rom: "AAAA" }));
     }
+    if (pathname.startsWith("/self/kappa/")) selfKappa.asked.push(pathname.slice(12));
+    if (selfKappa.on && (pathname === `/self/kappa/${selfKappa.held}` || pathname === `/self/kappa/${selfKappa.planted}`)) {
+      response.setHeader("content-type", types[".holo"]);
+      return response.end(selfKappa.bytes);
+    }
+    if (launchCase.wrongDoor && pathname === "/kernels/kernel.json") {
+      const pinned = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8"));
+      for (const one of pinned.onDemand) if (one.name === "door") one.blake3 = one.blake3.replace(/.$/, (c) => (c === "0" ? "1" : "0"));
+      response.setHeader("content-type", "application/json");
+      return response.end(JSON.stringify(pinned));
+    }
+    if (launchCase.stores !== null && pathname === "/stores.json") {
+      response.setHeader("content-type", "application/json");
+      return response.end(launchCase.stores);
+    }
+    if (pathname.startsWith("/elsewhere/")) launchCase.elsewhere.push(pathname.slice(11));
     if (pathname === "/fixtures/altered.holo") {
       const altered = new Uint8Array(await readFile(join(root, "fixtures/Calculator.holo")));
       altered[altered.length >> 1] ^= 1;
@@ -340,7 +367,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await ready(page);
       const kernels = await page.evaluate(() => window.holospace.kernels);
       // The Holospace, work and runtime kernels' words, and those of each kernel loaded when first asked (the agent's, the net's, the voice's, the fleet's, the names'), as kernel.json pins them.
-      const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.filter((k) => k.name === "agent" || k.name === "net" || k.name === "voice" || k.name === "fleet" || k.name === "names").flatMap((k) => k.words);
+      const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.filter((k) => k.name === "agent" || k.name === "net" || k.name === "voice" || k.name === "fleet" || k.name === "names" || k.name === "door").flatMap((k) => k.words);
       assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "substitute", "format", "tree", "appwindow", "appdialog", "appfile", "appfetch", "appexternal", "appipc", "appapi", ...agentWords].sort());
 
       const good = await open(page, "./fixtures/Calculator.holo");
@@ -1485,6 +1512,83 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
+
+  test(`${name}: a label alone opens an app the site itself holds; one it does not hold waits for its file, and other bytes are refused`, async () => {
+    const browser = await playwright[name].launch();
+    selfKappa.on = true;
+    try {
+      // Each case in a fresh page with an empty store: only the site's own objects (stores.json) can answer.
+      const opened = async (hex) => {
+        const page = await browser.newPage();
+        await page.goto(`${url}space.html#app=blake3:${hex}`);
+        await page.waitForFunction(() => window.holospace?.ready === true || document.getElementById("verdict")?.textContent.includes("Waiting for the app's file."), null, { timeout: 60_000 });
+        const seen = await page.evaluate(() => [window.holospace?.app?.address ?? null, document.getElementById("verdict")?.textContent.includes("Waiting for the app's file.")]);
+        await page.close();
+        return seen;
+      };
+      // Held by the site: the bytes at ./self/kappa/<hex> are the label, and the app opens.
+      assert.deepEqual(await opened(selfKappa.held), [`blake3:${selfKappa.held}`, false]);
+      // Not held: the site was asked and had nothing, so the page waits for the file, as it does today.
+      const unheld = "ab".repeat(32);
+      assert.deepEqual(await opened(unheld), [null, true]);
+      // Other bytes under a label: asked for and answered, refused because they are not that label, and the page waits.
+      assert.deepEqual(await opened(selfKappa.planted), [null, true]);
+      assert.deepEqual([unheld, selfKappa.planted].filter((hex) => !selfKappa.asked.includes(hex)), [], "the site's own objects were asked");
+    } finally { selfKappa.on = false; await browser.close(); }
+  });
+
+  test(`${name}: the launch page hands a Telegram link on to the main page, keeps none of Telegram's values, and falls back to the start page`, async () => {
+    const browser = await playwright[name].launch();
+    const MARK = "telegram-value-not-to-keep";
+    selfKappa.on = true;
+    try {
+      // One case: open the launch page, wait until it hands on, and say where it went, what was asked and what was kept.
+      const handed = async (suffix, { context = null, wait = "ready" } = {}) => {
+        const page = await (context ?? browser).newPage();
+        const asked = [];
+        page.on("request", (request) => asked.push(request.url()));
+        const started = Date.now();
+        await page.goto(`${url}telegram.html${suffix}`);
+        await page.waitForURL(/\/space\.html/, { timeout: 60_000 });
+        const ms = Date.now() - started;
+        if (wait === "ready") await page.waitForFunction(() => window.holospace?.ready === true || /Waiting for the app's file\.|named by its BLAKE3 label/.test(document.getElementById("verdict")?.textContent ?? ""), null, { timeout: 60_000 });
+        const seen = await page.evaluate(() => ({ at: location.href, hash: location.hash, app: window.holospace?.app?.address ?? null, verdict: document.getElementById("verdict")?.textContent ?? "", kept: JSON.stringify({ ...localStorage, ...sessionStorage }) }));
+        assert.ok(![seen.at, seen.kept, ...asked].some((text) => text.includes(MARK)), `no Telegram value is carried, kept or sent: ${seen.at}`);
+        if (!context) await page.close();
+        return { ...seen, ms };
+      };
+      const held = selfKappa.held;
+      // A start value: the app it names, the colon written %3A, read as the plain-colon link reads.
+      const start = await handed(`?tgWebAppStartParam=${held}#tgWebAppData=${MARK}&tgWebAppVersion=9.6`);
+      assert.equal(new URL(start.at).hash, `#app=blake3%3A${held}`);
+      assert.equal(decodeURIComponent(start.hash.slice(1)), `app=blake3:${held}`);
+      assert.equal(start.app, `blake3:${held}`);
+      console.log(`# ${name}: launch page: ${start.ms} ms from open to handed-on link`);
+      // An app in the address: only app (and bundle) is carried; a link's own store (holo=) is not.
+      const inHash = await handed(`#app=blake3:${held}&holo=./fixtures/evaluator-loan.holo&tgWebAppData=${MARK}`);
+      assert.equal(new URLSearchParams(inHash.hash.slice(1)).get("holo"), null);
+      assert.equal(inHash.app, `blake3:${held}`);
+      // Neither: the start page.
+      const neither = await handed(`#tgWebAppData=${MARK}`, { wait: "none" });
+      assert.equal(new URL(neither.at).pathname.endsWith("/space.html") && new URL(neither.at).hash, "");
+      // The door kernel's pin answered wrong: its word cannot answer, and the page takes the start page.
+      launchCase.wrongDoor = true;
+      const wrong = await handed(`?tgWebAppStartParam=${held}#tgWebAppData=${MARK}`, { wait: "none" });
+      launchCase.wrongDoor = false;
+      assert.equal(new URL(wrong.at).hash, "");
+      // A start value one digit short travels as a link, and the main page refuses it as it refuses any such address.
+      const short = await handed(`?tgWebAppStartParam=${held.slice(1)}#tgWebAppData=${MARK}`);
+      assert.match(short.verdict, /named by its BLAKE3 label/);
+      // Online, two opens in one browser across a change of stores.json: the second reads the new list, not a kept copy.
+      const context = await browser.newContext();
+      await handed(`?tgWebAppStartParam=${held}`, { context });
+      launchCase.stores = JSON.stringify({ stores: ["./elsewhere/"] });
+      const other = "cd".repeat(32);
+      await handed(`?tgWebAppStartParam=${other}`, { context });
+      assert.ok(launchCase.elsewhere.includes(other), "the second open asked the store the new stores.json names");
+      await context.close();
+    } finally { selfKappa.on = false; launchCase.wrongDoor = false; launchCase.stores = null; await browser.close(); }
+  });
 }
 
 // The frame's address bar opens another app in its own holospace by the name the Prism index gives it, its SHA-256.
@@ -1680,7 +1784,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const { labelOf } = await import("../store.mjs");
     const library = JSON.parse(await readFile(join(root, "library.json"), "utf8"));
     assert.equal(library.schema, "holospace/library/1");
-    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-fleet-kernel.holo", "kernels/holospace-names-kernel.holo"]);
+    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-fleet-kernel.holo", "kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"]);
     for (const file of library.files) {
       const bytes = new Uint8Array(await readFile(join(root, file.path)));
       assert.deepEqual([labelOf(bytes), bytes.length], [file.blake3, file.size], file.path);
@@ -2465,7 +2569,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const forged = await (await browser.newContext()).newPage();
       await forged.goto(`${url}space.html#holo://${label}?from=${url}store/`);
       await forged.waitForFunction(() => !document.getElementById("choose").hidden, null, { timeout: 60_000 });
-      assert.match(await forged.evaluate(() => document.getElementById("verdict").textContent), /None of the 1 stores asked holds/);
+      assert.match(await forged.evaluate(() => document.getElementById("verdict").textContent), /None of the 2 stores asked holds/);
       const bad = await (await browser.newContext()).newPage();
       await bad.goto(`${url}space.html#holo://sha256:${label.slice(7)}`);
       await bad.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });

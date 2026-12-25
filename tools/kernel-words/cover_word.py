@@ -32,6 +32,9 @@ def covering(k):
     first = [f["values"][0] for f in k.fields]
     vec += [(f"{k.p} " + " ".join(first[:-1]), "invalid"), (f"{k.p} " + " ".join(first + first[:1]), "invalid"), (f"{k.p} maybe " + " ".join(first[1:]), "invalid"), (k.p, "invalid")]
     assert max(len(q) for q, _ in vec) <= 112
+    # A spec may list further malformed requests under "refusals" (the text after the word), each answered invalid. One
+    # may be longer than the reader's bound: that it is refused is what it shows, so these are added after the check above.
+    vec += [(f"{k.p} {q}", "invalid") for q in k.s.get("refusals", [])]
     return vec
 
 def replace_vectors(s, k, vec):

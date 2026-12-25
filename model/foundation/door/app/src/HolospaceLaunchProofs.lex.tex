@@ -1,0 +1,229 @@
+\begin{lexlean}{HolospaceLaunchProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceLaunch}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: launchBreaksInv001,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request app) =? (HolospaceLaunch::launchAppApp))) && (not ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerHash))))
+}
+
+definition{
+  name: launchSomeBreaksInv001,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv001 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv001 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv001 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv001 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv001 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv001 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv001 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv001 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv001Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv001) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv002,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request bundle) =? (HolospaceLaunch::launchBundleBundle))) && (not ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerHash))))
+}
+
+definition{
+  name: launchSomeBreaksInv002,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv002 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv002 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv002 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv002 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv002 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv002 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv002 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv002 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv002Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv002) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv003,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request app) =? (HolospaceLaunch::launchAppApp))) && ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerParam)))
+}
+
+definition{
+  name: launchSomeBreaksInv003,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv003 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv003 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv003 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv003 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv003 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv003 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv003 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv003 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv003Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv003) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv004,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request bundle) =? (HolospaceLaunch::launchBundleBundle))) && ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerParam)))
+}
+
+definition{
+  name: launchSomeBreaksInv004,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv004 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv004 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv004 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv004 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv004 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv004 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv004 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv004 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv004Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv004) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv005,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request param) =? (HolospaceLaunch::launchParamNoparam))) && ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerParam)))
+}
+
+definition{
+  name: launchSomeBreaksInv005,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv005 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv005 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv005 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv005 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv005 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv005 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv005 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv005 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv005Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv005) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv006,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request app) =? (HolospaceLaunch::launchAppNoapp))) && ((project request bundle) =? (HolospaceLaunch::launchBundleNobundle))) && ((project request param) =? (HolospaceLaunch::launchParamParam))) && (not ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerParam))))
+}
+
+definition{
+  name: launchSomeBreaksInv006,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv006 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv006 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv006 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv006 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv006 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv006 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv006 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv006 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv006Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv006) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv007,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request app) =? (HolospaceLaunch::launchAppNoapp))) && ((project request bundle) =? (HolospaceLaunch::launchBundleNobundle))) && ((project request param) =? (HolospaceLaunch::launchParamNoparam))) && (not ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerStart))))
+}
+
+definition{
+  name: launchSomeBreaksInv007,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv007 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv007 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv007 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv007 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv007 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv007 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv007 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv007 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv007Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv007) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv008,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request app) =? (HolospaceLaunch::launchAppApp))) && ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerStart)))
+}
+
+definition{
+  name: launchSomeBreaksInv008,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv008 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv008 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv008 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv008 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv008 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv008 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv008 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv008 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv008Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv008) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv009,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request bundle) =? (HolospaceLaunch::launchBundleBundle))) && ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerStart)))
+}
+
+definition{
+  name: launchSomeBreaksInv009,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv009 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv009 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv009 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv009 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv009 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv009 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv009 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv009 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv009Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv009) = false),
+  proof: decide{},
+  axioms: []
+}
+
+definition{
+  name: launchBreaksInv010,
+  parameters: [request : HolospaceLaunch::LaunchRequest],
+  result: Bool,
+  body: ((((((project request app) <? 2) && ((project request bundle) <? 2)) && ((project request param) <? 2)) && ((project request param) =? (HolospaceLaunch::launchParamParam))) && ((HolospaceLaunch::launchJudge request) =? (HolospaceLaunch::launchAnswerStart)))
+}
+
+definition{
+  name: launchSomeBreaksInv010,
+  parameters: [],
+  result: Bool,
+  body: ((((((((launchBreaksInv010 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 0})) || (launchBreaksInv010 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 0, param := 1}))) || (launchBreaksInv010 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 0}))) || (launchBreaksInv010 (record HolospaceLaunch::LaunchRequest {app := 0, bundle := 1, param := 1}))) || (launchBreaksInv010 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 0}))) || (launchBreaksInv010 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 0, param := 1}))) || (launchBreaksInv010 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 0}))) || (launchBreaksInv010 (record HolospaceLaunch::LaunchRequest {app := 1, bundle := 1, param := 1})))
+}
+
+theorem{
+  name: launchInv010Holds,
+  parameters: [],
+  statement: ((launchSomeBreaksInv010) = false),
+  proof: decide{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

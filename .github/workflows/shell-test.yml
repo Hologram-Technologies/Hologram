@@ -120,9 +120,24 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      # The compatibility corpus is other people's published apps: fetched by hash from the Prism registry, never committed.
+      # The corpus is other people's published apps, pinned by hosts/web/corpus.json and fetched by name: first from the
+      # kept copy below, then from the registry. The kept copy is written on main only (a push that runs these tests, or the daily run), from a run that admitted every name,
+      # and read by every pull request; every name read from it is checked again, so a wrong copy is skipped, never served.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Collect the compatibility corpus
-        run: npm run collect
+        id: corpus
+        run: |
+          set -o pipefail
+          npm run collect | tee "$RUNNER_TEMP/collect.txt" | tee -a "$GITHUB_STEP_SUMMARY"
+          ! grep -qE '^([0-9]+) of \1 kept' "$RUNNER_TEMP/collect.txt" || echo "whole=true" >> "$GITHUB_OUTPUT"
+      - if: ${{ matrix.node == '1/4' && (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.corpus.outputs.whole == 'true' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Kernels, open path, host and compatibility
         env:
           TEST_PART: ${{ matrix.node }}
@@ -191,6 +206,44 @@ jobs:
           frame/source/node_modules/.bin/playwright install --with-deps chromium
           npm run test:frame
 
+  # The entry model's pages (llms.txt, telegram.html, stores.json) are printed, not kept in the tree, so the browsers are
+  # given them as pages.yml gives the site: built and printed once, here. Not in a browser job: the entry's word list is
+  # placed from model/network/hub (tools/place.mjs), which a browser job takes away first. If this fails, the browsers
+  # are skipped, and `qualification` refuses the run.
+  entry:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.browsers == 'true' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The prism-code the shell pins
+        run: echo "PRISM_CODE=$(node -p "require('./toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+      - run: node ../../tools/place.mjs
+      - name: Build the agents' entry
+        working-directory: model/foundation/entry
+        run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
+      - name: The entry's pages, printed
+        run: |
+          for path in llms.txt telegram.html stores.json; do
+            if [ -e "$path" ]; then echo "$path is printed by the entry model; a typed copy is in the tree"; exit 1; fi
+            npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input "hologram/$path" --rm > "$path"
+          done
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: entry-pages
+          path: |
+            hosts/web/llms.txt
+            hosts/web/telegram.html
+            hosts/web/stores.json
+          if-no-files-found: error
+          retention-days: 1
+
   # Each browser on a runner of its own. Run one after another in one job, the Linux machine's tests in WebKit (the
   # last of the three) failed a different test on each run, the emulator out of memory as it resumed its 540 MB
   # snapshot ("unreachable" in workspace_resume_devcontainer), on main as on every branch; the same WebKit suite alone,
@@ -198,7 +251,7 @@ jobs:
   # They start beside the Node tests and do not wait for them: of 53 runs to 2026-12-15 the Node tests refused 3, and
   # waiting cost every whole run about 8.5 minutes. `qualification` still needs both.
   browsers:
-    needs: [plan]
+    needs: [plan, entry]
     if: ${{ needs.plan.outputs.browsers == 'true' }}
     runs-on: ubuntu-24.04
     # A healthy browser job takes 14.5 to 21.6 minutes, setup included (main, late 2026-12-08; it was 11 to 15 that
@@ -247,8 +300,17 @@ jobs:
       - name: Take away the files the browsers' κ leaves out, so that a test that reads one fails
         working-directory: .
         run: bash .github/browsers-tree.sh --take-away
+      # The corpus is other people's published apps, pinned by hosts/web/corpus.json and fetched by name: first from the
+      # kept copy below, then from the registry. The kept copy is written on main only (a push that runs these tests, or the daily run), from a run that admitted every name,
+      # and read by every pull request; every name read from it is checked again, so a wrong copy is skipped, never served.
+      - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/corpus
+          key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
       - name: Collect the compatibility corpus
-        run: npm run collect
+        run: |
+          set -o pipefail
+          npm run collect | tee -a "$GITHUB_STEP_SUMMARY"
       # The Linux machine (machine/build.mjs) is a function of the files its build reads, under the tools that ran it, so it
       # is kept by the label of those inputs, the same key pages.yml keeps it under: built once per input, by whichever
       # run meets those inputs first, and booted again (about 7 minutes) only when one changed. Kept from main only, so a
@@ -320,6 +382,14 @@ jobs:
         with:
           path: hosts/web/test/.toolchain
           key: toolchain-${{ hashFiles('hosts/web/toolchain-pin.mjs') }}
+      # The pages the entry model answers, as the `entry` job printed them.
+      - name: The entry's pages
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: entry-pages
+          path: hosts/web
+      - name: The entry's pages are here and not empty
+        run: for path in llms.txt telegram.html stores.json; do [ -s "$path" ] || { echo "$path is missing or empty, as the entry job handed it on"; exit 1; }; done
       - name: Install the browser
         run: |
           npm install -g playwright@1.56.1

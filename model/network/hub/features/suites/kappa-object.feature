@@ -77,6 +77,15 @@ Feature: kappa-object
     When prism-code check has Lean's kernel prove Kappa.Object.KO_12_an_address_matches_only_when_both_sides_are_whole
     Then prism-code build replays the hub vectors
 
+  @KO-14 @build
+  Scenario: An object's kappa is the BLAKE3 of its whole bytes, written as 71 bytes
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Rule.KO_14_a_kappa_label_is_71_bytes
+    And prism-code check has Lean's kernel prove Kappa.Rule.KO_14_a_kappa_label_begins_with_blake3_and_a_colon
+    And prism-code check has Lean's kernel prove Kappa.Rule.KO_14_its_64_digits_are_small_hex
+    And prism-code check has Lean's kernel prove Kappa.Rule.KO_14_a_capital_hex_digit_is_no_kappa_label
+    Then prism-code build replays the hub vectors
+
   @KK-01 @build
   Scenario: A format that is not a row of Kappa.Kind is neither read nor written
     Given the model in app/src/Kappa/

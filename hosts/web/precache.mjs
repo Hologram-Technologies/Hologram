@@ -12,7 +12,7 @@ const root = fileURLToPath(new URL("./", import.meta.url));
 // index.html is the root, the homepage that boots on a Plymouth theme (home.mjs, plymouth/hologram); console.html is the kernel console, the shell page.
 // view.html is the page a View is mounted in (view.mjs, mountView); trusted-types.mjs the pages' Trusted Types policy.
 const ROOT_FILES = ["index.html", "old-webview.js", "modern-syntax.js", "home.mjs", "home.css", "desktop.mjs", "get-app.mjs", "front-app.mjs", "linux-entry.mjs", "linux-agent.mjs", "machine/native-base.json", "machine/ubuntu-base.json", "machine-display.mjs", "machine-native-display.mjs", "wallpaper.mjs", "account.mjs", "login.mjs", "qr.mjs", "wm.mjs", "desk.mjs", "q.mjs", "q/orb.mjs", "q/commands.mjs", "q/orb-192.webp", "q/orb-512.webp", "device.mjs", "panels.mjs", "lockscreen.mjs", "polite-locks.mjs", "enterprise.mjs", "feedback.mjs", "frame/source/identity/prism-id.mjs", "plymouth.mjs", "favicon.svg", "console.html", "shell.css", "shell.mjs", "worker-start.mjs", "backing.mjs", "worker.bundle.mjs", "view.mjs", "view.html", "trusted-types.mjs", "workspace.mjs", "machine-worker.mjs", "machine-ca.mjs", "machine-tls.wasm", "machine-tls.mjs", "display-rows.mjs", "machine-pieces.mjs", "machine-net.mjs", "machine-v64-worker.mjs", "boot-themes.mjs", "plymouth-themes.mjs", "boot-splash.html", "boot-splash.mjs", "boot-splash.css", "plymouth/themes.json"];
-const TREES = ["kernels", "vendor/xterm", "plymouth/hologram", "plymouth/circle_hud"];
+const TREES = ["kernels", "vendor/xterm", "plymouth/hologram"];
 // The page that opens one app in its own holospace (space.html). It imports the library as its own
 // modules, not as the bundle, so every module it can reach is listed: a module the page loads before
 // the worker controls it would otherwise never be kept, and the page itself is a navigation, which is
@@ -37,7 +37,7 @@ const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // project page starts the kernel worker and the Node worker by address, and the GitHub page fetches its style and model.
 const LATER_PAGES = ["names.html", "machines.html", "linux-view.html", "linux-view.css", "catalog.html", "project.html"];
 const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs", "linux-view.mjs", "catalog-page.mjs", "project.mjs"];
-const LATER_KERNELS = ["kernels/holospace-names-kernel.holo"];
+const LATER_KERNELS = ["kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"];
 // An outside agent and the Linux machine (home.mjs, "Connect an agent to Linux…"): the bridge's modules are one bundle,
 // agent-page.bundle.mjs, loaded only when the person asks. The app's release is exactly these lists, so a file a page
 // loads later and that is named in none of them is not in the app at all: the app answered "Failed to fetch

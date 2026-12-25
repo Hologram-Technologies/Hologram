@@ -1,0 +1,6 @@
+name = "PrismDoor"
+version = "0.1.0"
+defaultTargets = ["PrismDoor"]
+
+[[lean_lib]]
+name = "PrismDoor"

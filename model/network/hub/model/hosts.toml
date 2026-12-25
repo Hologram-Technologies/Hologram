@@ -153,7 +153,7 @@ needs = ["js-projection"]
 
 [[host]]
 file = "services/dashboard/web/dashboard.mjs"
-branches = 434
+branches = 432
 lines = 778
 class = "browser page"
 why = "Carries out what a button means, reads service answers into the model's lines, builds the search index and handles keys, and carries events between the model, the wallet frame and the page."
@@ -275,7 +275,7 @@ removed_by = "A LexLean view and plan for the pay page."
 
 [[host]]
 file = "services/payments/pay/server.mjs"
-branches = 52
+branches = 51
 lines = 136
 class = "node runner"
 needs = ["io-http-server", "io-files"]
@@ -293,7 +293,7 @@ removed_by = "Allowed class: a call to an outside service; the signature check m
 
 [[host]]
 file = "services/payments/privy/live-check.mjs"
-branches = 8
+branches = 7
 lines = 45
 class = "outside service"
 needs = ["io-http-client"]
@@ -302,7 +302,7 @@ removed_by = "Allowed class: outside service."
 
 [[host]]
 file = "services/payments/privy/live-pay.mjs"
-branches = 17
+branches = 16
 lines = 97
 class = "outside service"
 needs = ["io-http-client", "crypto-signatures"]
@@ -328,7 +328,7 @@ removed_by = "Allowed class: outside service."
 
 [[host]]
 file = "services/payments/privy/serve.mjs"
-branches = 9
+branches = 8
 lines = 24
 class = "outside service"
 needs = ["io-http-server"]
@@ -424,7 +424,7 @@ removed_by = "A LexLean view."
 
 [[host]]
 file = "services/payments/site/server.mjs"
-branches = 17
+branches = 16
 lines = 86
 class = "node runner"
 needs = ["io-http-server", "io-files"]
@@ -477,7 +477,7 @@ removed_by = "Stays: tests check, they do not implement."
 
 [[host]]
 file = "services/payments/stripe/onramp.mjs"
-branches = 23
+branches = 22
 lines = 50
 class = "outside service"
 needs = ["io-http-client"]
@@ -538,8 +538,8 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 128
-lines = 339
+branches = 138
+lines = 368
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches. Outside code is moved, not new, when its bytes were at the base and no base path still holds them: a rename passes, a second copy does not."
