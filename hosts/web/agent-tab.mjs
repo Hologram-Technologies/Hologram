@@ -18,6 +18,7 @@ import { ACCOUNT, PROMOTE, SPACE, coreEffects } from "./agent-surface.mjs";
 import { answerMessage, openCore } from "./mcp-core.mjs";
 import { appTools, folderFiles } from "./agent-apps.mjs";
 import { projectsOf, qDoor } from "./agent-q.mjs";
+import { afresh } from "./store.mjs";
 
 const SPACES = "agent-tab/space";
 // The branch as it last stood, kept after every change: a tab that closes (a hosted tab sleeps after ten idle minutes)
