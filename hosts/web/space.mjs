@@ -319,7 +319,7 @@ async function begin() {
   // where the link says, taken only if its bytes are that name, then named by its BLAKE3 label like every holospace.
   const bySha = pulled === null && /^sha256:[0-9a-f]{64}$/.test(asked.get("app") ?? "") ? await fetchBySha256(asked.get("app"), asked.get("holo")) : null;
   const address = pulled?.holo ?? bySha?.label ?? asked.get("app");
-  if (!LABEL.test(address ?? "")) refuse("app.address", nameAsked ? `the Prism registry lists no app under ${nameAsked}` : "this page opens one app, named by its BLAKE3 label or by <owner>/<repository>: #app=blake3:…");
+  if (!LABEL.test(address ?? "")) refuse("app.address", nameAsked ? `the Prism registry lists no app under ${nameAsked}` : "this link is not complete. Ask the person who sent it for the whole link.");
   if (pulled && asked.get("app") && asked.get("app") !== address) refuse("app.altered", `the bundle's app is ${address}, not the ${asked.get("app")} this link names`);
   // One origin per holospace, where the shell is published at a domain that serves every subdomain
   // (origin.json): the page goes to the app's own origin before it opens anything, and a page at a
@@ -386,7 +386,7 @@ async function begin() {
       seenThere = true;
     } else if (storesAsked.length) {
       state.store = null;
-      unheld = `None of the ${storesAsked.length} stores asked holds ${address}; bytes that are not that label are never taken. `;
+      unheld = "This app was not found here. If you have its file, choose it to open it. ";
     }
   }
   if (bytes === null) {
@@ -407,7 +407,14 @@ async function begin() {
       // No address to fetch from: the person gives the file. How the bytes arrive changes nothing about
       // whether they are taken: the label in the link decides, and other bytes are refused, as for a fetch.
       say("verdict", `${unheld}Waiting for the app's file.`);
-      if (handed !== null && labelOf(handed) === address) { bytes = handed; handed = null; } else bytes = await chosenFile(address);
+      if (handed !== null && labelOf(handed) === address) { bytes = handed; handed = null; }
+      else {
+        // The person must act now: the screen lifts off the message, and the bar and a host's page say the same.
+        frame.setAttribute("verdict-label", "Waiting for the app's file");
+        report();
+        lift({ always: true });
+        bytes = await chosenFile(address);
+      }
     }
     if (h.store.writable !== false) await h.store.putBlob(bytes);
   }
