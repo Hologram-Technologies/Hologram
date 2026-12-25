@@ -2791,13 +2791,25 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // of the guest, and asking every half second until the build landed kept hundreds of instances' memory waiting
       // for collection, which ran Chromium out of WebAssembly memory on CI.
       const deadline = Date.now() + 300000;
-      for (let seen = 0; ; ) {
-        const timeout = deadline - Date.now();
-        assert.ok(timeout > 0, `the running app never answered by the edited rule: ${JSON.stringify(await page.evaluate(() => window.holospace.replaced))}`);
-        await page.waitForFunction((count) => window.holospace.replaced.length > count, seen, { timeout });
-        seen = await page.evaluate(() => window.holospace.replaced.length);
-        if ((await ask()) === "bad request") break;
-      }
+      // WebKit has stalled here for 208 s and then closed the page, with no word of what it waited for (2026-12-25). So
+      // while this waits, the holospace and the IDE are asked once a minute how far they are. Only printed.
+      const told = (asked) => Promise.race([asked.catch((error) => `could not be asked: ${error.name}`), new Promise((done) => setTimeout(done, 5_000, "no answer in 5 s"))]);
+      const telling = setInterval(async () => {
+        const [holospace, editor] = await Promise.all([
+          told(page.evaluate(() => window.holospace.replaced.map((r) => ({ replaced: r.replaced, reason: r.reason })))),
+          told(frame.evaluate(() => ({ checked: window.prismModel.last?.success, proof: window.prismModel.proof }))),
+        ]);
+        console.log(`# ${name}: still waiting for the edited build: ${JSON.stringify({ holospace, editor })}`);
+      }, 60_000);
+      try {
+        for (let seen = 0; ; ) {
+          const timeout = deadline - Date.now();
+          assert.ok(timeout > 0, `the running app never answered by the edited rule: ${JSON.stringify(await page.evaluate(() => window.holospace.replaced))}`);
+          await page.waitForFunction((count) => window.holospace.replaced.length > count, seen, { timeout });
+          seen = await page.evaluate(() => window.holospace.replaced.length);
+          if ((await ask()) === "bad request") break;
+        }
+      } finally { clearInterval(telling); }
       const replaced = await page.evaluate(() => window.holospace.replaced.map((r) => ({ replaced: r.replaced, started: r.started === true, proved: r.judged?.reproved?.passed === true })));
       assert.ok(replaced.every((r) => r.replaced && r.proved), JSON.stringify(replaced));
       assert.deepEqual(replaced.filter((r) => r.started).length, 1, "one container is started, and later builds replace inside it");
