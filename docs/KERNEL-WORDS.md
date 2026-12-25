@@ -10,7 +10,7 @@ Note (2026-12-03): the old README said three Prism apps. There are four: the age
 
 ## Routes, HK-01 to HK-22
 
-This table stops at HK-22, as the old README did. The complete registers, with every claim and the theorems that prove it, are generated from each kernel's model: [`CONFORMANCE.md`](../CONFORMANCE.md) (HK-01 to HK-06, HK-16), [`model/compute/workspace/CONFORMANCE.md`](../model/compute/workspace/CONFORMANCE.md) (HK-07 to HK-15), [`model/compute/runtime/CONFORMANCE.md`](../model/compute/runtime/CONFORMANCE.md) (HK-17 to HK-22, HK-40) and [`model/foundation/agent/CONFORMANCE.md`](../model/foundation/agent/CONFORMANCE.md) (HK-23 and above).
+This table stops at HK-22, as the old README did. The complete registers, with every claim and the theorems that prove it, are generated from each kernel's model: [`model/foundation/sandbox/CONFORMANCE.md`](../model/foundation/sandbox/CONFORMANCE.md) (HK-01 to HK-06, HK-16), [`model/compute/workspace/CONFORMANCE.md`](../model/compute/workspace/CONFORMANCE.md) (HK-07 to HK-15), [`model/compute/runtime/CONFORMANCE.md`](../model/compute/runtime/CONFORMANCE.md) (HK-17 to HK-22, HK-40) and [`model/foundation/agent/CONFORMANCE.md`](../model/foundation/agent/CONFORMANCE.md) (HK-23 and above).
 
 | Route | Kernel | Holo | Decides |
 | --- | --- | --- | --- |
@@ -36,7 +36,7 @@ This table stops at HK-22, as the old README did. The complete registers, with e
 | `tree` | HK-21 `HolospaceTree` | runtime kernel | what a tree from outside (a mount, a snapshot, a kept tree read back, a pulled object) may hold, entry by entry: never a name a file system does not hold, never deeper than 256 folders, never a link that leads out of the tree |
 | `install` | HK-22 `HolospaceInstall` | runtime kernel | what a package install may take: asked before each fetch and after each tarball is hashed; only a registry range, over HTTPS from the registry's own host, for this platform, whose bytes match the registry's integrity; tampered bytes refuse the install; an optional package that cannot be had is skipped |
 
-Each kernel is a template contract 2 workspace of its own: the root for the Holospace kernel (HK-01 to HK-06 and HK-16), `work/` for the work kernel (HK-07 to HK-15), `runtime/` for the runtime kernel and `agent/` for the agent kernel. In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
+Each kernel is a template contract 2 workspace of its own: `model/foundation/sandbox/` for the Holospace kernel (HK-01 to HK-06 and HK-16), `model/compute/workspace/` for the work kernel (HK-07 to HK-15), `model/compute/runtime/` for the runtime kernel and `model/foundation/agent/` for the agent kernel. In each, `CONFORMANCE.md` lists every claim with the theorems that prove it, generated from its `model/ids.toml`.
 
 What each proved statement does and does not cover, guarantee by guarantee, is in [`KERNELS.md`](KERNELS.md).
 
