@@ -10,7 +10,7 @@
 //
 // `storeFolder` answers the same requests the machine's worker answers for /workspace, so the same
 // provider (workspace.mjs) and the same rules sit on both.
-import { MANIFEST_TYPE, CONFIG_TYPE } from "./store.mjs";
+import { MANIFEST_TYPE, CONFIG_TYPE, afresh } from "./store.mjs";
 
 export const WORKSPACE_TYPE = "application/vnd.holospace.workspace.v1";
 export const FILE_TYPE = "application/vnd.holospace.file.v1";
@@ -33,24 +33,33 @@ export function storeFolder(store, name) {
   // path -> { label, size } for a file, null for a folder. Loaded once, then kept in step with the tag.
   let nodes = null;
   let at = null;
+  // The sentence for the person when this workspace was found damaged, kept aside and begun again (KN-53); else null.
+  let kept = null;
   // One change at a time: each reads the folder, writes a manifest and moves the tag.
   let queue = Promise.resolve();
   const inTurn = (work) => { const next = queue.then(work, work); queue = next.catch(() => {}); return next; };
 
-  async function load() {
-    // A tag that cannot be read now is not "no workspace": the refusal stands, and nothing is taken for empty.
-    const label = await store.getTag(repository, "current");
-    if (nodes !== null && label === at) return;
-    nodes = new Map();
-    at = label;
-    if (label === null) return;
+  // The files a manifest lists. Nothing of what this tab holds changes while they are read.
+  async function read(label) {
+    const found = new Map();
+    if (label === null) return found;
     const manifest = JSON.parse(dec.decode(await store.getBlob(label)));
     if (manifest?.schemaVersion !== 2 || manifest.artifactType !== WORKSPACE_TYPE || !Array.isArray(manifest.layers)) refuse("fs.workspace", `${repository} does not name a workspace`);
     for (const layer of manifest.layers) {
       const path = layer.annotations?.[TITLE];
       if (typeof path !== "string" || path === "") refuse("fs.workspace", "a workspace entry has no path");
-      nodes.set(path, layer.mediaType === FOLDER_TYPE ? null : { label: layer.digest, size: layer.size });
+      found.set(path, layer.mediaType === FOLDER_TYPE ? null : { label: layer.digest, size: layer.size });
     }
+    return found;
+  }
+  async function load() {
+    // A tag that cannot be read now is not "no workspace": the refusal stands, and nothing is taken for empty.
+    const label = await store.getTag(repository, "current");
+    if (nodes !== null && label === at) return;
+    // The files are read whole before this tab holds them. A read that fails now is refused and changes nothing; a
+    // workspace found damaged is kept aside under its own name and read back before this tab begins it again (KN-53).
+    nodes = await read(label).then((found) => found, async (error) => { kept = await afresh(store, repository, error, label); return new Map(); });
+    at = label;
   }
   async function save() {
     try {
@@ -181,5 +190,7 @@ export function storeFolder(store, name) {
     return { label: at }; // the version the folder is at now
   });
   call.label = async () => { await inTurn(load); return at; };
+  /** The sentence for the person when the workspace was found damaged and begun again, its old version kept aside; else null. */
+  call.kept = () => kept;
   return call;
 }

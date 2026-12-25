@@ -388,3 +388,45 @@ test("many files are read in one request: the tag once, each distinct file once,
   // A folder that does not answer so (a machine's) says null, and its files are then read one at a time.
   assert.equal(await workspaceProvider(async (kind, { op }) => { if (op === "readAll") throw new Error("unknown readAll"); return null; }).readFiles(["a.txt"]), null);
 });
+
+// KN-53: a workspace that cannot be read now is refused and changes nothing; one found damaged is kept aside first.
+const failsOnce = (map, path, code) => {
+  const backing = memoryBacking(map);
+  let once = true;
+  return { ...backing, get: async (at) => { if (once && at === path) { once = false; throw Object.assign(new Error("not now"), { code }); } return backing.get(at); } };
+};
+const names = async (fs) => (await fs.readDirectory("")).map((entry) => entry.name);
+
+test("planted: a workspace read that fails now is refused, and the next save keeps every file", async () => {
+  const map = new Map();
+  const first = storeFolder(openStore(memoryBacking(map), kernels), "main");
+  await workspaceProvider(first).writeFile("a.txt", enc.encode("a"));
+  await workspaceProvider(first).writeFile("b.txt", enc.encode("b"));
+  const { blobPath } = await import("../store.mjs");
+  const folder = storeFolder(openStore(failsOnce(map, blobPath(await first.label()), "store.busy"), kernels), "main");
+  const fs = workspaceProvider(folder);
+  await assert.rejects(fs.readDirectory(""), refuses("store.busy"), "a read that failed is not an empty workspace");
+  await fs.writeFile("c.txt", enc.encode("c"));
+  assert.deepEqual(await names(workspaceProvider(storeFolder(openStore(memoryBacking(map), kernels), "main"))), ["a.txt", "b.txt", "c.txt"], "the good version stood, and was read again");
+  assert.equal(folder.kept(), null);
+});
+
+test("planted: a workspace found damaged is kept aside under its own name before it is begun again", async () => {
+  const map = new Map();
+  const store = openStore(memoryBacking(map), kernels);
+  const first = storeFolder(store, "main");
+  await workspaceProvider(first).writeFile("a.txt", enc.encode("a"));
+  const old = await first.label();
+  const { blobPath } = await import("../store.mjs");
+  map.set(blobPath(old), enc.encode("not that manifest"));
+  const folder = storeFolder(openStore(memoryBacking(map), kernels), "main");
+  assert.deepEqual(await names(workspaceProvider(folder)), []);
+  assert.equal(folder.kept(), "Your earlier work could not be read and is kept aside.");
+  assert.equal(await store.getTag("aside/workspace/main", old.slice(7)), old, "the old version is named aside");
+  await workspaceProvider(folder).writeFile("d.txt", enc.encode("d"));
+  assert.deepEqual(await names(workspaceProvider(storeFolder(openStore(memoryBacking(map), kernels), "main"))), ["d.txt"]);
+  // An empty first start still works.
+  const blank = storeFolder(openStore(memoryBacking(), kernels), "main");
+  assert.deepEqual(await names(workspaceProvider(blank)), []);
+  assert.equal(blank.kept(), null);
+});
