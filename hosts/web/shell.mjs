@@ -51,6 +51,8 @@ const FACTS = {
 };
 // Who signed, as the statements say: a certificate's identity and issuer, or a key's hint. Data, not a policy.
 const signersOf = (opened) => [...new Set((opened.signatures ?? []).map((s) => s.signer?.kind === "certificate" ? `${s.signer.identity ?? "an unnamed identity"} (${s.signer.issuer ?? "no issuer"})` : `the key ${String(s.signer?.keyId ?? "unnamed").slice(0, 16)}`))].join(", ");
+// What kind each signed statement says it is: its own words, so quoted, and cut short.
+const kindsOf = (opened) => [...new Set(opened.signatures.map((s) => JSON.stringify(String(s.predicateType).slice(0, 120))))].join(", ");
 const signerLine = (opened) => (opened.facts.signature === "valid" ? `Signed by ${signersOf(opened)}; nothing here says whether that signer is one to trust.` : "It claims no signer.");
 let stopServing = null;
 // The holospace the open app runs in: its identity, its phase and how much it has journaled.
@@ -83,9 +85,9 @@ async function open(source) {
   window.holospace.opened = { ...opened, ms: Math.round(performance.now() - started) };
   $("facts").replaceChildren(...Object.entries(FACTS).map(([key, [good, yes, no]]) => {
     const li = document.createElement("li");
-    const ok = opened.facts[key] === good || (key === "signature" && opened.facts.signature === "valid");
-    li.dataset.state = ok ? "good" : "bad";
-    li.textContent = key === "signature" && opened.facts.signature === "valid" ? `Every signed statement it carries verifies: signed by ${signersOf(opened)}`
+    const ok = opened.facts[key] === good, signed = key === "signature" && opened.facts.signature === "valid";
+    li.dataset.state = signed ? "wait" : ok ? "good" : "bad";
+    li.textContent = signed ? `It carries signed statements (${kindsOf(opened)}), signed by ${signersOf(opened)}. The signatures hold; what the statements say is not checked here.`
       : key === "signature" && opened.facts.signature === "unjudged" ? "Its signed statements could not be checked here"
       : ok ? yes : key === "vectors" && opened.facts.vectors === "skipped" ? "The acceptance vectors were not replayed" : no;
     return li;

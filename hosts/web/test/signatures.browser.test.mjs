@@ -16,7 +16,7 @@ import * as kit from "./signing-kit.mjs";
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
-const types = { ".html": "text/html", ".mjs": "text/javascript", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
+const types = { ".html": "text/html", ".css": "text/css", ".mjs": "text/javascript", ".js": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
 const file = async (path) => new Uint8Array(await readFile(join(root, path)));
 const enc = new TextEncoder();
 
@@ -43,6 +43,11 @@ const kitFiles = new Map(Object.entries({
   "keyless-proof.holo": kit.rewritten(keyless, flipProof),
   "carried.holo": kit.withBundles(v5, [provenance]),
   "root.json": enc.encode(JSON.stringify(kit.trustRoot({ authorities: [ca], logs: [tlog] }))),
+  // Two statements, both validly signed: one about the build, one of another kind.
+  "two-kinds.holo": kit.withBundles(v6, ["https://slsa.dev/provenance/v1", "https://example.test/review/v1"].map((kind) => kit.keylessBundle(kit.statementOf(v6, kind), signer, tlog))),
+  // In place of the console's worker: it answers an open with what was judged (judged.json), and refuses the rest.
+  "worker.mjs": enc.encode(`onmessage = async ({ data: { id, kind } }) => postMessage(kind === "open"
+    ? { id, ok: true, value: await (await fetch("/kit/judged.json")).json() } : { id, ok: false, error: "not here" });`),
   "other-root.json": enc.encode(JSON.stringify(kit.trustRoot({ authorities: [kit.authority("another authority")], logs: [tlog] }))),
 }));
 
@@ -50,6 +55,7 @@ const server = createServer(async (request, response) => {
   try {
     const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     if (path === "/kit/page.html") return response.writeHead(200, { "content-type": "text/html" }).end("<!doctype html><meta charset=utf-8><title>signatures</title>");
+    if (path === "/worker-start.mjs") return response.writeHead(200, { "content-type": "text/javascript" }).end(kitFiles.get("worker.mjs"));
     if (path.startsWith("/kit/") && kitFiles.has(path.slice(5))) return response.writeHead(200).end(kitFiles.get(path.slice(5)));
     const target = resolve(root, `.${path}`);
     if (!target.startsWith(root.endsWith(sep) ? root : root + sep)) return response.writeHead(404).end();
@@ -166,6 +172,39 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Rekor v2 signs checkpoints with Ed25519: judged where the engine has it, unjudged where it does not.
       assert.deepEqual(out.rekor2, out.ed25519Engine ? ["valid", null] : ["unjudged", "signature.unavailable"]);
       assert.deepEqual(errors, []);
+    } finally {
+      await browser.close();
+    }
+  });
+
+  test(`${name}: the console names the signed statements an app carries, whatever their kind, and does not pass what they say`, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const page = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
+      await page.goto(`${url}kit/page.html`);
+      const judged = await page.evaluate(async () => {
+        const { openKernels } = await import("/kernel.mjs");
+        const { openApp } = await import("/open.mjs");
+        const bytes = async (path) => new Uint8Array(await (await fetch(path)).arrayBuffer());
+        const pin = await (await fetch("/kernels/kernel.json")).json();
+        const kernels = await openKernels({ holoBytes: await bytes(`/${pin.holo}`), pin: pin.blake3, sha256: pin.sha256, vectors: pin.vectors });
+        const trustedRoot = await (await fetch("/kit/root.json")).text();
+        const { verdict, facts, error, replay, signatures, attestations, name: app } = await openApp(await bytes("/kit/two-kinds.holo"), kernels, { signing: { trustedRoot }, replayer: null });
+        return { verdict, facts, error, replay, signatures, attestations, name: app };
+      });
+      assert.deepEqual([judged.verdict, judged.facts.signature, judged.error], ["verified", "valid", null], "both signatures hold");
+      kitFiles.set("judged.json", enc.encode(JSON.stringify(judged)));
+      await page.goto(`${url}console.html`);
+      await page.waitForFunction(() => window.holospace?.ready === true);
+      await page.click("#open button");
+      await page.waitForFunction(() => document.querySelectorAll("#facts li").length === 5);
+      const facts = await page.$$eval("#facts li", (all) => all.map((li) => ({ text: li.textContent, mark: getComputedStyle(li, "::before").content })));
+      const passes = facts[0].mark;
+      assert.match(passes, /pass/, "the seal is checked, and marked so");
+      const said = facts.at(-1);
+      assert.equal(said.text, `It carries signed statements ("https://slsa.dev/provenance/v1", "https://example.test/review/v1"), signed by ${signer.identity} (${signer.issuer}). The signatures hold; what the statements say is not checked here.`);
+      assert.doesNotMatch(said.mark, /pass|fail/, "neither mark: the signatures were checked, what they say was not");
+      assert.match(await page.textContent("#verdict-line"), /^Verified: .* It may run\.$/, "whether the app runs is as it was");
     } finally {
       await browser.close();
     }
