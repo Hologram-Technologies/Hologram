@@ -138,10 +138,29 @@ jobs:
         with:
           path: hosts/web/corpus
           key: corpus-${{ hashFiles('hosts/web/corpus.json') }}
+      # The WASI suite's built cases and its tools, so a run does not fetch 186 MB from the raw host and npm each time. Kept
+      # by suite.json's hash, written on main only; build.mjs holds every kept file to suite.json's pin, and one that does not
+      # match is fetched and built again, never used. The first fill, and each change of suite.json, still need both hosts.
+      - name: The WASI suite's cases and tools, as last kept
+        id: wasi
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            hosts/web/fixtures/wasi-suite/cases
+            hosts/web/fixtures/wasi-suite/tools
+          key: wasi-suite-${{ hashFiles('hosts/web/fixtures/wasi-suite/suite.json') }}
       - name: Kernels, open path, host and compatibility
         env:
           TEST_PART: ${{ matrix.node }}
         run: npm test
+      - name: Keep the WASI suite's cases and tools, from main
+        if: ${{ (github.event_name == 'push' || github.event_name == 'schedule') && github.ref == 'refs/heads/main' && steps.wasi.outputs.cache-hit != 'true' && hashFiles('hosts/web/fixtures/wasi-suite/cases/*.wasm') != '' }}
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            hosts/web/fixtures/wasi-suite/cases
+            hosts/web/fixtures/wasi-suite/tools
+          key: wasi-suite-${{ hashFiles('hosts/web/fixtures/wasi-suite/suite.json') }}
 
   # What the Node tests do not cover: the toolchain's pin, the Linux machine's build and the frame's own tests.
   shell:
@@ -390,6 +409,14 @@ jobs:
           path: hosts/web
       - name: The entry's pages are here and not empty
         run: for path in llms.txt telegram.html stores.json; do [ -s "$path" ] || { echo "$path is missing or empty, as the entry job handed it on"; exit 1; }; done
+      # The WASI suite's cases and tools as main last kept them (the node job writes them); build.mjs holds each file to suite.json's pin.
+      - name: The WASI suite's cases and tools, as last kept
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            hosts/web/fixtures/wasi-suite/cases
+            hosts/web/fixtures/wasi-suite/tools
+          key: wasi-suite-${{ hashFiles('hosts/web/fixtures/wasi-suite/suite.json') }}
       - name: Install the browser
         run: |
           npm install -g playwright@1.56.1
