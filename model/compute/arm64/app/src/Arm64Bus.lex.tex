@@ -1,0 +1,145 @@
+\begin{lexlean}{Arm64Bus}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64Gic}
+\importmodule{Arm64Uart}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Board, type_parameters: [], parameters: [], fields: [{name: gic, type: Arm64Gic::Gic}, {name: uart, type: Arm64Uart::Uart}, {name: timer, type: Nat}]}
+
+definition{name: boardOf, parameters: [gic : Arm64Gic::Gic, uart : Arm64Uart::Uart, timer : Nat], result: Board, body: (record Board {gic := gic, uart := uart, timer := timer})}
+
+definition{name: boardReset, parameters: [], result: Board, body: (boardOf (Arm64Gic::gicReset) (Arm64Uart::uartReset) 0)}
+
+definition{name: distBase, parameters: [], result: Nat, body: 134217728}
+
+definition{name: cpuBase, parameters: [], result: Nat, body: 134283264}
+
+definition{name: uartBase, parameters: [], result: Nat, body: 150994944}
+
+definition{name: ramBase, parameters: [], result: Nat, body: 1073741824}
+
+definition{name: ramOffset, parameters: [place : Nat], result: Nat, body: (if ((ramBase) <=? place) then ((prim multiply 1073741824 (prim subtract (prim quotient place 1073741824 0 : Nat) 1 : Nat) : Nat) + (prim remainder place 1073741824 0 : Nat)) else 0)}
+
+definition{name: serialLine, parameters: [], result: Nat, body: 33}
+
+definition{name: timerLine, parameters: [], result: Nat, body: 27}
+
+definition{name: regionOf, parameters: [pa : Nat, ram : Nat], result: Nat, body: (if (((distBase) <=? pa) && (pa <? 134283264)) then 1 else (if (((cpuBase) <=? pa) && (pa <? 134348800)) then 2 else (if (((uartBase) <=? pa) && (pa <? ((uartBase) + 4096))) then 3 else (if (((ramBase) <=? pa) && (pa <? ((ramBase) + ram))) then 4 else 0))))}
+
+definition{name: offsetOf, parameters: [pa : Nat], result: Nat, body: (if (((distBase) <=? pa) && (pa <? 134283264)) then (prim remainder pa 65536 0 : Nat) else (if (((cpuBase) <=? pa) && (pa <? 134348800)) then (prim remainder pa 65536 0 : Nat) else (if (((uartBase) <=? pa) && (pa <? ((uartBase) + 4096))) then (prim remainder pa 4096 0 : Nat) else (ramOffset pa))))}
+
+definition{name: byteable, parameters: [off : Nat], result: Bool, body: (((1024 <=? off) && (off <? 3072)) || ((3856 <=? off) && (off <? 3888)))}
+
+definition{name: accepted, parameters: [pa : Nat, size : Nat], result: Bool, body: (if ((regionOf pa 0) =? 1) then (((size =? 4) && ((prim remainder (offsetOf pa) 4 0 : Nat) =? 0)) || ((size =? 1) && (byteable (offsetOf pa)))) else (if ((regionOf pa 0) =? 2) then ((size =? 4) && ((prim remainder (offsetOf pa) 4 0 : Nat) =? 0)) else (if ((regionOf pa 0) =? 3) then ((((size =? 1) || (size =? 2)) || (size =? 4)) && ((prim remainder (offsetOf pa) 4 0 : Nat) =? 0)) else false)))}
+
+definition{name: sizeMask, parameters: [size : Nat], result: Nat, body: (if (size =? 1) then 256 else (if (size =? 2) then 65536 else 4294967296))}
+
+definition{name: shiftOf, parameters: [off : Nat], result: Nat, body: (if ((prim remainder off 4 0 : Nat) =? 0) then 1 else (if ((prim remainder off 4 0 : Nat) =? 1) then 256 else (if ((prim remainder off 4 0 : Nat) =? 2) then 65536 else 16777216)))}
+
+definition{name: wordOf, parameters: [off : Nat], result: Nat, body: (prim subtract off (prim remainder off 4 0 : Nat) : Nat)}
+
+definition{name: asAsked, parameters: [b : Board], result: Bool, body: ((Arm64Gic::lineIs (project b gic) (serialLine) (Arm64Uart::irqLine (project b uart))) && (Arm64Gic::lineIs (project b gic) (timerLine) (project b timer)))}
+
+definition{name: settledAnew, parameters: [b : Board], result: Board, body: (boardOf (Arm64Gic::lineSet (Arm64Gic::lineSet (project b gic) (serialLine) (Arm64Uart::irqLine (project b uart))) (timerLine) (project b timer)) (project b uart) (project b timer))}
+
+definition{name: settled, parameters: [b : Board], result: Board, body: (if (asAsked b) then b else (settledAnew b))}
+
+definition{name: busRead, parameters: [b : Board, pa : Nat, size : Nat], result: Nat, body: (if ((regionOf pa 0) =? 1) then (if (size =? 4) then (Arm64Gic::distRead (project b gic) (offsetOf pa)) else (prim remainder (prim quotient (Arm64Gic::distRead (project b gic) (wordOf (offsetOf pa))) (shiftOf (offsetOf pa)) 0 : Nat) 256 0 : Nat)) else (if ((regionOf pa 0) =? 2) then (Arm64Gic::cpuRead (project b gic) (offsetOf pa)) else (if ((regionOf pa 0) =? 3) then (prim remainder (Arm64Uart::uartRead (project b uart) (offsetOf pa)) (sizeMask size) 0 : Nat) else 0)))}
+
+definition{name: busAfterRead, parameters: [b : Board, pa : Nat, size : Nat], result: Board, body: (if ((regionOf pa 0) =? 2) then (settled (boardOf (Arm64Gic::cpuAfterRead (project b gic) (offsetOf pa)) (project b uart) (project b timer))) else (if ((regionOf pa 0) =? 3) then (settled (boardOf (project b gic) (Arm64Uart::uartAfterRead (project b uart) (offsetOf pa)) (project b timer))) else b))}
+
+definition{name: busWrite, parameters: [b : Board, pa : Nat, size : Nat, v : Nat], result: Board, body: (if ((regionOf pa 0) =? 1) then (settled (boardOf (if (size =? 4) then (Arm64Gic::distWrite (project b gic) (offsetOf pa) (prim remainder v 4294967296 0 : Nat)) else (if ((offsetOf pa) <? 3072) then (Arm64Gic::distWrite (project b gic) (wordOf (offsetOf pa)) ((prim subtract (Arm64Gic::distRead (project b gic) (wordOf (offsetOf pa))) (prim multiply (prim remainder (prim quotient (Arm64Gic::distRead (project b gic) (wordOf (offsetOf pa))) (shiftOf (offsetOf pa)) 0 : Nat) 256 0 : Nat) (shiftOf (offsetOf pa)) : Nat) : Nat) + (prim multiply (prim remainder v 256 0 : Nat) (shiftOf (offsetOf pa)) : Nat))) else (Arm64Gic::distWrite (project b gic) (wordOf (offsetOf pa)) (prim multiply (prim remainder v 256 0 : Nat) (shiftOf (offsetOf pa)) : Nat)))) (project b uart) (project b timer))) else (if ((regionOf pa 0) =? 2) then (settled (boardOf (Arm64Gic::cpuWrite (project b gic) (offsetOf pa) (prim remainder v 4294967296 0 : Nat)) (project b uart) (project b timer))) else (if ((regionOf pa 0) =? 3) then (settled (boardOf (project b gic) (Arm64Uart::uartWrite (project b uart) (offsetOf pa) (prim remainder v (sizeMask size) 0 : Nat)) (project b timer))) else b)))}
+
+definition{name: byteArrived, parameters: [b : Board, byte : Nat], result: Board, body: (settled (boardOf (project b gic) (Arm64Uart::received (project b uart) byte) (project b timer)))}
+
+definition{name: timerSet, parameters: [b : Board, level : Nat], result: Board, body: (let asked : Nat := (if (level =? 0) then 0 else 1); (if ((project b timer) =? asked) then (settled b) else (settled (boardOf (project b gic) (project b uart) asked))))}
+
+definition{name: unsettledByteArrived, parameters: [b : Board, byte : Nat], result: Board, body: (boardOf (project b gic) (Arm64Uart::received (project b uart) byte) (project b timer))}
+
+definition{name: irqIn, parameters: [b : Board], result: Nat, body: (Arm64Gic::irqLine (project b gic))}
+
+definition{name: fiqIn, parameters: [b : Board], result: Nat, body: (Arm64Gic::fiqLine (project b gic))}
+
+definition{name: signals, parameters: [b : Board], result: Nat, body: (Arm64Gic::signals (project b gic))}
+
+structure{name: Fed, type_parameters: [], parameters: [], fields: [{name: board, type: Board}, {name: left, type: (List Nat)}]}
+
+definition{name: hasRoom, parameters: [b : Board], result: Bool, body: ((Arm64Uart::rxOn (project (project b uart) cr)) && ((Arm64Uart::count (project (project b uart) rx)) <? (Arm64Uart::depth (project b uart))))}
+
+definition{name: fed, parameters: [keys : (List Nat), b : Board], result: Fed, body: (match keys | List.nil => (record Fed {board := b, left := (nil Nat)}) | List.cons h rest => (if (hasRoom b) then (fed rest (byteArrived b h)) else (record Fed {board := b, left := (cons h rest)}))), recursive_argument: keys}
+
+definition{name: controllerOn, parameters: [], result: Board, body: (busWrite (busWrite (busWrite (busWrite (busWrite (boardReset) 134217728 4 1) 134283264 4 1) 134283268 4 240) 134217988 4 2) 134217984 4 134217728)}
+
+definition{name: wired, parameters: [], result: Board, body: (busWrite (busWrite (controllerOn) 150995000 4 16) 150994992 4 769)}
+
+definition{name: wiredButMasked, parameters: [], result: Board, body: (busWrite (controllerOn) 150994992 4 769)}
+
+theorem{name: theDistributorStartsItsRange, parameters: [], statement: ((regionOf 134217728 0) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: theDistributorRangeEndsBeforeTheInterface, parameters: [], statement: ((regionOf 134283263 0) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: theInterfaceStartsItsRange, parameters: [], statement: ((regionOf 134283264 0) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: theSerialPortStartsItsRange, parameters: [], statement: ((regionOf 150994944 0) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: pastTheSerialPortIsNothing, parameters: [], statement: ((regionOf 150999040 0) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: memoryStartsAtItsBase, parameters: [], statement: ((regionOf 1073741824 1048576) = 4), proof: reflexivity{}, axioms: []}
+theorem{name: pastTheMemoryAskedIsNothing, parameters: [], statement: ((regionOf 1074790400 1048576) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: addressZeroIsNothing, parameters: [], statement: ((regionOf 0 1048576) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: anOffsetIsCountedFromItsRange, parameters: [], statement: ((offsetOf 134283276) = 12), proof: reflexivity{}, axioms: []}
+theorem{name: anAlignedWordToTheDistributorIsAccepted, parameters: [], statement: ((accepted 134217988 4) = true), proof: reflexivity{}, axioms: []}
+theorem{name: anUnalignedWordToTheDistributorIsNot, parameters: [], statement: ((accepted 134217986 4) = false), proof: reflexivity{}, axioms: []}
+theorem{name: aByteToAPriorityFieldIsAccepted, parameters: [], statement: ((accepted 134218785 1) = true), proof: reflexivity{}, axioms: []}
+theorem{name: aByteToAnEnableRegisterIsNot, parameters: [], statement: ((accepted 134217984 1) = false), proof: reflexivity{}, axioms: []}
+theorem{name: aHalfwordToTheDistributorIsNot, parameters: [], statement: ((accepted 134218784 2) = false), proof: reflexivity{}, axioms: []}
+theorem{name: aByteToTheInterfaceIsNot, parameters: [], statement: ((accepted 134283264 1) = false), proof: reflexivity{}, axioms: []}
+theorem{name: aHalfwordToTheSerialPortIsAccepted, parameters: [], statement: ((accepted 150994968 2) = true), proof: reflexivity{}, axioms: []}
+theorem{name: anUnalignedAccessToTheSerialPortIsNot, parameters: [], statement: ((accepted 150994945 1) = false), proof: reflexivity{}, axioms: []}
+theorem{name: anAccessToNothingIsNot, parameters: [], statement: ((accepted 150999040 4) = false), proof: reflexivity{}, axioms: []}
+theorem{name: aPriorityByteWriteChangesOnlyItsField, parameters: [], statement: ((busRead (busWrite (busWrite (boardReset) 134218784 4 286331153) 134218785 1 160) 134218784 4) = 286367761), proof: reflexivity{}, axioms: []}
+theorem{name: aPriorityByteReadsBack, parameters: [], statement: ((busRead (busWrite (boardReset) 134218785 1 160) 134218785 1) = 160), proof: reflexivity{}, axioms: []}
+theorem{name: aHalfwordReadOfTheFlagRegisterKeepsItsValue, parameters: [], statement: ((busRead (boardReset) 150994968 2) = 151), proof: reflexivity{}, axioms: []}
+theorem{name: aByteReadOfAnIdentityByteKeepsItsValue, parameters: [], statement: ((busRead (boardReset) 150999008 1) = 17), proof: reflexivity{}, axioms: []}
+theorem{name: aReceivedByteReachesTheProcessor, parameters: [], statement: ((irqIn (byteArrived (wired) 65)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: theControllerNamesTheSerialLine, parameters: [], statement: ((busRead (byteArrived (wired) 65) 134283276 4) = 33), proof: reflexivity{}, axioms: []}
+theorem{name: readingTheByteLowersTheProcessorsLine, parameters: [], statement: ((irqIn (busAfterRead (byteArrived (wired) 65) 150994944 4)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: aByteTheSerialPortMasksDoesNotReachTheProcessor, parameters: [], statement: ((irqIn (byteArrived (wiredButMasked) 65)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: afterAcknowledgeReadAndEndTheLineIsQuiet, parameters: [], statement: ((irqIn (busWrite (busAfterRead (busAfterRead (byteArrived (wired) 65) 134283276 4) 150994944 4) 134283280 4 33)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: afterAcknowledgeAndEndWithoutReadingItIsShownAgain, parameters: [], statement: ((irqIn (busWrite (busAfterRead (byteArrived (wired) 65) 134283276 4) 134283280 4 33)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: aBoardThatDoesNotCarryTheLineIsCaught, parameters: [], statement: ((irqIn (unsettledByteArrived (wired) 65)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: theTimersLineReachesTheProcessor, parameters: [], statement: ((irqIn (timerSet (wired) 1)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: theControllerNamesTheTimersLine, parameters: [], statement: ((busRead (timerSet (wired) 1) 134283276 4) = 27), proof: reflexivity{}, axioms: []}
+theorem{name: aLoweredTimerLineIsQuiet, parameters: [], statement: ((irqIn (timerSet (timerSet (wired) 1) 0)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: withBothRaisedTheTimerIsNamedFirst, parameters: [], statement: ((busRead (timerSet (byteArrived (wired) 65) 1) 134283276 4) = 27), proof: reflexivity{}, axioms: []}
+theorem{name: afterTheTimerIsAcknowledgedTheSerialLineIsNotShownOverIt, parameters: [], statement: ((irqIn (busAfterRead (timerSet (byteArrived (wired) 65) 1) 134283276 4)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: noFastInterruptIsRaisedByEitherLine, parameters: [], statement: ((fiqIn (timerSet (byteArrived (wired) 65) 1)) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: wiredWithQueue, parameters: [], result: Board, body: (busWrite (wired) 150994988 4 16)}
+
+definition{name: someKeys, parameters: [amount : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons (65 + rest) (someKeys rest))), recursive_argument: amount}
+
+theorem{name: withNothingTypedTheBoardIsAsItWas, parameters: [b : Board], statement: ((fed (nil Nat) b) = (record Fed {board := b, left := (nil Nat)})), proof: reflexivity{}, axioms: []}
+
+theorem{name: oneTypedByteEntersByThePortsOwnRule, parameters: [], statement: ((fed (cons 65 (nil Nat)) (wired)) = (record Fed {board := (byteArrived (wired) 65), left := (nil Nat)})), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPortWithoutItsQueueTakesOneByteAndLeavesTheRest, parameters: [], statement: ((fed (cons 65 (cons 66 (nil Nat))) (wired)) = (record Fed {board := (byteArrived (wired) 65), left := (cons 66 (nil Nat))})), proof: reflexivity{}, axioms: []}
+
+theorem{name: aFullQueueLeavesTheLastByteAndLosesNone, parameters: [], statement: ((cons (project (project (project (fed (someKeys 33) (wiredWithQueue)) board) uart) rx) (cons (project (fed (someKeys 33) (wiredWithQueue)) left) (cons (cons (project (project (project (fed (someKeys 33) (wiredWithQueue)) board) uart) over) (nil Nat)) (nil (List Nat))))) = (cons (cons 97 (cons 96 (cons 95 (cons 94 (cons 93 (cons 92 (cons 91 (cons 90 (cons 89 (cons 88 (cons 87 (cons 86 (cons 85 (cons 84 (cons 83 (cons 82 (cons 81 (cons 80 (cons 79 (cons 78 (cons 77 (cons 76 (cons 75 (cons 74 (cons 73 (cons 72 (cons 71 (cons 70 (cons 69 (cons 68 (cons 67 (cons 66 (nil Nat))))))))))))))))))))))))))))))))) (cons (cons 65 (nil Nat)) (cons (cons 0 (nil Nat)) (nil (List Nat)))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPortThatIsOffTakesNothing, parameters: [], statement: ((fed (cons 65 (cons 66 (nil Nat))) (controllerOn)) = (record Fed {board := (controllerOn), left := (cons 65 (cons 66 (nil Nat)))})), proof: reflexivity{}, axioms: []}
+
+definition{name: maskedAfterOne, parameters: [], result: Fed, body: (fed (cons 65 (nil Nat)) (wiredButMasked))}
+
+theorem{name: aByteWaitingBehindAMaskedInterruptIsNotOfferedAgain, parameters: [], statement: ((fed (project (maskedAfterOne) left) (project (maskedAfterOne) board)) = (record Fed {board := (byteArrived (wiredButMasked) 65), left := (nil Nat)})), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTypedByteRaisesTheInterruptOnlyWhenItIsOpen, parameters: [], statement: ((cons (irqIn (project (fed (cons 65 (nil Nat)) (wired)) board)) (cons (irqIn (project (fed (cons 65 (nil Nat)) (wiredButMasked)) board)) (cons (Arm64Uart::count (project (project (project (fed (cons 65 (nil Nat)) (wiredButMasked)) board) uart) rx)) (nil Nat)))) = (cons 1 (cons 0 (cons 1 (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aBoardWithBothLinesAsAskedIsTheSameSetAnew, parameters: [], statement: ((settled (timerSet (byteArrived (wired) 65) 1)) = (settledAnew (timerSet (byteArrived (wired) 65) 1))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aQuietBoardIsTheSameSetAnew, parameters: [], statement: ((settled (wired)) = (settledAnew (wired))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLineNotYetRaisedIsSeenAndRaised, parameters: [], statement: ((cons (asAsked (unsettledByteArrived (wired) 65)) (cons (asAsked (settled (unsettledByteArrived (wired) 65))) (nil Bool))) = (cons false (cons true (nil Bool)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBoardsOwnTimerFieldIsSetWhenOnlyItDiffers, parameters: [], statement: ((cons (project (timerSet (boardOf (project (timerSet (wired) 1) gic) (project (wired) uart) 7) 1) timer) (cons (project (timerSet (timerSet (wired) 1) 0) timer) (nil Nat))) = (cons 1 (cons 0 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTimerSetToTheLevelItHasGivesTheSameBoard, parameters: [], statement: ((timerSet (timerSet (wired) 1) 1) = (settledAnew (boardOf (project (timerSet (wired) 1) gic) (project (timerSet (wired) 1) uart) 1))), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

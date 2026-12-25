@@ -1,0 +1,266 @@
+\begin{lexlean}{Arm64Gic}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Gic, type_parameters: [], parameters: [], fields: [{name: dctl, type: Nat}, {name: cctl, type: Nat}, {name: pmr, type: Nat}, {name: bpr, type: Nat}, {name: abpr, type: Nat}, {name: enabled, type: (List Nat)}, {name: latched, type: (List Nat)}, {name: lines, type: (List Nat)}, {name: active, type: (List Nat)}, {name: edge, type: (List Nat)}, {name: prios, type: (List (List Nat))}, {name: group1, type: (List Nat)}, {name: running, type: (List Nat)}]}
+
+definition{name: gicOf, parameters: [dctl : Nat, cctl : Nat, pmr : Nat, bpr : Nat, abpr : Nat, enabled : (List Nat), latched : (List Nat), lines : (List Nat), active : (List Nat), edge : (List Nat), prios : (List (List Nat)), group1 : (List Nat), running : (List Nat)], result: Gic, body: (record Gic {dctl := dctl, cctl := cctl, pmr := pmr, bpr := bpr, abpr := abpr, enabled := enabled, latched := latched, lines := lines, active := active, edge := edge, prios := prios, group1 := group1, running := running})}
+
+definition{name: gicReset, parameters: [], result: Gic, body: (gicOf 0 0 0 0 1 (nil Nat) (nil Nat) (nil Nat) (nil Nat) (nil Nat) (nil (List Nat)) (nil Nat) (nil Nat))}
+
+definition{name: lineCount, parameters: [], result: Nat, body: 64}
+
+definition{name: spurious, parameters: [], result: Nat, body: 1023}
+
+definition{name: otherGroup, parameters: [], result: Nat, body: 1022}
+
+definition{name: has, parameters: [l : (List Nat), n : Nat], result: Nat, body: (match l | List.nil => 0 | List.cons h rest => (if (h =? n) then 1 else (has rest n))), recursive_argument: l}
+
+definition{name: drop, parameters: [l : (List Nat), n : Nat], result: (List Nat), body: (match l | List.nil => (nil Nat) | List.cons h rest => (if (h =? n) then (drop rest n) else (cons h (drop rest n)))), recursive_argument: l}
+
+definition{name: put, parameters: [l : (List Nat), n : Nat], result: (List Nat), body: (if ((has l n) =? 1) then l else (cons n l))}
+
+definition{name: rowItem, parameters: [row : (List Nat), i : Nat], result: Nat, body: (match row | List.nil => 0 | List.cons h t => (if (i =? 0) then h else (rowItem t (prim subtract i 1 : Nat)))), recursive_argument: row}
+
+definition{name: prioIn, parameters: [rows : (List (List Nat)), n : Nat], result: Nat, body: (match rows | List.nil => 0 | List.cons row rest => (if ((rowItem row 0) =? n) then (rowItem row 1) else (prioIn rest n))), recursive_argument: rows}
+
+definition{name: prioDropped, parameters: [rows : (List (List Nat)), n : Nat], result: (List (List Nat)), body: (match rows | List.nil => (nil (List Nat)) | List.cons row rest => (if ((rowItem row 0) =? n) then (prioDropped rest n) else (cons row (prioDropped rest n)))), recursive_argument: rows}
+
+definition{name: prioPut, parameters: [rows : (List (List Nat)), n : Nat, p : Nat], result: (List (List Nat)), body: (cons (cons n (cons p (nil Nat))) (prioDropped rows n))}
+
+definition{name: bitOf, parameters: [v : Nat, m : Nat], result: Nat, body: (prim remainder (prim quotient v m 0 : Nat) 2 0 : Nat)}
+
+definition{name: isLine, parameters: [n : Nat], result: Bool, body: ((16 <=? n) && (n <? (lineCount)))}
+
+definition{name: edgeOf, parameters: [g : Gic, n : Nat], result: Nat, body: (if (n <? 16) then 1 else (has (project g edge) n))}
+
+definition{name: enabledOf, parameters: [g : Gic, n : Nat], result: Nat, body: (if (n <? 16) then 1 else (has (project g enabled) n))}
+
+definition{name: pendingOf, parameters: [g : Gic, n : Nat], result: Nat, body: (if ((has (project g latched) n) =? 1) then 1 else (if (((edgeOf g n) =? 0) && ((has (project g lines) n) =? 1)) then 1 else 0))}
+
+definition{name: prioOf, parameters: [g : Gic, n : Nat], result: Nat, body: (prioIn (project g prios) n)}
+
+definition{name: groupOne, parameters: [g : Gic, n : Nat], result: Nat, body: (has (project g group1) n)}
+
+definition{name: distOn, parameters: [g : Gic, n : Nat], result: Nat, body: (if ((groupOne g n) =? 1) then (bitOf (project g dctl) 2) else (bitOf (project g dctl) 1))}
+
+definition{name: cpuOn, parameters: [g : Gic, n : Nat], result: Nat, body: (if ((groupOne g n) =? 1) then (bitOf (project g cctl) 2) else (bitOf (project g cctl) 1))}
+
+definition{name: ackBoth, parameters: [g : Gic], result: Nat, body: (bitOf (project g cctl) 4)}
+
+definition{name: fiqOn, parameters: [g : Gic], result: Nat, body: (bitOf (project g cctl) 8)}
+
+definition{name: oneBinaryPoint, parameters: [g : Gic], result: Nat, body: (bitOf (project g cctl) 16)}
+
+definition{name: splitEnd, parameters: [g : Gic], result: Nat, body: (bitOf (project g cctl) 512)}
+
+definition{name: groupStep, parameters: [bpr : Nat], result: Nat, body: (if (bpr =? 0) then 2 else (if (bpr =? 1) then 4 else (if (bpr =? 2) then 8 else (if (bpr =? 3) then 16 else (if (bpr =? 4) then 32 else (if (bpr =? 5) then 64 else (if (bpr =? 6) then 128 else 256)))))))}
+
+definition{name: stepFor, parameters: [g : Gic, n : Nat], result: Nat, body: (if (((groupOne g n) =? 1) && ((oneBinaryPoint g) =? 0)) then (groupStep (prim subtract (project g abpr) 1 : Nat)) else (groupStep (project g bpr)))}
+
+definition{name: floorTo, parameters: [step : Nat, p : Nat], result: Nat, body: (prim multiply (prim quotient p step 0 : Nat) step : Nat)}
+
+definition{name: runningIn, parameters: [l : (List Nat), g : Gic, least : Nat], result: Nat, body: (match l | List.nil => least | List.cons h rest => (runningIn rest g (if ((prioOf g h) <? least) then (prioOf g h) else least))), recursive_argument: l}
+
+definition{name: nowRunning, parameters: [g : Gic], result: Nat, body: (runningIn (project g running) g 256)}
+
+definition{name: bestFrom, parameters: [k : Nat, n : Nat, g : Gic, best : Nat, least : Nat], result: Nat, body: (match k | Nat.zero => best | Nat.succ rest => (if ((((enabledOf g n) =? 1) && ((pendingOf g n) =? 1)) && ((((has (project g active) n) =? 0) && ((distOn g n) =? 1)) && ((prioOf g n) <? least))) then (bestFrom rest (n + 1) g n (prioOf g n)) else (bestFrom rest (n + 1) g best least))), recursive_argument: k}
+
+definition{name: highestByNumber, parameters: [g : Gic], result: Nat, body: (bestFrom (lineCount) 0 g (spurious) 256)}
+
+definition{name: beats, parameters: [g : Gic, n : Nat, best : Nat], result: Bool, body: (if (best =? (spurious)) then ((prioOf g n) <? 256) else (((prioOf g n) <? (prioOf g best)) || (((prioOf g n) =? (prioOf g best)) && (n <? best))))}
+
+definition{name: bestAmong, parameters: [l : (List Nat), g : Gic, best : Nat], result: Nat, body: (match l | List.nil => best | List.cons n rest => (if ((((n <? (lineCount)) && ((enabledOf g n) =? 1)) && (((pendingOf g n) =? 1) && ((has (project g active) n) =? 0))) && (((distOn g n) =? 1) && (beats g n best))) then (bestAmong rest g n) else (bestAmong rest g best))), recursive_argument: l}
+
+definition{name: highest, parameters: [g : Gic], result: Nat, body: (bestAmong (project g latched) g (bestAmong (project g lines) g (spurious)))}
+
+definition{name: lineIs, parameters: [g : Gic, n : Nat, level : Nat], result: Bool, body: ((has (project g lines) n) =? (if (level =? 0) then 0 else 1))}
+
+definition{name: sufficient, parameters: [g : Gic, n : Nat], result: Bool, body: ((n <? (spurious)) && (((prioOf g n) <? (project g pmr)) && (((nowRunning g) =? 256) || ((prioOf g n) <? (floorTo (stepFor g n) (nowRunning g))))))}
+
+definition{name: viaFiq, parameters: [g : Gic, n : Nat], result: Bool, body: (((groupOne g n) =? 0) && ((fiqOn g) =? 1))}
+
+definition{name: fiqLine, parameters: [g : Gic], result: Nat, body: (if (((sufficient g (highest g)) && (viaFiq g (highest g))) && ((bitOf (project g cctl) 1) =? 1)) then 1 else 0)}
+
+definition{name: irqLine, parameters: [g : Gic], result: Nat, body: (let n : Nat := (highest g); (if (((sufficient g n) && (not (viaFiq g n))) && ((cpuOn g n) =? 1)) then 1 else 0))}
+
+definition{name: signals, parameters: [g : Gic], result: Nat, body: ((irqLine g) + (prim multiply 2 (fiqLine g) : Nat))}
+
+definition{name: ackOf, parameters: [g : Gic], result: Nat, body: (if (not ((sufficient g (highest g)) && ((cpuOn g (highest g)) =? 1))) then (spurious) else (if (((groupOne g (highest g)) =? 1) && ((ackBoth g) =? 0)) then (otherGroup) else (highest g)))}
+
+definition{name: aliasAckOf, parameters: [g : Gic], result: Nat, body: (if (not ((sufficient g (highest g)) && ((cpuOn g (highest g)) =? 1))) then (spurious) else (if ((groupOne g (highest g)) =? 1) then (highest g) else (spurious)))}
+
+definition{name: ackOfIgnoringTheMask, parameters: [g : Gic], result: Nat, body: (if (((highest g) <? (spurious)) && ((cpuOn g (highest g)) =? 1)) then (highest g) else (spurious))}
+
+definition{name: acknowledged, parameters: [g : Gic, n : Nat], result: Gic, body: (if (n <? 1020) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (drop (project g latched) n) (project g lines) (put (project g active) n) (project g edge) (project g prios) (project g group1) (cons n (project g running))) else g)}
+
+definition{name: eoiDone, parameters: [g : Gic, n : Nat], result: Gic, body: (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (if ((splitEnd g) =? 0) then (drop (project g active) n) else (project g active)) (project g edge) (project g prios) (project g group1) (drop (project g running) n))}
+
+definition{name: ended, parameters: [g : Gic, v : Nat], result: Gic, body: (if ((has (project g running) (prim remainder v 1024 0 : Nat)) =? 0) then g else (if (((groupOne g (prim remainder v 1024 0 : Nat)) =? 1) && ((ackBoth g) =? 0)) then g else (eoiDone g (prim remainder v 1024 0 : Nat))))}
+
+definition{name: aliasEnded, parameters: [g : Gic, v : Nat], result: Gic, body: (if ((has (project g running) (prim remainder v 1024 0 : Nat)) =? 0) then g else (if ((groupOne g (prim remainder v 1024 0 : Nat)) =? 0) then g else (eoiDone g (prim remainder v 1024 0 : Nat))))}
+
+definition{name: deactivated, parameters: [g : Gic, v : Nat], result: Gic, body: (if ((splitEnd g) =? 1) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (drop (project g active) (prim remainder v 1024 0 : Nat)) (project g edge) (project g prios) (project g group1) (project g running)) else g)}
+
+definition{name: lineSet, parameters: [g : Gic, n : Nat, level : Nat], result: Gic, body: (if (not (isLine n)) then g else (if (level =? 0) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (drop (project g lines) n) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (if (((edgeOf g n) =? 1) && ((has (project g lines) n) =? 0)) then (put (project g latched) n) else (project g latched)) (put (project g lines) n) (project g active) (project g edge) (project g prios) (project g group1) (project g running))))}
+
+definition{name: packed, parameters: [k : Nat, l : (List Nat), n : Nat], result: Nat, body: (match k | Nat.zero => 0 | Nat.succ rest => ((if ((n <? (lineCount)) && ((has l n) =? 1)) then 1 else 0) + (prim multiply 2 (packed rest l (n + 1)) : Nat))), recursive_argument: k}
+
+definition{name: packedEnabled, parameters: [k : Nat, g : Gic, n : Nat], result: Nat, body: (match k | Nat.zero => 0 | Nat.succ rest => ((if (n <? (lineCount)) then (enabledOf g n) else 0) + (prim multiply 2 (packedEnabled rest g (n + 1)) : Nat))), recursive_argument: k}
+
+definition{name: packedPending, parameters: [k : Nat, g : Gic, n : Nat], result: Nat, body: (match k | Nat.zero => 0 | Nat.succ rest => ((if (n <? (lineCount)) then (pendingOf g n) else 0) + (prim multiply 2 (packedPending rest g (n + 1)) : Nat))), recursive_argument: k}
+
+definition{name: packedConfig, parameters: [k : Nat, g : Gic, n : Nat], result: Nat, body: (match k | Nat.zero => 0 | Nat.succ rest => ((if (n <? (lineCount)) then (prim multiply 2 (edgeOf g n) : Nat) else 0) + (prim multiply 4 (packedConfig rest g (n + 1)) : Nat))), recursive_argument: k}
+
+definition{name: packedPrio, parameters: [k : Nat, g : Gic, n : Nat], result: Nat, body: (match k | Nat.zero => 0 | Nat.succ rest => ((if (n <? (lineCount)) then (prioOf g n) else 0) + (prim multiply 256 (packedPrio rest g (n + 1)) : Nat))), recursive_argument: k}
+
+definition{name: packedSgi, parameters: [k : Nat, l : (List Nat), n : Nat], result: Nat, body: (match k | Nat.zero => 0 | Nat.succ rest => ((has l n) + (prim multiply 256 (packedSgi rest l (n + 1)) : Nat))), recursive_argument: k}
+
+definition{name: bitsPut, parameters: [k : Nat, l : (List Nat), n : Nat, v : Nat], result: (List Nat), body: (match k | Nat.zero => l | Nat.succ rest => (bitsPut rest (if ((isLine n) && ((prim remainder v 2 0 : Nat) =? 1)) then (put l n) else l) (n + 1) (prim quotient v 2 0 : Nat))), recursive_argument: k}
+
+definition{name: bitsDropped, parameters: [k : Nat, l : (List Nat), n : Nat, v : Nat], result: (List Nat), body: (match k | Nat.zero => l | Nat.succ rest => (bitsDropped rest (if ((isLine n) && ((prim remainder v 2 0 : Nat) =? 1)) then (drop l n) else l) (n + 1) (prim quotient v 2 0 : Nat))), recursive_argument: k}
+
+definition{name: anyPut, parameters: [k : Nat, l : (List Nat), n : Nat, v : Nat], result: (List Nat), body: (match k | Nat.zero => l | Nat.succ rest => (anyPut rest (if ((n <? (lineCount)) && ((prim remainder v 2 0 : Nat) =? 1)) then (put l n) else l) (n + 1) (prim quotient v 2 0 : Nat))), recursive_argument: k}
+
+definition{name: anyDropped, parameters: [k : Nat, l : (List Nat), n : Nat, v : Nat], result: (List Nat), body: (match k | Nat.zero => l | Nat.succ rest => (anyDropped rest (if ((n <? (lineCount)) && ((prim remainder v 2 0 : Nat) =? 1)) then (drop l n) else l) (n + 1) (prim quotient v 2 0 : Nat))), recursive_argument: k}
+
+definition{name: groupsPut, parameters: [k : Nat, l : (List Nat), n : Nat, v : Nat], result: (List Nat), body: (match k | Nat.zero => l | Nat.succ rest => (groupsPut rest (if (n <? (lineCount)) then (if ((prim remainder v 2 0 : Nat) =? 1) then (put l n) else (drop l n)) else l) (n + 1) (prim quotient v 2 0 : Nat))), recursive_argument: k}
+
+definition{name: configPut, parameters: [k : Nat, l : (List Nat), n : Nat, v : Nat], result: (List Nat), body: (match k | Nat.zero => l | Nat.succ rest => (configPut rest (if (isLine n) then (if ((prim remainder (prim quotient v 2 0 : Nat) 2 0 : Nat) =? 1) then (put l n) else (drop l n)) else l) (n + 1) (prim quotient v 4 0 : Nat))), recursive_argument: k}
+
+definition{name: sgiPut, parameters: [k : Nat, l : (List Nat), n : Nat, v : Nat], result: (List Nat), body: (match k | Nat.zero => l | Nat.succ rest => (sgiPut rest (if ((prim remainder v 2 0 : Nat) =? 1) then (put l n) else l) (n + 1) (prim quotient v 256 0 : Nat))), recursive_argument: k}
+
+definition{name: sgiDropped, parameters: [k : Nat, l : (List Nat), n : Nat, v : Nat], result: (List Nat), body: (match k | Nat.zero => l | Nat.succ rest => (sgiDropped rest (if ((prim remainder v 2 0 : Nat) =? 1) then (drop l n) else l) (n + 1) (prim quotient v 256 0 : Nat))), recursive_argument: k}
+
+definition{name: priosPut, parameters: [k : Nat, rows : (List (List Nat)), n : Nat, v : Nat], result: (List (List Nat)), body: (match k | Nat.zero => rows | Nat.succ rest => (priosPut rest (if (n <? (lineCount)) then (prioPut rows n (prim remainder v 256 0 : Nat)) else rows) (n + 1) (prim quotient v 256 0 : Nat))), recursive_argument: k}
+
+definition{name: wordIn, parameters: [off : Nat, base : Nat], result: Nat, body: (prim quotient (prim subtract off base : Nat) 4 0 : Nat)}
+
+definition{name: inBlock, parameters: [off : Nat, base : Nat, size : Nat], result: Bool, body: (((base <=? off) && (off <? (base + size))) && ((prim remainder off 4 0 : Nat) =? 0))}
+
+definition{name: sgiAsked, parameters: [v : Nat], result: Bool, body: (((prim remainder (prim quotient v 16777216 0 : Nat) 4 0 : Nat) =? 2) || (((prim remainder (prim quotient v 16777216 0 : Nat) 4 0 : Nat) =? 0) && ((prim remainder (prim quotient v 65536 0 : Nat) 2 0 : Nat) =? 1)))}
+
+definition{name: distRead, parameters: [g : Gic, off : Nat], result: Nat, body: (if (off =? 0) then (project g dctl) else (if (off =? 4) then 1 else (if (inBlock off 128 128) then (packed 32 (project g group1) (prim multiply 32 (wordIn off 128) : Nat)) else (if (inBlock off 256 128) then (packedEnabled 32 g (prim multiply 32 (wordIn off 256) : Nat)) else (if (inBlock off 384 128) then (packedEnabled 32 g (prim multiply 32 (wordIn off 384) : Nat)) else (if (inBlock off 512 128) then (packedPending 32 g (prim multiply 32 (wordIn off 512) : Nat)) else (if (inBlock off 640 128) then (packedPending 32 g (prim multiply 32 (wordIn off 640) : Nat)) else (if (inBlock off 768 128) then (packed 32 (project g active) (prim multiply 32 (wordIn off 768) : Nat)) else (if (inBlock off 896 128) then (packed 32 (project g active) (prim multiply 32 (wordIn off 896) : Nat)) else (if (inBlock off 1024 1020) then (packedPrio 4 g (prim multiply 4 (wordIn off 1024) : Nat)) else (if (inBlock off 3072 256) then (packedConfig 16 g (prim multiply 16 (wordIn off 3072) : Nat)) else (if (inBlock off 3856 16) then (packedSgi 4 (project g latched) (prim multiply 4 (wordIn off 3856) : Nat)) else (if (inBlock off 3872 16) then (packedSgi 4 (project g latched) (prim multiply 4 (wordIn off 3872) : Nat)) else (if (off =? 4072) then 32 else 0))))))))))))))}
+
+definition{name: distWrite, parameters: [g : Gic, off : Nat, v : Nat], result: Gic, body: (if (off =? 0) then (gicOf (prim remainder v 4 0 : Nat) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 128 128) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (project g active) (project g edge) (project g prios) (groupsPut 32 (project g group1) (prim multiply 32 (wordIn off 128) : Nat) v) (project g running)) else (if (inBlock off 256 128) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (bitsPut 32 (project g enabled) (prim multiply 32 (wordIn off 256) : Nat) v) (project g latched) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 384 128) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (bitsDropped 32 (project g enabled) (prim multiply 32 (wordIn off 384) : Nat) v) (project g latched) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 512 128) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (bitsPut 32 (project g latched) (prim multiply 32 (wordIn off 512) : Nat) v) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 640 128) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (bitsDropped 32 (project g latched) (prim multiply 32 (wordIn off 640) : Nat) v) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 768 128) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (anyPut 32 (project g active) (prim multiply 32 (wordIn off 768) : Nat) v) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 896 128) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (anyDropped 32 (project g active) (prim multiply 32 (wordIn off 896) : Nat) v) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 1024 1020) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (project g active) (project g edge) (priosPut 4 (project g prios) (prim multiply 4 (wordIn off 1024) : Nat) v) (project g group1) (project g running)) else (if (inBlock off 3072 256) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (project g active) (configPut 16 (project g edge) (prim multiply 16 (wordIn off 3072) : Nat) v) (project g prios) (project g group1) (project g running)) else (if ((off =? 3840) && (sgiAsked v)) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (put (project g latched) (prim remainder v 16 0 : Nat)) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 3856 16) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (sgiDropped 4 (project g latched) (prim multiply 4 (wordIn off 3856) : Nat) v) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (inBlock off 3872 16) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (sgiPut 4 (project g latched) (prim multiply 4 (wordIn off 3872) : Nat) v) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else g)))))))))))))}
+
+definition{name: cpuRead, parameters: [g : Gic, off : Nat], result: Nat, body: (if (off =? 0) then (project g cctl) else (if (off =? 4) then (project g pmr) else (if (off =? 8) then (project g bpr) else (if (off =? 12) then (ackOf g) else (if (off =? 20) then (if ((nowRunning g) =? 256) then 255 else (nowRunning g)) else (if (off =? 24) then (if ((highest g) =? (spurious)) then (spurious) else (if (((groupOne g (highest g)) =? 1) && ((ackBoth g) =? 0)) then (otherGroup) else (highest g))) else (if (off =? 28) then (project g abpr) else (if (off =? 32) then (aliasAckOf g) else (if (off =? 40) then (if (((highest g) <? (spurious)) && ((groupOne g (highest g)) =? 1)) then (highest g) else (spurious)) else (if (off =? 252) then 131072 else 0))))))))))}
+
+definition{name: cpuAfterRead, parameters: [g : Gic, off : Nat], result: Gic, body: (if (off =? 12) then (acknowledged g (ackOf g)) else (if (off =? 32) then (acknowledged g (aliasAckOf g)) else g))}
+
+definition{name: cpuWrite, parameters: [g : Gic, off : Nat, v : Nat], result: Gic, body: (if (off =? 0) then (gicOf (project g dctl) (prim remainder v 1024 0 : Nat) (project g pmr) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (off =? 4) then (gicOf (project g dctl) (project g cctl) (prim remainder v 256 0 : Nat) (project g bpr) (project g abpr) (project g enabled) (project g latched) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (off =? 8) then (gicOf (project g dctl) (project g cctl) (project g pmr) (prim remainder v 8 0 : Nat) (project g abpr) (project g enabled) (project g latched) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (off =? 16) then (ended g v) else (if (off =? 28) then (gicOf (project g dctl) (project g cctl) (project g pmr) (project g bpr) (if ((prim remainder v 8 0 : Nat) =? 0) then 1 else (prim remainder v 8 0 : Nat)) (project g enabled) (project g latched) (project g lines) (project g active) (project g edge) (project g prios) (project g group1) (project g running)) else (if (off =? 36) then (aliasEnded g v) else (if (off =? 4096) then (deactivated g v) else g)))))))}
+
+definition{name: armed, parameters: [mask : Nat], result: Gic, body: (cpuWrite (cpuWrite (distWrite (gicReset) 0 1) 0 1) 4 mask)}
+
+definition{name: oneLine, parameters: [mask : Nat, p : Nat], result: Gic, body: (distWrite (distWrite (armed mask) 260 2) 1056 (prim multiply 256 p : Nat))}
+
+definition{name: raised, parameters: [mask : Nat, p : Nat], result: Gic, body: (lineSet (oneLine mask p) 33 1)}
+
+definition{name: twoLines, parameters: [p33 : Nat, p34 : Nat], result: Gic, body: (lineSet (lineSet (distWrite (distWrite (armed 240) 260 6) 1056 ((prim multiply 256 p33 : Nat) + (prim multiply 65536 p34 : Nat))) 33 1) 34 1)}
+
+definition{name: nested, parameters: [bpr : Nat], result: Gic, body: (lineSet (cpuWrite (cpuAfterRead (lineSet (distWrite (distWrite (armed 240) 260 6) 1056 10527232) 33 1) 12) 8 bpr) 34 1)}
+
+definition{name: grouped, parameters: [d : Nat, c : Nat], result: Gic, body: (lineSet (distWrite (distWrite (distWrite (cpuWrite (cpuWrite (distWrite (gicReset) 0 d) 0 c) 4 240) 132 6) 260 6) 1056 10527232) 33 1)}
+
+definition{name: nestedOne, parameters: [c : Nat, bpr : Nat, abpr : Nat], result: Gic, body: (lineSet (cpuWrite (cpuWrite (cpuAfterRead (grouped 3 c) 32) 8 bpr) 28 abpr) 34 1)}
+
+definition{name: split, parameters: [], result: Gic, body: (cpuAfterRead (cpuWrite (raised 240 160) 0 513) 12)}
+
+theorem{name: theTypeRegisterNamesSixtyFourLinesAndOneProcessor, parameters: [], statement: ((distRead (gicReset) 4) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: aReservedDistributorAddressReadsZero, parameters: [], statement: ((distRead (raised 240 160) 2044) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: theTargetRegistersReadZeroAndIgnoreWrites, parameters: [], statement: ((distRead (distWrite (gicReset) 2080 16843009) 2080) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: softwareInterruptsReadAsAlwaysEnabled, parameters: [], statement: ((distRead (distWrite (gicReset) 384 65535) 256) = 65535), proof: reflexivity{}, axioms: []}
+theorem{name: softwareInterruptsReadAsEdgeTriggered, parameters: [], statement: ((distRead (distWrite (gicReset) 3072 0) 3072) = 2863311530), proof: reflexivity{}, axioms: []}
+theorem{name: theInterfaceNamesArchitectureVersionTwo, parameters: [], statement: ((cpuRead (gicReset) 252) = 131072), proof: reflexivity{}, axioms: []}
+theorem{name: theDistributorNamesArchitectureVersionTwo, parameters: [], statement: ((distRead (gicReset) 4072) = 32), proof: reflexivity{}, axioms: []}
+theorem{name: aPriorityWordReadsBackAsWritten, parameters: [], statement: ((distRead (distWrite (gicReset) 1056 2694881440) 1056) = 2694881440), proof: reflexivity{}, axioms: []}
+theorem{name: anEnableBitReadsBackSet, parameters: [], statement: ((distRead (distWrite (gicReset) 260 2) 260) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: aClearEnableWriteClearsIt, parameters: [], statement: ((distRead (distWrite (distWrite (gicReset) 260 2) 388 2) 260) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: aGroupBitReadsBackAsWritten, parameters: [], statement: ((distRead (distWrite (gicReset) 132 2) 132) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: theSecondBinaryPointResetsToItsMinimum, parameters: [], statement: ((cpuRead (gicReset) 28) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: aSecondBinaryPointBelowItsMinimumIsRaisedToIt, parameters: [], statement: ((cpuRead (cpuWrite (cpuWrite (gicReset) 28 5) 28 0) 28) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: theInterfaceControlKeepsItsTenBits, parameters: [], statement: ((cpuRead (cpuWrite (gicReset) 0 4294967295) 0) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: anActiveBitIsSetAndClearedByWrites, parameters: [], statement: ((distRead (distWrite (distWrite (gicReset) 772 6) 900 2) 772) = 4), proof: reflexivity{}, axioms: []}
+theorem{name: aRaisedEnabledLineIsShownToTheProcessor, parameters: [], statement: ((irqLine (raised 240 160)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: aRaisedLineThatIsNotEnabledIsNotShown, parameters: [], statement: ((irqLine (lineSet (armed 240) 33 1)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: aLoweredLevelLineIsNoLongerPending, parameters: [], statement: ((irqLine (lineSet (raised 240 160) 33 0)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: aSetPendingWriteOutlivesTheLine, parameters: [], statement: ((irqLine (lineSet (distWrite (raised 240 160) 516 2) 33 0)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: aClearPendingWriteLeavesAnAssertedLevelLinePending, parameters: [], statement: ((irqLine (distWrite (raised 240 160) 644 2)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: anEdgeLineStaysPendingAfterItFalls, parameters: [], statement: ((irqLine (lineSet (lineSet (distWrite (oneLine 240 160) 3080 8) 33 1) 33 0)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: withTheDistributorOffNothingIsShown, parameters: [], statement: ((irqLine (distWrite (raised 240 160) 0 0)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: withTheInterfaceOffNothingIsShown, parameters: [], statement: ((irqLine (cpuWrite (raised 240 160) 0 0)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: aSoftwareInterruptToThisProcessorIsAcknowledged, parameters: [], statement: ((ackOf (distWrite (armed 240) 3840 33554435)) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: aSoftwareInterruptByTargetListIsAcknowledged, parameters: [], statement: ((ackOf (distWrite (armed 240) 3840 65541)) = 5), proof: reflexivity{}, axioms: []}
+theorem{name: aSoftwareInterruptToTheOthersReachesNoOne, parameters: [], statement: ((ackOf (distWrite (armed 240) 3840 16777219)) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: aSetPendingWriteToASoftwareInterruptIsIgnored, parameters: [], statement: ((ackOf (distWrite (armed 240) 512 8)) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: theSoftwareSetPendingRegisterMakesItPending, parameters: [], statement: ((ackOf (distWrite (armed 240) 3872 16777216)) = 3), proof: reflexivity{}, axioms: []}
+theorem{name: theSoftwarePendingRegisterReadsItBack, parameters: [], statement: ((distRead (distWrite (armed 240) 3872 16777216) 3856) = 16777216), proof: reflexivity{}, axioms: []}
+theorem{name: theSoftwareClearPendingRegisterClearsIt, parameters: [], statement: ((ackOf (distWrite (distWrite (armed 240) 3872 16777216) 3856 16777216)) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: aPriorityAtTheMaskIsNotShown, parameters: [], statement: ((irqLine (raised 160 160)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: aPriorityBelowTheMaskIsShown, parameters: [], statement: ((irqLine (raised 161 160)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: theLowerPriorityNumberIsAcknowledgedFirst, parameters: [], statement: ((ackOf (twoLines 160 128)) = 34), proof: reflexivity{}, axioms: []}
+theorem{name: atEqualPriorityTheLowerNumberedLineIsFirst, parameters: [], statement: ((ackOf (twoLines 160 160)) = 33), proof: reflexivity{}, axioms: []}
+theorem{name: aMaskedLineIsNotAcknowledged, parameters: [], statement: ((ackOf (raised 160 160)) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: anAcknowledgeThatIgnoresTheMaskIsCaught, parameters: [], statement: ((ackOfIgnoringTheMask (raised 160 160)) = 33), proof: reflexivity{}, axioms: []}
+theorem{name: acknowledgeNamesTheLine, parameters: [], statement: ((cpuRead (raised 240 160) 12) = 33), proof: reflexivity{}, axioms: []}
+theorem{name: withNothingPendingAcknowledgeIsSpurious, parameters: [], statement: ((cpuRead (oneLine 240 160) 12) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: anActiveLineIsNotShownAgainWhileItStaysRaised, parameters: [], statement: ((irqLine (cpuAfterRead (raised 240 160) 12)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: afterEndOfInterruptAStillRaisedLineIsShownAgain, parameters: [], statement: ((irqLine (cpuWrite (cpuAfterRead (raised 240 160) 12) 16 33)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: afterEndOfInterruptALoweredLineIsQuiet, parameters: [], statement: ((irqLine (cpuWrite (lineSet (cpuAfterRead (raised 240 160) 12) 33 0) 16 33)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: theRunningPriorityIsIdleWithNothingActive, parameters: [], statement: ((cpuRead (raised 240 160) 20) = 255), proof: reflexivity{}, axioms: []}
+theorem{name: theRunningPriorityIsTheActiveLines, parameters: [], statement: ((cpuRead (cpuAfterRead (raised 240 160) 12) 20) = 160), proof: reflexivity{}, axioms: []}
+theorem{name: theActiveRegisterShowsTheAcknowledgedLine, parameters: [], statement: ((distRead (cpuAfterRead (raised 240 160) 12) 772) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: withTheEndSplitEndOfInterruptOnlyDropsThePriority, parameters: [], statement: ((cpuRead (cpuWrite (split) 16 33) 20) = 255), proof: reflexivity{}, axioms: []}
+theorem{name: withTheEndSplitTheLineStaysActiveAfterEndOfInterrupt, parameters: [], statement: ((irqLine (cpuWrite (split) 16 33)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: withTheEndSplitDeactivateShowsTheLineAgain, parameters: [], statement: ((irqLine (cpuWrite (cpuWrite (split) 16 33) 4096 33)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: withoutTheEndSplitADeactivateWriteChangesNothing, parameters: [], statement: ((irqLine (cpuWrite (cpuAfterRead (raised 240 160) 12) 4096 33)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: aHigherGroupPreemptsTheActiveLine, parameters: [], statement: ((ackOf (nested 0)) = 34), proof: reflexivity{}, axioms: []}
+theorem{name: theSameGroupDoesNotPreempt, parameters: [], statement: ((ackOf (nested 3)) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: aBinaryPointOfSevenNeverPreempts, parameters: [], statement: ((ackOf (nested 7)) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: groupOneUsesTheSecondBinaryPointLessOne, parameters: [], statement: ((aliasAckOf (nestedOne 3 0 1)) = 34), proof: reflexivity{}, axioms: []}
+theorem{name: groupOneAtSecondBinaryPointFourDoesNotPreempt, parameters: [], statement: ((aliasAckOf (nestedOne 3 0 4)) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: withOneBinaryPointForBothGroupOneUsesTheFirst, parameters: [], statement: ((aliasAckOf (nestedOne 19 0 4)) = 34), proof: reflexivity{}, axioms: []}
+theorem{name: aGroupOneLineIsShownAsAnOrdinaryInterrupt, parameters: [], statement: ((signals (grouped 3 3)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: aGroupZeroLineWithTheFastSignalOnIsShownAsAFastInterrupt, parameters: [], statement: ((signals (cpuWrite (raised 240 160) 0 9)) = 2), proof: reflexivity{}, axioms: []}
+theorem{name: acknowledgeAnswersTheOtherGroupNumberForGroupOne, parameters: [], statement: ((cpuRead (grouped 3 3) 12) = 1022), proof: reflexivity{}, axioms: []}
+theorem{name: thatAnswerAcknowledgesNothing, parameters: [], statement: ((signals (cpuAfterRead (grouped 3 3) 12)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: theSecondAcknowledgeRegisterNamesAGroupOneLine, parameters: [], statement: ((cpuRead (grouped 3 3) 32) = 33), proof: reflexivity{}, axioms: []}
+theorem{name: theSecondAcknowledgeRegisterMakesItActive, parameters: [], statement: ((signals (cpuAfterRead (grouped 3 3) 32)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: theSecondEndRegisterEndsAGroupOneLine, parameters: [], statement: ((signals (cpuWrite (cpuAfterRead (grouped 3 3) 32) 36 33)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: theFirstEndRegisterLeavesAGroupOneLineActive, parameters: [], statement: ((signals (cpuWrite (cpuAfterRead (grouped 3 3) 32) 16 33)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: withAcknowledgeForBothTheFirstRegisterNamesAGroupOneLine, parameters: [], statement: ((cpuRead (grouped 3 7) 12) = 33), proof: reflexivity{}, axioms: []}
+theorem{name: groupOneOffAtTheInterfaceIsNotShown, parameters: [], statement: ((signals (grouped 3 1)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: groupOneOffAtTheDistributorIsNotShown, parameters: [], statement: ((signals (grouped 1 3)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: theSecondAcknowledgeRegisterIsSpuriousForGroupZero, parameters: [], statement: ((cpuRead (raised 240 160) 32) = 1023), proof: reflexivity{}, axioms: []}
+theorem{name: theHighestPendingRegisterAnswersTheOtherGroupNumber, parameters: [], statement: ((cpuRead (grouped 3 3) 24) = 1022), proof: reflexivity{}, axioms: []}
+theorem{name: theSecondHighestPendingRegisterNamesAGroupOneLine, parameters: [], statement: ((cpuRead (grouped 3 3) 40) = 33), proof: reflexivity{}, axioms: []}
+
+theorem{name: ofTwoEqualLinesTheLowerNumberIsPickedAsBefore, parameters: [], statement: ((cons (highest (twoLines 160 160)) (cons (highestByNumber (twoLines 160 160)) (nil Nat))) = (cons 33 (cons 33 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theLowerPriorityNumberIsPickedFirstAsBefore, parameters: [], statement: ((cons (highest (twoLines 160 80)) (cons (highestByNumber (twoLines 160 80)) (cons (highest (twoLines 80 160)) (cons (highestByNumber (twoLines 80 160)) (nil Nat))))) = (cons 34 (cons 34 (cons 33 (cons 33 (nil Nat)))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLineTheMaskHidesIsPickedAsBefore, parameters: [], statement: ((cons (highest (raised 80 160)) (cons (highestByNumber (raised 80 160)) (cons (irqLine (raised 80 160)) (nil Nat)))) = (cons 33 (cons 33 (cons 0 (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aDisabledLineIsPassedOverAsBefore, parameters: [], statement: ((cons (highest (lineSet (armed 240) 33 1)) (cons (highestByNumber (lineSet (armed 240) 33 1)) (nil Nat))) = (cons 1023 (cons 1023 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLineBelowTheRunningPriorityIsPickedAsBefore, parameters: [], statement: ((cons (highest (nested 3)) (cons (highestByNumber (nested 3)) (cons (irqLine (nested 3)) (nil Nat)))) = (cons 34 (cons 34 (cons 0 (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLatchedLineThatFellIsPickedAsBefore, parameters: [], statement: ((cons (highest (lineSet (distWrite (raised 240 160) 516 2) 33 0)) (cons (highestByNumber (lineSet (distWrite (raised 240 160) 516 2) 33 0)) (nil Nat))) = (cons 33 (cons 33 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLatchedLineIsWeighedAgainstARaisedOneAsBefore, parameters: [], statement: ((cons (highest (lineSet (distWrite (twoLines 160 160) 516 2) 33 0)) (cons (highestByNumber (lineSet (distWrite (twoLines 160 160) 516 2) 33 0)) (nil Nat))) = (cons 33 (cons 33 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLineOfAGroupThatIsOffIsPassedOverAsBefore, parameters: [], statement: ((cons (highest (grouped 1 3)) (cons (highestByNumber (grouped 1 3)) (nil Nat))) = (cons 1023 (cons 1023 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+definition{name: loadedWith, parameters: [latched : (List Nat), lines : (List Nat), n : Nat, p : Nat], result: Gic, body: (gicOf 1 1 240 0 1 (cons n (nil Nat)) latched lines (nil Nat) (nil Nat) (cons (cons n (cons p (nil Nat))) (nil (List Nat))) (nil Nat) (nil Nat))}
+
+theorem{name: aLoadedLineNumberOfSixtyFourIsRefusedAsBefore, parameters: [], statement: ((cons (highest (loadedWith (cons 64 (nil Nat)) (cons 64 (nil Nat)) 64 80)) (cons (highestByNumber (loadedWith (cons 64 (nil Nat)) (cons 64 (nil Nat)) 64 80)) (cons (highest (loadedWith (cons 63 (nil Nat)) (nil Nat) 63 80)) (cons (highestByNumber (loadedWith (cons 63 (nil Nat)) (nil Nat) 63 80)) (nil Nat))))) = (cons 1023 (cons 1023 (cons 63 (cons 63 (nil Nat)))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadedPriorityOfTwoHundredAndFiftySixIsRefusedAsBefore, parameters: [], statement: ((cons (highest (loadedWith (nil Nat) (cons 33 (nil Nat)) 33 256)) (cons (highestByNumber (loadedWith (nil Nat) (cons 33 (nil Nat)) 33 256)) (cons (highest (loadedWith (nil Nat) (cons 33 (nil Nat)) 33 255)) (cons (highestByNumber (loadedWith (nil Nat) (cons 33 (nil Nat)) 33 255)) (nil Nat))))) = (cons 1023 (cons 1023 (cons 33 (cons 33 (nil Nat)))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLineInBothListsIsPickedOnceAsBefore, parameters: [], statement: ((cons (highest (loadedWith (cons 33 (nil Nat)) (cons 33 (nil Nat)) 33 160)) (cons (highestByNumber (loadedWith (cons 33 (nil Nat)) (cons 33 (nil Nat)) 33 160)) (nil Nat))) = (cons 33 (cons 33 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: withNothingRaisedOrLatchedNoLineIsPicked, parameters: [dctl : Nat, cctl : Nat, pmr : Nat, bpr : Nat, abpr : Nat, enabled : (List Nat), active : (List Nat), edge : (List Nat), prios : (List (List Nat)), group1 : (List Nat), running : (List Nat)], statement: ((highest (gicOf dctl cctl pmr bpr abpr enabled (nil Nat) (nil Nat) active edge prios group1 running)) = 1023), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

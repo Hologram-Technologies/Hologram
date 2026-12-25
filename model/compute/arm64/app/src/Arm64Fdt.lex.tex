@@ -1,0 +1,139 @@
+\begin{lexlean}{Arm64Fdt}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64Bus}
+\importmodule{Arm64Memory}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: zeroBytes, parameters: [amount : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons 0 (zeroBytes rest))), recursive_argument: amount}
+
+definition{name: be32, parameters: [n : Nat], result: (List Nat), body: (cons (prim remainder (prim quotient n 16777216 0 : Nat) 256 0 : Nat) (cons (prim remainder (prim quotient n 65536 0 : Nat) 256 0 : Nat) (cons (prim remainder (prim quotient n 256 0 : Nat) 256 0 : Nat) (cons (prim remainder n 256 0 : Nat) (nil Nat)))))}
+
+definition{name: le32, parameters: [n : Nat], result: (List Nat), body: (cons (prim remainder n 256 0 : Nat) (cons (prim remainder (prim quotient n 256 0 : Nat) 256 0 : Nat) (cons (prim remainder (prim quotient n 65536 0 : Nat) 256 0 : Nat) (cons (prim remainder (prim quotient n 16777216 0 : Nat) 256 0 : Nat) (nil Nat)))))}
+
+definition{name: be64, parameters: [n : Nat], result: (List Nat), body: (prim append (be32 (prim quotient n 4294967296 0 : Nat)) (be32 (prim remainder n 4294967296 0 : Nat)) : (List Nat))}
+
+definition{name: padded, parameters: [bytes : (List Nat)], result: (List Nat), body: (prim append bytes (zeroBytes (prim remainder (prim subtract 4 (prim remainder (prim length bytes : Nat) 4 0 : Nat) : Nat) 4 0 : Nat)) : (List Nat))}
+
+definition{name: ended, parameters: [bytes : (List Nat)], result: (List Nat), body: (prim append bytes (cons 0 (nil Nat)) : (List Nat))}
+
+definition{name: piece, parameters: [row : (List Nat), start : Nat, amount : Nat], result: (List Nat), body: (match (prim slice row start amount : (Option (List Nat))) | Option.none => (nil Nat) | Option.some found => found)}
+
+definition{name: kindOf, parameters: [row : (List Nat)], result: Nat, body: (match row | List.nil => 0 | List.cons h t => h)}
+
+definition{name: nameLength, parameters: [row : (List Nat)], result: Nat, body: (match row | List.nil => 0 | List.cons h t => (kindOf t))}
+
+definition{name: propName, parameters: [row : (List Nat)], result: (List Nat), body: (piece row 2 (nameLength row))}
+
+definition{name: propValue, parameters: [row : (List Nat)], result: (List Nat), body: (piece row (2 + (nameLength row)) (prim subtract (prim subtract (prim length row : Nat) 2 : Nat) (nameLength row) : Nat))}
+
+definition{name: nodeName, parameters: [row : (List Nat)], result: (List Nat), body: (piece row 1 (prim subtract (prim length row : Nat) 1 : Nat))}
+
+definition{name: beginRow, parameters: [name : (List Nat)], result: (List Nat), body: (cons 1 name)}
+
+definition{name: endRow, parameters: [], result: (List Nat), body: (cons 2 (nil Nat))}
+
+definition{name: propRow, parameters: [name : (List Nat), value : (List Nat)], result: (List Nat), body: (cons 3 (cons (prim length name : Nat) (prim append name value : (List Nat))))}
+
+definition{name: same, parameters: [a : (List Nat), b : (List Nat)], result: Bool, body: (match a | List.nil => (match b | List.nil => true | List.cons y ys => false) | List.cons x xs => (match b | List.nil => false | List.cons y ys => ((x =? y) && (same xs ys)))), recursive_argument: a}
+
+definition{name: held, parameters: [name : (List Nat), names : (List (List Nat))], result: Bool, body: (match names | List.nil => false | List.cons h t => (if (same name h) then true else (held name t))), recursive_argument: names}
+
+definition{name: namesFrom, parameters: [rows : (List (List Nat)), got : (List (List Nat))], result: (List (List Nat)), body: (match rows | List.nil => got | List.cons r rest => (if (((kindOf r) =? 3) && (not (held (propName r) got))) then (namesFrom rest (prim append got (cons (propName r) (nil (List Nat))) : (List (List Nat)))) else (namesFrom rest got))), recursive_argument: rows}
+
+definition{name: placeOf, parameters: [name : (List Nat), names : (List (List Nat))], result: Nat, body: (match names | List.nil => 0 | List.cons h t => (if (same name h) then 0 else (((prim length h : Nat) + 1) + (placeOf name t)))), recursive_argument: names}
+
+definition{name: stringsOf, parameters: [names : (List (List Nat))], result: (List Nat), body: (match names | List.nil => (nil Nat) | List.cons h t => (prim append (ended h) (stringsOf t) : (List Nat))), recursive_argument: names}
+
+definition{name: tokenOf, parameters: [r : (List Nat), names : (List (List Nat))], result: (List Nat), body: (if ((kindOf r) =? 1) then (prim append (be32 1) (padded (ended (nodeName r))) : (List Nat)) else (if ((kindOf r) =? 2) then (be32 2) else (if ((kindOf r) =? 3) then (prim append (be32 3) (prim append (be32 (prim length (propValue r) : Nat)) (prim append (be32 (placeOf (propName r) names)) (padded (propValue r)) : (List Nat)) : (List Nat)) : (List Nat)) else (nil Nat))))}
+
+definition{name: structFrom, parameters: [rows : (List (List Nat)), names : (List (List Nat))], result: (List Nat), body: (match rows | List.nil => (be32 9) | List.cons r rest => (prim append (tokenOf r names) (structFrom rest names) : (List Nat))), recursive_argument: rows}
+
+definition{name: structOf, parameters: [rows : (List (List Nat))], result: (List Nat), body: (structFrom rows (namesFrom rows (nil (List Nat))))}
+
+definition{name: tableOf, parameters: [rows : (List (List Nat))], result: (List Nat), body: (stringsOf (namesFrom rows (nil (List Nat))))}
+
+definition{name: headerOf, parameters: [rows : (List (List Nat))], result: (List Nat), body: (prim append (be32 3490578157) (prim append (be32 ((56 + (prim length (structOf rows) : Nat)) + (prim length (tableOf rows) : Nat))) (prim append (be32 56) (prim append (be32 (56 + (prim length (structOf rows) : Nat))) (prim append (be32 40) (prim append (be32 17) (prim append (be32 16) (prim append (be32 0) (prim append (be32 (prim length (tableOf rows) : Nat)) (be32 (prim length (structOf rows) : Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat))}
+
+definition{name: blobOf, parameters: [rows : (List (List Nat))], result: (List Nat), body: (prim append (headerOf rows) (prim append (zeroBytes 16) (prim append (structOf rows) (tableOf rows) : (List Nat)) : (List Nat)) : (List Nat))}
+
+definition{name: sumOf, parameters: [bytes : (List Nat)], result: Nat, body: (match bytes | List.nil => 0 | List.cons h t => (h + (sumOf t))), recursive_argument: bytes}
+
+definition{name: intcHandle, parameters: [], result: Nat, body: 1}
+
+definition{name: clockHandle, parameters: [], result: Nat, body: 2}
+
+definition{name: memoryReg, parameters: [], result: (List Nat), body: (prim append (be64 (Arm64Memory::ramBase)) (be64 (Arm64Memory::ramSize)) : (List Nat))}
+
+definition{name: intcReg, parameters: [], result: (List Nat), body: (prim append (be64 (Arm64Bus::distBase)) (prim append (be64 65536) (prim append (be64 (Arm64Bus::cpuBase)) (be64 65536) : (List Nat)) : (List Nat)) : (List Nat))}
+
+definition{name: serialReg, parameters: [], result: (List Nat), body: (prim append (be64 (Arm64Bus::uartBase)) (be64 4096) : (List Nat))}
+
+definition{name: serialInterrupt, parameters: [], result: (List Nat), body: (prim append (be32 0) (prim append (be32 (prim subtract (Arm64Bus::serialLine) 32 : Nat)) (be32 4) : (List Nat)) : (List Nat))}
+
+definition{name: timerInterrupts, parameters: [], result: (List Nat), body: (prim append (be32 1) (prim append (be32 13) (prim append (be32 260) (prim append (be32 1) (prim append (be32 14) (prim append (be32 260) (prim append (be32 1) (prim append (be32 (prim subtract (Arm64Bus::timerLine) 16 : Nat)) (prim append (be32 260) (prim append (be32 1) (prim append (be32 10) (be32 260) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat)) : (List Nat))}
+
+definition{name: boardRows, parameters: [chosen : (List (List Nat))], result: (List (List Nat)), body: (prim append (cons (beginRow (nil Nat)) (cons (propRow (cons 35 (cons 97 (cons 100 (cons 100 (cons 114 (cons 101 (cons 115 (cons 115 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (nil Nat))))))))))))))) (be32 2)) (cons (propRow (cons 35 (cons 115 (cons 105 (cons 122 (cons 101 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (nil Nat)))))))))))) (be32 2)) (cons (propRow (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 112 (cons 97 (cons 114 (cons 101 (cons 110 (cons 116 (nil Nat))))))))))))))))) (be32 (intcHandle))) (cons (propRow (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (nil Nat))))))))))) (cons 104 (cons 111 (cons 108 (cons 111 (cons 103 (cons 114 (cons 97 (cons 109 (cons 44 (cons 97 (cons 114 (cons 109 (cons 54 (cons 52 (cons 45 (cons 98 (cons 111 (cons 97 (cons 114 (cons 100 (cons 0 (nil Nat))))))))))))))))))))))) (cons (beginRow (cons 99 (cons 104 (cons 111 (cons 115 (cons 101 (cons 110 (nil Nat)))))))) (nil (List Nat)))))))) (prim append chosen (cons (endRow) (cons (beginRow (cons 109 (cons 101 (cons 109 (cons 111 (cons 114 (cons 121 (cons 64 (cons 52 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (nil Nat))))))))))))))))) (cons (propRow (cons 100 (cons 101 (cons 118 (cons 105 (cons 99 (cons 101 (cons 95 (cons 116 (cons 121 (cons 112 (cons 101 (nil Nat)))))))))))) (cons 109 (cons 101 (cons 109 (cons 111 (cons 114 (cons 121 (cons 0 (nil Nat))))))))) (cons (propRow (cons 114 (cons 101 (cons 103 (nil Nat)))) (memoryReg)) (cons (endRow) (cons (beginRow (cons 99 (cons 112 (cons 117 (cons 115 (nil Nat)))))) (cons (propRow (cons 35 (cons 97 (cons 100 (cons 100 (cons 114 (cons 101 (cons 115 (cons 115 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (nil Nat))))))))))))))) (be32 1)) (cons (propRow (cons 35 (cons 115 (cons 105 (cons 122 (cons 101 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (nil Nat)))))))))))) (be32 0)) (cons (beginRow (cons 99 (cons 112 (cons 117 (cons 64 (cons 48 (nil Nat))))))) (cons (propRow (cons 100 (cons 101 (cons 118 (cons 105 (cons 99 (cons 101 (cons 95 (cons 116 (cons 121 (cons 112 (cons 101 (nil Nat)))))))))))) (cons 99 (cons 112 (cons 117 (cons 0 (nil Nat)))))) (cons (propRow (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (nil Nat))))))))))) (cons 97 (cons 114 (cons 109 (cons 44 (cons 97 (cons 114 (cons 109 (cons 118 (cons 56 (cons 0 (nil Nat)))))))))))) (cons (propRow (cons 114 (cons 101 (cons 103 (nil Nat)))) (be32 0)) (cons (endRow) (cons (endRow) (cons (beginRow (cons 116 (cons 105 (cons 109 (cons 101 (cons 114 (nil Nat))))))) (cons (propRow (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (nil Nat))))))))))) (cons 97 (cons 114 (cons 109 (cons 44 (cons 97 (cons 114 (cons 109 (cons 118 (cons 56 (cons 45 (cons 116 (cons 105 (cons 109 (cons 101 (cons 114 (cons 0 (cons 97 (cons 114 (cons 109 (cons 44 (cons 97 (cons 114 (cons 109 (cons 118 (cons 55 (cons 45 (cons 116 (cons 105 (cons 109 (cons 101 (cons 114 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))) (cons (propRow (cons 97 (cons 108 (cons 119 (cons 97 (cons 121 (cons 115 (cons 45 (cons 111 (cons 110 (nil Nat)))))))))) (nil Nat)) (cons (propRow (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 115 (nil Nat))))))))))) (timerInterrupts)) (cons (endRow) (cons (beginRow (cons 105 (cons 110 (cons 116 (cons 99 (cons 64 (cons 56 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (nil Nat)))))))))))))) (cons (propRow (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (nil Nat))))))))))) (cons 97 (cons 114 (cons 109 (cons 44 (cons 99 (cons 111 (cons 114 (cons 116 (cons 101 (cons 120 (cons 45 (cons 97 (cons 49 (cons 53 (cons 45 (cons 103 (cons 105 (cons 99 (cons 0 (nil Nat))))))))))))))))))))) (cons (propRow (cons 35 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (nil Nat))))))))))))))))) (be32 3)) (cons (propRow (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 99 (cons 111 (cons 110 (cons 116 (cons 114 (cons 111 (cons 108 (cons 108 (cons 101 (cons 114 (nil Nat))))))))))))))))))))) (nil Nat)) (cons (propRow (cons 114 (cons 101 (cons 103 (nil Nat)))) (intcReg)) (cons (propRow (cons 112 (cons 104 (cons 97 (cons 110 (cons 100 (cons 108 (cons 101 (nil Nat)))))))) (be32 (intcHandle))) (cons (endRow) (cons (beginRow (cons 112 (cons 108 (cons 48 (cons 49 (cons 49 (cons 64 (cons 57 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (nil Nat))))))))))))))) (cons (propRow (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (nil Nat))))))))))) (cons 97 (cons 114 (cons 109 (cons 44 (cons 112 (cons 108 (cons 48 (cons 49 (cons 49 (cons 0 (cons 97 (cons 114 (cons 109 (cons 44 (cons 112 (cons 114 (cons 105 (cons 109 (cons 101 (cons 99 (cons 101 (cons 108 (cons 108 (cons 0 (nil Nat)))))))))))))))))))))))))) (cons (propRow (cons 114 (cons 101 (cons 103 (nil Nat)))) (serialReg)) (cons (propRow (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 115 (nil Nat))))))))))) (serialInterrupt)) (cons (propRow (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 115 (nil Nat))))))) (prim append (be32 (clockHandle)) (be32 (clockHandle)) : (List Nat))) (cons (propRow (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 45 (cons 110 (cons 97 (cons 109 (cons 101 (cons 115 (nil Nat)))))))))))) (cons 117 (cons 97 (cons 114 (cons 116 (cons 99 (cons 108 (cons 107 (cons 0 (cons 97 (cons 112 (cons 98 (cons 95 (cons 112 (cons 99 (cons 108 (cons 107 (cons 0 (nil Nat))))))))))))))))))) (cons (endRow) (cons (beginRow (cons 97 (cons 112 (cons 98 (cons 45 (cons 112 (cons 99 (cons 108 (cons 107 (nil Nat)))))))))) (cons (propRow (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (nil Nat))))))))))) (cons 102 (cons 105 (cons 120 (cons 101 (cons 100 (cons 45 (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 0 (nil Nat)))))))))))))) (cons (propRow (cons 35 (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (nil Nat))))))))))))) (be32 0)) (cons (propRow (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 45 (cons 102 (cons 114 (cons 101 (cons 113 (cons 117 (cons 101 (cons 110 (cons 99 (cons 121 (nil Nat)))))))))))))))) (be32 24000000)) (cons (propRow (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 45 (cons 111 (cons 117 (cons 116 (cons 112 (cons 117 (cons 116 (cons 45 (cons 110 (cons 97 (cons 109 (cons 101 (cons 115 (nil Nat))))))))))))))))))) (cons 99 (cons 108 (cons 107 (cons 50 (cons 52 (cons 109 (cons 104 (cons 122 (cons 0 (nil Nat))))))))))) (cons (propRow (cons 112 (cons 104 (cons 97 (cons 110 (cons 100 (cons 108 (cons 101 (nil Nat)))))))) (be32 (clockHandle))) (cons (endRow) (cons (endRow) (nil (List Nat))))))))))))))))))))))))))))))))))))))))))) : (List (List Nat))) : (List (List Nat)))}
+
+definition{name: chosenRows, parameters: [arguments : (List Nat)], result: (List (List Nat)), body: (cons (propRow (cons 98 (cons 111 (cons 111 (cons 116 (cons 97 (cons 114 (cons 103 (cons 115 (nil Nat))))))))) (ended arguments)) (cons (propRow (cons 115 (cons 116 (cons 100 (cons 111 (cons 117 (cons 116 (cons 45 (cons 112 (cons 97 (cons 116 (cons 104 (nil Nat)))))))))))) (cons 47 (cons 112 (cons 108 (cons 48 (cons 49 (cons 49 (cons 64 (cons 57 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 48 (cons 0 (nil Nat))))))))))))))))) (nil (List Nat))))}
+
+definition{name: boardBlob, parameters: [arguments : (List Nat)], result: (List Nat), body: (blobOf (boardRows (chosenRows arguments)))}
+
+definition{name: tinyRows, parameters: [], result: (List (List Nat)), body: (cons (beginRow (nil Nat)) (cons (propRow (cons 97 (nil Nat)) (cons 1 (cons 2 (cons 3 (nil Nat))))) (cons (endRow) (nil (List Nat)))))}
+
+definition{name: twoRows, parameters: [], result: (List (List Nat)), body: (cons (beginRow (nil Nat)) (cons (propRow (cons 114 (cons 101 (cons 103 (nil Nat)))) (be32 7)) (cons (beginRow (cons 97 (cons 98 (cons 99 (nil Nat))))) (cons (propRow (cons 120 (nil Nat)) (nil Nat)) (cons (propRow (cons 114 (cons 101 (cons 103 (nil Nat)))) (be32 9)) (cons (endRow) (cons (endRow) (nil (List Nat)))))))))}
+
+theorem{name: theHeaderOfTheSmallestTreeIsAsTheSpecificationStates, parameters: [], statement: ((headerOf (tinyRows)) = (cons 208 (cons 13 (cons 254 (cons 237 (cons 0 (cons 0 (cons 0 (cons 90 (cons 0 (cons 0 (cons 0 (cons 56 (cons 0 (cons 0 (cons 0 (cons 88 (cons 0 (cons 0 (cons 0 (cons 40 (cons 0 (cons 0 (cons 0 (cons 17 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 32 (nil Nat)))))))))))))))))))))))))))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theHeaderIsFortyBytes, parameters: [], statement: ((prim length (headerOf (tinyRows)) : Nat) = 40), proof: reflexivity{}, axioms: []}
+
+theorem{name: theWholeBlobOfTheSmallestTree, parameters: [], statement: ((blobOf (tinyRows)) = (cons 208 (cons 13 (cons 254 (cons 237 (cons 0 (cons 0 (cons 0 (cons 90 (cons 0 (cons 0 (cons 0 (cons 56 (cons 0 (cons 0 (cons 0 (cons 88 (cons 0 (cons 0 (cons 0 (cons 40 (cons 0 (cons 0 (cons 0 (cons 17 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 32 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 2 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 9 (cons 97 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theTotalSizeIsTheBlobsLength, parameters: [], statement: ((prim length (blobOf (tinyRows)) : Nat) = 90), proof: reflexivity{}, axioms: []}
+
+theorem{name: aCellIsBigEndian, parameters: [], statement: ((be32 3490578157) = (cons 208 (cons 13 (cons 254 (cons 237 (nil Nat)))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLittleEndianCellIsCaught, parameters: [], statement: ((same (le32 17) (be32 17)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStructureOfTheSmallestTree, parameters: [], statement: ((structOf (tinyRows)) = (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 2 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 9 (nil Nat)))))))))))))))))))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aNodeNameIsEndedAndPaddedToFour, parameters: [], statement: ((tokenOf (beginRow (cons 97 (cons 98 (cons 99 (nil Nat))))) (nil (List Nat))) = (cons 0 (cons 0 (cons 0 (cons 1 (cons 97 (cons 98 (cons 99 (cons 0 (nil Nat)))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aNameOfFourBytesTakesEightWithItsEnd, parameters: [], statement: ((tokenOf (beginRow (cons 97 (cons 98 (cons 99 (cons 100 (nil Nat)))))) (nil (List Nat))) = (cons 0 (cons 0 (cons 0 (cons 1 (cons 97 (cons 98 (cons 99 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: anEmptyPropertyHasLengthZeroAndNoValue, parameters: [], statement: ((tokenOf (propRow (cons 120 (nil Nat)) (nil Nat)) (cons (cons 120 (nil Nat)) (nil (List Nat)))) = (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aNodeEndIsOneCell, parameters: [], statement: ((tokenOf (endRow) (nil (List Nat))) = (cons 0 (cons 0 (cons 0 (cons 2 (nil Nat)))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStructureEndsWithTheEndToken, parameters: [], statement: ((piece (structOf (tinyRows)) 28 4) = (cons 0 (cons 0 (cons 0 (cons 9 (nil Nat)))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aNameUsedTwiceIsHeldOnce, parameters: [], statement: ((tableOf (twoRows)) = (cons 114 (cons 101 (cons 103 (cons 0 (cons 120 (cons 0 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSecondUseNamesTheSamePlace, parameters: [], statement: ((structOf (twoRows)) = (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 7 (cons 0 (cons 0 (cons 0 (cons 1 (cons 97 (cons 98 (cons 99 (cons 0 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 3 (cons 0 (cons 0 (cons 0 (cons 4 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 9 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 0 (cons 0 (cons 9 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSecondNameStartsAfterTheFirstAndItsEnd, parameters: [], statement: ((placeOf (cons 120 (nil Nat)) (namesFrom (twoRows) (nil (List Nat)))) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBlobOfTheTwoNodeTree, parameters: [], statement: ((sumOf (blobOf (twoRows))) = 1965), proof: reflexivity{}, axioms: []}
+
+theorem{name: theMemoryNodeSaysTheModelsMemory, parameters: [], statement: ((memoryReg) = (cons 0 (cons 0 (cons 0 (cons 0 (cons 64 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 32 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theControllerNodeSaysTheBoardsTwoRanges, parameters: [], statement: ((intcReg) = (cons 0 (cons 0 (cons 0 (cons 0 (cons 8 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 8 (cons 1 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSerialNodeSaysTheBoardsRange, parameters: [], statement: ((serialReg) = (cons 0 (cons 0 (cons 0 (cons 0 (cons 9 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (nil Nat)))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSerialInterruptIsSharedNumberOneLevelHigh, parameters: [], statement: ((serialInterrupt) = (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 4 (nil Nat)))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theVirtualTimerIsPrivateNumberEleven, parameters: [], statement: ((piece (timerInterrupts) 24 12) = (cons 0 (cons 0 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (cons 11 (cons 0 (cons 0 (cons 1 (cons 4 (nil Nat)))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBoardsBlobHasTheLengthTheSecondEncoderGives, parameters: [], statement: ((prim length (boardBlob (cons 97 (cons 61 (cons 98 (nil Nat))))) : Nat) = 1190), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheSameBytesBySum, parameters: [], statement: ((sumOf (boardBlob (cons 97 (cons 61 (cons 98 (nil Nat)))))) = 46994), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheSameHeader, parameters: [], statement: ((headerOf (boardRows (chosenRows (cons 97 (cons 61 (cons 98 (nil Nat))))))) = (cons 208 (cons 13 (cons 254 (cons 237 (cons 0 (cons 0 (cons 4 (cons 166 (cons 0 (cons 0 (cons 0 (cons 56 (cons 0 (cons 0 (cons 3 (cons 196 (cons 0 (cons 0 (cons 0 (cons 40 (cons 0 (cons 0 (cons 0 (cons 17 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 226 (cons 0 (cons 0 (cons 3 (cons 140 (nil Nat)))))))))))))))))))))))))))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheSameNames, parameters: [], statement: ((tableOf (boardRows (chosenRows (cons 97 (cons 61 (cons 98 (nil Nat))))))) = (cons 35 (cons 97 (cons 100 (cons 100 (cons 114 (cons 101 (cons 115 (cons 115 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 35 (cons 115 (cons 105 (cons 122 (cons 101 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 112 (cons 97 (cons 114 (cons 101 (cons 110 (cons 116 (cons 0 (cons 99 (cons 111 (cons 109 (cons 112 (cons 97 (cons 116 (cons 105 (cons 98 (cons 108 (cons 101 (cons 0 (cons 98 (cons 111 (cons 111 (cons 116 (cons 97 (cons 114 (cons 103 (cons 115 (cons 0 (cons 115 (cons 116 (cons 100 (cons 111 (cons 117 (cons 116 (cons 45 (cons 112 (cons 97 (cons 116 (cons 104 (cons 0 (cons 100 (cons 101 (cons 118 (cons 105 (cons 99 (cons 101 (cons 95 (cons 116 (cons 121 (cons 112 (cons 101 (cons 0 (cons 114 (cons 101 (cons 103 (cons 0 (cons 97 (cons 108 (cons 119 (cons 97 (cons 121 (cons 115 (cons 45 (cons 111 (cons 110 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 115 (cons 0 (cons 35 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 105 (cons 110 (cons 116 (cons 101 (cons 114 (cons 114 (cons 117 (cons 112 (cons 116 (cons 45 (cons 99 (cons 111 (cons 110 (cons 116 (cons 114 (cons 111 (cons 108 (cons 108 (cons 101 (cons 114 (cons 0 (cons 112 (cons 104 (cons 97 (cons 110 (cons 100 (cons 108 (cons 101 (cons 0 (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 115 (cons 0 (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 45 (cons 110 (cons 97 (cons 109 (cons 101 (cons 115 (cons 0 (cons 35 (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 45 (cons 99 (cons 101 (cons 108 (cons 108 (cons 115 (cons 0 (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 45 (cons 102 (cons 114 (cons 101 (cons 113 (cons 117 (cons 101 (cons 110 (cons 99 (cons 121 (cons 0 (cons 99 (cons 108 (cons 111 (cons 99 (cons 107 (cons 45 (cons 111 (cons 117 (cons 116 (cons 112 (cons 117 (cons 116 (cons 45 (cons 110 (cons 97 (cons 109 (cons 101 (cons 115 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: longerArgumentsMoveTheStringsBlock, parameters: [], statement: ((piece (headerOf (boardRows (chosenRows (cons 97 (cons 61 (cons 98 (cons 32 (cons 99 (cons 61 (cons 100 (nil Nat))))))))))) 12 4) = (cons 0 (cons 0 (cons 3 (cons 200 (nil Nat)))))), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
