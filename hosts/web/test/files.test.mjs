@@ -423,10 +423,31 @@ test("planted: a workspace found damaged is kept aside under its own name before
   assert.deepEqual(await names(workspaceProvider(folder)), []);
   assert.equal(folder.kept(), "Your earlier work could not be read and is kept aside.");
   assert.equal(await store.getTag("aside/workspace/main", old.slice(7)), old, "the old version is named aside");
-  await workspaceProvider(folder).writeFile("d.txt", enc.encode("d"));
+  // Reload without saving: the old name was taken away once its aside was read back, so the second visit is no lock-out.
+  const second = storeFolder(openStore(memoryBacking(map), kernels), "main");
+  assert.deepEqual(await names(workspaceProvider(second)), []);
+  assert.equal(second.kept(), null, "the second visit begins plainly; the old version is still named aside");
+  await workspaceProvider(second).writeFile("d.txt", enc.encode("d"));
   assert.deepEqual(await names(workspaceProvider(storeFolder(openStore(memoryBacking(map), kernels), "main"))), ["d.txt"]);
+  assert.equal(await store.getTag("aside/workspace/main", old.slice(7)), old);
   // An empty first start still works.
   const blank = storeFolder(openStore(memoryBacking(), kernels), "main");
   assert.deepEqual(await names(workspaceProvider(blank)), []);
   assert.equal(blank.kept(), null);
+});
+
+test("planted: a workspace whose manifest is gone keeps its name aside, and is no lock-out on the next visit", async () => {
+  const map = new Map();
+  const first = storeFolder(openStore(memoryBacking(map), kernels), "main");
+  await workspaceProvider(first).writeFile("a.txt", enc.encode("a"));
+  const old = await first.label();
+  const { blobPath } = await import("../store.mjs");
+  map.delete(blobPath(old));
+  const folder = storeFolder(openStore(memoryBacking(map), kernels), "main");
+  assert.deepEqual(await names(workspaceProvider(folder)), []);
+  assert.equal(folder.kept(), "Your earlier work could not be found here. Its name is kept.");
+  const again = storeFolder(openStore(memoryBacking(map), kernels), "main");
+  await workspaceProvider(again).writeFile("b.txt", enc.encode("b"));
+  assert.deepEqual(await names(workspaceProvider(again)), ["b.txt"]);
+  assert.equal(await openStore(memoryBacking(map), kernels).getTag("aside/workspace/main", old.slice(7)), old);
 });

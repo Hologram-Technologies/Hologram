@@ -43,7 +43,7 @@ export function storeFolder(store, name) {
   async function read(label) {
     const found = new Map();
     if (label === null) return found;
-    const manifest = JSON.parse(dec.decode(await store.getBlob(label)));
+    const manifest = JSON.parse(dec.decode(await store.getHeld(label, store.getBlob)));
     if (manifest?.schemaVersion !== 2 || manifest.artifactType !== WORKSPACE_TYPE || !Array.isArray(manifest.layers)) refuse("fs.workspace", `${repository} does not name a workspace`);
     for (const layer of manifest.layers) {
       const path = layer.annotations?.[TITLE];
@@ -53,13 +53,20 @@ export function storeFolder(store, name) {
     return found;
   }
   async function load() {
-    // A tag that cannot be read now is not "no workspace": the refusal stands, and nothing is taken for empty.
-    const label = await store.getTag(repository, "current");
-    if (nodes !== null && label === at) return;
-    // The files are read whole before this tab holds them. A read that fails now is refused and changes nothing; a
-    // workspace found damaged is kept aside under its own name and read back before this tab begins it again (KN-53).
-    nodes = await read(label).then((found) => found, async (error) => { kept = await afresh(store, repository, error, label); return new Map(); });
-    at = label;
+    // A read that fails now is refused and changes nothing: nothing is taken for empty. The files are read whole before
+    // this tab holds them. A workspace found damaged or gone is kept aside under its own name and read back, its old
+    // name taken away, and only then is it begun again (KN-53).
+    let label;
+    try {
+      label = await store.getTag(repository, "current");
+      if (nodes !== null && label === at) return;
+      nodes = await read(label);
+      at = label;
+    } catch (error) {
+      kept = await afresh(store, repository, "current", error, label);
+      nodes = new Map();
+      at = null;
+    }
   }
   async function save() {
     try {

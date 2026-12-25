@@ -70,10 +70,14 @@ const stateOf = (s) => (s ? { id: s.id, arch: s.arch, recovered: s.recovered, ..
 // is final for a holospace, not for the visitor. The current instance of a slot is a tag in the store.
 const slotRepository = (slot) => `shell/instance/${labelOf(enc.encode(slot)).slice(7, 39)}`;
 async function instanceOf(slot) {
-  const label = await store.getTag(slotRepository(slot), "current");
-  // An instance record found damaged is kept aside under its own name before a new instance takes the slot; one that
-  // cannot be read now is refused, and the slot keeps naming it (KN-53).
-  const held = label ? await store.getObject(label).catch(async (error) => { await afresh(store, slotRepository(slot), error, label); return null; }) : null;
+  // An instance record found damaged or gone is kept aside under its own name, and its old name taken away, before a
+  // new instance takes the slot; one that cannot be read now is refused, and the slot keeps naming it (KN-53).
+  let label;
+  let held = null;
+  try {
+    label = await store.getTag(slotRepository(slot), "current");
+    held = label === null ? null : await store.getHeld(label);
+  } catch (error) { await afresh(store, slotRepository(slot), "current", error, label); }
   if (held?.config?.slot === slot && typeof held.config.instance === "string") return held.config.instance;
   const instance = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const put = await store.putObject(new Uint8Array(), { artifactType: "application/vnd.holospace.instance.v1+json", config: { schema: "holospace/instance/1", slot, instance } });

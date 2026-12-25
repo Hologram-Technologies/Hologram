@@ -687,10 +687,11 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
     // A history found damaged is kept aside under its own name and read back before the container starts clean, and
     // the person is told so; one that cannot be read now is refused, and nothing is written over it (KN-53).
     let lost = null;
-    const history = await names.get(current.name);
-    if (history !== null) {
-      try { current.handle = await current.at.recover(current.name, current.id, current.caps, { storage }); } catch (error) { lost = await afresh(store, JOURNALS, error, history); }
-    }
+    let history;
+    try {
+      history = await names.get(current.name);
+      if (history !== null) current.handle = await current.at.recover(current.name, current.id, current.caps, { storage });
+    } catch (error) { lost = await afresh(store, JOURNALS, current.name, error, history); }
     const recovered = current.handle !== null;
     current.handle ??= await current.at.spawn(current.id, current.caps, { name: current.name, storage });
     const running = () => { if (current.life.state.phase !== "running") refuse("runtime.phase", `the container is ${current.life.state.phase}`); };

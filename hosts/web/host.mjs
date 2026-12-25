@@ -102,12 +102,14 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
   const keyHere = (space, key) => key.slice(space.id.length + 1);
 
   /** The durable state a holospace's tag points at, verified, or null. A state written for another identity is not this one's. */
-  async function durableState(space) {
+  async function durableState(space, read = {}) {
     if (!store) return null;
-    const label = await store.getTag(repositoryOf(space), "state");
-    if (label === null) return null;
-    const object = await store.getObject(label);
-    if (object === null || object.artifactType !== STATE_TYPE || object.config?.identity !== space.id) return null;
+    // `read.label` is what the tag named, so that what could not be read can be kept aside by its name (KN-53).
+    read.label = await store.getTag(repositoryOf(space), "state");
+    if (read.label === null) return null;
+    // A state that is named and not in the store is refused, never taken for none.
+    const object = await store.getHeld(read.label);
+    if (object.artifactType !== STATE_TYPE || object.config?.identity !== space.id) return null;
     return object;
   }
   async function persist(space, phase, entries) {
@@ -126,8 +128,9 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
     const draft = { id, arch, capabilities: Object.freeze([...capabilities]), scopes: Object.freeze({ ...scopes }), trusted };
     let from;
     let recovered = "fresh";
+    const read = {};
     try {
-      const durable = await durableState(draft);
+      const durable = await durableState(draft, read);
       if (durable && (durable.config.phase === "suspended" || durable.config.phase === "terminated") && Number.isSafeInteger(durable.config.saved)) {
         from = { phase: durable.config.phase, saved: durable.config.saved };
         kept.set(id, { ...(durable.config.kept ?? {}) });
@@ -136,7 +139,7 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
     } catch (error) {
       // A state found damaged is not trusted and not fatal: it is kept aside under its own name and read back, and only
       // then does the holospace start fresh, saying so. One that cannot be read now is refused, and nothing is saved over it (KN-53).
-      recovered = await afresh(store, repositoryOf(draft), error, await store.getTag(repositoryOf(draft), "state"));
+      recovered = await afresh(store, repositoryOf(draft), "state", error, read.label);
     }
     if (spaces.has(id)) return spaces.get(id);
     // The number is given at the moment the holospace joins, so two provisioned at once never share one.

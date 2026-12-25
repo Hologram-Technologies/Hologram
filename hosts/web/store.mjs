@@ -83,12 +83,11 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const found = labelOf(bytes);
     const answer = await kernels.admission.decide(`${found === label ? "matches" : "differs"} blake3 runtime none`);
     if (answer === "accept") return bytes;
-    // The bytes found are kept under their own κ, so damage loses nothing (KN-53). Only the tab that writes the store
-    // removes them from the place they do not belong; one that only reads refuses them and leaves them.
-    await putBlob(bytes);
-    if (discards()) await backing.delete(path);
+    // Only the tab that writes the store moves them from the place they do not belong, keeping them under their own κ
+    // first, so damage loses nothing (KN-53); one that only reads refuses the bytes and leaves them.
+    if (discards()) { await putBlob(bytes); await backing.delete(path); }
     present.delete(label);
-    refuse("store.corrupt", `what the store held under ${label} was not that content; it was ${discards() ? "discarded" : "refused"} (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`);
+    refuse("store.corrupt", `what the store held under ${label} was not that content; it was ${discards() ? "discarded" : "refused"} (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`, { found: [found] });
   }
 
   /**
@@ -184,32 +183,42 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     }
     await backing.put(path, enc.encode(label));
   }
-  /**
-   * The label a tag points at, or null. A tag whose bytes are not a label is damage (KN-53): its bytes are kept aside
-   * under their own κ and read back, and only then is the tag taken away, so the next save does not stand on it unseen.
-   */
+  /** The label a tag points at, or null. A tag whose bytes are not a label is damage (KN-53), refused with what it held. */
   async function getTag(repository, tag) {
-    const path = tagPath(repository, tag);
-    const bytes = await backing.get(path);
+    const bytes = await backing.get(tagPath(repository, tag));
     if (bytes === null) return null;
     const label = dec.decode(bytes);
-    if (LABEL.test(label)) return label;
-    const said = await keepAside(repository, (await putBlob(bytes)).label, "store.unlabelled");
-    if (said === "failed now") refuse("store.unlabelled", `${repository}:${tag} does not hold a BLAKE3 κ-label, and it could not be kept aside`);
-    await backing.delete(path);
-    return null;
+    return LABEL.test(label) ? label : refuse("store.unlabelled", `${repository}:${tag} does not hold a BLAKE3 κ-label`, { held: label, found: [labelOf(bytes)], bytes });
   }
   /**
-   * Keep `kept`, the label of what could not be read, aside under its own name in aside/<repository>, and read it back.
-   * A second damage has another κ, so it never takes the first one's place. The rules then say whether a new start may
-   * be made: the sentence the person is shown, or "failed now" (Kappa.Unreadable.afreshStep).
+   * Keep what `repository:tag` held aside (KN-53), and the damaged bytes' own κ beside it: each under its own name in
+   * aside/<repository>, so a second damage never takes the first one's place, and each read back. The rules then say
+   * whether a new start may be made: the sentence the person is shown, or "failed now". A tab that only reads keeps
+   * nothing aside.
    */
-  async function keepAside(repository, kept, code) {
+  async function keepAside(repository, tag, { held, found = [], bytes = new Uint8Array(), code }) {
+    if (!discards()) refuse("store.reading", `only the tab that writes this store keeps ${repository}:${tag} aside`);
+    await putBlob(bytes);
     const aside = `aside/${repository}`;
-    await setTag(aside, kept.slice(7), kept);
-    const back = await getTag(aside, kept.slice(7));
+    const kept = [held, ...found].filter((label) => LABEL.test(String(label)));
+    for (const label of kept) await setTag(aside, label.slice(7), label);
+    const back = await Promise.all(kept.map((label) => getTag(aside, label.slice(7))));
     const { ask } = await import("./kappa-decide.mjs");
-    return ask(Uint8Array.of(0x65, 1, Number(back === kept), ...enc.encode(code)));
+    return ask(Uint8Array.of(0x65, 1, Number(back.join() === kept.join()), ...enc.encode(code)));
+  }
+  /**
+   * After a new start (KN-53), the old name is taken away, here and nowhere else, and only while it still holds what was
+   * read, so the next visit does not meet the same damage again. A name that is gone reads as no bytes. It follows
+   * keepAside only, which a tab that only reads is refused.
+   */
+  async function dropAside(repository, tag, held) {
+    if (dec.decode(new Uint8Array(await backing.get(tagPath(repository, tag)))) === String(held)) await backing.delete(tagPath(repository, tag));
+  }
+  /** What a name holds, by `read` (getObject, or getBlob): one that is not in the store is refused (store.missing), never taken for none. */
+  async function getHeld(label, read = getObject) {
+    const held = await read(label);
+    if (held === null) refuse("store.missing", `${label} is named but not in the store`);
+    return held;
   }
 
   return Object.freeze({
@@ -227,21 +236,22 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
       const prefix = `${tagPath(repository, "x").slice(0, -1)}`;
       return (await backing.keys(prefix)).map((path) => path.slice(prefix.length)).filter((tag) => !tag.includes("/"));
     },
-    setTag, getTag, keepAside,
+    setTag, getTag, keepAside, dropAside, getHeld,
     deleteTag: (repository, tag) => backing.delete(tagPath(repository, tag)),
   });
 }
 
 /**
- * What a saved thing that could not be read is, by the storage rules (KN-53). `kept` is the label the name held. When
- * the rules say damaged, it is kept aside and read back, and the sentence for the person is given: a new start may be
- * made. Any other answer gives the refusal back unchanged, so nothing is written over what could not be read.
+ * What a saved thing that could not be read is, by the storage rules (KN-53). `held` is what `repository:tag` named. When
+ * the rules say damaged, it is kept aside and read back, the old name is taken away, and the sentence for the person is
+ * given: a new start may be made. Any other answer gives the refusal back unchanged, so nothing is written over it.
  */
-export async function afresh(store, repository, error, kept) {
+export async function afresh(store, repository, tag, error, held = error?.held) {
   const { ask } = await import("./kappa-decide.mjs");
   const code = String(error?.code);
   if (!(await ask(Uint8Array.of(0x75, 0, ...enc.encode(code)))).startsWith("damaged")) throw error;
-  const said = await store.keepAside(repository, kept, code);
+  const said = await store.keepAside(repository, tag, { held, found: error.found, bytes: error.bytes, code });
   if (said === "failed now") throw error;
+  await store.dropAside(repository, tag, held);
   return said;
 }

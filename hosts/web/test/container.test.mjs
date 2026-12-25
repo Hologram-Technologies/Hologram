@@ -214,3 +214,18 @@ test("planted: a history whose name cannot be read now is refused, and the name 
   const later = await started(await open(map), bytes);
   assert.deepEqual([later.container.recovered, later.container.lost], [true, null], "and the history is taken up again once it reads");
 });
+
+test("planted: a history cut short is kept aside before the container starts clean, and the next visit is no lock-out", async () => {
+  const bytes = await holo("loan.v6.holo");
+  const map = new Map();
+  const h = await open(map);
+  const app = await h.app({ address: labelOf(bytes) });
+  const whole = journalBytes({ containerId: labelOf(enc.encode("x")), steps: [{ request: enc.encode("x"), answer: enc.encode("y") }] });
+  const cut = await h.kappa.put("blake3", whole.subarray(0, whole.length - 3));
+  await h.store.setTag("holospace/containers", app.id.slice(app.id.indexOf(":") + 1), cut);
+  const { container } = await started(h, bytes);
+  assert.deepEqual([container.recovered, container.lost], [false, "Your earlier work could not be read and is kept aside."]);
+  assert.equal(new TextDecoder().decode(map.get(`tags/aside/holospace/containers/${cut.slice(7)}`)), cut);
+  const again = await started(await open(map), bytes);
+  assert.equal(again.container.lost, null, "the old name was taken away; the second visit begins plainly");
+});
