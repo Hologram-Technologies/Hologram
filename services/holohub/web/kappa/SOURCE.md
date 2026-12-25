@@ -34,7 +34,7 @@ They were written from the public IPLD DAG-CBOR and CID specifications. Nothing 
 | `storage/kappa-provider-facts.mjs` | `shell/kappa-provider-facts.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `7441dac49c47bb9d3b93d36c28b2027e37346ddbd9ee66c4d9a417e8f67913b7` |
 | `storage/kappa-storage.mjs` | `shell/kappa-storage.mjs` | `e48942626aad68c7f3ff824faa97f3a0e8a377f8` (main) | `f5220d934658a4273759f4dda72df219901b603f4ba22d41ffb348fe97f532be` |
 | `storage/kappa-upload.mjs` | `shell/kappa-upload.mjs` | `3d44d0e1c3e8ee98790ed13fec2b6ab57ad7f4a1` (main) | `8c4926c42474bff88332762a70cca40173723205e93c66321ce49847f030f652` |
-| `storage/kappa-decide.mjs` | `shell/kappa-decide.mjs` | `66c57169139d7d1024c2feb0ae4a1b9699fea772` (shell/signed-list-take) | `1f4d300ca7c71b54a072bc64b4bfc65f9e9e9f97dbac439e1516465c7da004df` |
+| `storage/kappa-decide.mjs` | `shell/kappa-decide.mjs` | `b9d0f7a92300bf4fae011e54b65fbb51e43a2540` (storage/kn-44-checkpoint-read) | `b642a1a5ce57083bdc855fbe97d5be95b4eff9d310388fbffc693ba4435a0e18` |
 
 None of the storage set is committed: `.github/actions/hub-shell-files` places shell's bytes here before any job builds or tests holohub, and refuses a committed copy of them anywhere under `holohub/`. `kappa-decide.mjs` asks shell's storage rules app, so the action also places `kappa-rules/kappa-storage.holo` and shell's vendored prism-code (`vendor/prism-code/`, MIT, with its licence) beside it. That guard lets no copy stand.
 
