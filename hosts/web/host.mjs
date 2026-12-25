@@ -6,6 +6,7 @@
 //   capability    read, write, network, secrets, exec, show   (guarantees 17 to 20)
 // State is in memory: this is the decision path, not yet a durable store.
 import { blake3, blake3Hex } from "./hash.mjs";
+import { afresh } from "./store.mjs";
 
 const enc = new TextEncoder();
 export const ARCHITECTURES = Object.freeze(["riscv64", "aarch64", "x86_64"]);
@@ -133,8 +134,9 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
         recovered = "durable";
       }
     } catch (error) {
-      // Damaged storage is not trusted and not fatal: the holospace starts fresh, and says why.
-      recovered = error?.code ?? "unreadable";
+      // A state found damaged is not trusted and not fatal: it is kept aside under its own name and read back, and only
+      // then does the holospace start fresh, saying so. One that cannot be read now is refused, and nothing is saved over it (KN-53).
+      recovered = await afresh(store, repositoryOf(draft), error, await store.getTag(repositoryOf(draft), "state"));
     }
     if (spaces.has(id)) return spaces.get(id);
     // The number is given at the moment the holospace joins, so two provisioned at once never share one.
