@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import test from "node:test";
-import { CHUNK, MANIFEST_TYPE, blobPath, labelOf, memoryBacking, openStore } from "../store.mjs";
+import { CHUNK, MANIFEST_TYPE, afresh, blobPath, labelOf, memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 
 const enc = new TextEncoder();
@@ -33,6 +33,7 @@ test("a blob comes back only while its bytes still hash to its label", async () 
   map.set(blobPath(label), enc.encode("kept by c0ntent"));
   await assert.rejects(store.getBlob(label), { code: "store.corrupt" });
   assert.equal(await store.getBlob(label), null, "the bad bytes were discarded, not kept");
+  assert.deepEqual(await store.getBlob(labelOf(enc.encode("kept by c0ntent"))), enc.encode("kept by c0ntent"), "and kept under their own κ, so damage loses nothing (KN-53)");
 });
 
 test("a large object is chunks and an OCI manifest; empty and repeated chunks are stored once", async () => {
@@ -98,4 +99,61 @@ test("a tag points at a manifest and can be set conditionally", async () => {
   await assert.rejects(store.setTag("holospace/abc", "state", "sha256:" + "0".repeat(64)), { code: "store.label" });
   await store.deleteTag("holospace/abc", "state");
   assert.equal(await store.getTag("holospace/abc", "state"), null);
+});
+
+// KN-53: a saved thing that cannot be read is failed now, damaged, or not supported here, by the storage rules.
+// A backing whose read of one path fails once, with `code`, then reads as before.
+const failsOnce = (map, path, code) => {
+  const backing = memoryBacking(map);
+  let once = true;
+  return { ...backing, get: async (at) => { if (once && at === path) { once = false; throw Object.assign(new Error("not now"), { code }); } return backing.get(at); } };
+};
+
+test("planted: a tag read that fails now writes nothing, and the good version stands and is read again", async () => {
+  const map = new Map();
+  const good = openStore(memoryBacking(map), kernels);
+  const a = (await good.putObject(enc.encode("a"), { artifactType: "application/vnd.holospace.test.v1" })).manifest;
+  await good.setTag("holospace/abc", "state", a);
+  const store = openStore(failsOnce(map, "tags/holospace/abc/state", "store.busy"), kernels);
+  const error = await store.getTag("holospace/abc", "state").catch((e) => e);
+  assert.equal(error.code, "store.busy");
+  await assert.rejects(afresh(store, "holospace/abc", error, a), { code: "store.busy" }, "failed now is no new start");
+  // A save that follows does not stand on the failed read.
+  await assert.rejects(store.setTag("holospace/abc", "state", a, { expect: null }), { code: "store.conflict" });
+  assert.deepEqual(await store.tagsOf("aside/holospace/abc"), [], "nothing was kept aside, since nothing was damaged");
+  assert.equal(await store.getTag("holospace/abc", "state"), a, "the good version stands, and is read again");
+});
+
+test("planted: a tag whose bytes are not a label is kept aside, read back, and only then taken away; a second damage keeps its own", async () => {
+  const { map, store } = fresh();
+  map.set("tags/holospace/abc/state", enc.encode("not a label"));
+  assert.equal(await store.getTag("holospace/abc", "state"), null);
+  const first = labelOf(enc.encode("not a label"));
+  assert.equal(await store.getTag("aside/holospace/abc", first.slice(7)), first);
+  assert.deepEqual(await store.getBlob(first), enc.encode("not a label"), "the damaged bytes are kept as they were");
+  assert.equal(map.has("tags/holospace/abc/state"), false);
+  map.set("tags/holospace/abc/state", enc.encode("damaged again"));
+  assert.equal(await store.getTag("holospace/abc", "state"), null);
+  assert.equal((await store.tagsOf("aside/holospace/abc")).length, 2, "the second damage did not take the first one's place");
+  // An empty first start still works.
+  const b = (await store.putObject(enc.encode("b"), { artifactType: "application/vnd.holospace.test.v1" })).manifest;
+  await store.setTag("holospace/abc", "state", b, { expect: null });
+  assert.equal(await store.getTag("holospace/abc", "state"), b);
+});
+
+test("planted: a damaged object is kept aside under its own name before a new start; a missing one keeps its name; an unknown code is failed now", async () => {
+  const { map, store } = fresh();
+  const put = await store.putObject(enc.encode("the person's work"), { artifactType: "application/vnd.holospace.test.v1" });
+  map.set(blobPath(put.manifest), enc.encode("not that manifest"));
+  const damaged = await store.getObject(put.manifest).catch((e) => e);
+  assert.equal(await afresh(store, "holospace/abc", damaged, put.manifest), "Your earlier work could not be read and is kept aside.");
+  assert.equal(await store.getTag("aside/holospace/abc", put.manifest.slice(7)), put.manifest);
+  const missing = Object.assign(new Error("gone"), { code: "store.missing" });
+  const gone = labelOf(enc.encode("held elsewhere"));
+  assert.equal(await afresh(store, "holospace/abc", missing, gone), "Your earlier work could not be found here. Its name is kept.");
+  assert.equal(await store.getTag("aside/holospace/abc", gone.slice(7)), gone, "the name is kept, so the work is found again if its bytes come back");
+  const unknown = Object.assign(new Error("?"), { code: "store.something-new" });
+  await assert.rejects(afresh(store, "holospace/abc", unknown, put.manifest), { code: "store.something-new" });
+  await assert.rejects(afresh(store, "holospace/abc", new Error("no code"), put.manifest), { message: "no code" });
+  assert.equal((await store.tagsOf("aside/holospace/abc")).length, 2, "an unknown code kept nothing aside");
 });
