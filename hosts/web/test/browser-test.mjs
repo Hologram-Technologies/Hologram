@@ -18,6 +18,17 @@ import { pathToFileURL } from "node:url";
 import nodeTest from "node:test";
 import { TEST_TIMEOUT_MS } from "./run.mjs";
 
+// An error that belongs to no running test fails the whole file, and node:test says only its message, not where it came
+// from (firefox, 2026-12-25, twice: "Cannot read properties of undefined (reading 'childFrames')"). So its stack is
+// printed here first. Only printed: node:test's own listener still fails the file, and where that one is not there,
+// the error is thrown on, as it would be with no listener at all.
+const printed = (error) => console.log(`error outside a test's own wait: ${String(error?.stack ?? error)}`);
+process.on("uncaughtExceptionMonitor", printed);
+process.prependListener("unhandledRejection", (error) => {
+  if (process.listenerCount("unhandledRejection") === 1) throw error; // the monitor above prints it
+  printed(error);
+});
+
 /** A test's options with `timeout` TEST_TIMEOUT_MS when it gives none of its own. */
 export const withLimit = (options = {}) => ({ ...options, timeout: options.timeout ?? TEST_TIMEOUT_MS });
 

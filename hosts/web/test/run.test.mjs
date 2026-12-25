@@ -72,6 +72,39 @@ test("next", () => {});`);
   } finally { rmSync(dir, { recursive: true, force: true }); }
 });
 
+// The planted cases: an error nobody waits for that comes after its test has passed, and one with no test at all.
+// Each prints where it came from, and each still fails its file.
+test("an error that belongs to no test prints its stack, and still fails the file", () => {
+  const dir = mkdtempSync(join(tmpdir(), "no-owner-"));
+  try {
+    const stand = join(dir, "playwright.mjs"), helper = JSON.stringify(new URL("browser-test.mjs", here).href);
+    writeFileSync(stand, "export const chromium = undefined;");
+    const env = { ...process.env, PLAYWRIGHT_MODULE: stand }; delete env.NODE_TEST_CONTEXT;
+    const run = (name, text, args) => {
+      const file = join(dir, name);
+      writeFileSync(file, text);
+      const ran = spawnSync(process.execPath, [...args, file], { env, encoding: "utf8", timeout: 20_000 });
+      assert.equal(ran.error, undefined, "the run ended by itself");
+      assert.notEqual(ran.status, 0, "the file fails");
+      return ran.stdout;
+    };
+    const late = run("late.test.mjs", `import test from ${helper};
+const plantedLate = async () => { throw new TypeError("planted"); };
+test("passes", () => { setTimeout(() => { plantedLate(); }, 50); });
+test("next", () => new Promise((done) => setTimeout(done, 300)));`, ["--test", "--test-reporter=tap"]);
+    assert.match(late, /\nok \d+ - passes/);
+    assert.match(late, /\nok \d+ - next/);
+    assert.match(late, /error outside a test's own wait: TypeError: planted/);
+    assert.match(late, /at plantedLate/, "where it came from");
+    const alone = run("alone.mjs", `import ${helper};
+const plantedAlone = async () => { throw new TypeError("planted"); };
+plantedAlone();
+setTimeout(() => console.log("went on"), 300);`, []);
+    assert.match(alone, /at plantedAlone/);
+    assert.doesNotMatch(alone, /went on/, "with no test's listener it ends the process, as without this print");
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+});
+
 // A job split into parts runs every file exactly once: the parts hold all the files, and no file twice.
 test("the parts of a split job hold every browser file exactly once, and a part that is none is refused", () => {
   const { browser } = testFiles();
