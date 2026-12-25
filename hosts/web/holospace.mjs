@@ -41,7 +41,7 @@ import { loadKernels, onDemandOf, openKernels, pinnedCount, sha256 } from "./ker
 import { buildOf, fetchByName, kindOf, nameOf, openApp } from "./open.mjs";
 import { ARCHITECTURES, createHost, identityOf, lifeOf, ownStorageOf } from "./host.mjs";
 import { sourceDefinition } from "./space-source.mjs";
-import { bestBacking, labelOf, memoryBacking, openStore } from "./store.mjs";
+import { afresh, bestBacking, labelOf, memoryBacking, openStore } from "./store.mjs";
 import { STEPS_MAXIMUM, asBytes, asText, roomIn, sessionAt, stepOf } from "./session.mjs";
 import { FILE_RESOURCE, changesBetween, checkPath, gatedProvider, isBytes, quotaProvider, snapshotOf, walk, workspaceProvider } from "./workspace.mjs";
 import { HOLOSPACE_LIMITS, bounded, containerRuntime, journalFrom, prismEngine, sessionEngine } from "./hologram.mjs";
@@ -620,7 +620,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
   // under the holospace's own identity. A tag is the store's one kind of name; everything else is content.
   const JOURNALS = "holospace/containers";
   const names = Object.freeze({
-    get: (name) => store.getTag(JOURNALS, name).catch(() => null),
+    // A name that cannot be read now is not "no history": the refusal stands, and nothing is started over it.
+    get: (name) => store.getTag(JOURNALS, name),
     set: (name, value) => store.setTag(JOURNALS, name, value),
   });
   const runtime = containerRuntime({ store: kappa, engine: prismEngine(), names });
@@ -683,9 +684,12 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
     let current = await build(bytes, opened, "");
     await decide(current, "start", "started");
     // A history saved on an earlier visit is taken up; one that cannot be read is said, and the container starts clean.
+    // A history found damaged is kept aside under its own name and read back before the container starts clean, and
+    // the person is told so; one that cannot be read now is refused, and nothing is written over it (KN-53).
     let lost = null;
-    if ((await names.get(current.name)) !== null) {
-      try { current.handle = await current.at.recover(current.name, current.id, current.caps, { storage }); } catch (error) { lost = error?.code ?? "container.history"; }
+    const history = await names.get(current.name);
+    if (history !== null) {
+      try { current.handle = await current.at.recover(current.name, current.id, current.caps, { storage }); } catch (error) { lost = await afresh(store, JOURNALS, error, history); }
     }
     const recovered = current.handle !== null;
     current.handle ??= await current.at.spawn(current.id, current.caps, { name: current.name, storage });

@@ -96,8 +96,10 @@ test("planted: a history that is another container's, left under this holospace'
   const app = await h.app({ address: labelOf(bytes) });
   await h.store.setTag("holospace/containers", app.id.slice(app.id.indexOf(":") + 1), foreign);
   const { container } = await started(h, bytes);
-  assert.deepEqual([container.recovered, container.lost, container.phase], [false, "engine.container", "running"]);
+  assert.deepEqual([container.recovered, container.lost, container.phase], [false, "Your earlier work could not be read and is kept aside.", "running"]);
   assert.equal((await container.journal()).length, 0);
+  // The history that was not this container's is kept aside under its own name before the new one is begun (KN-53).
+  assert.equal(await h.store.getTag("aside/holospace/containers", foreign.slice(7)), foreign);
 });
 
 test("only a verified app is contained, and only its own guest", async () => {
@@ -150,7 +152,8 @@ test("planted: a session history that does not answer as it says it did is refus
   const forged = await h.kappa.put("blake3", journalBytes({ containerId: container.id, steps: [{ request: enc.encode("ab"), answer: answersBytes([enc.encode("hex:00000009"), enc.encode("ab")]) }] }));
   await h.store.setTag("holospace/containers", `${app.id.slice(app.id.indexOf(":") + 1)}-session`, forged);
   const again = await started(await open(map), bytes);
-  assert.deepEqual([again.container.recovered, again.container.lost], [false, "session.diverged"]);
+  assert.deepEqual([again.container.recovered, again.container.lost], [false, "Your earlier work could not be read and is kept aside."]);
+  assert.equal(new TextDecoder().decode(map.get(`tags/aside/holospace/containers/${forged.slice(7)}`)), forged, "the diverged history is kept aside under its own name (KN-53)");
   assert.deepEqual(await again.container.step("x"), [n(1), "x"]);
 });
 
@@ -189,4 +192,25 @@ test("an app that answers each request alone is replaced by another build, and a
   assert.deepEqual([swapped.label, swapped.carried, swapped.reset], [labelOf(calculator), 0, null]);
   assert.equal(container.label, labelOf(calculator));
   for (const vector of judged.vectors.slice(0, 3)) assert.deepEqual(await container.step(asText(vector.request)), [asText(vector.response)]);
+});
+
+test("planted: a history whose name cannot be read now is refused, and the name is left as it was", async () => {
+  const bytes = await holo("loan.v6.holo");
+  const map = new Map();
+  const h = await open(map);
+  const { opened, app, container } = await started(h, bytes);
+  await container.step(asText(opened.vectors[0].request));
+  await container.flush();
+  const tag = `tags/holospace/containers/${app.id.slice(app.id.indexOf(":") + 1)}`;
+  const before = map.get(tag);
+  assert.ok(before, "a history is named");
+  const { memoryBacking: backingOf } = await import("../store.mjs");
+  const backing = backingOf(map);
+  let once = true;
+  const failing = { ...backing, get: async (at) => { if (once && at === tag) { once = false; throw Object.assign(new Error("not now"), { code: "store.busy" }); } return backing.get(at); } };
+  const again = openHolospace({ base: root, fetchBytes: fromDisk, backing: failing, locks: null });
+  await assert.rejects(started(again, bytes), refuses("store.busy"), "a read that failed is not \"no history\"");
+  assert.deepEqual(map.get(tag), before, "nothing was written over the name");
+  const later = await started(await open(map), bytes);
+  assert.deepEqual([later.container.recovered, later.container.lost], [true, null], "and the history is taken up again once it reads");
 });
