@@ -1,0 +1,18 @@
+{ "name": "holo-wallet-trial", "private": true, "type": "module",
+  "dependencies": {
+    "@tetherto/wdk": "1.0.0-beta.24",
+    "@tetherto/wdk-wallet-evm": "1.0.0-beta.29",
+    "@tetherto/wdk-wallet-tron": "1.0.0-beta.21",
+    "@tetherto/wdk-wallet-btc": "1.0.0-beta.19",
+    "@tetherto/wdk-wallet-solana": "1.0.0-beta.23",
+    "@tetherto/wdk-wallet-ton": "1.0.0-beta.21",
+    "@tetherto/wdk-wallet-spark": "1.0.0-beta.36",
+    "@tetherto/wdk-wallet-evm-erc-4337": "1.0.0-beta.28",
+    "@tetherto/wdk-protocol-swap-velora-evm": "1.0.0-beta.11",
+    "@tetherto/wdk-protocol-bridge-usdt0-evm": "1.0.0-beta.14",
+    "@tetherto/wdk-protocol-lending-aave-evm": "1.0.0-beta.8",
+    "@tetherto/wdk-protocol-fiat-moonpay": "1.0.0-beta.7",
+    "esbuild": "0.24.2",
+    "buffer": "6.0.3",
+    "qrcode-generator": "2.0.4"
+  } }
