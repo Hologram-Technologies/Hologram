@@ -43,6 +43,9 @@ on:
       - "model/network/hub/app/src/Skill/**"
       - "model/foundation/ui-kit/**"
       - "model/network/hub/app/src/SurfaceKit/**"
+      - "README.md"
+      - "SECURITY.md"
+      - ".github/CONTRIBUTING.md"
   workflow_dispatch:
 
 permissions:
@@ -390,7 +393,7 @@ jobs:
         working-directory: model/foundation/onboarding
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The brand model (model/foundation/brand): every theorem and vector, then its outputs written again by
-      # its own "files" answer with no difference, the README its "readme" answer, and each served stylesheet its bytes.
+      # its own "files" answer with no difference, the three front pages its "readme", "security" and "contributing" answers, and each served stylesheet its bytes.
       - name: Build the brand model
         working-directory: model/foundation/brand
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -407,11 +410,14 @@ jobs:
           node -e 'const fs=require("fs"),path=require("path"),r=JSON.parse(fs.readFileSync(0,"utf8")),a=r.summary.answers,m=new Map(a[0].response.split("\n").filter(Boolean).map(l=>l.split("\t")));for(const x of a.slice(1)){const rel=m.get(x.request);if(!rel||rel.split("/").includes("..")||path.isAbsolute(rel))throw new Error("no safe output path for "+x.request);const p="generated/"+rel;fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,x.response);console.log(p,Buffer.byteLength(x.response))}' < "$RUNNER_TEMP/brand-eval.json"
           git diff --exit-code -- generated/
           [ -z "$(git status --porcelain -- generated/)" ] || { git status --porcelain -- generated/; echo "::error::the brand model writes files generated/ does not hold"; exit 1; }
-      - name: The README is the brand model's
+      - name: The README, security and contributing pages are the brand model's
         working-directory: model/foundation/brand
         run: |
-          npx -y "prism-code@${PRISM_CODE}" eval readme --json > "$RUNNER_TEMP/brand-readme.json"
-          node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).summary.answers[0].response)' < "$RUNNER_TEMP/brand-readme.json" | cmp - "$GITHUB_WORKSPACE/README.md" || { echo "::error::README.md is not the brand model's readme"; exit 1; }
+          for page in readme=README.md security=SECURITY.md contributing=.github/CONTRIBUTING.md; do
+            request="${page%%=*}"; file="${page#*=}"
+            npx -y "prism-code@${PRISM_CODE}" eval "$request" --json > "$RUNNER_TEMP/brand-$request.json"
+            node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).summary.answers[0].response)' < "$RUNNER_TEMP/brand-$request.json" | cmp - "$GITHUB_WORKSPACE/$file" || { echo "::error::$file is not the brand model's $request"; exit 1; }
+          done
       - name: Each served stylesheet is the brand model's
         run: |
           for f in hosts/web/brand/hologram-warm.css hosts/web/frame/source/site/brand/hologram-warm.css services/holohub/site/brand/hologram-warm.css; do
