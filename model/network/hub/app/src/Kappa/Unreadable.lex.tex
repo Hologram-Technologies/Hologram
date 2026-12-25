@@ -39,7 +39,7 @@ theorem{
 theorem{
   name: KN_53_an_unknown_code_is_failed_now_and_never_starts_afresh,
   parameters: [usedBefore : Bool],
-  statement: (((((kindOf 0 usedBefore) =? 1) && (((afreshStep (kindOf 0 usedBefore) true true) =? 1) && (((kindOf 17 usedBefore) =? 1) && (((kindOf 18 usedBefore) =? 1) && ((kindOf 19 usedBefore) =? 1)))))) = true),
+  statement: ((((kindOf 0 usedBefore) =? 1) && (((afreshStep (kindOf 0 usedBefore) true true) =? 1) && (((kindOf 17 usedBefore) =? 1) && (((kindOf 18 usedBefore) =? 1) && ((kindOf 19 usedBefore) =? 1))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -47,7 +47,7 @@ theorem{
 theorem{
   name: KN_53_damaged_is_kept_aside_and_never_answered_as_failed_now_or_as_another_place,
   parameters: [usedBefore : Bool],
-  statement: (((((kindOf 1 usedBefore) =? 2) && (((kindOf 2 usedBefore) =? 2) && (((kindOf 3 usedBefore) =? 2) && (((kindOf 4 usedBefore) =? 2) && (((kindOf 5 usedBefore) =? 2) && (((kindOf 6 usedBefore) =? 2) && (((kindOf 7 usedBefore) =? 2) && (((kindOf 8 usedBefore) =? 2) && (((kindOf 9 usedBefore) =? 2) && (((kindOf 10 usedBefore) =? 2) && (((kindOf 11 usedBefore) =? 2) && (((kindOf 12 usedBefore) =? 2) && (((kindOf 13 usedBefore) =? 2) && (((kindOf 14 usedBefore) =? 4) && (((afreshStep 2 true true) =? 2) && ((afreshStep 4 true true) =? 4))))))))))))))))) = true),
+  statement: ((((kindOf 1 usedBefore) =? 2) && (((kindOf 2 usedBefore) =? 2) && (((kindOf 3 usedBefore) =? 2) && (((kindOf 4 usedBefore) =? 2) && (((kindOf 5 usedBefore) =? 2) && (((kindOf 6 usedBefore) =? 2) && (((kindOf 7 usedBefore) =? 2) && (((kindOf 8 usedBefore) =? 2) && (((kindOf 9 usedBefore) =? 2) && (((kindOf 10 usedBefore) =? 2) && (((kindOf 11 usedBefore) =? 2) && (((kindOf 12 usedBefore) =? 2) && (((kindOf 13 usedBefore) =? 2) && (((kindOf 14 usedBefore) =? 4) && (((afreshStep 2 true true) =? 2) && ((afreshStep 4 true true) =? 4)))))))))))))))) = true),
   proof: reflexivity{},
   axioms: []
 }
@@ -55,7 +55,7 @@ theorem{
 theorem{
   name: KN_53_a_kind_of_storage_used_before_is_never_passed_over,
   parameters: [],
-  statement: (((((kindOf 15 true) =? 1) && (((kindOf 16 true) =? 1) && (((kindOf 15 false) =? 3) && ((kindOf 16 false) =? 3))))) = true),
+  statement: ((((kindOf 15 true) =? 1) && (((kindOf 16 true) =? 1) && (((kindOf 15 false) =? 3) && ((kindOf 16 false) =? 3)))) = true),
   proof: reflexivity{},
   axioms: []
 }
