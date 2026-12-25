@@ -173,6 +173,8 @@ let ideDefault = null;
 let originSetting = null;
 // A Prism store as prism-code push writes one: objects at /store/<64 hex of their label>.
 const storeObjects = new Map();
+// Each object asked of that store, in turn.
+const storeAsked = [];
 // The launch page's cases: the door kernel's pin answered wrong, and a stores.json other than the printed one, with the
 // paths asked under the store that other list names.
 const launchCase = { wrongDoor: false, stores: null, elsewhere: [] };
@@ -227,6 +229,7 @@ const server = createServer(async (request, response) => {
       return response.end(JSON.stringify({ written: true }));
     }
     if (pathname.startsWith("/store/")) {
+      storeAsked.push(pathname.slice("/store/".length));
       const bytes = storeObjects.get(pathname.slice("/store/".length));
       if (!bytes) { response.statusCode = 404; return response.end("not in the store"); }
       response.setHeader("content-type", "application/octet-stream");
@@ -1534,6 +1537,27 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Other bytes under a label: asked for and answered, refused because they are not that label, and the page waits.
       assert.deepEqual(await opened(selfKappa.planted), [null, true]);
       assert.deepEqual([unheld, selfKappa.planted].filter((hex) => !selfKappa.asked.includes(hex)), [], "the site's own objects were asked");
+      // The message can be seen, not only read by a test: the loading screen is off it within 5 seconds of its being
+      // written, in a page of its own, in a plain frame, and embedded in a host's page.
+      const screenLifts = async (suffix, inside) => {
+        const page = await browser.newPage();
+        const src = `${url}space.html#app=blake3:${unheld}${suffix}`;
+        await page.goto(inside ? `${url}other-page.html` : src);
+        if (inside) await page.evaluate((at) => {
+          const space = document.createElement("iframe");
+          space.id = "space";
+          space.style.cssText = "width: 900px; height: 700px";
+          space.src = at;
+          document.body.append(space);
+        }, src);
+        const at = inside ? await (await page.$("#space")).contentFrame() : page;
+        await at.waitForFunction(() => document.getElementById("verdict")?.textContent.includes("Waiting for the app's file."), null, { timeout: 60_000, polling: 100 });
+        await at.waitForFunction(() => getComputedStyle(document.getElementById("holo-loading")).opacity === "0" && !document.getElementById("choose").hidden, null, { timeout: 5_000, polling: 100 });
+        await page.close();
+      };
+      await screenLifts("", false);
+      await screenLifts("", true);
+      await screenLifts("&embed=1", true);
     } finally { selfKappa.on = false; await browser.close(); }
   });
 
@@ -1551,7 +1575,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await page.goto(`${url}telegram.html${suffix}`);
         await page.waitForURL(/\/space\.html/, { timeout: 60_000 });
         const ms = Date.now() - started;
-        if (wait === "ready") await page.waitForFunction(() => window.holospace?.ready === true || /Waiting for the app's file\.|named by its BLAKE3 label/.test(document.getElementById("verdict")?.textContent ?? ""), null, { timeout: 60_000 });
+        if (wait === "ready") await page.waitForFunction(() => window.holospace?.ready === true || /Waiting for the app's file\.|this link is not complete/.test(document.getElementById("verdict")?.textContent ?? ""), null, { timeout: 60_000 });
         const seen = await page.evaluate(() => ({ at: location.href, hash: location.hash, app: window.holospace?.app?.address ?? null, verdict: document.getElementById("verdict")?.textContent ?? "", kept: JSON.stringify({ ...localStorage, ...sessionStorage }) }));
         assert.ok(![seen.at, seen.kept, ...asked].some((text) => text.includes(MARK)), `no Telegram value is carried, kept or sent: ${seen.at}`);
         if (!context) await page.close();
@@ -1571,6 +1595,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Neither: the start page.
       const neither = await handed(`#tgWebAppData=${MARK}`, { wait: "none" });
       assert.equal(new URL(neither.at).pathname.endsWith("/space.html") && new URL(neither.at).hash, "");
+      // An empty start value is no start value: the start page.
+      const empty = await handed(`?tgWebAppStartParam=#tgWebAppData=${MARK}`, { wait: "none" });
+      assert.equal(new URL(empty.at).hash, "");
       // The door kernel's pin answered wrong: its word cannot answer, and the page takes the start page.
       launchCase.wrongDoor = true;
       const wrong = await handed(`?tgWebAppStartParam=${held}#tgWebAppData=${MARK}`, { wait: "none" });
@@ -1578,7 +1605,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(new URL(wrong.at).hash, "");
       // A start value one digit short travels as a link, and the main page refuses it as it refuses any such address.
       const short = await handed(`?tgWebAppStartParam=${held.slice(1)}#tgWebAppData=${MARK}`);
-      assert.match(short.verdict, /named by its BLAKE3 label/);
+      assert.match(short.verdict, /this link is not complete/);
       // Online, two opens in one browser across a change of stores.json: the second reads the new list, not a kept copy.
       const context = await browser.newContext();
       await handed(`?tgWebAppStartParam=${held}`, { context });
@@ -2567,9 +2594,18 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // Other bytes under the label are never taken, and a link of another form is refused by name.
       storeObjects.set(label.slice(7), new TextEncoder().encode("other bytes"));
       const forged = await (await browser.newContext()).newPage();
+      const hex = label.slice(7);
+      const before = [storeAsked, selfKappa.asked].map((list) => list.filter((one) => one === hex).length);
+      const addresses = new Set();
+      forged.on("request", (request) => { if (request.url().endsWith(hex)) addresses.add(request.url()); });
       await forged.goto(`${url}space.html#holo://${label}?from=${url}store/`);
       await forged.waitForFunction(() => !document.getElementById("choose").hidden, null, { timeout: 60_000 });
-      assert.match(await forged.evaluate(() => document.getElementById("verdict").textContent), /None of the 2 stores asked holds/);
+      // Both stores were asked, once each, by the server's own count, and no other address was asked for these bytes.
+      assert.deepEqual([storeAsked, selfKappa.asked].map((list, i) => list.filter((one) => one === hex).length - before[i]), [1, 1]);
+      assert.deepEqual([...addresses].filter((at) => at !== `${url}store/${hex}` && at !== `${url}self/kappa/${hex}`), []);
+      // The store's bytes are not the label: refused, nothing opened, and the page says so plainly.
+      assert.equal((await seen(forged)).app, undefined);
+      assert.match(await forged.evaluate(() => document.getElementById("verdict").textContent), /This app was not found here\./);
       const bad = await (await browser.newContext()).newPage();
       await bad.goto(`${url}space.html#holo://sha256:${label.slice(7)}`);
       await bad.waitForFunction(() => window.holospace?.ready === true, null, { timeout: 60_000 });
