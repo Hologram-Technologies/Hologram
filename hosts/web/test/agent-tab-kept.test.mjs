@@ -45,9 +45,13 @@ test("planted: a damaged branch leaves the branch as the space's files, so keepi
   map.set("tags/agent-tab/branch/home", enc.encode("not a label"));
   const tab = await openAgentTab({ open, keep, fetch: async () => assert.fail("no network") });
   assert.equal(tab.kept, "Your earlier work could not be read. It is kept aside, and you are starting fresh.", "the person is told");
-  // Keeping the branch as it stands: had the damage emptied it, keeping it would take the space's own file away.
+  // New work outside the Prism project, so keeping it asks no check of a build; had the damage emptied the branch,
+  // keeping it would take the space's own file away.
+  const wrote = await tab.call("write_file", { path: "loose.lex.tex", content: "% new\n" });
+  assert.equal(wrote.result?.written, "loose.lex.tex", JSON.stringify(wrote));
   const promoted = await tab.call("promote", {});
   assert.equal(promoted.answer, "ok", JSON.stringify(promoted));
   const files = JSON.parse(new TextDecoder().decode(await store.getBlob(await store.getTag("agent-tab/space", "home")))).files;
   assert.equal(files["app/prism.toml"], toml.label, "the space's own file is still there");
+  assert.ok(files["loose.lex.tex"], "and the new one is kept beside it");
 });
