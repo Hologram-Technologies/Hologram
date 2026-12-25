@@ -40,3 +40,14 @@ Feature: kappa-channel
     And prism-code check has Lean's kernel prove Kappa.Channel.KSR_24_a_page_not_in_the_site_gets_the_sites_own_missing_page_or_a_plain_one
     And prism-code check has Lean's kernel prove Kappa.Channel.KSR_24_a_look_that_fails_keeps_the_site_opened_before
     Then prism-code build replays the hub vectors
+
+  @KN-53 @build
+  Scenario: A saved thing that cannot be read is failed now, damaged and kept aside, or not supported here
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Unreadable.KN_53_with_no_aside_written_nothing_starts_afresh
+    And prism-code check has Lean's kernel prove Kappa.Unreadable.KN_53_with_its_aside_not_read_back_nothing_starts_afresh
+    And prism-code check has Lean's kernel prove Kappa.Unreadable.KN_53_an_unknown_code_is_failed_now_and_never_starts_afresh
+    And prism-code check has Lean's kernel prove Kappa.Unreadable.KN_53_damaged_is_kept_aside_and_never_answered_as_failed_now_or_as_another_place
+    And prism-code check has Lean's kernel prove Kappa.Unreadable.KN_53_a_kind_of_storage_used_before_is_never_passed_over
+    And prism-code check has Lean's kernel prove Kappa.Unreadable.KN_53_not_supported_never_starts_afresh_here
+    Then prism-code build replays the hub vectors

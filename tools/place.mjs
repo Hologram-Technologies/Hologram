@@ -17,7 +17,7 @@ const words = ["foundation/brand/app", "foundation/entry/app", "foundation/home/
 const rows = [
   ...words.map((to) => [WORDS, to]),
   ...["src/Hub", "src/Foundation", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "prismpm.toml"].map((f) => [f, "model/network/hub/site/app"]),
-  ...["Kappa/Release", "Kappa/Storage", "Kappa/Channel", "Kappa/StorageRoute", "Foundation/View/Text/V1/Model"].map((m) => [`src/${m}.lex.tex`, "model/storage/content-store"]),
+  ...["Kappa/Release", "Kappa/Storage", "Kappa/Channel", "Kappa/Unreadable", "Kappa/StorageRoute", "Foundation/View/Text/V1/Model"].map((m) => [`src/${m}.lex.tex`, "model/storage/content-store"]),
   ["src/Home", "model/foundation/home/app"], ["src/Skill", "model/foundation/skill/app"], ["src/SurfaceKit", "model/foundation/ui-kit/app"],
   ...["foundation/home", "foundation/onboarding", "foundation/skill", "foundation/strings", "network/browser"].map((to) => ["view/app.js", `model/${to}/app`, PAGE]),
   ...["home", "onboarding", "skill", "strings"].map((to) => ["view/index.html", `model/foundation/${to}/app`, PAGE]),
