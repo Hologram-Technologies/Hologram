@@ -1,7 +1,7 @@
 # Repository governance
 
 ## Roles
-The accountable owner is the GitHub account `humuhumu33`, named by that owner on 2026-11-30 in a Claude Code session (stated in the session, recorded by the agent; not verified by the Qortara runtime, which was not available there). Maintainer decision authority beyond the owner is NOT_ESTABLISHED.
+The accountable owner is the GitHub account `trinityinvestor` (formerly `humuhumu33`), named by that owner on 2026-11-30 in a Claude Code session (stated in the session, recorded by the agent; not verified by the Qortara runtime, which was not available there). Maintainer decision authority beyond the owner is NOT_ESTABLISHED.
 
 ## Rules
 
@@ -18,7 +18,7 @@ What measures it: the hosts gate (`tools/hub/hosts.py`, the `hub-hosts` check). 
 What is true today, said plainly:
 
 - The hand-written hosts on main are counted debt. The count may only fall. No host is removed before its model is on main and shown equal to it.
-- The gate's ledger covers `hub/`, `services/dashboard/`, `services/payments/` and `tools/hub/`, one row a file. Everything else, `shell/` above all, is held only by two repository-wide totals (hand-written files and their branches), with no row a file and no named capability. Giving `shell/` its own rows is an open owner decision.
+- The gate's ledger covers `model/network/hub/`, `services/dashboard/`, `services/payments/` and `tools/hub/`, one row a file. Everything else, `hosts/web/` above all, is held only by two repository-wide totals (hand-written files and their branches), with no row a file and no named capability. Giving `hosts/web/` its own rows is an open owner decision.
 - A generator that is itself hand-written does not make its output a projection. Such output is counted until LexLean projects it.
 
 What the rule does not forbid, and where each lives:

@@ -12,7 +12,7 @@ Written 2026-12-03, after a day on which five sessions pushed to about twenty pu
 3. **The cheap job first.** The three browser jobs and the cold-open measurement start once the Node tests pass. A change those refuse costs one runner, not five.
 4. **Each workflow proves what only it can.** On a pull request `pages` (four kernels built and verified, about 45 minutes) runs only when a kernel's model or registers, the tools that write them, the pinned kernels or toolchain, or the workflow itself changed. A pull request that changes only the shell or documents does not build four unchanged kernels again; its Node tests are `shell test`'s. On `main` every push still builds and publishes. A change to the shell's documents alone runs nothing.
 5. **Every job has a time limit**, so a hung runner is given back.
-6. **Actions are named by commit**, with the release beside it, as `pages` already did.
+6. **Actions are named by commit**, with the release beside it, as `pages` already did. Some workflows still name actions by version.
 
 `hosts/web/test/ci-plan.test.mjs` holds rule 2 against planted events in a repository made for the test: a merge whose tree differs, a head whose earlier run skipped or failed a browser, and a head with no run are each run whole.
 
@@ -27,7 +27,7 @@ A kernel's verified build is kept in the Actions cache under the κ of its input
 - **It does not make a run faster.** A whole run is still five jobs of up to 45 minutes.
 - **A merge that conflicts is still a new head.** When a merge to `main` conflicts another pull request, that one is merged with `main` again and runs again. Landing pull requests in one pass, and keeping lists that every pull request appends to (the test lists in `hosts/web/package.json`) one entry to a line, would cut that; neither is done here.
 - **No merge queue.** GitHub's would test each pull request on top of the ones before it, once. It needs a branch rule the owner sets.
-- **Nothing here is required.** The repository has no required checks, so a pull request can be merged before its run finishes. That is the owner's to set.
+- **One check is required.** On `main` it is `qualification`, from `shell test`. The rest are not required by a rule.
 
 ## For whoever pushes
 
