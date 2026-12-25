@@ -2235,7 +2235,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
-      page.on("crash", () => console.log(`# ${name}: the page crashed ${Date.now() - opened} ms after it was opened`));
       const opened = Date.now();
       // The release's parts from this site's copy first (#kappa: keep-release.mjs keeps it in CI), the gateways after:
       // a public gateway throttles a CI runner for long enough (62 s on three parts) that Firefox's first answer
@@ -2754,12 +2753,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   // own requests ("Out of memory: Cannot allocate Wasm memory"). It is asked here, as desktop Chrome does it.
   test(`${name}: an app made before the toolchain moved is edited in Prism IDE, proved, built and run in its holospace`, async () => {
     const browser = await playwright[name].launch(name === "chromium" ? { args: ["--site-per-process"] } : {});
-    // Playwright says "closed" of a page that crashed too, so which way it ended is printed (browser gone: before our close).
-    const began = Date.now(), ended = (how) => () => console.log(`# ${name}: ${how} ${Date.now() - began} ms after the browser started`), gone = ended("the browser went away");
-    browser.on("disconnected", gone);
     try {
       const page = await (await browser.newContext()).newPage();
-      page.on("crash", ended("the page crashed"));
       const errors = [];
       page.on("pageerror", noting(errors));
       const holo = await readFile(join(root, "fixtures/old-toolchain/app.holo"));
@@ -2819,6 +2814,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(replaced.filter((r) => r.started).length, 1, "one container is started, and later builds replace inside it");
       assert.equal(await page.evaluate(() => window.holospace.container?.started), "replace");
       assert.deepEqual(errors, []);
-    } finally { browser.off("disconnected", gone); await browser.close(); }
+    } finally { await browser.close(); }
   });
 }

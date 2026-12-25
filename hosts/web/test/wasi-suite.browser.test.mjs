@@ -38,9 +38,6 @@ const AT_ONCE = 12;
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: the WASI test suite: every case passes, or is refused where the kernel must refuse it`, { timeout: 15 * 60 * 1000 }, async (t) => {
     const browser = await playwright[name].launch();
-    // Playwright says "closed" of a page that crashed too, so which way it ended is printed (browser gone: before our close).
-    const ended = (how, since) => () => console.log(`# ${name}: ${how} ${Date.now() - since} ms after it was opened`), gone = ended("the browser went away", Date.now());
-    browser.on("disconnected", gone);
     try {
       // A fresh page for every AT_ONCE cases: one page that ran all of them held every transpiled component at once,
       // and WebKit closed it for memory on a shared runner. What is asked of each case is unchanged.
@@ -51,7 +48,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       for (let from = 0; from < names.length; from += AT_ONCE) {
         const page = await browser.newPage();
         page.on("pageerror", (error) => errors.push(String(error)));
-        page.on("crash", ended(`the page of cases ${from} to ${Math.min(from + AT_ONCE, names.length) - 1} crashed`, Date.now()));
         await page.goto(url);
         const part = await page.evaluate(async (wanted) => {
           const wasi = await import("./wasi.mjs");
@@ -83,6 +79,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(problems(outcome.results, { jspi: outcome.jspi }), []);
       assert.equal(outcome.workers, 0, "no WASI worker is left");
       assert.deepEqual(errors, []);
-    } finally { browser.off("disconnected", gone); await browser.close(); }
+    } finally { await browser.close(); }
   });
 }
