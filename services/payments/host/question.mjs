@@ -107,7 +107,7 @@ export const meterQuestion = ({ units, rate, price, most }) => join([Uint8Array.
 export const signQuestion = ({ parent, action, yes, granted }) => Uint8Array.of(0x67, parent ? 1 : 0, action, yes ? 1 : 0, granted ? 1 : 0);
 
 /** Q's wallet skills (Skills.Wallet, QAG-01..09), by name. 1-5 and 17 read, 6-9 spend, 10-12 change, 13-16 loosen and 19-21 the
- *  person's own (Q never). 18 is send: the model judges it (always the person's fresh yes), and no page names it yet. */
+ *  person's own (Q never). 18 is send: the model never answers done unless told of a yes, and no page names it yet. */
 export const SKILL = { balance: 1, 'spent.today': 2, limits: 3, history: 4, 'seller.terms': 5, pay: 6, 'add.funds': 7, 'session.open': 8, 'session.voucher': 9,
   'session.close': 10, 'limit.tighten': 11, 'seller.remove': 12, 'limit.loosen': 13, 'seller.allow': 14, 'spend.add': 15, 'policy.on': 16,
   'address.view': 17, 'wallet.make': 19, 'seed.show': 20, 'seed.export': 21 };
