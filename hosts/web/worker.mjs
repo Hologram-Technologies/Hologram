@@ -4,7 +4,7 @@ import { onDemandOf, openKernels, sha256 } from "./kernel.mjs";
 import { openApp, fetchByName, nameOf } from "./open.mjs";
 import { viewFiles } from "./view.mjs";
 import { ARCHITECTURES, createHost } from "./host.mjs";
-import { bestBacking, labelOf, openStore } from "./store.mjs";
+import { afresh, bestBacking, labelOf, openStore } from "./store.mjs";
 import { asBytes, asText, roomIn, sessionAt, stepOf } from "./session.mjs";
 
 const enc = new TextEncoder();
@@ -71,7 +71,9 @@ const stateOf = (s) => (s ? { id: s.id, arch: s.arch, recovered: s.recovered, ..
 const slotRepository = (slot) => `shell/instance/${labelOf(enc.encode(slot)).slice(7, 39)}`;
 async function instanceOf(slot) {
   const label = await store.getTag(slotRepository(slot), "current");
-  const held = label ? await store.getObject(label).catch(() => null) : null;
+  // An instance record found damaged is kept aside under its own name before a new instance takes the slot; one that
+  // cannot be read now is refused, and the slot keeps naming it (KN-53).
+  const held = label ? await store.getObject(label).catch(async (error) => { await afresh(store, slotRepository(slot), error, label); return null; }) : null;
   if (held?.config?.slot === slot && typeof held.config.instance === "string") return held.config.instance;
   const instance = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const put = await store.putObject(new Uint8Array(), { artifactType: "application/vnd.holospace.instance.v1+json", config: { schema: "holospace/instance/1", slot, instance } });
