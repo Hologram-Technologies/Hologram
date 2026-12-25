@@ -216,7 +216,7 @@ removed_by = "Bindings generated from the holo."
 [[host]]
 file = "services/payments/host/question.mjs"
 branches = 42
-lines = 128
+lines = 130
 class = "all hosts"
 needs = ["js-projection"]
 why = "Encodes requests to the model's byte layouts."
@@ -250,7 +250,7 @@ removed_by = "Stays: tests check, they do not implement."
 [[host]]
 file = "services/payments/host/wallet.test.mjs"
 branches = 0
-lines = 57
+lines = 64
 class = "test"
 why = "Checks the hosts against the model."
 removed_by = "Stays: tests check, they do not implement."

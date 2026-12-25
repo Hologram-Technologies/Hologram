@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { freemem, tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "./browser-test.mjs";
@@ -2235,7 +2235,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
-      page.on("crash", () => console.log(`# ${name}: the page crashed ${Date.now() - opened} ms after it was opened`));
       const opened = Date.now();
       // The release's parts from this site's copy first (#kappa: keep-release.mjs keeps it in CI), the gateways after:
       // a public gateway throttles a CI runner for long enough (62 s on three parts) that Firefox's first answer
@@ -2799,7 +2798,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           told(page.evaluate(() => window.holospace.replaced.map((r) => ({ replaced: r.replaced, reason: r.reason })))),
           told(frame.evaluate(() => ({ checked: window.prismModel.last?.success, proof: window.prismModel.proof }))),
         ]);
-        console.log(`# ${name}: still waiting for the edited build: ${JSON.stringify({ holospace, editor })}`);
+        console.log(`# ${name}: still waiting for the edited build: ${JSON.stringify({ holospace, editor, freeMB: Math.round(freemem() / 1e6) })}`);
       }, 60_000);
       try {
         for (let seen = 0; ; ) {

@@ -17,7 +17,7 @@
 // service worker come from that mirror. After that the service worker is this device's, and opens every later visit
 // through the checks above. In the Hologram app the loader is the app's own, so nothing a mirror serves is trusted.
 import { openSources, gatewaySource, heldSource } from "./kappa-sources.mjs";
-import { take, files, why } from "./kappa-decide.mjs";
+import { take, files, why, floor } from "./kappa-decide.mjs";
 import { openChannels, shapeOf } from "./kappa-channel.mjs";
 import { putObject, writeBucket, openBucket, readObject } from "./kappa-bucket.mjs";
 import { labelOfCid } from "./kappa-cid.mjs";
@@ -129,8 +129,12 @@ export async function openSite({ channel, mirrors = [], gateways = [], keep = ne
   const wholeKey = `whole:${channel}`, [lastHead, lastSeq] = String(await keep.get(wholeKey)).split(" ");
   const failedKey = `failed:${channel}`, readFailed = (await keep.get(failedKey)) === "1";
   // With no promotion known nothing is named: the facts below then say so (step 6, list not read).
-  const known = Number(Boolean(now)), named = { head: channel, cid: channel, ...now };
-  const same = lastHead === named.head, step = [[6, 6], [1, 2]][known][Number(same)];
+  const known = Number(Boolean(now)), named = { head: channel, cid: channel, seq: 0, ...now };
+  const same = lastHead === named.head, moved = [[6, 6], [1, 2]][known][Number(same)];
+  // A moved release older than the last one taken whole meets the hub's step 3, refused as "release.not-newer" (KN-44):
+  // after a checkpoint that counted as absent, the walk may find only an older version. A whole record that is not
+  // "CID seq" counts as none, as on a new device.
+  const step = await floor({ step: moved, haveWhole: CID.test(lastHead), seqOk: /^\d{1,15}$/.test(String(lastSeq)), wholeSeq: Number(/^\d{0,15}/.exec(String(lastSeq))[0]), seq: named.seq });
   // The list the head names, read by its address: 1 and 1 when the bytes read are the head's, 1 and 2 when not, 0 when not read.
   const [got] = await Promise.allSettled([blocks.keeping(named.head)]), read = known & Number(got.value instanceof Uint8Array);
   const isHeads = Number(toHex(blake3(new Uint8Array(got.value))) === labelOfCid(named.head).label.slice("blake3:".length));

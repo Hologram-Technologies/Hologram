@@ -265,3 +265,16 @@ Feature: kappa-release
     And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_with_note_and_blocks_in_two_stores_the_files_are_measured
     And prism-code check has Lean's kernel prove Kappa.Release.RLS_32_a_new_release_is_measured
     Then prism-code build replays the hub vectors
+
+  @KN-44 @build
+  Scenario: A kept checkpoint is used only when its bytes are its name; otherwise it counts as absent, and no version older than the last whole one opens
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Release.KN_44_a_checkpoint_whose_bytes_are_its_name_is_used
+    And prism-code check has Lean's kernel prove Kappa.Release.KN_44_a_checkpoint_whose_bytes_differ_counts_as_absent
+    And prism-code check has Lean's kernel prove Kappa.Release.KN_44_a_checkpoint_not_named_counts_as_absent
+    And prism-code check has Lean's kernel prove Kappa.Release.KN_44_differs_and_a_newer_version_is_found_it_is_taken
+    And prism-code check has Lean's kernel prove Kappa.Release.KN_44_differs_and_only_an_older_one_is_found_the_kept_version_opens
+    And prism-code check has Lean's kernel prove Kappa.Release.KN_44_the_older_one_is_refused_as_not_newer
+    And prism-code check has Lean's kernel prove Kappa.Release.KN_44_differs_and_nothing_is_kept_as_a_new_device
+    And prism-code check has Lean's kernel prove Kappa.Release.KN_44_a_damaged_whole_record_counts_as_none
+    Then prism-code build replays the hub vectors
