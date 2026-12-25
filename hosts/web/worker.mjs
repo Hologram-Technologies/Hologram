@@ -68,7 +68,9 @@ let machineSpace = null;
 // By slot, the sentence for the person when the slot's instance was found damaged, kept aside and begun again (KN-53),
 // as the end of its state line; else empty. Each reading of a slot sets it again.
 const asideOf = new Map();
-const stateOf = (s) => (s ? { id: s.id, arch: s.arch, recovered: s.recovered, aside: asideOf.get(kindSlot[machineKind]), ...s.life.state } : null);
+// The note the page shows after the machine's phase, whole: how it was found, then what was kept aside.
+const noteOf = (s, slot) => `${s.recovered === "durable" ? ", kept from an earlier visit" : ""}${s.aside}${asideOf.get(slot)}`;
+const stateOf = (s) => (s ? { id: s.id, arch: s.arch, recovered: s.recovered, note: noteOf(s, kindSlot[machineKind]), ...s.life.state } : null);
 // A holospace's definition carries an instance name, so that after one ends a new one can begin: terminated
 // is final for a holospace, not for the visitor. The current instance of a slot is a tag in the store.
 const slotRepository = (slot) => `shell/instance/${labelOf(enc.encode(slot)).slice(7, 39)}`;
@@ -317,7 +319,7 @@ async function bootV64() {
   return { answer, holospace: stateOf(machineSpace), trail, fetchMs, ...run };
 }
 
-const spaceState = () => (space ? { id: space.id, arch: space.arch, aside: asideOf.get(appSlot(space.arch)), ...space.life.state, journal: host.journalOf(space).length } : null);
+const spaceState = () => (space ? { id: space.id, arch: space.arch, note: noteOf(space, appSlot(space.arch)), ...space.life.state, journal: host.journalOf(space).length } : null);
 // Where a start's time goes, in ms from this worker's own beginning: its modules loaded, the kernel's
 // bytes fetched, the kernel checked and open, the store open.
 const timings = { modules: Math.round(performance.now()) };

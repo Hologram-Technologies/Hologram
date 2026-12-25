@@ -129,6 +129,8 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
     const draft = { id, arch, capabilities: Object.freeze([...capabilities]), scopes: Object.freeze({ ...scopes }), trusted };
     let from;
     let recovered = "fresh";
+    // The sentence for the person when the state was found damaged and kept aside, as the end of a line; else empty.
+    let aside = "";
     const read = {};
     try {
       const durable = await durableState(draft, read);
@@ -140,11 +142,11 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
     } catch (error) {
       // A state found damaged is not trusted and not fatal: it is kept aside under its own name and read back, and only
       // then does the holospace start fresh, saying so. One that cannot be read now is refused, and nothing is saved over it (KN-53).
-      recovered = await afresh(store, repositoryOf(draft), "state", error, read.label);
+      aside = `. ${await afresh(store, repositoryOf(draft), "state", error, read.label)}`;
     }
     if (spaces.has(id)) return spaces.get(id);
     // The number is given at the moment the holospace joins, so two provisioned at once never share one.
-    const space = Object.freeze({ ...draft, index: spaces.size, recovered, life: lifeOf(kernels, from) });
+    const space = Object.freeze({ ...draft, index: spaces.size, recovered, aside, life: lifeOf(kernels, from) });
     spaces.set(id, space);
     return space;
   }

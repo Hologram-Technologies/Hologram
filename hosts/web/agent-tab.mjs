@@ -62,8 +62,9 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
   /**
    * Puts the files of the checkpoint record `repository:name` names in place of /workspace; no record leaves it as it
    * is. Every file is read before any is put in place. A record that cannot be read now is refused; one found damaged
-   * or gone is kept aside under its own name, its old name taken away, and /workspace begins empty (KN-53). Gives the
-   * sentence for the person then, else nothing.
+   * or gone is kept aside under its own name, its old name taken away, and /workspace is left as it is, exactly as with
+   * no record: a branch so keeps the files it was opened from (KN-53). Gives the sentence for the person then, else
+   * nothing.
    */
   async function filesFrom(vfs, repository, name) {
     let kept;
@@ -80,7 +81,6 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
       }
     } catch (error) {
       const said = await afresh(store, repository, name, error, kept);
-      vfs.fs.rm("/workspace", { recursive: true, force: true });
       vfs.fs.mkdir("/workspace", { recursive: true });
       return said;
     }
@@ -127,7 +127,8 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
     if (action === "open" && !exists) return fail("space.missing", `there is no holospace ${name}`);
     space = await openSpace(name);
     if (action === "new") await keepSpace();
-    return { answer: "ok", result: { open: name } };
+    // What was found damaged and kept aside on opening is said with the answer; empty when nothing was.
+    return { answer: "ok", result: { open: name, kept: space.kept } };
   }
 
   async function accountTool({ action, provider, model: modelName, key }) {
@@ -212,7 +213,7 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
     if (message?.method === "initialize" || version === undefined) return older(message);
     return answerMessage(await coreOf(), message, { effects, state, host });
   }
-  return Object.freeze({ mcp, call, list, get space() { return space.name; } });
+  return Object.freeze({ mcp, call, list, get space() { return space.name; }, get kept() { return space.kept; } });
 }
 
 export const TAB_INSTRUCTIONS = [
