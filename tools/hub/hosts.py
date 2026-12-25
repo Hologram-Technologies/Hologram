@@ -29,6 +29,10 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
     (afflom, UOR-Foundation, Hologram-Technologies) is ever cited: our own carried code counts until it is generated. A generated row may name a file outside the scope too;
   - stored κ: κ literals written into shipped files by hand. Each is either derived from the model (and should be
     regenerated, never stored) or an imported pin of an outside artifact; neither count may rise above the base.
+  - a regular expression's text is data, like a string's: two equal patterns count the same.
+  - a kernel pin in hosts/web/kernels/kernel.json is not a typed hash where its entry's sha256 is the SHA-256 of the
+    kernels/<name>.holo it names, computed here; the blake3 beside it is held to the same bytes by shell test
+    (kernels.test.mjs, "each pinned kernel passes exactly as many of its own vectors as its pin records").
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
@@ -42,6 +46,22 @@ LEDGER = ROOT / "model" / "network" / "hub" / "model" / "hosts.toml"
 SCOPE = ("dashboard/", "hosts/dashboard/", "services/dashboard/", "hosts/payments/", "services/payments/", "hub/", "model/network/hub/", "payments/", "tools/hub/")
 # The ledger's path, then the path it had before the folders moved, so a base from before the move is still read.
 LEDGERS = ("model/network/hub/model/hosts.toml", "hub/model/hosts.toml")
+# The shell's kernel pins, written by tools/derive.mjs, and the only form of kernel file a pin may name.
+PINS = "hosts/web/kernels/kernel.json"
+HOLO = re.compile(r"kernels/[a-z0-9-]+\.holo")
+
+def stored(text, path, holo_of):
+    """κ literals typed by hand: a kernel pin whose sha256 is its holo's is left out, with the blake3 beside it."""
+    found = STORED.findall(text)
+    if path != PINS: return len(found)
+    pins = json.loads(text)
+    for e in [pins, *pins.get("onDemand", [])]:
+        holo = e.get("holo")
+        held = holo_of(f"hosts/web/{holo}") if isinstance(holo, str) and HOLO.fullmatch(holo) else None
+        if held is not None and e.get("sha256") == "sha256:" + hashlib.sha256(held).hexdigest():
+            for key in ("blake3", "sha256"):
+                if e.get(key) in found: found.remove(e[key])
+    return len(found)
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
 TARGET = 0
@@ -122,7 +142,7 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
     return {"outside_files": len(outside), "outside_branches": sum(each.values()),
-            "stored_kappa": sum(len(STORED.findall(read(p))) for p in shipped),
+            "stored_kappa": sum(stored(read(p), p, lambda q: raw_at(ref, q)) for p in shipped),
             "imported_files": len(cited), "imported_branches": sum(count_text(read(p), p) for p in cited)}
 
 def is_test(path):
@@ -149,7 +169,7 @@ def script(text):
             i = TEMPLATE.match(text, i).end()
             t = ") " if closes else "``"
             if text[i - 2:i] == "${": holes.append(depth); t += " ("
-        out.append('""' if t[0] in "\"'" else t)
+        out.append('""' if t[0] in "\"'" else "/r/" if t[0] == "/" and len(t) > 1 else t)
     return "".join(out) + text[i:]
 
 def code_of(text, path):
@@ -218,6 +238,15 @@ def ledger(text):
     return {r["file"]: r for r in tomllib.loads(text).get("host", [])}
 
 def main():
+    # The counter's own cases, run first: equal patterns count the same, and code beside a pattern still counts.
+    for a, b in (("x = /(\\*\\.)?y/;", "x = /(\\*\\.|)y/;"), ("x = /a?b/;", 'x = "";'),
+                 ("x = a / b ? c : d; // a/b", "x = a ? c : d;"), ("x = /\"/; y = a ? b : c;", 'x = ""; y = a ? b : c;')):
+        if count_text(a, "t.mjs") != count_text(b, "t.mjs"): print(f"COUNTER  {a!r} and {b!r} count differently"); return 1
+    # A pin leaves the stored count only beside the bytes it names, and only when it names a kernel file.
+    x = "sha256:" + hashlib.sha256(b"x").hexdigest()
+    pin = lambda holo: json.dumps({"holo": holo, "blake3": "blake3:" + "0" * 64, "sha256": x, "note": "sha256:" + "1" * 64})
+    for holo, held, want in (("kernels/k.holo", b"x", 1), ("kernels/k.holo", b"y", 3), ("index.html", b"x", 3)):
+        if stored(pin(holo), PINS, lambda p: held) != want: print(f"COUNTER  a pin naming {holo} beside {held!r} does not count {want}"); return 1
     files, rows, bad = in_scope(), ledger(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}, 0
     generated = {f for f, r in rows.items() if r.get("generated")}
     for r in tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("imported", []):
