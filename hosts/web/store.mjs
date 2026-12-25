@@ -54,8 +54,8 @@ export { bestBacking, cacheBacking, idbBacking, memoryBacking, opfsBacking, serv
 
 /** The store over a backing. `kernels.admission` decides what a read may return. */
 /**
- * `discards` says whether this store may remove bytes that fail their label: the tab that writes the
- * store does, one that only reads never removes anything.
+ * `discards` says whether this store may write on finding damage: the tab that writes the store keeps bytes that fail
+ * their label under their own κ and keeps names aside; one that only reads writes nothing. Nothing is deleted for damage.
  */
 export function openStore(backing, kernels, { discards = () => true } = {}) {
   const emptyLabels = new Map(); // chunk size -> the label of that many zero bytes
@@ -72,8 +72,10 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const label = labelOf(bytes);
     if (present.has(label)) return { label, stored: false };
     const path = blobPath(label);
-    const had = !damaged.delete(label) && (await backing.has(path));
+    const had = !damaged.has(label) && (await backing.has(path));
     if (!had) await backing.put(path, bytes);
+    // The damage is forgotten only once the right bytes are written: a put that fails leaves it remembered.
+    damaged.delete(label);
     present.add(label);
     return { label, stored: !had };
   }
@@ -196,12 +198,6 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const label = dec.decode(bytes);
     return LABEL.test(label) ? label : refuse("store.unlabelled", `${repository}:${tag} does not hold a BLAKE3 κ-label`, { held: label, found: [labelOf(bytes)], bytes });
   }
-  /**
-   * Keep what `repository:tag` held aside (KN-53), and the damaged bytes' own κ beside it: each under its own name in
-   * aside/<repository>, so a second damage never takes the first one's place, and each read back. The rules then say
-   * whether a new start may be made: the sentence the person is shown, or "failed now". A tab that only reads keeps
-   * nothing aside.
-   */
   /** The bytes a name holds: as getBlob, but bytes that are named and not in the store are refused (store.missing), never taken for none. */
   async function getNamed(label) {
     const bytes = await getBlob(label);
@@ -215,6 +211,12 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const copy = await backing.get(own);
     return copy !== null && labelOf(copy) === labelOf(bytes);
   }
+  /**
+   * Keep what `repository:tag` held aside (KN-53), and the damaged bytes' own κ beside it: each under its own name in
+   * aside/<repository>, so a second damage never takes the first one's place, and each read back. The rules then say
+   * whether a new start may be made: the sentence the person is shown, or "failed now". A tab that only reads keeps
+   * nothing aside.
+   */
   async function keepAside(repository, tag, { held, found = [], bytes = new Uint8Array(), code }) {
     if (!discards()) refuse("store.reading", `only the tab that writes this store keeps ${repository}:${tag} aside`);
     const aside = `aside/${repository}`;

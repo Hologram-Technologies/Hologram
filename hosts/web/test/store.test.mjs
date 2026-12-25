@@ -37,12 +37,18 @@ test("a blob comes back only while its bytes still hash to its label", async () 
 });
 
 test("planted: a damaged blob heals when the right bytes are put again, and the damage stays under its own κ", async () => {
-  const { map, store } = fresh();
+  const map = new Map();
+  const keeps = memoryBacking(map);
+  let full = false;
+  // A backing that is full for one put.
+  const store = openStore({ ...keeps, put: async (path, bytes) => { if (full) { full = false; throw Object.assign(new Error("full"), { code: "store.backing" }); } await keeps.put(path, bytes); } }, kernels);
   const bytes = enc.encode("a cached file");
   const { label } = await store.putBlob(bytes);
   map.set(blobPath(label), enc.encode("a cached fi1e"));
   await assert.rejects(store.getBlob(label), { code: "store.corrupt" });
-  assert.equal((await store.putBlob(bytes)).stored, true, "fetched again, the right bytes are written");
+  full = true;
+  await assert.rejects(store.putBlob(bytes), { message: "full" }, "a put that fails");
+  assert.equal((await store.putBlob(bytes)).stored, true, "leaves the damage remembered: fetched again, the right bytes are written");
   assert.deepEqual(await store.getBlob(label), bytes, "and the next read is good");
   assert.deepEqual(map.get(blobPath(labelOf(enc.encode("a cached fi1e")))), enc.encode("a cached fi1e"), "the damage is still kept");
 });
