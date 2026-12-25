@@ -43,9 +43,7 @@ export function storeFolder(store, name) {
   async function read(label) {
     const found = new Map();
     if (label === null) return found;
-    const bytes = await store.getBlob(label);
-    if (bytes === null) refuse("store.missing", `${repository} names ${label}, which is not in the store`);
-    const manifest = JSON.parse(dec.decode(bytes));
+    const manifest = JSON.parse(dec.decode(await store.getNamed(label)));
     if (manifest?.schemaVersion !== 2 || manifest.artifactType !== WORKSPACE_TYPE || !Array.isArray(manifest.layers)) refuse("fs.workspace", `${repository} does not name a workspace`);
     for (const layer of manifest.layers) {
       const path = layer.annotations?.[TITLE];
@@ -200,6 +198,6 @@ export function storeFolder(store, name) {
   });
   call.label = async () => { await inTurn(load); return at; };
   /** The sentence for the person when the workspace was found damaged and begun again, its old version kept aside; else null. */
-  call.kept = () => kept;
+  call.kept = async () => { await inTurn(load); return kept; };
   return call;
 }

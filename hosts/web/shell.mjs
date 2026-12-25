@@ -516,8 +516,11 @@ try {
   const state = await looking;
   const seen = state.holospace;
   machineKindSeen = state.kind;
+  // A machine found damaged was kept aside and begun again (KN-53): the person is told, whatever its phase.
+  const note = `${({ fresh: "", durable: ", kept from an earlier visit" })[seen.recovered] ?? `. ${seen.recovered}`}${seen.kept}`;
+  say("linux-state", note.replace(/^\. /, ""));
   if (seen.phase === "provisioned") $("linux-open").disabled = $("linux-boot").disabled = $("linux-v64").disabled = $("linux-x64").disabled = false;
-  else showLinux(seen, seen.recovered === "durable" ? ", kept from an earlier visit" : "");
+  else showLinux(seen, note);
   const opened = window.holospace.kernels;
   const later = Object.values(opened.kernels).filter((k) => k.source !== "holo").length;
   say("status", `Kernel open: ${Object.keys(opened.kernels).length - later} kernels in one proved holo, ${opened.vectors} of its own vectors replayed${later ? `; ${later} more opened when first asked` : ""}`, "good");

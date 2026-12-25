@@ -411,7 +411,7 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
         try { await save(); } catch (error) { Object.assign(page, before); throw error; }
       };
       const folder = storeFolder(store, `${kind}-${hex.slice(0, 62 - kind.length)}`);
-      const workspace = Object.assign(Object.create(null), workspaceProvider(folder), { label: folder.label, [STORED]: true });
+      const workspace = Object.assign(Object.create(null), workspaceProvider(folder), { label: folder.label, kept: folder.kept, [STORED]: true });
       const commands = await commandTable(repository, space.id);
       const events = eventsOf(space.id);
       let serverTold = false;

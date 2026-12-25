@@ -15,7 +15,7 @@
 // Reading trusts nothing: every blob is verified by the store (admission kernel), a manifest or tree that is not one
 // this module wrote is refused (persist.tree), every name, depth and link is the runtime kernel's to admit (HK-21,
 // `tree`, given as the tree word), and nothing is restored until the whole tree has been read and admitted.
-import { CONFIG_TYPE, MANIFEST_TYPE } from "./store.mjs";
+import { CONFIG_TYPE, MANIFEST_TYPE, afresh } from "./store.mjs";
 
 export const LIVETREE_TYPE = "application/vnd.holospace.livetree.v1";
 export const LIVETREE_CONFIG_TYPE = "application/vnd.holospace.livetree.config.v1+json";
@@ -89,6 +89,7 @@ export async function readTree(store, manifestLabel, { tree } = {}) {
 export function persistTree(vfs, store, name, { tree, delay = 50, onError = () => {}, onSaved = () => {} } = {}) {
   const repository = repositoryOf(name);
   let base = null; // the manifest the tag named when this tree was loaded, or last saved as
+  let kept = ""; // the sentence for the person when the kept tree was found damaged, kept aside and begun again (KN-53)
   let watcher = null;
   let timer = null;
   let dirty = false;
@@ -142,17 +143,26 @@ export function persistTree(vfs, store, name, { tree, delay = 50, onError = () =
   }
 
   return Object.freeze({
+    /** The sentence for the person when the kept tree was found damaged and begun again; else empty. */
+    get kept() { return kept; },
     /** Restores the kept tree, if any, and starts keeping. Returns the manifest restored, or null. */
     async open() {
       if (watcher) refuse("persist.open", "this tree is already kept");
-      base = await store.getTag(repository, "current");
-      if (base !== null) {
-        const kept = await readTree(store, base, { tree });
-        vfs.restore(kept);
-        // The restored bytes are the blobs just read, so they are not hashed again on the next save. A snapshot
-        // lists inodes in the order restore() was given them, so the two lists are matched by position.
-        const now = vfs.snapshot({ copy: false }).inodes;
-        kept.inodes.forEach((entry, i) => { if (entry.type === "file" && now[i]?.type === "file") labels.set(now[i].data, entry.label); });
+      // A tree that cannot be read now is refused, and nothing is saved over it. One found damaged or gone is kept
+      // aside under its own name, its old name taken away, and the tree begins empty (KN-53).
+      try {
+        base = await store.getTag(repository, "current");
+        if (base !== null) {
+          const read = await readTree(store, base, { tree });
+          vfs.restore(read);
+          // The restored bytes are the blobs just read, so they are not hashed again on the next save. A snapshot
+          // lists inodes in the order restore() was given them, so the two lists are matched by position.
+          const now = vfs.snapshot({ copy: false }).inodes;
+          read.inodes.forEach((entry, i) => { if (entry.type === "file" && now[i]?.type === "file") labels.set(now[i].data, entry.label); });
+        }
+      } catch (error) {
+        kept = await afresh(store, repository, "current", error, base);
+        base = null;
       }
       // restore() announces itself; the watch starts after it, so a restore is not taken for a change.
       await Promise.resolve();

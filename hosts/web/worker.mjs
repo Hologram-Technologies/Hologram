@@ -65,8 +65,9 @@ const endSession = () => { if (session) session.close(); session = null; };
 let appName = null;
 // The Linux machine is a holospace too: its identity comes from the snapshot and emulator it is made of.
 let machineSpace = null;
-// The sentence for the person when an instance was found damaged, kept aside and begun again (KN-53); else null.
-let instanceKept = null;
+// The sentence for the person when an instance was found damaged, kept aside and begun again (KN-53), as the end of
+// the machine's state line; else empty.
+let instanceKept = "";
 const stateOf = (s) => (s ? { id: s.id, arch: s.arch, recovered: s.recovered, kept: instanceKept, ...s.life.state } : null);
 // A holospace's definition carries an instance name, so that after one ends a new one can begin: terminated
 // is final for a holospace, not for the visitor. The current instance of a slot is a tag in the store.
@@ -79,7 +80,7 @@ async function instanceOf(slot) {
   try {
     label = await store.getTag(slotRepository(slot), "current");
     held = label === null ? null : await store.getObject(label);
-  } catch (error) { instanceKept = await afresh(store, slotRepository(slot), "current", error, label); }
+  } catch (error) { instanceKept = `. ${await afresh(store, slotRepository(slot), "current", error, label)}`; }
   if (held?.config?.slot === slot && typeof held.config.instance === "string") return held.config.instance;
   const instance = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const put = await store.putObject(new Uint8Array(), { artifactType: "application/vnd.holospace.instance.v1+json", config: { schema: "holospace/instance/1", slot, instance } });

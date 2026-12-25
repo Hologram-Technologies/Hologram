@@ -222,6 +222,12 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
   return Object.freeze({
     kind: backing.kind, durable: backing.durable,
     putBlob, getBlob, putObject, getObject,
+    /** The bytes a name holds: as getBlob, but bytes that are named and not in the store are refused (store.missing), never taken for none. */
+    async getNamed(label) {
+      const bytes = await getBlob(label);
+      if (bytes === null) refuse("store.missing", `${label} is named but not in the store`, { held: label });
+      return bytes;
+    },
     hasBlob: (label) => backing.has(blobPath(label)),
     /** The label of every blob held, in order. A backing that cannot list what it holds refuses (store.list). */
     async labels() {

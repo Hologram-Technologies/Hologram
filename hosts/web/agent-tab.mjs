@@ -59,15 +59,30 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
   const decided = async (effect) => (await askAll(kernels, [["tool", { granted: "yes", live: "yes", signed: "yes", bound: "yes", scoped: "yes", effect, allowed: "network", offline: "no", tainted: "no", consent: "none", controls: "no" }]]))[0];
   const fail = (error, message) => ({ answer: "ok", result: { error, message } });
 
-  /** Puts the files of a kept checkpoint record in place of /workspace; no record leaves it as it is. */
-  async function filesFrom(vfs, kept) {
-    if (!kept) return vfs.fs.mkdir("/workspace", { recursive: true });
-    vfs.fs.rm("/workspace", { recursive: true, force: true });
-    vfs.fs.mkdir("/workspace", { recursive: true });
-    for (const [path, label] of Object.entries(JSON.parse(dec.decode(await store.getBlob(kept))).files)) {
-      const at = `/workspace/${path}`;
-      vfs.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
-      vfs.fs.writeFile(at, await store.getBlob(label));
+  /**
+   * Puts the files of the checkpoint record `repository:name` names in place of /workspace; no record leaves it as it
+   * is. Every file is read before any is put in place. A record that cannot be read now is refused; one found damaged
+   * or gone is kept aside under its own name, its old name taken away, and /workspace begins empty (KN-53). Gives the
+   * sentence for the person then, else nothing.
+   */
+  async function filesFrom(vfs, repository, name) {
+    let kept;
+    try {
+      kept = await store.getTag(repository, name);
+      if (!kept) { vfs.fs.mkdir("/workspace", { recursive: true }); return ""; }
+      const files = await Promise.all(Object.entries(JSON.parse(dec.decode(await store.getNamed(kept))).files).map(async ([path, label]) => [path, await store.getNamed(label)]));
+      vfs.fs.rm("/workspace", { recursive: true, force: true });
+      vfs.fs.mkdir("/workspace", { recursive: true });
+      for (const [path, bytes] of files) {
+        const at = `/workspace/${path}`;
+        vfs.fs.mkdir(at.slice(0, at.lastIndexOf("/")), { recursive: true });
+        vfs.fs.writeFile(at, bytes);
+      }
+    } catch (error) {
+      const said = await afresh(store, repository, name, error, kept);
+      vfs.fs.rm("/workspace", { recursive: true, force: true });
+      vfs.fs.mkdir("/workspace", { recursive: true });
+      return said;
     }
   }
   /** The branch kept as it stands, under the holospace's name. */
@@ -76,14 +91,15 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
   /** A holospace of the agent's: its files, kept under a tag as a checkpoint record, opened on a branch of its own. */
   async function openSpace(name) {
     const live = createVfs();
-    await filesFrom(live, await store.getTag(SPACES, name));
+    const said = [await filesFrom(live, SPACES, name)];
     const branch = await openBranch({ kernels, store, live, session: `tab-${name}` });
-    await filesFrom(branch.vfs, await store.getTag(BRANCHES, name));
+    said.push(await filesFrom(branch.vfs, BRANCHES, name));
     const id = labelOf(enc.encode(`hologram/agent-tab/1 ${name}`)).slice(7);
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${id}"\n`) } });
     const tools = agentTools({ kernels, branch, store, exec: prismExec({ project, shell: project.shell({ toolchain }), branch }), runMode: "auto" });
     const session = await qSession({ kernels, store, live, branch, tools, model, fetch, providers: PROVIDERS, usage: "a model names a provider, a model and its key" });
-    return { name, live, branch, tools: withAgentRun(tools, session, { kernels }) };
+    // What was found damaged and kept aside, for the person: empty when nothing was.
+    return { name, live, branch, kept: said.join(" ").trim(), tools: withAgentRun(tools, session, { kernels }) };
   }
   let space = await openSpace("home");
   if (!(await store.getTag(SPACES, "home"))) await keepSpace();
