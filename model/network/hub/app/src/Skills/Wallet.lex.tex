@@ -33,11 +33,15 @@ definition{name: effectSpend, parameters: [], result: Nat, body: 2}
 
 definition{name: effectLoosen, parameters: [], result: Nat, body: 3}
 
+definition{name: effectSend, parameters: [], result: Nat, body: 4}
+
+definition{name: effectPerson, parameters: [], result: Nat, body: 5}
+
 definition{name: effectNone, parameters: [], result: Nat, body: 9}
 
-definition{name: effectOf, parameters: [skill : Nat], result: Nat, body: (if (skill =? 0) then (effectNone) else (if (skill <? 6) then (effectRead) else (if (skill <? 10) then (effectSpend) else (if (skill <? 13) then (effectChange) else (if (skill <? 17) then (effectLoosen) else (effectNone))))))}
+definition{name: effectOf, parameters: [skill : Nat], result: Nat, body: (if (skill =? 0) then (effectNone) else (if (skill <? 6) then (effectRead) else (if (skill <? 10) then (effectSpend) else (if (skill <? 13) then (effectChange) else (if (skill <? 17) then (effectLoosen) else (if (skill =? 17) then (effectRead) else (if (skill =? 18) then (effectSend) else (if (skill <? 22) then (effectPerson) else (effectNone)))))))))}
 
-definition{name: skillAnswer, parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat], result: Nat, body: (if ((effectOf skill) =? (effectNone)) then (skillNotASkill) else (if (not (signed =? 1)) then (skillSignIn) else (if ((effectOf skill) =? (effectRead)) then (if ((qLevelRead) <? (level + 1)) then (skillDone) else (skillAboveLevel)) else (if ((effectOf skill) =? (effectLoosen)) then (skillPersonOnly) else (if (level <? (qLevelWrite)) then (skillAboveLevel) else (if (((effectOf skill) =? (effectSpend)) && (policy =? (Accounts.Policy::answerRefusePolicy))) then (skillRefusedByPolicy) else (if (consent =? 1) then (skillDone) else (if (level <? (qLevelOwn)) then (skillAsk) else (if (tainted =? 1) then (skillAsk) else (if ((effectOf skill) =? (effectChange)) then (skillDone) else (if (policy =? (Accounts.Policy::answerPay)) then (skillDone) else (skillAsk))))))))))))}
+definition{name: skillAnswer, parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat], result: Nat, body: (if ((effectOf skill) =? (effectNone)) then (skillNotASkill) else (if (not (signed =? 1)) then (skillSignIn) else (if ((effectOf skill) =? (effectRead)) then (if ((qLevelRead) <? (level + 1)) then (skillDone) else (skillAboveLevel)) else (if ((effectOf skill) =? (effectLoosen)) then (skillPersonOnly) else (if ((effectOf skill) =? (effectPerson)) then (skillPersonOnly) else (if (level <? (qLevelWrite)) then (skillAboveLevel) else (if ((((effectOf skill) =? (effectSpend)) || ((effectOf skill) =? (effectSend))) && (policy =? (Accounts.Policy::answerRefusePolicy))) then (skillRefusedByPolicy) else (if (consent =? 1) then (skillDone) else (if ((effectOf skill) =? (effectSend)) then (skillAsk) else (if (level <? (qLevelOwn)) then (skillAsk) else (if (tainted =? 1) then (skillAsk) else (if ((effectOf skill) =? (effectChange)) then (skillDone) else (if (policy =? (Accounts.Policy::answerPay)) then (skillDone) else (skillAsk))))))))))))))}
 
 definition{name: breaks_an_unknown_skill_never_acts, parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat], result: Bool, body: (((effectOf skill) =? (effectNone)) && ((skillAnswer skill level signed consent tainted policy) =? (skillDone)))}
 
@@ -55,6 +59,10 @@ definition{name: breaks_untrusted_words_never_move_the_wallet_unasked, parameter
 
 definition{name: breaks_q_never_loosens_the_persons_limits, parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat], result: Bool, body: (((effectOf skill) =? (effectLoosen)) && ((skillAnswer skill level signed consent tainted policy) =? (skillDone)))}
 
+definition{name: breaks_q_never_makes_a_wallet_or_shows_a_seed, parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat], result: Bool, body: (((effectOf skill) =? (effectPerson)) && ((skillAnswer skill level signed consent tainted policy) =? (skillDone)))}
+
+definition{name: breaks_a_send_never_goes_without_the_persons_yes, parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat], result: Bool, body: ((((effectOf skill) =? (effectSend)) && (not (consent =? 1))) && ((skillAnswer skill level signed consent tainted policy) =? (skillDone)))}
+
 definition{name: walletSkill, parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat], result: Nat, body: (skillAnswer skill level signed consent tainted (Accounts.Policy::policyAnswer active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove))}
 
 definition{name: breaks_no_q_payment_passes_the_daily_limit, parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat], result: Bool, body: ((((effectOf skill) =? (effectSpend)) && (perDay <? (spentToday + amount))) && ((walletSkill skill level signed consent tainted active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) =? (skillDone)))}
@@ -69,7 +77,7 @@ theorem{
   name: an_unknown_skill_never_acts,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
   statement: ((breaks_an_unknown_skill_never_acts skill level signed consent tainted policy) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_an_unknown_skill_never_acts, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_an_unknown_skill_never_acts, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
   axioms: [Quot.sound, propext]
 }
 
@@ -77,7 +85,7 @@ theorem{
   name: q_switched_off_never_acts,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
   statement: ((breaks_q_switched_off_never_acts skill level signed consent tainted policy) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_switched_off_never_acts, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_switched_off_never_acts, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
   axioms: [Quot.sound, propext]
 }
 
@@ -85,7 +93,7 @@ theorem{
   name: q_at_read_never_changes_or_spends,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
   statement: ((breaks_q_at_read_never_changes_or_spends skill level signed consent tainted policy) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_at_read_never_changes_or_spends, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_at_read_never_changes_or_spends, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
   axioms: [Quot.sound, propext]
 }
 
@@ -93,7 +101,7 @@ theorem{
   name: q_never_acts_without_prism_id,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
   statement: ((breaks_q_never_acts_without_prism_id skill level signed consent tainted policy) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_never_acts_without_prism_id, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_never_acts_without_prism_id, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
   axioms: [Quot.sound, propext]
 }
 
@@ -101,7 +109,7 @@ theorem{
   name: no_q_spend_passes_the_persons_policy,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
   statement: ((breaks_no_q_spend_passes_the_persons_policy skill level signed consent tainted policy) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_no_q_spend_passes_the_persons_policy, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_no_q_spend_passes_the_persons_policy, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
   axioms: [Quot.sound, propext]
 }
 
@@ -109,7 +117,7 @@ theorem{
   name: q_never_skips_the_persons_ask,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
   statement: ((breaks_q_never_skips_the_persons_ask skill level signed consent tainted policy) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_never_skips_the_persons_ask, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_never_skips_the_persons_ask, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
   axioms: [Quot.sound, propext]
 }
 
@@ -117,7 +125,7 @@ theorem{
   name: untrusted_words_never_move_the_wallet_unasked,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
   statement: ((breaks_untrusted_words_never_move_the_wallet_unasked skill level signed consent tainted policy) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_untrusted_words_never_move_the_wallet_unasked, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_untrusted_words_never_move_the_wallet_unasked, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
   axioms: [Quot.sound, propext]
 }
 
@@ -125,7 +133,23 @@ theorem{
   name: q_never_loosens_the_persons_limits,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
   statement: ((breaks_q_never_loosens_the_persons_limits skill level signed consent tainted policy) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_never_loosens_the_persons_limits, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_never_loosens_the_persons_limits, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: q_never_makes_a_wallet_or_shows_a_seed,
+  parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
+  statement: ((breaks_q_never_makes_a_wallet_or_shows_a_seed skill level signed consent tainted policy) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_q_never_makes_a_wallet_or_shows_a_seed, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_send_never_goes_without_the_persons_yes,
+  parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, policy : Nat],
+  statement: ((breaks_a_send_never_goes_without_the_persons_yes skill level signed consent tainted policy) = false),
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, breaks_a_send_never_goes_without_the_persons_yes, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn]},
   axioms: [Quot.sound, propext]
 }
 
@@ -133,7 +157,7 @@ theorem{
   name: no_q_payment_passes_the_daily_limit,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaks_no_q_payment_passes_the_daily_limit skill level signed consent tainted active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerAsk, Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, Accounts.Policy::policyAnswer, Accounts.Policy::within, breaks_no_q_payment_passes_the_daily_limit, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn, walletSkill]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerAsk, Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, Accounts.Policy::policyAnswer, Accounts.Policy::within, breaks_no_q_payment_passes_the_daily_limit, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn, walletSkill]},
   axioms: [Quot.sound, propext]
 }
 
@@ -141,7 +165,7 @@ theorem{
   name: no_q_payment_passes_the_per_payment_limit,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaks_no_q_payment_passes_the_per_payment_limit skill level signed consent tainted active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerAsk, Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, Accounts.Policy::policyAnswer, Accounts.Policy::within, breaks_no_q_payment_passes_the_per_payment_limit, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn, walletSkill]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerAsk, Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, Accounts.Policy::policyAnswer, Accounts.Policy::within, breaks_no_q_payment_passes_the_per_payment_limit, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn, walletSkill]},
   axioms: [Quot.sound, propext]
 }
 
@@ -149,7 +173,7 @@ theorem{
   name: no_q_payment_above_the_ask_threshold_is_silent,
   parameters: [skill : Nat, level : Nat, signed : Nat, consent : Nat, tainted : Nat, active : Nat, sellerAllowed : Nat, amount : Nat, perPayment : Nat, spentToday : Nat, perDay : Nat, spentSeller : Nat, perSeller : Nat, askAbove : Nat],
   statement: ((breaks_no_q_payment_above_the_ask_threshold_is_silent skill level signed consent tainted active sellerAllowed amount perPayment spentToday perDay spentSeller perSeller askAbove) = false),
-  proof: linear_arithmetic{definitions: [Accounts.Policy::answerAsk, Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, Accounts.Policy::policyAnswer, Accounts.Policy::within, breaks_no_q_payment_above_the_ask_threshold_is_silent, effectChange, effectLoosen, effectNone, effectOf, effectRead, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn, walletSkill]},
+  proof: linear_arithmetic{definitions: [Accounts.Policy::answerAsk, Accounts.Policy::answerPay, Accounts.Policy::answerRefusePolicy, Accounts.Policy::policyAnswer, Accounts.Policy::within, breaks_no_q_payment_above_the_ask_threshold_is_silent, effectChange, effectLoosen, effectNone, effectOf, effectPerson, effectRead, effectSend, effectSpend, qLevelOwn, qLevelRead, qLevelWrite, skillAboveLevel, skillAnswer, skillAsk, skillDone, skillNotASkill, skillPersonOnly, skillRefusedByPolicy, skillSignIn, walletSkill]},
   axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}

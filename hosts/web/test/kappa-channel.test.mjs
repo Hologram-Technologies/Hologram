@@ -8,7 +8,7 @@ import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 import { cidOf } from "../kappa-cid.mjs";
 import { unwrap, encode } from "../kappa-blocks.mjs";
-import { promote, shapeOf, signersOk, openChannels, draft, cosign, seal } from "../kappa-channel.mjs";
+import { promote, shapeOf, signersOk, openChannels, draft, cosign, seal, CHANNEL_REPOSITORY } from "../kappa-channel.mjs";
 await ready;
 const subtle = globalThis.crypto.subtle;
 const keyPair = async () => { const k = await subtle.generateKey({ name: "Ed25519" }, true, ["sign", "verify"]); return { ...k, raw: new Uint8Array(await subtle.exportKey("raw", k.publicKey)) }; };
@@ -75,4 +75,43 @@ test("k of the old keys can hand the channel to new keys, and the old keys alone
   await assert.rejects(ch.advance(oldTry.cid, holder([oldTry])), (e) => e.code === "channel.signature");
   const newOk = await promote({ channel: "skills", seq: 2, prev: handover.cid, root, head: head(3), keys: fresh.map((k) => k.raw), need: 2 }, [{ index: 0, privateKey: fresh[0].privateKey }, { index: 1, privateKey: fresh[1].privateKey }]);
   assert.equal((await ch.advance(newOk.cid, holder([newOk]))).seq, 2);
+});
+
+test("KN-44: a checkpoint whose bytes are not its name gives no current, and the next advance sets a good one", async () => {
+  K = await Promise.all([keyPair(), keyPair(), keyPair()]);
+  const { list: main, root } = await chain(3);
+  const real = newStore();
+  let bent = null;
+  const store = { ...real, getBlob: async (label) => (label === bent ? Uint8Array.of(1, 2, 3) : real.getBlob(label)) };
+  const ch = openChannels({ store, trusted: () => new Set([root]) });
+  assert.equal((await ch.advance(main[2].cid, holder(main))).seq, 2);
+  bent = await real.getTag(CHANNEL_REPOSITORY, root);
+  assert.equal(await ch.current(root), null, "other bytes under the checkpoint's name count as absent");
+  const next = (await chain(1, { from: { cid: main[2].cid, seq: 2 }, root })).list;
+  assert.deepEqual(await ch.advance(next[0].cid, holder(main, next)), { moved: true, head: head(4), seq: 3, root }, "walked again from the first promotion, with no \"moved meanwhile\"");
+  assert.equal((await ch.current(root)).cid, next[0].cid);
+});
+
+test("KN-44: a damaged step in the middle of the way back is fetched again, and the walk still ends", async () => {
+  K = await Promise.all([keyPair(), keyPair(), keyPair()]);
+  const { list: main, root } = await chain(4);
+  const real = newStore();
+  let bent = null;
+  const ch = openChannels({ store: { ...real, getBlob: async (label) => (label === bent ? Uint8Array.of(1, 2, 3) : real.getBlob(label)) }, trusted: () => new Set([root]) });
+  assert.equal((await ch.advance(main[1].cid, holder(main))).seq, 1);
+  bent = (await real.putBlob(main[2].bytes)).label;
+  assert.deepEqual(await ch.advance(main[3].cid, holder(main)), { moved: true, head: head(4), seq: 3, root }, "the damaged step was asked of the holders");
+  assert.equal((await ch.current(root)).cid, main[3].cid);
+});
+
+test("KN-44: when nobody asked holds the good bytes of a damaged step, the walk is refused by name and the checkpoint stays", async () => {
+  K = await Promise.all([keyPair(), keyPair(), keyPair()]);
+  const { list: main, root } = await chain(4);
+  const real = newStore();
+  let bent = null;
+  const ch = openChannels({ store: { ...real, getBlob: async (label) => (label === bent ? Uint8Array.of(1, 2, 3) : real.getBlob(label)) }, trusted: () => new Set([root]) });
+  assert.equal((await ch.advance(main[1].cid, holder(main))).seq, 1);
+  bent = (await real.putBlob(main[2].bytes)).label;
+  await assert.rejects(ch.advance(main[3].cid, holder(main[0], main[1], main[3])), (e) => e.code === "channel.missing");
+  assert.equal((await ch.current(root)).cid, main[1].cid, "the device stays at the last whole version");
 });
