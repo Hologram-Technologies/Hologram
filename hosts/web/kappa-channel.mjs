@@ -92,8 +92,13 @@ export async function signersOk(p, set, subtle = globalThis.crypto.subtle) {
 export function openChannels({ store, subtle = globalThis.crypto.subtle, trusted = () => new Set() }) {
   const tagOf = (root) => root;
   async function current(root) {
+    // Used only when its bytes are the bytes its name says (the hub's Kappa.Release.checkpointAnswer, KN-44); no
+    // name, missing bytes or other bytes count as absent, and the walk starts again from the first promotion.
     const label = await store.getTag(CHANNEL_REPOSITORY, tagOf(root));
-    return label ? shapeOf(await store.getBlob(label)) : null;
+    const [got] = await Promise.allSettled([store.getBlob(label)]);
+    const bytes = new Uint8Array(got.value);
+    const answer = await decide.checkpoint({ named: Boolean(label), matches: labelOfCid(cidOfBlock(bytes)).label === label });
+    return { use: () => shapeOf(bytes), absent: () => null }[answer]();
   }
   const local = async (cid) => { try { return await store.getBlob(labelOfCid(cid).label); } catch { return null; } };
   async function fetchShaped(cid, get) {
@@ -141,7 +146,7 @@ export function openChannels({ store, subtle = globalThis.crypto.subtle, trusted
     if (step === STEP.already) return { moved: false, why: "already current", head: now.head };
     if (step === STEP.older) return { moved: false, why: `older than the checkpoint (seq ${now.seq})`, head: now.head };
     for (const s of chain.reverse()) { const { label } = await store.putBlob(s.bytes); if (label !== labelOfCid(s.p.cid).label) refuse("channel.store", "the store named a block by another digest"); }
-    const expect = now ? await store.getTag(CHANNEL_REPOSITORY, tagOf(root)) : null;
+    const expect = await store.getTag(CHANNEL_REPOSITORY, tagOf(root));
     await store.setTag(CHANNEL_REPOSITORY, tagOf(root), labelOfCid(top.cid).label, { expect });
     return { moved: true, head: top.head, seq: top.seq, root };
   }

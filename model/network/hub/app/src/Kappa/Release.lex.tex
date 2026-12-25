@@ -2,6 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Storage}
 \title{Text application model}
 \begin{semanticmodule}
 definition{
@@ -1093,6 +1094,26 @@ theorem{name: wholeOrLast_gives_the_new_when_whole, parameters: [new : Nat, last
 definition{name: breaks_anything_but_whole_keeps_the_last, parameters: [whole : Nat, new : Nat, last : Nat], result: Bool, body: ((not (whole =? 1)) && (not ((wholeOrLast whole new last) =? last)))}
 
 theorem{name: wholeOrLast_keeps_the_last_unless_whole, parameters: [whole : Nat, new : Nat, last : Nat], statement: ((breaks_anything_but_whole_keeps_the_last whole new last) = false), proof: linear_arithmetic{definitions: [breaks_anything_but_whole_keeps_the_last, wholeOrLast]}, axioms: [Quot.sound, propext]}
+
+definition{name: checkpointAnswer, parameters: [named : Nat, matches : Nat], result: Nat, body: (if ((named =? 1) && (matches =? 1)) then 1 else 2)}
+
+definition{name: stepAboveFloor, parameters: [step : Nat, haveWhole : Bool, seqOk : Bool, wholeSeq : Nat, seq : Nat], result: Nat, body: (if ((step =? 1) && ((Kappa.Storage::pointerKept true (haveWhole && seqOk) wholeSeq seq) =? 3)) then 3 else step)}
+
+theorem{name: KN_44_a_checkpoint_whose_bytes_are_its_name_is_used, parameters: [], statement: ((checkpointAnswer 1 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_44_a_checkpoint_whose_bytes_differ_counts_as_absent, parameters: [], statement: ((checkpointAnswer 1 2) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_44_a_checkpoint_not_named_counts_as_absent, parameters: [], statement: ((checkpointAnswer 0 1) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_44_differs_and_a_newer_version_is_found_it_is_taken, parameters: [], statement: ((opensAnswer (stepAboveFloor 1 true true 2 3) 1 1 1 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_44_differs_and_only_an_older_one_is_found_the_kept_version_opens, parameters: [], statement: ((opensAnswer (stepAboveFloor 1 true true 2 1) 1 1 1 1) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_44_the_older_one_is_refused_as_not_newer, parameters: [], statement: ((refusalName (takeAnswer (stepAboveFloor 1 true true 2 1) 1 1 1)) = "release.not-newer"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_44_differs_and_nothing_is_kept_as_a_new_device, parameters: [], statement: ((opensAnswer (stepAboveFloor 1 false true 0 1) 1 1 1 2) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_44_a_damaged_whole_record_counts_as_none, parameters: [], statement: ((opensAnswer (stepAboveFloor 1 true false 2 1) 1 1 1 2) = 1), proof: reflexivity{}, axioms: []}
 
 \end{semanticmodule}
 \end{lexlean}
