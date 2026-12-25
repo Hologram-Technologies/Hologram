@@ -65,9 +65,6 @@ const endSession = () => { if (session) session.close(); session = null; };
 let appName = null;
 // The Linux machine is a holospace too: its identity comes from the snapshot and emulator it is made of.
 let machineSpace = null;
-// By slot, the sentence for the person when the slot's instance was found damaged, kept aside and begun again (KN-53),
-// as the end of its state line; else empty. Each reading of a slot sets it again.
-const asideOf = new Map();
 // The note the page shows after the machine's phase, whole: how it was found, then what was kept aside.
 const noteOf = (s, slot) => `${s.recovered === "durable" ? ", kept from an earlier visit" : ""}${s.aside}${asideOf.get(slot)}`;
 const stateOf = (s) => (s ? { id: s.id, arch: s.arch, recovered: s.recovered, note: noteOf(s, kindSlot[machineKind]), ...s.life.state } : null);
@@ -79,7 +76,6 @@ async function instanceOf(slot) {
   // new instance takes the slot; one that cannot be read now is refused, and the slot keeps naming it (KN-53).
   let label;
   let held = null;
-  asideOf.set(slot, "");
   try {
     label = await store.getTag(slotRepository(slot), "current");
     held = label === null ? null : await store.getObject(label);
@@ -90,7 +86,8 @@ async function instanceOf(slot) {
   await store.setTag(slotRepository(slot), "current", put.manifest);
   return instance;
 }
-const retire = (slot) => store.deleteTag(slotRepository(slot), "current");
+// A slot's sentence is cleared when the slot is retired, so a second reading cannot take it away before it is seen.
+const retire = async (slot) => { asideOf.set(slot, ""); await store.deleteTag(slotRepository(slot), "current"); };
 const appSlot = (arch) => `app ${appName} ${arch}`;
 async function provisionApp(arch) {
   endSession();
@@ -163,6 +160,9 @@ const V64 = "v64-linux";
 const X64 = "x64-linux";
 const slotKind = { [X64]: "x64", [V64]: "v64", [HOLO]: "holo" };
 const kindSlot = { x64: X64, v64: V64, holo: HOLO, snapshot: "machine" };
+// By slot, the sentence for the person when the slot's instance was found damaged, kept aside and begun again (KN-53),
+// as the end of its state line; else empty. A machine's slot is cleared when it is retired, an app's when an app opens.
+const asideOf = new Map(Object.values(kindSlot).map((slot) => [slot, ""]));
 async function provisionMachine(kind = null) {
   machineBase ??= await json("./machine/base.json");
   if (kind === null) {
@@ -416,6 +416,7 @@ async function open(data) {
     if (admitted?.checked) await store.setTag("alias/sha256", admitted.checked.slice(7), label);
     // The same app and architecture always name the same holospace; a fresh one is started.
     appName = await nameOf(bytes, "blake3");
+    for (const arch of ARCHITECTURES) asideOf.set(appSlot(arch), "");
     await provisionApp(ARCHITECTURES.includes(data.arch) ? data.arch : ARCHITECTURES[0]);
   }
   return {

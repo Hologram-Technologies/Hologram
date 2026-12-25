@@ -60,6 +60,11 @@ export { bestBacking, cacheBacking, idbBacking, memoryBacking, opfsBacking, serv
 export function openStore(backing, kernels, { discards = () => true } = {}) {
   const emptyLabels = new Map(); // chunk size -> the label of that many zero bytes
   const present = new Set(); // labels this session has seen in the store, so they are not looked up again
+  // Labels this session found damaged in the store, their bad bytes kept under their own κ: the next put of the right
+  // bytes writes over the damaged place. Nothing is ever deleted for damage, so two reads at once cannot take away
+  // bytes put between them. Still open in this form: a later visit that puts without reading first does not know the
+  // place is damaged, and skips it until something reads it (KN-53).
+  const damaged = new Set();
   const emptyLabel = (size) => { if (!emptyLabels.has(size)) emptyLabels.set(size, labelOf(new Uint8Array(size))); return emptyLabels.get(size); };
 
   /** Keep bytes under their label; return the label and whether they were new to the store. */
@@ -67,7 +72,7 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const label = labelOf(bytes);
     if (present.has(label)) return { label, stored: false };
     const path = blobPath(label);
-    const had = await backing.has(path);
+    const had = !damaged.delete(label) && (await backing.has(path));
     if (!had) await backing.put(path, bytes);
     present.add(label);
     return { label, stored: !had };
@@ -86,8 +91,8 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     if (answer === "accept") return bytes;
     present.delete(label);
     // In the tab that writes, the damaged bytes are kept under their own κ and read back whole; only then is the
-    // damaged place let go, so the right bytes put later are written there and read good (KN-53).
-    if (discards() && (await keptWhole(bytes))) await backing.delete(path);
+    // place remembered as damaged, so the right bytes put later are written there and read good (KN-53).
+    if (discards() && (await keptWhole(bytes))) damaged.add(label);
     refuse("store.corrupt", `what the store held under ${label} was not that content; it was refused (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`, { held: label, found: [found], bytes });
   }
 
@@ -142,8 +147,7 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
    */
   async function getObject(label, { lazy = false } = {}) {
     // A label that is asked for is named somewhere: one the store does not hold is refused, never taken for none (KN-53).
-    const manifestBytes = await getBlob(label);
-    if (manifestBytes === null) refuse("store.missing", `${label} is named but not in the store`, { held: label });
+    const manifestBytes = await getNamed(label);
     let manifest;
     try { manifest = JSON.parse(dec.decode(manifestBytes)); } catch { refuse("store.manifest", `${label} is not a manifest`); }
     if (manifest?.schemaVersion !== 2 || manifest.mediaType !== MANIFEST_TYPE || !Array.isArray(manifest.layers) || !LABEL.test(manifest.config?.digest ?? "")) refuse("store.manifest", `${label} is not a manifest this store wrote`);
@@ -198,6 +202,12 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
    * whether a new start may be made: the sentence the person is shown, or "failed now". A tab that only reads keeps
    * nothing aside.
    */
+  /** The bytes a name holds: as getBlob, but bytes that are named and not in the store are refused (store.missing), never taken for none. */
+  async function getNamed(label) {
+    const bytes = await getBlob(label);
+    if (bytes === null) refuse("store.missing", `${label} is named but not in the store`, { held: label });
+    return bytes;
+  }
   /** Writes bytes under their own κ, even when this session believes it has them, and says whether they read back whole. */
   async function keptWhole(bytes) {
     const own = blobPath(labelOf(bytes));
@@ -228,12 +238,7 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
   return Object.freeze({
     kind: backing.kind, durable: backing.durable,
     putBlob, getBlob, putObject, getObject,
-    /** The bytes a name holds: as getBlob, but bytes that are named and not in the store are refused (store.missing), never taken for none. */
-    async getNamed(label) {
-      const bytes = await getBlob(label);
-      if (bytes === null) refuse("store.missing", `${label} is named but not in the store`, { held: label });
-      return bytes;
-    },
+    getNamed,
     hasBlob: (label) => backing.has(blobPath(label)),
     /** The label of every blob held, in order. A backing that cannot list what it holds refuses (store.list). */
     async labels() {

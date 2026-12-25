@@ -33,8 +33,7 @@ test("a blob comes back only while its bytes still hash to its label", async () 
   map.set(blobPath(label), enc.encode("kept by c0ntent"));
   await assert.rejects(store.getBlob(label), { code: "store.corrupt" });
   assert.deepEqual(map.get(blobPath(labelOf(enc.encode("kept by c0ntent")))), enc.encode("kept by c0ntent"), "the bad bytes are kept under their own κ, so damage loses nothing (KN-53)");
-  assert.equal(map.has(blobPath(label)), false, "and only then let go of where they were");
-  assert.equal(await store.getBlob(label), null, "so the label is not held, and nothing wrong is ever returned");
+  await assert.rejects(store.getBlob(label), { code: "store.corrupt" }, "the damaged place is refused each time, never returned, and never deleted");
 });
 
 test("planted: a damaged blob heals when the right bytes are put again, and the damage stays under its own κ", async () => {
@@ -219,4 +218,27 @@ test("planted: with nothing to keep, or a copy that does not read back whole, no
   const held = labelOf(enc.encode("a name"));
   const error = Object.assign(new Error("damaged"), { code: "store.corrupt", found: [labelOf(bad)], bytes: bad });
   await assert.rejects(afresh(leaky, "holospace/abc", "state", error, held), { message: "damaged" }, "a copy not read back whole is failed now");
+});
+
+test("planted: two reads of one damaged place at once, with the right bytes put between them, leave the right bytes", async () => {
+  const map = new Map();
+  const keeps = memoryBacking(map);
+  const right = enc.encode("a cached file");
+  const bad = enc.encode("a cached fi1e");
+  let release;
+  const later = new Promise((resolve) => { release = resolve; });
+  let reads = 0;
+  // The second read of the copy waits, so the second read of the damage is still keeping it while the first is done.
+  const slow = { ...keeps, get: async (path) => { if (path === blobPath(labelOf(bad)) && reads++ === 1) await later; return keeps.get(path); } };
+  const store = openStore(slow, kernels);
+  const { label } = await store.putBlob(right);
+  map.set(blobPath(label), bad);
+  const first = store.getBlob(label).catch((error) => error.code);
+  const second = store.getBlob(label).catch((error) => error.code);
+  assert.equal(await first, "store.corrupt");
+  assert.equal((await store.putBlob(right)).stored, true, "the right bytes are written over the damaged place");
+  release();
+  assert.equal(await second, "store.corrupt");
+  assert.deepEqual(await store.getBlob(label), right, "and are still there once both reads are done");
+  assert.deepEqual(map.get(blobPath(labelOf(bad))), bad, "and the damage is kept");
 });
