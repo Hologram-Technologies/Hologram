@@ -707,9 +707,10 @@ jobs:
           done
       # Signing writes to the public transparency log, which at times answers 500 (three pushes to main on
       # 2026-12-11). It is asked up to three times, 30 s and then 90 s apart; a third refusal fails the job.
+      # Only main's builds are signed: a run started by hand on a branch builds and verifies, and signs nothing.
       - name: Name the holos to sign
         id: holos
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           {
             echo 'paths<<EOF'
@@ -726,7 +727,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: Sign the holo's build provenance
         id: sign1
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -736,7 +737,7 @@ jobs:
         run: sleep 30
       - name: Sign the holo's build provenance, second attempt
         id: sign2
-        if: github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
         continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -746,7 +747,7 @@ jobs:
         run: sleep 90
       - name: Sign the holo's build provenance, third attempt
         id: sign3
-        if: github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ steps.holos.outputs.paths }}
