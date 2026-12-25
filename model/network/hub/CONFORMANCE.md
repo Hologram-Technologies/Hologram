@@ -136,7 +136,7 @@ The three honesty levels (R2):
 | `QAG-06` | `build` | Q never loosens the person's limits, allows a seller or adds a way to spend, at any level or with any yes; only the person does, on their dashboard | `Skills.Wallet.q_never_loosens_the_persons_limits`, refuses with `q: only you can, on your dashboard` |
 | `QAG-07` | `build` | A skill the wallet does not list never acts | `Skills.Wallet.an_unknown_skill_never_acts`, refuses with `q: not a wallet skill` |
 | `QAG-08` | `build` | Q never makes a wallet or shows or exports a seed, at any level or with any yes; only the person does, on their dashboard | `Skills.Wallet.q_never_makes_a_wallet_or_shows_a_seed` |
-| `QAG-09` | `build` | A send never goes without the person's fresh yes, even at Own | `Skills.Wallet.a_send_never_goes_without_the_persons_yes` |
+| `QAG-09` | `build` | A send is never answered done unless the rule is told the person said yes, even at Own. That the yes is fresh, and given for this amount and this receiver, is not in the rule: the host must establish it, and no page offers a send yet. | `Skills.Wallet.a_send_never_goes_without_the_persons_yes` |
 
 ## unlock
 

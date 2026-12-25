@@ -59,7 +59,7 @@ Feature: skills
     And making a wallet or exporting a seed, at Own with the person's yes, is answered q: only you can, on your dashboard
 
   @QAG-09 @build
-  Scenario: A send never goes without the person's fresh yes, even at Own
+  Scenario: A send is never answered done unless the rule is told the person said yes, even at Own. That the yes is fresh, and given for this amount and this receiver, is not in the rule: the host must establish it, and no page offers a send yet.
     Given the model in app/src/Skills/
     When prism-code check has Lean's kernel prove Skills.Wallet.a_send_never_goes_without_the_persons_yes
     Then prism-code build replays a send at Own with the person's yes, answered q: done

@@ -587,7 +587,7 @@ theorems = ["Skills.Wallet.q_never_makes_a_wallet_or_shows_a_seed"]
 id = "QAG-09"
 level = "build"
 suite = "skills"
-statement = "A send never goes without the person's fresh yes, even at Own"
+statement = "A send is never answered done unless the rule is told the person said yes, even at Own. That the yes is fresh, and given for this amount and this receiver, is not in the rule: the host must establish it, and no page offers a send yet."
 theorems = ["Skills.Wallet.a_send_never_goes_without_the_persons_yes"]
 
 [[id]]
