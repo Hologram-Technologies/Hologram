@@ -21,6 +21,7 @@ The three honesty levels (R2):
 | ID | Level | Statement | Evidence |
 | --- | --- | --- | --- |
 | `AE-01` | `build` | gethologram.ai and holohub.io share one entry: each site's llms.txt ends in the same body and each mcp.json in the same tail, and only the opening names the site | `EntryProofs.hologramJsonEndsInTheSharedTail`, `EntryProofs.hologramLlmsEndsInTheSharedBody`, `EntryProofs.holohubJsonEndsInTheSharedTail`, `EntryProofs.holohubLlmsEndsInTheSharedBody` |
+| `AE-02` | `open` | The launch page and the stores file are the model's answers, the page's text is fixed by the model's fourteen lines and by nothing else, and each build replays two new vectors: the stores path answers its 32 bytes, and the request `scan hologram/telegram.html`, which is not a path the entry lists, answers `none`: the model's own search of the page for twenty listed strings. The page itself has no vector and is not replayed. None of this is a theorem: this prover does not cover equality over bytes |  |
 
 ## Cited authorities
 

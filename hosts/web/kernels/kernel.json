@@ -177,6 +177,17 @@
    "sha256": "sha256:28bff9c25ebfe31fa97526c868e3d21027fdb29f52be7ecbd0ba5ca7a87af729",
    "vectors": 158,
    "source": "https://gethologram.ai/names/app.holo"
+  },
+  {
+   "name": "door",
+   "holo": "kernels/holospace-door-kernel.holo",
+   "words": [
+    "launch"
+   ],
+   "blake3": "blake3:29271a951669f801e1b5e2c75476f2787818b51e1be45b1686e59e5499c4511b",
+   "sha256": "sha256:c4af833f0d8da1e4e701c559a4074cc941ca4872e233438baed79852af3f74d5",
+   "vectors": 15,
+   "source": "https://gethologram.ai/door/app.holo"
   }
  ]
 }

@@ -173,6 +173,9 @@ let ideDefault = null;
 let originSetting = null;
 // A Prism store as prism-code push writes one: objects at /store/<64 hex of their label>.
 const storeObjects = new Map();
+// The launch page's cases: the door kernel's pin answered wrong, and a stores.json other than the printed one, with the
+// paths asked under the store that other list names.
+const launchCase = { wrongDoor: false, stores: null, elsewhere: [] };
 const server = createServer(async (request, response) => {
   if (down) return request.socket.destroy();
   try {
@@ -188,6 +191,17 @@ const server = createServer(async (request, response) => {
       response.setHeader("content-type", types[".holo"]);
       return response.end(selfKappa.bytes);
     }
+    if (launchCase.wrongDoor && pathname === "/kernels/kernel.json") {
+      const pinned = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8"));
+      for (const one of pinned.onDemand) if (one.name === "door") one.blake3 = one.blake3.replace(/.$/, (c) => (c === "0" ? "1" : "0"));
+      response.setHeader("content-type", "application/json");
+      return response.end(JSON.stringify(pinned));
+    }
+    if (launchCase.stores !== null && pathname === "/stores.json") {
+      response.setHeader("content-type", "application/json");
+      return response.end(launchCase.stores);
+    }
+    if (pathname.startsWith("/elsewhere/")) launchCase.elsewhere.push(pathname.slice(11));
     if (pathname === "/fixtures/altered.holo") {
       const altered = new Uint8Array(await readFile(join(root, "fixtures/Calculator.holo")));
       altered[altered.length >> 1] ^= 1;
@@ -353,7 +367,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await ready(page);
       const kernels = await page.evaluate(() => window.holospace.kernels);
       // The Holospace, work and runtime kernels' words, and those of each kernel loaded when first asked (the agent's, the net's, the voice's, the fleet's, the names'), as kernel.json pins them.
-      const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.filter((k) => k.name === "agent" || k.name === "net" || k.name === "voice" || k.name === "fleet" || k.name === "names").flatMap((k) => k.words);
+      const agentWords = JSON.parse(await readFile(join(root, "kernels/kernel.json"), "utf8")).onDemand.filter((k) => k.name === "agent" || k.name === "net" || k.name === "voice" || k.name === "fleet" || k.name === "names" || k.name === "door").flatMap((k) => k.words);
       assert.deepEqual(Object.keys(kernels.kernels).sort(), ["admission", "blocking", "builtin", "capabilityGate", "command", "commandLine", "ideBoundary", "install", "isolation", "launchVerdict", "lifecycle", "process", "programImports", "resolve", "routing", "semver", "start", "substitute", "format", "tree", "appwindow", "appdialog", "appfile", "appfetch", "appexternal", "appipc", "appapi", ...agentWords].sort());
 
       const good = await open(page, "./fixtures/Calculator.holo");
@@ -1522,6 +1536,59 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual([unheld, selfKappa.planted].filter((hex) => !selfKappa.asked.includes(hex)), [], "the site's own objects were asked");
     } finally { selfKappa.on = false; await browser.close(); }
   });
+
+  test(`${name}: the launch page hands a Telegram link on to the main page, keeps none of Telegram's values, and falls back to the start page`, async () => {
+    const browser = await playwright[name].launch();
+    const MARK = "telegram-value-not-to-keep";
+    selfKappa.on = true;
+    try {
+      // One case: open the launch page, wait until it hands on, and say where it went, what was asked and what was kept.
+      const handed = async (suffix, { context = null, wait = "ready" } = {}) => {
+        const page = await (context ?? browser).newPage();
+        const asked = [];
+        page.on("request", (request) => asked.push(request.url()));
+        const started = Date.now();
+        await page.goto(`${url}telegram.html${suffix}`);
+        await page.waitForURL(/\/space\.html/, { timeout: 60_000 });
+        const ms = Date.now() - started;
+        if (wait === "ready") await page.waitForFunction(() => window.holospace?.ready === true || /Waiting for the app's file\.|named by its BLAKE3 label/.test(document.getElementById("verdict")?.textContent ?? ""), null, { timeout: 60_000 });
+        const seen = await page.evaluate(() => ({ at: location.href, hash: location.hash, app: window.holospace?.app?.address ?? null, verdict: document.getElementById("verdict")?.textContent ?? "", kept: JSON.stringify({ ...localStorage, ...sessionStorage }) }));
+        assert.ok(![seen.at, seen.kept, ...asked].some((text) => text.includes(MARK)), `no Telegram value is carried, kept or sent: ${seen.at}`);
+        if (!context) await page.close();
+        return { ...seen, ms };
+      };
+      const held = selfKappa.held;
+      // A start value: the app it names, the colon written %3A, read as the plain-colon link reads.
+      const start = await handed(`?tgWebAppStartParam=${held}#tgWebAppData=${MARK}&tgWebAppVersion=9.6`);
+      assert.equal(new URL(start.at).hash, `#app=blake3%3A${held}`);
+      assert.equal(decodeURIComponent(start.hash.slice(1)), `app=blake3:${held}`);
+      assert.equal(start.app, `blake3:${held}`);
+      console.log(`# ${name}: launch page: ${start.ms} ms from open to handed-on link`);
+      // An app in the address: only app (and bundle) is carried; a link's own store (holo=) is not.
+      const inHash = await handed(`#app=blake3:${held}&holo=./fixtures/evaluator-loan.holo&tgWebAppData=${MARK}`);
+      assert.equal(new URLSearchParams(inHash.hash.slice(1)).get("holo"), null);
+      assert.equal(inHash.app, `blake3:${held}`);
+      // Neither: the start page.
+      const neither = await handed(`#tgWebAppData=${MARK}`, { wait: "none" });
+      assert.equal(new URL(neither.at).pathname.endsWith("/space.html") && new URL(neither.at).hash, "");
+      // The door kernel's pin answered wrong: its word cannot answer, and the page takes the start page.
+      launchCase.wrongDoor = true;
+      const wrong = await handed(`?tgWebAppStartParam=${held}#tgWebAppData=${MARK}`, { wait: "none" });
+      launchCase.wrongDoor = false;
+      assert.equal(new URL(wrong.at).hash, "");
+      // A start value one digit short travels as a link, and the main page refuses it as it refuses any such address.
+      const short = await handed(`?tgWebAppStartParam=${held.slice(1)}#tgWebAppData=${MARK}`);
+      assert.match(short.verdict, /named by its BLAKE3 label/);
+      // Online, two opens in one browser across a change of stores.json: the second reads the new list, not a kept copy.
+      const context = await browser.newContext();
+      await handed(`?tgWebAppStartParam=${held}`, { context });
+      launchCase.stores = JSON.stringify({ stores: ["./elsewhere/"] });
+      const other = "cd".repeat(32);
+      await handed(`?tgWebAppStartParam=${other}`, { context });
+      assert.ok(launchCase.elsewhere.includes(other), "the second open asked the store the new stores.json names");
+      await context.close();
+    } finally { selfKappa.on = false; launchCase.wrongDoor = false; launchCase.stores = null; await browser.close(); }
+  });
 }
 
 // The frame's address bar opens another app in its own holospace by the name the Prism index gives it, its SHA-256.
@@ -1717,7 +1784,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const { labelOf } = await import("../store.mjs");
     const library = JSON.parse(await readFile(join(root, "library.json"), "utf8"));
     assert.equal(library.schema, "holospace/library/1");
-    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-fleet-kernel.holo", "kernels/holospace-names-kernel.holo"]);
+    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-fleet-kernel.holo", "kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"]);
     for (const file of library.files) {
       const bytes = new Uint8Array(await readFile(join(root, file.path)));
       assert.deepEqual([labelOf(bytes), bytes.length], [file.blake3, file.size], file.path);
