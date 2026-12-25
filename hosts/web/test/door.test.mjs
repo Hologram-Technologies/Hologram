@@ -3,8 +3,8 @@
 // Each test names the defect that would make it fail.
 import assert from "node:assert/strict";
 import test from "node:test";
-import { readFile } from "node:fs/promises";
-import { DOOR, CORE_PROJECTS, decideDoor, doorTable, isCore, projectName } from "../door.mjs";
+import { readFile, readdir } from "node:fs/promises";
+import { DOOR, decideDoor, doorTable, isCore, isCoreProject, projectName } from "../door.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { createVfs } from "../vfs.mjs";
 import { filesOf, openBranch, standingOf } from "../agent-branch.mjs";
@@ -66,8 +66,27 @@ test("Hologram's frozen core: an agent never writes a kernel word or a template'
   await branch.write("model/foundation/interface/app/src/AiSettingsSurface.lex.tex", "surface");
   await branch.write("apps/habits/app/src/App.lex.tex", "app");
   assert.equal(projectName('[application]\nname = "holospace-net-kernel"\n'), "holospace-net-kernel");
-  assert.ok(CORE_PROJECTS.includes("holospace-voice-kernel"));
+  assert.ok(isCoreProject("holospace-voice-kernel"));
   assert.equal(isCore("x/app/src/A.lex.tex", () => "x", () => "habits"), false);
+});
+
+test("the frozen core holds every kernel the shell pins, by its project's name, and no other project", async () => {
+  const pinned = JSON.parse(await readFile(new URL("../kernels/kernel.json", import.meta.url), "utf8"));
+  // Typed out, so a pin that is removed one day still leaves these refused.
+  const always = ["holospace", "holospace-agent-kernel", "holospace-voice-kernel", "holospace-net-kernel", "holospace-runtime-kernel", "holospace-work-kernel"];
+  const kernelProjects = new Set([...always, ...pinned.onDemand.map((kernel) => /^kernels\/(.+)\.holo$/.exec(kernel.holo)[1])]);
+  const model = new URL("../../../model/", import.meta.url);
+  const manifests = (await readdir(model, { recursive: true })).map((path) => path.replaceAll("\\", "/")).filter((path) => /^[^/]+\/[^/]+\/prism\.toml$/.test(path));
+  const projects = await Promise.all(manifests.map(async (path) => projectName(await readFile(new URL(path, model), "utf8"))));
+  for (const name of kernelProjects) {
+    assert.ok(projects.includes(name), `${name} is pinned and is no project of the model`);
+    const live = createVfs();
+    live.fs.mkdir("/workspace/k", { recursive: true });
+    live.fs.writeFile("/workspace/k/prism.toml", `[application]\nname = "${name}"\n`);
+    const branch = await openBranch({ kernels, store: openStore(memoryBacking(new Map()), kernels), live, session: name });
+    await assert.rejects(branch.write("k/app/src/A.lex.tex", "x"), (e) => e.code === "agent.door", name);
+  }
+  for (const name of ["habits", "hologram-ui", "holospace-", "my-holospace-net-kernel", null]) assert.equal(isCoreProject(name), false, String(name));
 });
 
 // Hologram's own repository has no project at its top: the launch project is in model/foundation/sandbox/.

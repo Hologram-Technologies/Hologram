@@ -39,8 +39,8 @@ export async function decideDoor(kernels, facts) {
   return said === "invalid" ? table : said;
 }
 
-/** Hologram's own kernel projects, by the name in their prism.toml: the frozen core an agent never changes. */
-export const CORE_PROJECTS = Object.freeze(["holospace", "holospace-agent-kernel", "holospace-voice-kernel", "holospace-net-kernel", "holospace-runtime-kernel", "holospace-work-kernel"]);
+/** Whether a project, by the name in its prism.toml, is one of Hologram's own kernels: the frozen core an agent never changes. */
+export const isCoreProject = (name) => /^holospace(-[a-z]+-kernel)?$/.test(name);
 
 /**
  * Whether `path` (relative to the workspace) is in the frozen core: a file of a Prism project whose prism.toml names
@@ -51,7 +51,7 @@ export function isCore(path, projectOf, nameOf) {
   const file = path.split("/").pop();
   if (file === "template.lock" || file === "template-contract.json") return true;
   const folder = projectOf(path);
-  return folder !== null && CORE_PROJECTS.includes(nameOf(folder));
+  return folder !== null && isCoreProject(nameOf(folder));
 }
 
 /** A project's name, from the text of its prism.toml ([application] name), or null. */
