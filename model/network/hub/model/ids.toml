@@ -2638,6 +2638,13 @@ statement = "A hold carries its owner's name, a 32-byte kappa: the machine's for
 theorems = ["Kappa.Sweep.KN_43_an_orphan_under_a_hold_is_kept", "Kappa.Sweep.KN_43_a_hold_of_unknown_state_keeps_it", "Kappa.Sweep.KN_43_once_its_head_is_lasting_the_orphan_is_left_to_KN_42", "Kappa.Sweep.KN_43_a_reached_block_stays_when_its_hold_is_released", "Kappa.Sweep.KN_43_its_owner_releases_it_after_a_failed_save", "Kappa.Sweep.KN_43_no_other_owner_releases_it", "Kappa.Sweep.KN_43_its_owner_cannot_release_it_while_the_save_is_under_way", "Kappa.Sweep.KN_43_a_name_one_byte_longer_is_not_its_owner", "Kappa.Sweep.KN_43_a_block_agrees_with_itself_on_32_bytes", "Kappa.Sweep.KN_43_a_hold_under_way_holds"]
 
 [[id]]
+id = "KN-44"
+level = "build"
+suite = "kappa-release"
+statement = "A record kept on the device that says which version is newest is used only when the bytes read are the bytes its name says. When they are not, it counts as absent: the device finds the newest version again from the channel's first promotion, and it opens no version older than the last one it took whole. What it does not cover: the record of that last whole version is kept on the same device and is not signed; if both are changed, the device is as a new one. A name changed together with its bytes is not detected. Another version with the same number as the last whole one, signed by the channel's keys, is not refused. A read that fails counts as absent. When nobody asked holds the good bytes of a damaged step, the device stays at the last whole version. Other readers of a channel keep no such floor. Whether the bytes match is told to the model, which trusts it. It joins the rule that a pointer is replaced only by a higher sequence number (pointerKept), used here a second time for the same meaning, and changes none of its texts. This build shows the rule on these cases only; the general claim is not a theorem."
+theorems = ["Kappa.Release.KN_44_a_checkpoint_whose_bytes_are_its_name_is_used", "Kappa.Release.KN_44_a_checkpoint_whose_bytes_differ_counts_as_absent", "Kappa.Release.KN_44_a_checkpoint_not_named_counts_as_absent", "Kappa.Release.KN_44_differs_and_a_newer_version_is_found_it_is_taken", "Kappa.Release.KN_44_differs_and_only_an_older_one_is_found_the_kept_version_opens", "Kappa.Release.KN_44_the_older_one_is_refused_as_not_newer", "Kappa.Release.KN_44_differs_and_nothing_is_kept_as_a_new_device", "Kappa.Release.KN_44_a_damaged_whole_record_counts_as_none"]
+
+[[id]]
 id = "KU-01"
 level = "build"
 suite = "kappa-run"

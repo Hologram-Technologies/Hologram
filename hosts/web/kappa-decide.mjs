@@ -67,6 +67,14 @@ export const why = ({ step, listK, headK, whole }) => ask(join(Uint8Array.of(0x7
  * otherwise "measure". `step` is the hub's number, as for `take`.
  */
 export const files = ({ step, oneStore, readFailed }) => ask(join(Uint8Array.of(0x66, step), yn(oneStore, readFailed)));
+/** Whether the kept checkpoint is used (Kappa.Release.checkpointAnswer, KN-44): "use", or "absent" when it is not named or its bytes are not its name. */
+export const checkpoint = ({ named, matches }) => ask(join(Uint8Array.of(0x6d), yn(named, matches)));
+/**
+ * The step a moved release meets against the last one taken whole (Kappa.Release.stepAboveFloor, by Rules.pointerKept,
+ * KN-44): the hub's step number, 3 when the release found is older than the one kept whole. `seqOk` says whether the
+ * whole record's sequence number was a count; when it was not, the record counts as none.
+ */
+export const floor = async ({ step, haveWhole, seqOk, wholeSeq, seq }) => Number(await ask(join(Uint8Array.of(0x67, step), bits(haveWhole, seqOk), u64(wholeSeq), u64(seq))));
 /** Whether the worker answers a request from the site (ChannelStep.oursAnswer): "ours", "pass" or "unopened". */
 export const ours = ({ get, home, loader, kept }) => ask(join(Uint8Array.of(0x76), yn(get, home, loader, kept)));
 /**
