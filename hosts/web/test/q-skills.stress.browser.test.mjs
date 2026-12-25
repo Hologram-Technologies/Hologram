@@ -24,7 +24,11 @@ test.after(() => rm(scratch, { recursive: true, force: true }));
 const h = await openHolospace({ base: new URL("../", import.meta.url), fetchBytes: async (url) => new Uint8Array(await readFile(fileURLToPath(url))), backing: memoryBacking(), locks: null });
 await fillMirror(await h.toolchain({ fetchBytes: mirrored, kernelFetch: async (url) => new Response(await readFile(fileURLToPath(url))), host: inProcessHost({ dir: scratch }) }).opened());
 
+// The requests this server was asked and has not finished answering.
+const unanswered = new Set();
 const server = createServer(async (request, response) => {
+  unanswered.add(request);
+  response.on("close", () => unanswered.delete(request));
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
     const path = resolve(root, "." + (pathname === "/" ? "/index.html" : pathname));
@@ -49,12 +53,25 @@ const reply = (calls, text = "") => sse([start,
 for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
   test(`${name}: stress: a kept skill and phrases, 40 runs, with 200 skills kept`, { timeout: 600_000 }, async () => {
     const browser = await playwright[name].launch();
-    var page;
+    var page, pending;
     try {
       const context = await browser.newContext({ viewport: { width: 1200, height: 860 } });
       page = await context.newPage();
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
+      // What the page still waits for, by its own account and by the server's: a start that hangs says on what.
+      const open = new Set();
+      page.on("request", (request) => open.add(request));
+      for (const end of ["requestfinished", "requestfailed"]) page.on(end, (request) => open.delete(request));
+      // Only this test's own server is named, by path; a kept file by its name; anything else is only "elsewhere".
+      const named = (at) => (at.startsWith(url) ? new URL(at).pathname : at.startsWith(SOURCE) ? `kept ${at.slice(SOURCE.length)}` : "elsewhere");
+      pending = async (when) => {
+        const seen = await Promise.race([
+          page.evaluate(() => ({ at: location.pathname, ready: document.readyState, body: document.body?.className, boot: document.getElementById("log")?.textContent })).catch((error) => `the page could not be asked: ${error.name}`),
+          new Promise((done) => setTimeout(done, 5_000, "the page did not answer in 5 s")),
+        ]);
+        console.log(`# ${name} ${when}: ${JSON.stringify({ seen, open: [...open].map((request) => named(request.url())), unanswered: [...unanswered].map((request) => new URL(request.url, url).pathname) })}`);
+      };
       await context.route(`${SOURCE}*`, async (route) => {
         const hex = /([0-9a-f]{64})$/.exec(route.request().url())?.[1];
         try { await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "application/octet-stream" }, body: await readFile(new URL(`kappa/${hex}`, MIRROR)) }); }
@@ -74,6 +91,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       });
       await page.goto(url);
       await page.waitForFunction(() => document.body.classList.contains("up"), null, { timeout: 30_000 });
+      await pending("start page up");
       await page.click("#cta-guest");
       // A guest goes on to the window frame once it exists (PR 246), or stays on the welcome page in session.
       await Promise.any([page.waitForURL(/window-frame\.html/, { timeout: 30_000 }), page.waitForFunction(() => document.body.classList.contains("in-session") && !document.querySelector(".win"), null, { timeout: 30_000 })]);
@@ -116,6 +134,7 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       assert.equal(prompts.length, asked, "no model was asked in 40 runs");
       assert.deepEqual(errors, []);
     } catch (error) {
+      await pending?.("stopped");
       const bodies = await page?.frameLocator("#chat").locator(".thread").allTextContents().catch(() => []);
       console.log("# thread:", JSON.stringify((bodies ?? []).map((b) => b.slice(-900))));
       throw error;

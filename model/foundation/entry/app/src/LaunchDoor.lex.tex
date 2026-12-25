@@ -22,7 +22,7 @@ definition{name: doorLine07, parameters: [], result: Bytes, body: (lined (prim u
 
 definition{name: doorLine08, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const said = (present, yes, no) => [no, yes][Number(present)];" : Bytes))}
 
-definition{name: doorLine09, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const line = [said(own.has(\"app\"), \"app\", \"noapp\"), said(own.has(\"bundle\"), \"bundle\", \"nobundle\"), said(value !== null, \"param\", \"noparam\")].join(\" \");" : Bytes))}
+definition{name: doorLine09, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const line = [said(own.has(\"app\"), \"app\", \"noapp\"), said(own.has(\"bundle\"), \"bundle\", \"nobundle\"), said(Boolean(value), \"param\", \"noparam\")].join(\" \");" : Bytes))}
 
 definition{name: doorLine10, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const kept = new URLSearchParams([\"app\", \"bundle\"].filter((key) => own.has(key)).map((key) => [key, own.get(key)]));" : Bytes))}
 
