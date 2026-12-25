@@ -1,0 +1,71 @@
+\begin{lexlean}{LaunchDoor}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: lined, parameters: [text : Bytes], result: Bytes, body: (prim append text 0x0a : Bytes)}
+
+definition{name: doorLine01, parameters: [], result: Bytes, body: (lined (prim utf8_encode "<!doctype html>" : Bytes))}
+
+definition{name: doorLine02, parameters: [], result: Bytes, body: (lined (prim utf8_encode "<meta charset=\"utf-8\">" : Bytes))}
+
+definition{name: doorLine03, parameters: [], result: Bytes, body: (lined (prim utf8_encode "<title>Hologram</title>" : Bytes))}
+
+definition{name: doorLine04, parameters: [], result: Bytes, body: (lined (prim utf8_encode "<script type=\"module\">" : Bytes))}
+
+definition{name: doorLine05, parameters: [], result: Bytes, body: (lined (prim utf8_encode "import { openPinnedKernels } from \"./api.mjs\";" : Bytes))}
+
+definition{name: doorLine06, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const own = new URLSearchParams(location.hash.slice(1));" : Bytes))}
+
+definition{name: doorLine07, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const value = new URLSearchParams(location.search).get(\"tgWebAppStartParam\");" : Bytes))}
+
+definition{name: doorLine08, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const said = (present, yes, no) => [no, yes][Number(present)];" : Bytes))}
+
+definition{name: doorLine09, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const line = [said(own.has(\"app\"), \"app\", \"noapp\"), said(own.has(\"bundle\"), \"bundle\", \"nobundle\"), said(value !== null, \"param\", \"noparam\")].join(\" \");" : Bytes))}
+
+definition{name: doorLine10, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const kept = new URLSearchParams([\"app\", \"bundle\"].filter((key) => own.has(key)).map((key) => [key, own.get(key)]));" : Bytes))}
+
+definition{name: doorLine11, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const links = { hash: \"./space.html#\" + kept, param: \"./space.html#\" + new URLSearchParams([[\"app\", \"blake3:\" + value]]), start: \"./space.html\" };" : Bytes))}
+
+definition{name: doorLine12, parameters: [], result: Bytes, body: (lined (prim utf8_encode "const answer = await openPinnedKernels().then((kernels) => kernels.launch.decide(line)).catch(() => \"start\");" : Bytes))}
+
+definition{name: doorLine13, parameters: [], result: Bytes, body: (lined (prim utf8_encode "location.replace(links[answer] ?? links.start);" : Bytes))}
+
+definition{name: doorLine14, parameters: [], result: Bytes, body: (lined (prim utf8_encode "</script>" : Bytes))}
+
+definition{name: door, parameters: [], result: Bytes, body: (prim append (prim append (prim append (prim append (prim append (prim append (prim append (prim append (prim append (prim append (prim append (prim append (prim append (doorLine01) (doorLine02) : Bytes) (doorLine03) : Bytes) (doorLine04) : Bytes) (doorLine05) : Bytes) (doorLine06) : Bytes) (doorLine07) : Bytes) (doorLine08) : Bytes) (doorLine09) : Bytes) (doorLine10) : Bytes) (doorLine11) : Bytes) (doorLine12) : Bytes) (doorLine13) : Bytes) (doorLine14) : Bytes)}
+
+definition{name: stores, parameters: [], result: Bytes, body: (lined (prim utf8_encode "{ \"stores\": [\"./self/kappa/\"] }" : Bytes))}
+
+definition{
+  name: matchAt,
+  parameters: [subject : Bytes, needle : Bytes, position : Nat],
+  result: Bool,
+  body: (match (prim slice subject position (prim length needle : Nat) : (Option Bytes))
+    | Option.some window => (prim equal window needle : Bool)
+    | Option.none => false)
+}
+
+definition{
+  name: foundFrom,
+  parameters: [subject : Bytes, needle : Bytes, position : Nat, fuel : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ rest => ((matchAt subject needle position) || (foundFrom subject needle (position + 1) rest))),
+  recursive_argument: fuel
+}
+
+definition{name: doorHas, parameters: [needle : Bytes], result: Bool, body: (foundFrom (door) needle 0 (prim length (door) : Nat))}
+
+definition{
+  name: doorHasForbidden,
+  parameters: [],
+  result: Bool,
+  body: ((doorHas (prim utf8_encode "tgWebAppData" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppThemeParams" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppVersion" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppPlatform" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppBotInline" : Bytes)) || ((doorHas (prim utf8_encode "tgWebAppDefaultColors" : Bytes)) || ((doorHas (prim utf8_encode "initData" : Bytes)) || ((doorHas (prim utf8_encode "Telegram" : Bytes)) || ((doorHas (prim utf8_encode "telegram.org" : Bytes)) || ((doorHas (prim utf8_encode "://" : Bytes)) || ((doorHas (prim utf8_encode "fetch" : Bytes)) || ((doorHas (prim utf8_encode "XMLHttpRequest" : Bytes)) || ((doorHas (prim utf8_encode "sendBeacon" : Bytes)) || ((doorHas (prim utf8_encode "WebSocket" : Bytes)) || ((doorHas (prim utf8_encode "postMessage" : Bytes)) || ((doorHas (prim utf8_encode "localStorage" : Bytes)) || ((doorHas (prim utf8_encode "sessionStorage" : Bytes)) || ((doorHas (prim utf8_encode "indexedDB" : Bytes)) || ((doorHas (prim utf8_encode "cookie" : Bytes)) || (doorHas (prim utf8_encode "console" : Bytes)))))))))))))))))))))
+}
+
+definition{name: doorScan, parameters: [], result: Bytes, body: (if (doorHasForbidden) then (prim utf8_encode "found" : Bytes) else (prim utf8_encode "none" : Bytes))}
+\end{semanticmodule}
+\end{lexlean}

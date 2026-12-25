@@ -37,6 +37,7 @@ egress: "egress", secret: "secret", model: "model", context: "context", tool: "t
 peer: "peer", carry: "carry", serve: "serve", flow: "flow", reach: "reach", machine: "machine",
 profile: "profile", outbound: "outbound", quota: "quota", pull: "pull", workload: "workload", share: "share", join: "join", scale: "scale", sleep: "sleep", size: "size", attach: "attach", cores: "cores", container: "container",
 bind: "bind", kind: "kind", name: "name", ready: "ready", same: "same", say: "say",
+  launch: "launch",
 voice: "voice", turn: "turn", relay: "relay", place: "place", hear: "hear", speak: "speak", end: "end", manner: "manner", tongue: "tongue", utter: "utter",
 appwindow: "appwindow", appdialog: "appdialog", appfile: "appfile", appfetch: "appfetch", appexternal: "appexternal", appipc: "appipc", appapi: "appapi",
 // Q, Hologram's agent, the same on holohub.io: its answer is text (lines), not one word.

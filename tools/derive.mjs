@@ -50,9 +50,10 @@ export const KERNELS = Object.freeze([
   { name: "runtime", dir: "model/compute/runtime", render: null, check: "runtime", router: "app/src/HolospaceRuntime.lex.tex" },
   { name: "agent", dir: "model/foundation/agent", render: "agent_kernel.py", check: "agent", router: "app/src/HolospaceAgent.lex.tex" },
   { name: "voice", dir: "model/foundation/voice", render: "voice_kernel.py", check: "voice" },
-  { name: "net", dir: "model/network/networking", render: "net_kernel.py", check: null },
+  { name: "net", dir: "model/network/networking", render: "net_kernel.py", check: null, router: "app/src/HolospaceNet.lex.tex" },
   { name: "fleet", dir: "model/network/fleet", render: "fleet_kernel.py", check: "fleet" },
   { name: "names", dir: "model/network/names", render: "names_kernel.py", check: "names" },
+  { name: "door", dir: "model/foundation/door", render: "net_kernel.py", check: "door", router: "app/src/HolospaceDoor.lex.tex" },
 ]);
 
 /** Paths that are derived, never resolved by hand (git pathspec globs, from the repository's root). */
