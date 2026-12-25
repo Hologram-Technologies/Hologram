@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { freemem, tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "./browser-test.mjs";
@@ -2754,8 +2754,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   // own requests ("Out of memory: Cannot allocate Wasm memory"). It is asked here, as desktop Chrome does it.
   test(`${name}: an app made before the toolchain moved is edited in Prism IDE, proved, built and run in its holospace`, async () => {
     const browser = await playwright[name].launch(name === "chromium" ? { args: ["--site-per-process"] } : {});
+    // Playwright says "closed" of a page that crashed too, so which way it ended is printed (browser gone: before our close).
+    const began = Date.now(), ended = (how) => () => console.log(`# ${name}: ${how} ${Date.now() - began} ms after the browser started`), gone = ended("the browser went away");
+    browser.on("disconnected", gone);
     try {
       const page = await (await browser.newContext()).newPage();
+      page.on("crash", ended("the page crashed"));
       const errors = [];
       page.on("pageerror", noting(errors));
       const holo = await readFile(join(root, "fixtures/old-toolchain/app.holo"));
@@ -2799,7 +2803,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           told(page.evaluate(() => window.holospace.replaced.map((r) => ({ replaced: r.replaced, reason: r.reason })))),
           told(frame.evaluate(() => ({ checked: window.prismModel.last?.success, proof: window.prismModel.proof }))),
         ]);
-        console.log(`# ${name}: still waiting for the edited build: ${JSON.stringify({ holospace, editor })}`);
+        console.log(`# ${name}: still waiting for the edited build: ${JSON.stringify({ holospace, editor, freeMB: Math.round(freemem() / 1e6) })}`);
       }, 60_000);
       try {
         for (let seen = 0; ; ) {
@@ -2815,6 +2819,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(replaced.filter((r) => r.started).length, 1, "one container is started, and later builds replace inside it");
       assert.equal(await page.evaluate(() => window.holospace.container?.started), "replace");
       assert.deepEqual(errors, []);
-    } finally { await browser.close(); }
+    } finally { browser.off("disconnected", gone); await browser.close(); }
   });
 }
