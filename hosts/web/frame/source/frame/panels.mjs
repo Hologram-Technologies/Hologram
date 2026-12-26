@@ -465,7 +465,9 @@ function deviceStore(mode, work) {
     };
   });
 }
-export const loadDevice = () => deviceStore("readonly", (s) => s.get("self")).catch(() => null);
+// A read that fails is refused, never taken for "no device here": a new id would then be saved over the one kept.
+const UNREAD = "This browser couldn't read your Prism ID. Nothing was changed. Try again, add this browser from another of your devices, or restore from your recovery kit. Restoring makes a new recovery kit; the old one stops working.";
+export const loadDevice = () => deviceStore("readonly", (s) => s.get("self")).catch(() => deny("unreadable", UNREAD));
 const saveDevice = (held, workspace) => deviceStore("readwrite", (s) => (workspace && s.put(workspace, "workspace"), s.put(held, "self")));
 const forgetDevice = () => deviceStore("readwrite", (s) => s.delete("self"));
 const loadKit = () => deviceStore("readonly", (s) => s.get("kit")).catch(() => null);
@@ -1317,7 +1319,7 @@ export function accounts(frame, core) {
   let listening = null;
   const loadDetails = async (Prism) => {
     if (mine?.prism === held.prism) return mine;
-    let best = await openDetails(Prism, await deviceStore("readonly", (s) => s.get("details")).catch(() => null));
+    let best = await openDetails(Prism, await deviceStore("readonly", (s) => s.get("details")));   // a failed read is an error, never "no details": a save would clear them
     const topic = await detailsTopic(Prism);
     for (const bytes of await bus(Prism).retained(topic).catch(() => [])) {
       const heard = await openDetails(Prism, { prism: held.prism, sealed: parse(bytes) }).catch(() => null);

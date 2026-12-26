@@ -1,0 +1,394 @@
+\begin{lexlean}{Kernel}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Calls}
+\importmodule{Arm64}
+\importmodule{Arm64Space}
+\importmodule{Arm64Block}
+\title{Text application model}
+\begin{semanticmodule}
+
+
+definition{name: noEntry, parameters: [], result: Nat, body: 2}
+
+definition{name: badFile, parameters: [], result: Nat, body: 9}
+
+definition{name: noMemory, parameters: [], result: Nat, body: 12}
+
+definition{name: noAccess, parameters: [], result: Nat, body: 13}
+
+definition{name: badAddress, parameters: [], result: Nat, body: 14}
+
+definition{name: badArgument, parameters: [], result: Nat, body: 22}
+
+definition{name: notATerminal, parameters: [], result: Nat, body: 25}
+
+definition{name: illegalSeek, parameters: [], result: Nat, body: 29}
+
+definition{name: readOnly, parameters: [], result: Nat, body: 30}
+
+definition{name: noSuchCall, parameters: [], result: Nat, body: 38}
+
+definition{name: objectWanted, parameters: [], result: Nat, body: 4096}
+
+definition{name: refusedWith, parameters: [error : Nat], result: Nat, body: (prim subtract (Arm64::word) error : Nat)}
+
+definition{name: endingOf, parameters: [which : Nat, given : Nat], result: Nat, body: (if ((which =? (Kernel.Calls::callExit)) || (which =? (Kernel.Calls::callExitGroup))) then (prim remainder given 256 0 : Nat) else 256)}
+
+definition{name: plainAnswer, parameters: [which : Nat], result: Nat, body: (if (((which =? (Kernel.Calls::callGetpid)) || (which =? (Kernel.Calls::callGettid))) || (which =? (Kernel.Calls::callSetTidAddress))) then 1 else (if (((which =? (Kernel.Calls::callGetuid)) || (which =? (Kernel.Calls::callGeteuid))) || ((which =? (Kernel.Calls::callGetgid)) || (which =? (Kernel.Calls::callGetegid)))) then 0 else (if ((((which =? (Kernel.Calls::callFutex)) || (which =? (Kernel.Calls::callSetRobustList))) || ((which =? (Kernel.Calls::callSigaction)) || (which =? (Kernel.Calls::callSigprocmask)))) || (which =? (Kernel.Calls::callMunmap))) then 0 else (if (which =? (Kernel.Calls::callIoctl)) then (refusedWith (notATerminal)) else (if (which =? (Kernel.Calls::callReadlinkat)) then (refusedWith (noEntry)) else (refusedWith (noSuchCall)))))))}
+
+definition{name: protectAnswer, parameters: [rights : Nat], result: Nat, body: (if ((prim remainder (prim quotient rights 2 0 : Nat) 4 0 : Nat) =? 3) then (refusedWith (noAccess)) else 0)}
+
+definition{name: joinRegions, parameters: [a : (List (List Nat)), b : (List (List Nat))], result: (List (List Nat)), body: (match a | List.nil => b | List.cons head rest => (cons head (joinRegions rest b))), recursive_argument: a}
+
+structure{name: Kernel, type_parameters: [], parameters: [], fields: [{name: input, type: Bytes}, {name: inputAt, type: Nat}, {name: names, type: (List Bytes)}, {name: kappas, type: (List Bytes)}, {name: heldKappas, type: (List Bytes)}, {name: heldFacts, type: (List Nat)}, {name: heldContents, type: (List Bytes)}, {name: wanted, type: Bytes}, {name: slots, type: (List (List Nat))}, {name: shut, type: (List Nat)}, {name: heapStart, type: Nat}, {name: heapEnd, type: Nat}, {name: mapNext, type: Nat}, {name: imageMap, type: (List (List Nat))}, {name: maps, type: (List (List Nat))}, {name: said, type: Bytes}, {name: ended, type: Nat}]}
+
+structure{name: Answer, type_parameters: [], parameters: [], fields: [{name: kernel, type: Kernel}, {name: parts, type: Arm64::Memory}, {name: value, type: Nat}]}
+
+definition{name: heapMost, parameters: [], result: Nat, body: 8388608}
+
+definition{name: mapMost, parameters: [], result: Nat, body: 14680064}
+
+definition{name: mapsMost, parameters: [], result: Nat, body: 200}
+
+definition{name: oneIf, parameters: [b : Bool], result: Nat, body: (if b then 1 else 0)}
+
+definition{name: writeRefusal, parameters: [fd : Nat, may : Nat], result: Nat, body: (if (not ((fd =? 1) || (fd =? 2))) then 9 else (if (not (may =? 1)) then 14 else 0))}
+
+definition{name: readRefusal, parameters: [input : Nat, slot : Nat, may : Nat], result: Nat, body: (if ((not (input =? 1)) && (not (slot =? 1))) then 9 else (if (not (may =? 1)) then 14 else 0))}
+
+definition{name: openRefusal, parameters: [pathOk : Nat, found : Nat, writing : Nat], result: Nat, body: (if (not (pathOk =? 1)) then 14 else (if (not (found =? 1)) then 2 else (if (not (writing =? 0)) then 30 else 0)))}
+
+definition{name: seekRefusal, parameters: [slot : Nat, standard : Nat, whence : Nat], result: Nat, body: (if (not (slot =? 1)) then (if (standard =? 1) then 29 else 9) else (if (2 <? whence) then 22 else 0))}
+
+definition{name: statRefusal, parameters: [may : Nat, slot : Nat, standard : Nat], result: Nat, body: (if (not (may =? 1)) then 14 else (if ((not (slot =? 1)) && (not (standard =? 1))) then 9 else 0))}
+
+definition{name: statAtRefusal, parameters: [pathOk : Nat, may : Nat, found : Nat], result: Nat, body: (if (not (pathOk =? 1)) then 14 else (if (not (may =? 1)) then 14 else (if (not (found =? 1)) then 2 else 0)))}
+
+definition{name: openOutcome, parameters: [pathOk : Nat, found : Nat, writing : Nat, held : Nat], result: Nat, body: (if (not ((openRefusal pathOk found writing) =? 0)) then (openRefusal pathOk found writing) else (if (not (held =? 1)) then 4096 else 0))}
+
+definition{name: statAtOutcome, parameters: [pathOk : Nat, may : Nat, found : Nat, held : Nat], result: Nat, body: (if (not ((statAtRefusal pathOk may found) =? 0)) then (statAtRefusal pathOk may found) else (if (not (held =? 1)) then 4096 else 0))}
+
+definition{name: heldMatch, parameters: [sameKappa : Nat, fact : Nat], result: Nat, body: (if ((sameKappa =? 1) && (fact =? 1)) then 1 else 0)}
+
+definition{name: mapRefusal, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], result: Nat, body: (if (not (anonymous =? 1)) then 9 else (if (6 <=? rights) then 13 else (if (((size =? 0) || ((mapMost) <? (next + size))) || ((mapsMost) <? count)) then 12 else 0)))}
+
+definition{name: brkTaken, parameters: [start : Nat, asked : Nat], result: Nat, body: (if ((start <=? asked) && (asked <=? (heapMost))) then 1 else 0)}
+
+definition{name: pageUp, parameters: [a : Nat], result: Nat, body: (prim multiply (prim quotient (a + 4095) 4096 0 : Nat) 4096 : Nat)}
+
+definition{name: hexDigit, parameters: [b : Nat], result: Nat, body: (if ((48 <=? b) && (b <=? 57)) then (prim subtract b 48 : Nat) else (if ((97 <=? b) && (b <=? 102)) then (prim subtract b 87 : Nat) else 0))}
+
+definition{name: charOf, parameters: [t : Bytes, i : Nat], result: Nat, body: (match (prim index t i : (Option UInt8)) | Option.none => 48 | Option.some b => (prim to_nat b : Nat))}
+
+definition{name: byteOf, parameters: [t : Bytes, i : Nat], result: Nat, body: ((prim multiply (hexDigit (charOf t (i + i))) 16 : Nat) + (hexDigit (charOf t ((i + i) + 1))))}
+
+definition{name: lengthOf, parameters: [t : Bytes], result: Nat, body: (prim quotient (prim length t : Nat) 2 0 : Nat)}
+
+definition{name: hexPart, parameters: [t : Bytes, at : Nat, amount : Nat], result: Bytes, body: (match (prim slice t (at + at) (amount + amount) : (Option Bytes)) | Option.none => (prim utf8_encode "" : Bytes) | Option.some b => b)}
+
+definition{name: argAt, parameters: [args : (List Nat), i : Nat], result: Nat, body: (match args | List.nil => 0 | List.cons head rest => (match i | Nat.zero => head | Nat.succ j => (argAt rest j))), recursive_argument: args}
+
+definition{name: mergeRegions, parameters: [fuel : Nat, a : (List (List Nat)), b : (List (List Nat))], result: (List (List Nat)), body: (match fuel | Nat.zero => (joinRegions a b) | Nat.succ rest => (match a | List.nil => b | List.cons x more => (match b | List.nil => a | List.cons y others => (if ((argAt x 0) <=? (argAt y 0)) then (cons x (mergeRegions rest more b)) else (cons y (mergeRegions rest a others)))))), recursive_argument: fuel}
+
+definition{name: rightsOf, parameters: [k : Kernel], result: (List (List Nat)), body: (mergeRegions 512 (project k imageMap) (if ((project k heapStart) <? (project k heapEnd)) then (cons (cons (project k heapStart) (cons (project k heapEnd) (cons 3 (nil Nat)))) (project k maps)) else (project k maps)))}
+
+definition{name: userMay, parameters: [k : Kernel, place : Nat, size : Nat, need : Nat], result: Bool, body: ((size =? 0) || (((place + size) <=? (Arm64Space::spaceEnd)) && (Arm64Space::allowed (rightsOf k) need place size)))}
+
+definition{name: bytesFrom, parameters: [amount : Nat, parts : Arm64::Memory, place : Nat], result: Bytes, body: (match amount | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (Arm64Block::text2 (Arm64::loaded parts place 1)) (bytesFrom rest parts (place + 1)) : Bytes)), recursive_argument: amount}
+
+definition{name: bytesInto, parameters: [amount : Nat, t : Bytes, start : Nat, parts : Arm64::Memory, place : Nat], result: Arm64::Memory, body: (match amount | Nat.zero => parts | Nat.succ rest => (bytesInto rest t (start + 1) (Arm64::stored parts place 1 (byteOf t start)) (place + 1))), recursive_argument: amount}
+
+definition{name: zerosInto, parameters: [amount : Nat, parts : Arm64::Memory, place : Nat], result: Arm64::Memory, body: (match amount | Nat.zero => parts | Nat.succ rest => (zerosInto rest (Arm64::stored parts place 1 0) (place + 1))), recursive_argument: amount}
+
+definition{name: smaller, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <? b) then a else b)}
+
+definition{name: sameFrom, parameters: [a : Bytes, b : Bytes, count : Nat], result: Bool, body: (match count | Nat.zero => true | Nat.succ rest => (((charOf a rest) =? (charOf b rest)) && (sameFrom a b rest))), recursive_argument: count}
+
+definition{name: sameText, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((prim length a : Nat) =? (prim length b : Nat)) && (sameFrom a b (prim length a : Nat)))}
+
+
+definition{name: textAt, parameters: [list : (List Bytes), i : Nat], result: Bytes, body: (match list | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (match i | Nat.zero => head | Nat.succ j => (textAt rest j))), recursive_argument: list}
+
+definition{name: firstFileNumber, parameters: [], result: Nat, body: 1}
+
+definition{name: contentPlace, parameters: [file : Nat], result: Nat, body: (prim subtract file (firstFileNumber) : Nat)}
+
+definition{name: heldContentIn, parameters: [ks : (List Bytes), fs : (List Nat), cs : (List Bytes), kappa : Bytes], result: Bytes, body: (match ks | List.nil => (prim utf8_encode "" : Bytes) | List.cons a rest => (match fs | List.nil => (prim utf8_encode "" : Bytes) | List.cons f fr => (match cs | List.nil => (prim utf8_encode "" : Bytes) | List.cons c cr => (if ((heldMatch (oneIf (sameText a kappa)) f) =? 1) then c else (heldContentIn rest fr cr kappa))))), recursive_argument: ks}
+
+definition{name: isHeldIn, parameters: [ks : (List Bytes), fs : (List Nat), kappa : Bytes], result: Nat, body: (match ks | List.nil => 0 | List.cons a rest => (match fs | List.nil => 0 | List.cons f fr => (if ((heldMatch (oneIf (sameText a kappa)) f) =? 1) then 1 else (isHeldIn rest fr kappa)))), recursive_argument: ks}
+
+definition{name: fileKappa, parameters: [k : Kernel, file : Nat], result: Bytes, body: (textAt (project k kappas) (contentPlace file))}
+
+definition{name: fileHeld, parameters: [k : Kernel, file : Nat], result: Nat, body: (isHeldIn (project k heldKappas) (project k heldFacts) (fileKappa k file))}
+
+definition{name: contentOf, parameters: [k : Kernel, file : Nat], result: Bytes, body: (heldContentIn (project k heldKappas) (project k heldFacts) (project k heldContents) (fileKappa k file))}
+
+definition{name: placeOf, parameters: [list : (List Bytes), t : Bytes, i : Nat], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => (if (sameText head t) then i else (placeOf rest t (i + 1)))), recursive_argument: list}
+
+definition{name: hasNat, parameters: [list : (List Nat), n : Nat], result: Bool, body: (match list | List.nil => false | List.cons head rest => ((head =? n) || (hasNat rest n))), recursive_argument: list}
+
+definition{name: slotOf, parameters: [slots : (List (List Nat)), fd : Nat], result: (List Nat), body: (match slots | List.nil => (nil Nat) | List.cons head rest => (if ((argAt head 0) =? fd) then head else (slotOf rest fd))), recursive_argument: slots}
+
+definition{name: isSlot, parameters: [slots : (List (List Nat)), fd : Nat], result: Bool, body: (match (slotOf slots fd) | List.nil => false | List.cons head rest => true)}
+
+definition{name: withoutSlot, parameters: [slots : (List (List Nat)), fd : Nat], result: (List (List Nat)), body: (match slots | List.nil => (nil (List Nat)) | List.cons head rest => (if ((argAt head 0) =? fd) then (withoutSlot rest fd) else (cons head (withoutSlot rest fd)))), recursive_argument: slots}
+
+definition{name: slotWith, parameters: [fd : Nat, file : Nat, at : Nat], result: (List Nat), body: (cons fd (cons file (cons at (nil Nat))))}
+
+definition{name: lowestFrom, parameters: [fuel : Nat, k : Kernel, n : Nat], result: Nat, body: (match fuel | Nat.zero => n | Nat.succ rest => (if (if (n <=? 2) then ((hasNat (project k shut) n) && (not (isSlot (project k slots) n))) else (not (isSlot (project k slots) n))) then n else (lowestFrom rest k (n + 1)))), recursive_argument: fuel}
+
+definition{name: kernelWith, parameters: [k : Kernel, inputAt : Nat, slots : (List (List Nat)), shut : (List Nat), heapEnd : Nat, mapNext : Nat, maps : (List (List Nat)), said : Bytes, ended : Nat], result: Kernel, body: (record Kernel {input := (project k input), inputAt := inputAt, names := (project k names), kappas := (project k kappas), heldKappas := (project k heldKappas), heldFacts := (project k heldFacts), heldContents := (project k heldContents), wanted := (project k wanted), slots := slots, shut := shut, heapStart := (project k heapStart), heapEnd := heapEnd, mapNext := mapNext, imageMap := (project k imageMap), maps := maps, said := said, ended := ended})}
+
+definition{name: wanting, parameters: [k : Kernel, kappa : Bytes], result: Kernel, body: (record Kernel {input := (project k input), inputAt := (project k inputAt), names := (project k names), kappas := (project k kappas), heldKappas := (project k heldKappas), heldFacts := (project k heldFacts), heldContents := (project k heldContents), wanted := kappa, slots := (project k slots), shut := (project k shut), heapStart := (project k heapStart), heapEnd := (project k heapEnd), mapNext := (project k mapNext), imageMap := (project k imageMap), maps := (project k maps), said := (project k said), ended := (project k ended)})}
+
+definition{name: same, parameters: [k : Kernel, parts : Arm64::Memory, value : Nat], result: Answer, body: (record Answer {kernel := k, parts := parts, value := value})}
+
+definition{name: piecesAt, parameters: [count : Nat, parts : Arm64::Memory, place : Nat], result: (List (List Nat)), body: (match count | Nat.zero => (nil (List Nat)) | Nat.succ rest => (cons (cons (Arm64::loaded parts place 8) (cons (Arm64::loaded parts (place + 8) 8) (nil Nat))) (piecesAt rest parts (place + 16)))), recursive_argument: count}
+
+definition{name: piecesMay, parameters: [k : Kernel, pieces : (List (List Nat)), need : Nat], result: Bool, body: (match pieces | List.nil => true | List.cons head rest => ((userMay k (argAt head 0) (argAt head 1) need) && (piecesMay k rest need))), recursive_argument: pieces}
+
+definition{name: piecesText, parameters: [parts : Arm64::Memory, pieces : (List (List Nat))], result: Bytes, body: (match pieces | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (prim append (bytesFrom (argAt head 1) parts (argAt head 0)) (piecesText parts rest) : Bytes)), recursive_argument: pieces}
+
+definition{name: piecesTotal, parameters: [pieces : (List (List Nat))], result: Nat, body: (match pieces | List.nil => 0 | List.cons head rest => ((argAt head 1) + (piecesTotal rest))), recursive_argument: pieces}
+
+definition{name: piecesOf, parameters: [which : Nat, parts : Arm64::Memory, place : Nat, size : Nat], result: (List (List Nat)), body: (if ((which =? (Kernel.Calls::callWrite)) || (which =? (Kernel.Calls::callRead))) then (cons (cons place (cons size (nil Nat))) (nil (List Nat))) else (piecesAt (smaller size 1024) parts place))}
+
+definition{name: writeAnswer, parameters: [k : Kernel, parts : Arm64::Memory, fd : Nat, pieces : (List (List Nat))], result: Answer, body: (let r : Nat := (writeRefusal fd (oneIf (piecesMay k pieces 1))); (if (not (r =? 0)) then (same k parts (refusedWith r)) else (same (kernelWith k (project k inputAt) (project k slots) (project k shut) (project k heapEnd) (project k mapNext) (project k maps) (prim append (project k said) (piecesText parts pieces) : Bytes) (project k ended)) parts (piecesTotal pieces))))}
+
+structure{name: Moved, type_parameters: [], parameters: [], fields: [{name: parts, type: Arm64::Memory}, {name: at, type: Nat}, {name: total, type: Nat}]}
+
+definition{name: deliver, parameters: [source : Bytes, at : Nat, parts : Arm64::Memory, pieces : (List (List Nat)), total : Nat], result: Moved, body: (match pieces | List.nil => (record Moved {parts := parts, at := at, total := total}) | List.cons head rest => (let wanted : Nat := (argAt head 1); (let part : Nat := (smaller wanted (prim subtract (lengthOf source) at : Nat)); (let moved : Arm64::Memory := (bytesInto part source at parts (argAt head 0)); (if (part <? wanted) then (record Moved {parts := moved, at := (at + part), total := (total + part)}) else (deliver source (at + part) moved rest (total + part))))))), recursive_argument: pieces}
+
+definition{name: fromInput, parameters: [k : Kernel, fd : Nat], result: Bool, body: (((fd =? 0) && (not (isSlot (project k slots) 0))) && (not (hasNat (project k shut) 0)))}
+
+definition{name: readAnswer, parameters: [k : Kernel, parts : Arm64::Memory, fd : Nat, pieces : (List (List Nat))], result: Answer, body: (let slot : (List Nat) := (slotOf (project k slots) fd); (let input : Bool := (fromInput k fd); (let r : Nat := (readRefusal (oneIf input) (oneIf (isSlot (project k slots) fd)) (oneIf (piecesMay k pieces 2))); (if (not (r =? 0)) then (same k parts (refusedWith r)) else (if input then (let m : Moved := (deliver (project k input) (project k inputAt) parts pieces 0); (same (kernelWith k (project m at) (project k slots) (project k shut) (project k heapEnd) (project k mapNext) (project k maps) (project k said) (project k ended)) (project m parts) (project m total))) else (let m : Moved := (deliver (contentOf k (argAt slot 1)) (argAt slot 2) parts pieces 0); (same (kernelWith k (project k inputAt) (cons (slotWith fd (argAt slot 1) (project m at)) (withoutSlot (project k slots) fd)) (project k shut) (project k heapEnd) (project k mapNext) (project k maps) (project k said) (project k ended)) (project m parts) (project m total))))))))}
+
+definition{name: pathFrom, parameters: [fuel : Nat, k : Kernel, parts : Arm64::Memory, place : Nat, had : Bytes], result: (Option Bytes), body: (match fuel | Nat.zero => (ctor Option.none [Bytes]) | Nat.succ rest => (if (not (userMay k place 1 1)) then (ctor Option.none [Bytes]) else (if ((Arm64::loaded parts place 1) =? 0) then (ctor Option.some [Bytes] had) else (pathFrom rest k parts (place + 1) (prim append had (Arm64Block::text2 (Arm64::loaded parts place 1)) : Bytes))))), recursive_argument: fuel}
+
+definition{name: pathAt, parameters: [k : Kernel, parts : Arm64::Memory, place : Nat], result: (Option Bytes), body: (pathFrom 4096 k parts place (prim utf8_encode "" : Bytes))}
+
+definition{name: fileMode, parameters: [], result: Nat, body: 33060}
+
+definition{name: standardMode, parameters: [], result: Nat, body: 4480}
+
+definition{name: statInto, parameters: [layout : Kernel.Calls::Layout, parts : Arm64::Memory, place : Nat, size : Nat, mode : Nat], result: Arm64::Memory, body: (Arm64::stored (Arm64::stored (Arm64::stored (Arm64::stored (zerosInto (project layout statSize) parts place) (place + (project layout statModeAt)) 4 mode) (place + (project layout statLinksAt)) 4 1) (place + (project layout statSizeAt)) 8 size) (place + (project layout statBlockAt)) 4 4096)}
+
+definition{name: openAnswer, parameters: [k : Kernel, parts : Arm64::Memory, place : Nat, flags : Nat], result: Answer, body: (let path : (Option Bytes) := (pathAt k parts place); (let file : Nat := (match path | Option.none => 0 | Option.some t => (placeOf (project k names) t (firstFileNumber))); (let r : Nat := (openOutcome (match path | Option.none => 0 | Option.some t => 1) (oneIf (not (file =? 0))) (prim remainder flags 4 0 : Nat) (fileHeld k file)); (if (r =? (objectWanted)) then (same (wanting k (fileKappa k file)) parts 0) else (if (not (r =? 0)) then (same k parts (refusedWith r)) else (let fd : Nat := (lowestFrom 300 k 0); (same (kernelWith k (project k inputAt) (cons (slotWith fd file 0) (project k slots)) (project k shut) (project k heapEnd) (project k mapNext) (project k maps) (project k said) (project k ended)) parts fd)))))))}
+
+definition{name: closeAnswer, parameters: [k : Kernel, parts : Arm64::Memory, fd : Nat], result: Answer, body: (same (kernelWith k (project k inputAt) (withoutSlot (project k slots) fd) (if ((fd <=? 2) && (not (hasNat (project k shut) fd))) then (cons fd (project k shut)) else (project k shut)) (project k heapEnd) (project k mapNext) (project k maps) (project k said) (project k ended)) parts 0)}
+
+definition{name: seekAnswer, parameters: [k : Kernel, parts : Arm64::Memory, fd : Nat, offset : Nat, whence : Nat], result: Answer, body: (let slot : (List Nat) := (slotOf (project k slots) fd); (let r : Nat := (seekRefusal (oneIf (isSlot (project k slots) fd)) (oneIf (fd <=? 2)) whence); (if (not (r =? 0)) then (same k parts (refusedWith r)) else (let to : Nat := (if (whence =? 0) then offset else (if (whence =? 1) then ((argAt slot 2) + offset) else ((lengthOf (contentOf k (argAt slot 1))) + offset))); (same (kernelWith k (project k inputAt) (cons (slotWith fd (argAt slot 1) to) (withoutSlot (project k slots) fd)) (project k shut) (project k heapEnd) (project k mapNext) (project k maps) (project k said) (project k ended)) parts to)))))}
+
+definition{name: fstatAnswer, parameters: [layout : Kernel.Calls::Layout, k : Kernel, parts : Arm64::Memory, fd : Nat, place : Nat], result: Answer, body: (let held : Bool := (isSlot (project k slots) fd); (let r : Nat := (statRefusal (oneIf (userMay k place (project layout statSize) 2)) (oneIf held) (oneIf (fd <=? 2))); (if (not (r =? 0)) then (same k parts (refusedWith r)) else (if held then (same k (statInto layout parts place (lengthOf (contentOf k (argAt (slotOf (project k slots) fd) 1))) (fileMode)) 0) else (same k (statInto layout parts place 0 (standardMode)) 0)))))}
+
+definition{name: fstatatAnswer, parameters: [layout : Kernel.Calls::Layout, k : Kernel, parts : Arm64::Memory, place : Nat, into : Nat], result: Answer, body: (let path : (Option Bytes) := (pathAt k parts place); (let file : Nat := (match path | Option.none => 0 | Option.some t => (placeOf (project k names) t (firstFileNumber))); (let r : Nat := (statAtOutcome (match path | Option.none => 0 | Option.some t => 1) (oneIf (userMay k into (project layout statSize) 2)) (oneIf (not (file =? 0))) (fileHeld k file)); (if (r =? (objectWanted)) then (same (wanting k (fileKappa k file)) parts 0) else (if (not (r =? 0)) then (same k parts (refusedWith r)) else (same k (statInto layout parts into (lengthOf (contentOf k file)) (fileMode)) 0))))))}
+
+definition{name: fcntlAnswer, parameters: [fd : Nat, command : Nat], result: Nat, body: (if ((fd <=? 2) && (command =? 3)) then 2 else (if ((fd <=? 2) && (command =? 1)) then 0 else (refusedWith (badArgument))))}
+
+definition{name: brkAnswer, parameters: [k : Kernel, parts : Arm64::Memory, asked : Nat], result: Answer, body: (if ((brkTaken (project k heapStart) asked) =? 1) then (same (kernelWith k (project k inputAt) (project k slots) (project k shut) (pageUp asked) (project k mapNext) (project k maps) (project k said) (project k ended)) parts asked) else (same k parts (project k heapEnd)))}
+
+definition{name: countOf, parameters: [list : (List (List Nat))], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => (1 + (countOf rest))), recursive_argument: list}
+
+definition{name: mapAnswer, parameters: [k : Kernel, parts : Arm64::Memory, length : Nat, rights : Nat, flags : Nat], result: Answer, body: (let size : Nat := (pageUp length); (let r : Nat := (prim remainder rights 8 0 : Nat); (let no : Nat := (mapRefusal (prim remainder (prim quotient flags 32 0 : Nat) 2 0 : Nat) r size (project k mapNext) ((countOf (project k imageMap)) + (countOf (project k maps)))); (if (not (no =? 0)) then (same k parts (refusedWith no)) else (same (kernelWith k (project k inputAt) (project k slots) (project k shut) (project k heapEnd) ((project k mapNext) + size) (if (r =? 0) then (project k maps) else (joinRegions (project k maps) (cons (cons (project k mapNext) (cons ((project k mapNext) + size) (cons r (nil Nat)))) (nil (List Nat))))) (project k said) (project k ended)) parts (project k mapNext))))))}
+
+definition{name: namesInto, parameters: [layout : Kernel.Calls::Layout, list : (List Bytes), parts : Arm64::Memory, place : Nat], result: Arm64::Memory, body: (match list | List.nil => parts | List.cons head rest => (namesInto layout rest (bytesInto (lengthOf head) head 0 parts place) (place + (project layout nameField)))), recursive_argument: list}
+
+definition{name: unameAnswer, parameters: [layout : Kernel.Calls::Layout, k : Kernel, parts : Arm64::Memory, place : Nat], result: Answer, body: (if (not (userMay k place (prim multiply (project layout nameField) (project layout nameCount) : Nat) 2)) then (same k parts (refusedWith (badAddress))) else (same k (namesInto layout (project layout names) (zerosInto (prim multiply (project layout nameField) (project layout nameCount) : Nat) parts place) place) 0))}
+
+definition{name: clockAnswer, parameters: [k : Kernel, parts : Arm64::Memory, place : Nat], result: Answer, body: (if (not (userMay k place 16 2)) then (same k parts (refusedWith (badAddress))) else (same k (zerosInto 16 parts place) 0))}
+
+definition{name: randomInto, parameters: [amount : Nat, parts : Arm64::Memory, place : Nat, i : Nat], result: Arm64::Memory, body: (match amount | Nat.zero => parts | Nat.succ rest => (randomInto rest (Arm64::stored parts place 1 (prim remainder ((prim multiply i 73 : Nat) + 5) 256 0 : Nat)) (place + 1) (i + 1))), recursive_argument: amount}
+
+definition{name: randomAnswer, parameters: [k : Kernel, parts : Arm64::Memory, place : Nat, size : Nat], result: Answer, body: (if (not (userMay k place size 2)) then (same k parts (refusedWith (badAddress))) else (same k (randomInto size parts place 0) size))}
+
+definition{name: endAnswer, parameters: [k : Kernel, parts : Arm64::Memory, code : Nat], result: Answer, body: (same (kernelWith k (project k inputAt) (project k slots) (project k shut) (project k heapEnd) (project k mapNext) (project k maps) (project k said) (prim remainder code 256 0 : Nat)) parts 0)}
+
+definition{name: callAnswer, parameters: [layout : Kernel.Calls::Layout, k : Kernel, parts : Arm64::Memory, which : Nat, args : (List Nat)], result: Answer, body: (let a0 : Nat := (argAt args 0); (let a1 : Nat := (argAt args 1); (let a2 : Nat := (argAt args 2); (let a3 : Nat := (argAt args 3); (if ((which =? (Kernel.Calls::callWrite)) || (which =? (Kernel.Calls::callWritev))) then (writeAnswer k parts a0 (piecesOf which parts a1 a2)) else (if ((which =? (Kernel.Calls::callRead)) || (which =? (Kernel.Calls::callReadv))) then (readAnswer k parts a0 (piecesOf which parts a1 a2)) else (if ((which =? (Kernel.Calls::callExit)) || (which =? (Kernel.Calls::callExitGroup))) then (endAnswer k parts a0) else (if (which =? (Kernel.Calls::callOpenat)) then (openAnswer k parts a1 a2) else (if (which =? (Kernel.Calls::callClose)) then (closeAnswer k parts a0) else (if (which =? (Kernel.Calls::callLseek)) then (seekAnswer k parts a0 a1 a2) else (if (which =? (Kernel.Calls::callFstat)) then (fstatAnswer layout k parts a0 a1) else (if (which =? (Kernel.Calls::callFstatat)) then (fstatatAnswer layout k parts a1 a2) else (if (which =? (Kernel.Calls::callFcntl)) then (same k parts (fcntlAnswer a0 a1)) else (if (which =? (Kernel.Calls::callBrk)) then (brkAnswer k parts a0) else (if (which =? (Kernel.Calls::callMmap)) then (mapAnswer k parts a1 a2 a3) else (if (which =? (Kernel.Calls::callMprotect)) then (same k parts (protectAnswer a2)) else (if (which =? (Kernel.Calls::callUname)) then (unameAnswer layout k parts a0) else (if (which =? (Kernel.Calls::callClockGettime)) then (clockAnswer k parts a1) else (if (which =? (Kernel.Calls::callGetrandom)) then (randomAnswer k parts a0 a1) else (same k parts (plainAnswer which)))))))))))))))))))))}
+
+definition{name: numberIn, parameters: [amount : Nat, t : Bytes, at : Nat, had : Nat], result: Nat, body: (match amount | Nat.zero => had | Nat.succ rest => (numberIn rest t (at + 1) ((prim multiply had 16 : Nat) + (hexDigit (charOf t at))))), recursive_argument: amount}
+
+definition{name: hexIn, parameters: [t : Bytes, at : Nat, amount : Nat], result: Bytes, body: (match (prim slice t at amount : (Option Bytes)) | Option.none => (prim utf8_encode "" : Bytes) | Option.some b => b)}
+
+definition{name: wordText, parameters: [amount : Nat, a : Nat], result: Bytes, body: (match amount | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (wordText rest (prim quotient a 256 0 : Nat)) (Arm64Block::text2 (prim remainder a 256 0 : Nat)) : Bytes)), recursive_argument: amount}
+
+structure{name: Texts, type_parameters: [], parameters: [], fields: [{name: names, type: (List Bytes)}, {name: contents, type: (List Bytes)}, {name: at, type: Nat}]}
+
+structure{name: Held, type_parameters: [], parameters: [], fields: [{name: kappas, type: (List Bytes)}, {name: facts, type: (List Nat)}, {name: contents, type: (List Bytes)}, {name: at, type: Nat}]}
+
+definition{name: treeIn, parameters: [count : Nat, t : Bytes, at : Nat], result: Texts, body: (match count | Nat.zero => (record Texts {names := (nil Bytes), contents := (nil Bytes), at := at}) | Nat.succ rest => (let n : Nat := (numberIn 4 t at 0); (let more : Texts := (treeIn rest t (((at + 4) + (n + n)) + 64)); (record Texts {names := (cons (hexIn t (at + 4) (n + n)) (project more names)), contents := (cons (hexIn t ((at + 4) + (n + n)) 64) (project more contents)), at := (project more at)})))), recursive_argument: count}
+
+definition{name: heldIn, parameters: [count : Nat, t : Bytes, at : Nat], result: Held, body: (match count | Nat.zero => (record Held {kappas := (nil Bytes), facts := (nil Nat), contents := (nil Bytes), at := at}) | Nat.succ rest => (let c : Nat := (numberIn 8 t (at + 66) 0); (let more : Held := (heldIn rest t ((at + 74) + (c + c))); (record Held {kappas := (cons (hexIn t at 64) (project more kappas)), facts := (cons (numberIn 2 t (at + 64) 0) (project more facts)), contents := (cons (hexIn t (at + 74) (c + c)) (project more contents)), at := (project more at)})))), recursive_argument: count}
+
+definition{name: widthOf, parameters: [widths : (List Nat)], result: Nat, body: (match widths | List.nil => 0 | List.cons w rest => (w + (widthOf rest))), recursive_argument: widths}
+
+definition{name: rowIn, parameters: [widths : (List Nat), t : Bytes, at : Nat], result: (List Nat), body: (match widths | List.nil => (nil Nat) | List.cons w rest => (cons (numberIn w t at 0) (rowIn rest t (at + w)))), recursive_argument: widths}
+
+definition{name: rowsIn, parameters: [count : Nat, widths : (List Nat), t : Bytes, at : Nat], result: (List (List Nat)), body: (match count | Nat.zero => (nil (List Nat)) | Nat.succ rest => (cons (rowIn widths t at) (rowsIn rest widths t (at + (widthOf widths))))), recursive_argument: count}
+
+definition{name: slotWidths, parameters: [], result: (List Nat), body: (cons 4 (cons 4 (cons 16 (nil Nat))))}
+
+definition{name: regionWidths, parameters: [], result: (List Nat), body: (cons 8 (cons 8 (cons 2 (nil Nat))))}
+
+definition{name: shutWidths, parameters: [], result: (List Nat), body: (cons 4 (nil Nat))}
+
+definition{name: firstOfEach, parameters: [rows : (List (List Nat))], result: (List Nat), body: (match rows | List.nil => (nil Nat) | List.cons head rest => (cons (argAt head 0) (firstOfEach rest))), recursive_argument: rows}
+
+definition{name: kernelIn, parameters: [t : Bytes], result: Kernel, body: (let inputLength : Nat := (numberIn 8 t 68 0); (let f : Nat := (76 + (inputLength + inputLength)); (let files : Texts := (treeIn (numberIn 4 t f 0) t (f + 4)); (let held : Held := (heldIn (numberIn 4 t (project files at) 0) t ((project files at) + 4)); (let s : Nat := (project held at); (let slotCount : Nat := (numberIn 4 t s 0); (let h : Nat := ((s + 4) + (prim multiply slotCount 24 : Nat)); (let shutCount : Nat := (numberIn 4 t h 0); (let i : Nat := ((h + 4) + (prim multiply shutCount 4 : Nat)); (let imageCount : Nat := (numberIn 4 t i 0); (let m : Nat := ((i + 4) + (prim multiply imageCount 18 : Nat)); (record Kernel {input := (hexIn t 76 (inputLength + inputLength)), inputAt := (numberIn 16 t 0 0), names := (project files names), kappas := (project files contents), heldKappas := (project held kappas), heldFacts := (project held facts), heldContents := (project held contents), wanted := (prim utf8_encode "" : Bytes), slots := (rowsIn slotCount (slotWidths) t (s + 4)), shut := (firstOfEach (rowsIn shutCount (shutWidths) t (h + 4))), heapStart := (numberIn 16 t 16 0), heapEnd := (numberIn 16 t 32 0), mapNext := (numberIn 16 t 48 0), imageMap := (rowsIn imageCount (regionWidths) t (i + 4)), maps := (rowsIn (numberIn 4 t m 0) (regionWidths) t (m + 4)), said := (prim utf8_encode "" : Bytes), ended := (numberIn 4 t 64 0)}))))))))))))}
+
+definition{name: tailOf, parameters: [list : (List Bytes)], result: (List Bytes), body: (match list | List.nil => (nil Bytes) | List.cons head rest => rest)}
+
+definition{name: natTail, parameters: [list : (List Nat)], result: (List Nat), body: (match list | List.nil => (nil Nat) | List.cons head rest => rest)}
+
+definition{name: rowText, parameters: [row : (List Nat), widths : (List Nat)], result: Bytes, body: (match widths | List.nil => (prim utf8_encode "" : Bytes) | List.cons w rest => (prim append (wordText (prim quotient w 2 0 : Nat) (argAt row 0)) (rowText (natTail row) rest) : Bytes)), recursive_argument: widths}
+
+definition{name: rowsText, parameters: [rows : (List (List Nat)), widths : (List Nat)], result: Bytes, body: (match rows | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (prim append (rowText head widths) (rowsText rest widths) : Bytes)), recursive_argument: rows}
+
+definition{name: shutRows, parameters: [list : (List Nat)], result: (List (List Nat)), body: (match list | List.nil => (nil (List Nat)) | List.cons head rest => (cons (cons head (nil Nat)) (shutRows rest))), recursive_argument: list}
+
+definition{name: countBytes, parameters: [list : (List Bytes)], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => (1 + (countBytes rest))), recursive_argument: list}
+
+definition{name: treeText, parameters: [names : (List Bytes), kappas : (List Bytes)], result: Bytes, body: (match names | List.nil => (prim utf8_encode "" : Bytes) | List.cons n rest => (prim append (prim append (prim append (wordText 2 (lengthOf n)) n : Bytes) (textAt kappas 0) : Bytes) (treeText rest (tailOf kappas)) : Bytes)), recursive_argument: names}
+
+definition{name: heldText, parameters: [ks : (List Bytes), fs : (List Nat), cs : (List Bytes)], result: Bytes, body: (match ks | List.nil => (prim utf8_encode "" : Bytes) | List.cons a rest => (prim append (prim append (prim append a (wordText 1 (argAt fs 0)) : Bytes) (prim append (wordText 4 (lengthOf (textAt cs 0))) (textAt cs 0) : Bytes) : Bytes) (heldText rest (natTail fs) (tailOf cs)) : Bytes)), recursive_argument: ks}
+
+definition{name: wantedText, parameters: [w : Bytes], result: Bytes, body: (if ((prim length w : Nat) =? 0) then (prim utf8_encode "000000000000000000000000000000000000000000000000000000000000000000" : Bytes) else (prim append (prim utf8_encode "01" : Bytes) w : Bytes))}
+
+definition{name: kernelText, parameters: [k : Kernel], result: Bytes, body: (prim append (prim append (prim append (prim append (prim append (wordText 8 (project k inputAt)) (wordText 8 (project k heapStart)) : Bytes) (prim append (wordText 8 (project k heapEnd)) (wordText 8 (project k mapNext)) : Bytes) : Bytes) (prim append (prim append (wordText 2 (project k ended)) (wordText 4 (lengthOf (project k input))) : Bytes) (project k input) : Bytes) : Bytes) (prim append (prim append (prim append (prim append (wordText 2 (countBytes (project k names))) (treeText (project k names) (project k kappas)) : Bytes) (prim append (wordText 2 (countBytes (project k heldKappas))) (heldText (project k heldKappas) (project k heldFacts) (project k heldContents)) : Bytes) : Bytes) (prim append (wordText 2 (countOf (project k slots))) (rowsText (project k slots) (slotWidths)) : Bytes) : Bytes) (prim append (prim append (wordText 2 (countOf (shutRows (project k shut)))) (rowsText (shutRows (project k shut)) (shutWidths)) : Bytes) (prim append (prim append (wordText 2 (countOf (project k imageMap))) (rowsText (project k imageMap) (regionWidths)) : Bytes) (prim append (wordText 2 (countOf (project k maps))) (rowsText (project k maps) (regionWidths)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (wantedText (project k wanted)) : Bytes)}
+
+
+definition{name: breaksWriteGoesOnlyToStandardOutputs, parameters: [fd : Nat, may : Nat], result: Bool, body: (((writeRefusal fd may) =? 0) && (not ((fd =? 1) || (fd =? 2))))}
+
+theorem{name: writeGoesOnlyToStandardOutputs, parameters: [fd : Nat, may : Nat], statement: ((breaksWriteGoesOnlyToStandardOutputs fd may) = false), proof: linear_arithmetic{definitions: [breaksWriteGoesOnlyToStandardOutputs, writeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWriteTakesOnlyReadableMemory, parameters: [fd : Nat, may : Nat], result: Bool, body: (((writeRefusal fd may) =? 0) && (not (may =? 1)))}
+
+theorem{name: writeTakesOnlyReadableMemory, parameters: [fd : Nat, may : Nat], statement: ((breaksWriteTakesOnlyReadableMemory fd may) = false), proof: linear_arithmetic{definitions: [breaksWriteTakesOnlyReadableMemory, writeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReadComesOnlyFromInputOrAnOpenFile, parameters: [input : Nat, slot : Nat, may : Nat], result: Bool, body: (((readRefusal input slot may) =? 0) && ((not (input =? 1)) && (not (slot =? 1))))}
+
+theorem{name: readComesOnlyFromInputOrAnOpenFile, parameters: [input : Nat, slot : Nat, may : Nat], statement: ((breaksReadComesOnlyFromInputOrAnOpenFile input slot may) = false), proof: linear_arithmetic{definitions: [breaksReadComesOnlyFromInputOrAnOpenFile, readRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReadFillsOnlyWritableMemory, parameters: [input : Nat, slot : Nat, may : Nat], result: Bool, body: (((readRefusal input slot may) =? 0) && (not (may =? 1)))}
+
+theorem{name: readFillsOnlyWritableMemory, parameters: [input : Nat, slot : Nat, may : Nat], statement: ((breaksReadFillsOnlyWritableMemory input slot may) = false), proof: linear_arithmetic{definitions: [breaksReadFillsOnlyWritableMemory, readRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpenNeedsAReadablePath, parameters: [pathOk : Nat, found : Nat, writing : Nat], result: Bool, body: (((openRefusal pathOk found writing) =? 0) && (not (pathOk =? 1)))}
+
+theorem{name: openNeedsAReadablePath, parameters: [pathOk : Nat, found : Nat, writing : Nat], statement: ((breaksOpenNeedsAReadablePath pathOk found writing) = false), proof: linear_arithmetic{definitions: [breaksOpenNeedsAReadablePath, openRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpenFindsOnlyAListedFile, parameters: [pathOk : Nat, found : Nat, writing : Nat], result: Bool, body: (((openRefusal pathOk found writing) =? 0) && (not (found =? 1)))}
+
+theorem{name: openFindsOnlyAListedFile, parameters: [pathOk : Nat, found : Nat, writing : Nat], statement: ((breaksOpenFindsOnlyAListedFile pathOk found writing) = false), proof: linear_arithmetic{definitions: [breaksOpenFindsOnlyAListedFile, openRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpenNeverOpensForWriting, parameters: [pathOk : Nat, found : Nat, writing : Nat], result: Bool, body: (((openRefusal pathOk found writing) =? 0) && (not (writing =? 0)))}
+
+theorem{name: openNeverOpensForWriting, parameters: [pathOk : Nat, found : Nat, writing : Nat], statement: ((breaksOpenNeverOpensForWriting pathOk found writing) = false), proof: linear_arithmetic{definitions: [breaksOpenNeverOpensForWriting, openRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSeekMovesOnlyAnOpenFile, parameters: [slot : Nat, standard : Nat, whence : Nat], result: Bool, body: (((seekRefusal slot standard whence) =? 0) && (not (slot =? 1)))}
+
+theorem{name: seekMovesOnlyAnOpenFile, parameters: [slot : Nat, standard : Nat, whence : Nat], statement: ((breaksSeekMovesOnlyAnOpenFile slot standard whence) = false), proof: linear_arithmetic{definitions: [breaksSeekMovesOnlyAnOpenFile, seekRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSeekTakesOnlyTheThreeStarts, parameters: [slot : Nat, standard : Nat, whence : Nat], result: Bool, body: (((seekRefusal slot standard whence) =? 0) && (2 <? whence))}
+
+theorem{name: seekTakesOnlyTheThreeStarts, parameters: [slot : Nat, standard : Nat, whence : Nat], statement: ((breaksSeekTakesOnlyTheThreeStarts slot standard whence) = false), proof: linear_arithmetic{definitions: [breaksSeekTakesOnlyTheThreeStarts, seekRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStatFillsOnlyWritableMemory, parameters: [may : Nat, slot : Nat, standard : Nat], result: Bool, body: (((statRefusal may slot standard) =? 0) && (not (may =? 1)))}
+
+theorem{name: statFillsOnlyWritableMemory, parameters: [may : Nat, slot : Nat, standard : Nat], statement: ((breaksStatFillsOnlyWritableMemory may slot standard) = false), proof: linear_arithmetic{definitions: [breaksStatFillsOnlyWritableMemory, statRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStatDescribesOnlyAnOpenFileOrStream, parameters: [may : Nat, slot : Nat, standard : Nat], result: Bool, body: (((statRefusal may slot standard) =? 0) && ((not (slot =? 1)) && (not (standard =? 1))))}
+
+theorem{name: statDescribesOnlyAnOpenFileOrStream, parameters: [may : Nat, slot : Nat, standard : Nat], statement: ((breaksStatDescribesOnlyAnOpenFileOrStream may slot standard) = false), proof: linear_arithmetic{definitions: [breaksStatDescribesOnlyAnOpenFileOrStream, statRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStatAtFindsOnlyAListedFile, parameters: [pathOk : Nat, may : Nat, found : Nat], result: Bool, body: (((statAtRefusal pathOk may found) =? 0) && (((not (pathOk =? 1)) || (not (may =? 1))) || (not (found =? 1))))}
+
+theorem{name: statAtFindsOnlyAListedFile, parameters: [pathOk : Nat, may : Nat, found : Nat], statement: ((breaksStatAtFindsOnlyAListedFile pathOk may found) = false), proof: linear_arithmetic{definitions: [breaksStatAtFindsOnlyAListedFile, statAtRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksHeapNeverGrowsPastItsMost, parameters: [start : Nat, asked : Nat], result: Bool, body: (((brkTaken start asked) =? 1) && ((heapMost) <? asked))}
+
+theorem{name: heapNeverGrowsPastItsMost, parameters: [start : Nat, asked : Nat], statement: ((breaksHeapNeverGrowsPastItsMost start asked) = false), proof: linear_arithmetic{definitions: [breaksHeapNeverGrowsPastItsMost, brkTaken, heapMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksHeapNeverEndsBelowItsStart, parameters: [start : Nat, asked : Nat], result: Bool, body: (((brkTaken start asked) =? 1) && (asked <? start))}
+
+theorem{name: heapNeverEndsBelowItsStart, parameters: [start : Nat, asked : Nat], statement: ((breaksHeapNeverEndsBelowItsStart start asked) = false), proof: linear_arithmetic{definitions: [breaksHeapNeverEndsBelowItsStart, brkTaken, heapMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMapGivesOnlyAnonymousMemory, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], result: Bool, body: (((mapRefusal anonymous rights size next count) =? 0) && (not (anonymous =? 1)))}
+
+theorem{name: mapGivesOnlyAnonymousMemory, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], statement: ((breaksMapGivesOnlyAnonymousMemory anonymous rights size next count) = false), proof: linear_arithmetic{definitions: [breaksMapGivesOnlyAnonymousMemory, mapMost, mapRefusal, mapsMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMapNeverGivesWritableAndRunnableMemory, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], result: Bool, body: (((mapRefusal anonymous rights size next count) =? 0) && (6 <=? rights))}
+
+theorem{name: mapNeverGivesWritableAndRunnableMemory, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], statement: ((breaksMapNeverGivesWritableAndRunnableMemory anonymous rights size next count) = false), proof: linear_arithmetic{definitions: [breaksMapNeverGivesWritableAndRunnableMemory, mapMost, mapRefusal, mapsMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMapNeverEndsPastItsMost, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], result: Bool, body: (((mapRefusal anonymous rights size next count) =? 0) && ((mapMost) <? (next + size)))}
+
+theorem{name: mapNeverEndsPastItsMost, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], statement: ((breaksMapNeverEndsPastItsMost anonymous rights size next count) = false), proof: linear_arithmetic{definitions: [breaksMapNeverEndsPastItsMost, mapMost, mapRefusal, mapsMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMapNeverHoldsMoreThanItsMostRegions, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], result: Bool, body: (((mapRefusal anonymous rights size next count) =? 0) && ((mapsMost) <? count))}
+
+theorem{name: mapNeverHoldsMoreThanItsMostRegions, parameters: [anonymous : Nat, rights : Nat, size : Nat, next : Nat, count : Nat], statement: ((breaksMapNeverHoldsMoreThanItsMostRegions anonymous rights size next count) = false), proof: linear_arithmetic{definitions: [breaksMapNeverHoldsMoreThanItsMostRegions, mapMost, mapRefusal, mapsMost]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEachRefusalIsItsError, parameters: [], result: Bool, body: (not ((((((writeRefusal 3 1) =? 9) && ((writeRefusal 1 0) =? 14)) && (((readRefusal 0 0 1) =? 9) && ((readRefusal 1 0 0) =? 14))) && ((((openRefusal 0 1 0) =? 14) && ((openRefusal 1 0 0) =? 2)) && (((openRefusal 1 1 1) =? 30) && ((seekRefusal 0 1 0) =? 29)))) && (((((seekRefusal 0 0 0) =? 9) && ((seekRefusal 1 0 3) =? 22)) && (((statRefusal 0 1 1) =? 14) && ((statRefusal 1 0 0) =? 9))) && ((((statAtRefusal 1 1 0) =? 2) && ((mapRefusal 0 3 4096 0 0) =? 9)) && (((mapRefusal 1 6 4096 0 0) =? 13) && ((mapRefusal 1 3 0 0 0) =? 12))))))}
+
+theorem{name: eachRefusalIsItsError, parameters: [], statement: ((breaksEachRefusalIsItsError) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksProtectNeverGivesWritableAndRunnableMemory, parameters: [], result: Bool, body: (not ((((protectAnswer 6) =? (refusedWith 13)) && (((protectAnswer 7) =? (refusedWith 13)) && ((protectAnswer 1) =? 0))) && (((protectAnswer 3) =? 0) && (((protectAnswer 5) =? 0) && ((protectAnswer 0) =? 0)))))}
+
+theorem{name: protectNeverGivesWritableAndRunnableMemory, parameters: [], statement: ((breaksProtectNeverGivesWritableAndRunnableMemory) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksExitKeepsTheCodeModulo256, parameters: [], result: Bool, body: (not ((((endingOf (Kernel.Calls::callExit) 300) =? 44) && ((endingOf (Kernel.Calls::callExitGroup) 7) =? 7)) && (((endingOf (Kernel.Calls::callExitGroup) 256) =? 0) && ((endingOf (Kernel.Calls::callWrite) 1) =? 256))))}
+
+theorem{name: exitKeepsTheCodeModulo256, parameters: [], statement: ((breaksExitKeepsTheCodeModulo256) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPlainCallsAnswerTheirFixedNumbers, parameters: [], result: Bool, body: (not (((((plainAnswer (Kernel.Calls::callGetpid)) =? 1) && ((plainAnswer (Kernel.Calls::callGettid)) =? 1)) && (((plainAnswer (Kernel.Calls::callSetTidAddress)) =? 1) && (((plainAnswer (Kernel.Calls::callGetuid)) =? 0) && ((plainAnswer (Kernel.Calls::callFutex)) =? 0)))) && ((((plainAnswer (Kernel.Calls::callMunmap)) =? 0) && ((plainAnswer (Kernel.Calls::callIoctl)) =? (refusedWith 25))) && (((plainAnswer (Kernel.Calls::callReadlinkat)) =? (refusedWith 2)) && (((plainAnswer (Kernel.Calls::callPrlimit)) =? (refusedWith 38)) && ((plainAnswer (Kernel.Calls::noCall)) =? (refusedWith 38)))))))}
+
+theorem{name: plainCallsAnswerTheirFixedNumbers, parameters: [], statement: ((breaksPlainCallsAnswerTheirFixedNumbers) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFcntlAnswersOnlyTheTwoAskedQuestions, parameters: [], result: Bool, body: (not ((((fcntlAnswer 1 3) =? 2) && ((fcntlAnswer 0 1) =? 0)) && (((fcntlAnswer 1 4) =? (refusedWith 22)) && ((fcntlAnswer 5 3) =? (refusedWith 22)))))}
+
+theorem{name: fcntlAnswersOnlyTheTwoAskedQuestions, parameters: [], statement: ((breaksFcntlAnswersOnlyTheTwoAskedQuestions) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEachFileNumberNamesItsOwnContent, parameters: [place : Nat], result: Bool, body: (not ((contentPlace (place + (firstFileNumber))) =? place))}
+
+theorem{name: eachFileNumberNamesItsOwnContent, parameters: [place : Nat], statement: ((breaksEachFileNumberNamesItsOwnContent place) = false), proof: linear_arithmetic{definitions: [breaksEachFileNumberNamesItsOwnContent, contentPlace, firstFileNumber]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNoFileIsNumberZero, parameters: [], result: Bool, body: (not (0 <? (firstFileNumber)))}
+
+theorem{name: noFileIsNumberZero, parameters: [], statement: ((breaksNoFileIsNumberZero) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpenOfAPathNotInTheTreeIsNoEntry, parameters: [pathOk : Nat, found : Nat, writing : Nat, held : Nat], result: Bool, body: (((pathOk =? 1) && (not (found =? 1))) && (not ((openOutcome pathOk found writing held) =? 2)))}
+
+theorem{name: openOfAPathNotInTheTreeIsNoEntry, parameters: [pathOk : Nat, found : Nat, writing : Nat, held : Nat], statement: ((breaksOpenOfAPathNotInTheTreeIsNoEntry pathOk found writing held) = false), proof: linear_arithmetic{definitions: [breaksOpenOfAPathNotInTheTreeIsNoEntry, openOutcome, openRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStatOfAPathNotInTheTreeIsNoEntry, parameters: [pathOk : Nat, may : Nat, found : Nat, held : Nat], result: Bool, body: ((((pathOk =? 1) && (may =? 1)) && (not (found =? 1))) && (not ((statAtOutcome pathOk may found held) =? 2)))}
+
+theorem{name: statOfAPathNotInTheTreeIsNoEntry, parameters: [pathOk : Nat, may : Nat, found : Nat, held : Nat], statement: ((breaksStatOfAPathNotInTheTreeIsNoEntry pathOk may found held) = false), proof: linear_arithmetic{definitions: [breaksStatOfAPathNotInTheTreeIsNoEntry, statAtOutcome, statAtRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAHeldObjectServesOnlyItsOwnKappa, parameters: [sameKappa : Nat, fact : Nat], result: Bool, body: ((not (sameKappa =? 1)) && (not ((heldMatch sameKappa fact) =? 0)))}
+
+theorem{name: aHeldObjectServesOnlyItsOwnKappa, parameters: [sameKappa : Nat, fact : Nat], statement: ((breaksAHeldObjectServesOnlyItsOwnKappa sameKappa fact) = false), proof: linear_arithmetic{definitions: [breaksAHeldObjectServesOnlyItsOwnKappa, heldMatch]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAnObjectOfItsKappaWithFactOneServes, parameters: [sameKappa : Nat, fact : Nat], result: Bool, body: (((sameKappa =? 1) && (fact =? 1)) && (not ((heldMatch sameKappa fact) =? 1)))}
+
+theorem{name: anObjectOfItsKappaWithFactOneServes, parameters: [sameKappa : Nat, fact : Nat], statement: ((breaksAnObjectOfItsKappaWithFactOneServes sameKappa fact) = false), proof: linear_arithmetic{definitions: [breaksAnObjectOfItsKappaWithFactOneServes, heldMatch]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpenOfAHeldFileIsAnswered, parameters: [pathOk : Nat, found : Nat, writing : Nat, held : Nat], result: Bool, body: (((((pathOk =? 1) && (found =? 1)) && (writing =? 0)) && (held =? 1)) && (not ((openOutcome pathOk found writing held) =? 0)))}
+
+theorem{name: openOfAHeldFileIsAnswered, parameters: [pathOk : Nat, found : Nat, writing : Nat, held : Nat], statement: ((breaksOpenOfAHeldFileIsAnswered pathOk found writing held) = false), proof: linear_arithmetic{definitions: [breaksOpenOfAHeldFileIsAnswered, openOutcome, openRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOpenOfAFileNotHeldWantsIt, parameters: [pathOk : Nat, found : Nat, writing : Nat, held : Nat], result: Bool, body: (((((pathOk =? 1) && (found =? 1)) && (writing =? 0)) && (not (held =? 1))) && (not ((openOutcome pathOk found writing held) =? 4096)))}
+
+theorem{name: openOfAFileNotHeldWantsIt, parameters: [pathOk : Nat, found : Nat, writing : Nat, held : Nat], statement: ((breaksOpenOfAFileNotHeldWantsIt pathOk found writing held) = false), proof: linear_arithmetic{definitions: [breaksOpenOfAFileNotHeldWantsIt, openOutcome, openRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStatOfAFileNotHeldWantsIt, parameters: [pathOk : Nat, may : Nat, found : Nat, held : Nat], result: Bool, body: (((((pathOk =? 1) && (may =? 1)) && (found =? 1)) && (not (held =? 1))) && (not ((statAtOutcome pathOk may found held) =? 4096)))}
+
+theorem{name: statOfAFileNotHeldWantsIt, parameters: [pathOk : Nat, may : Nat, found : Nat, held : Nat], statement: ((breaksStatOfAFileNotHeldWantsIt pathOk may found held) = false), proof: linear_arithmetic{definitions: [breaksStatOfAFileNotHeldWantsIt, statAtOutcome, statAtRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAHeldObjectWhoseFactIsNotOneNeverServes, parameters: [sameKappa : Nat, fact : Nat], result: Bool, body: ((not (fact =? 1)) && (not ((heldMatch sameKappa fact) =? 0)))}
+
+theorem{name: aHeldObjectWhoseFactIsNotOneNeverServes, parameters: [sameKappa : Nat, fact : Nat], statement: ((breaksAHeldObjectWhoseFactIsNotOneNeverServes sameKappa fact) = false), proof: linear_arithmetic{definitions: [breaksAHeldObjectWhoseFactIsNotOneNeverServes, heldMatch]}, axioms: [Quot.sound, propext]}
+
+\end{semanticmodule}
+\end{lexlean}

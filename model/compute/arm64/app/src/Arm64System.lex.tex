@@ -1,0 +1,625 @@
+\begin{lexlean}{Arm64System}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64}
+\importmodule{Arm64Float}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: illegalReturn, parameters: [], result: Nat, body: 7}
+
+definition{name: hvcRefused, parameters: [], result: Nat, body: 8}
+
+definition{name: smcRefused, parameters: [], result: Nat, body: 9}
+
+definition{name: waiting, parameters: [], result: Nat, body: 10}
+
+definition{name: classUnknown, parameters: [], result: Nat, body: 0}
+
+definition{name: classSvc, parameters: [], result: Nat, body: 21}
+
+definition{name: classSystemAccess, parameters: [], result: Nat, body: 24}
+
+structure{name: Sys, type_parameters: [], parameters: [], fields: [{name: cpu, type: Arm64::Cpu}, {name: el, type: Nat}, {name: spSel, type: Nat}, {name: bank0, type: Nat}, {name: bank1, type: Nat}, {name: elr, type: Nat}, {name: spsr, type: Nat}, {name: esr, type: Nat}, {name: far, type: Nat}, {name: vbar, type: Nat}, {name: daif, type: Nat}, {name: store, type: (List (List Nat))}, {name: count, type: Nat}]}
+
+definition{name: sysOf, parameters: [cpu : Arm64::Cpu, el : Nat, spSel : Nat, bank0 : Nat, bank1 : Nat, elr : Nat, spsr : Nat, esr : Nat, far : Nat, vbar : Nat, daif : Nat, store : (List (List Nat)), count : Nat], result: Sys, body: (record Sys {cpu := cpu, el := el, spSel := spSel, bank0 := bank0, bank1 := bank1, elr := elr, spsr := spsr, esr := esr, far := far, vbar := vbar, daif := daif, store := store, count := count})}
+
+definition{name: bankOf, parameters: [el : Nat, spSel : Nat], result: Nat, body: (if (el =? 0) then 0 else (if (spSel =? 1) then 1 else 0))}
+
+definition{name: modeOf, parameters: [el : Nat, spSel : Nat], result: Nat, body: (if (el =? 0) then 0 else (if (spSel =? 1) then 5 else 4))}
+
+definition{name: elOfMode, parameters: [m : Nat], result: Nat, body: (if (m =? 0) then 0 else 1)}
+
+definition{name: spSelOfMode, parameters: [m : Nat], result: Nat, body: (if (m =? 5) then 1 else 0)}
+
+definition{name: vectorOffset, parameters: [fromEl : Nat, spSel : Nat], result: Nat, body: (if (fromEl =? 0) then 1024 else (if (spSel =? 1) then 512 else 0))}
+
+definition{name: entryMask, parameters: [], result: Nat, body: 15}
+
+definition{name: esrOf, parameters: [ec : Nat, iss : Nat], result: Nat, body: ((33554432 + (prim multiply 67108864 ec : Nat)) + iss)}
+
+definition{name: returnOutcome, parameters: [m : Nat, aarch32 : Nat], result: Nat, body: (if ((aarch32 =? 0) && (((m =? 0) || (m =? 4)) || (m =? 5))) then 0 else 7)}
+
+definition{name: eretOutcome, parameters: [el : Nat], result: Nat, body: (if (el =? 0) then 1 else 0)}
+
+definition{name: callRefusal, parameters: [kind : Nat], result: Nat, body: (if (kind =? 2) then 8 else (if (kind =? 3) then 9 else 0))}
+
+definition{name: waitOutcome, parameters: [crm : Nat, op2 : Nat], result: Nat, body: (if ((crm =? 0) && (op2 =? 3)) then 10 else 0)}
+
+definition{name: maintenanceOutcome, parameters: [crn : Nat, crm : Nat, op1 : Nat, op2 : Nat], result: Nat, body: (if (crn =? 8) then 1 else (if ((crn =? 7) && (not (((crm =? 8) || (crm =? 9)) || (((op1 =? 3) && (crm =? 4)) && (op2 =? 1))))) then 1 else 0))}
+
+definition{name: classOfStop, parameters: [stop : Nat], result: Nat, body: (if (stop =? 5) then 21 else 0)}
+
+definition{name: accessOutcome, parameters: [el : Nat, listed : Nat, el0May : Nat, readOnly : Nat, write : Nat], result: Nat, body: (if (not (listed =? 1)) then 1 else (if ((el =? 0) && (not (el0May =? 1))) then 2 else (if ((write =? 1) && (readOnly =? 1)) then 1 else 0)))}
+
+definition{name: hasIn, parameters: [xs : (List Nat), x : Nat], result: Nat, body: (match xs | List.nil => 0 | List.cons a rest => (if (a =? x) then 1 else (hasIn rest x))), recursive_argument: xs}
+
+definition{name: specialRegisters, parameters: [], result: (List Nat), body: (cons 55824 (cons 55825 (cons 49682 (cons 49680 (cons 49672 (cons 49665 (cons 49664 (cons 49808 (cons 49920 (cons 50688 (cons 57089 (cons 57090 (cons 57112 (cons 57113 (nil Nat)))))))))))))))}
+
+definition{name: storedRegisters, parameters: [], result: (List Nat), body: (cons 55840 (cons 55841 (cons 49280 (cons 49282 (cons 49408 (cons 49409 (cons 49410 (cons 50448 (cons 50456 (cons 50817 (cons 50820 (cons 56962 (cons 56963 (cons 57088 (cons 50952 (cons 32786 (cons 57114 (cons 53248 (cons 32900 (cons 32924 (nil Nat)))))))))))))))))))))}
+
+definition{name: readOnlyRegisters, parameters: [], result: (List Nat), body: (cons 57089 (cons 57090 (cons 49682 (cons 49152 (cons 49157 (cons 49184 (cons 49185 (cons 49192 (cons 49200 (cons 49201 (cons 49208 (cons 49209 (cons 49210 (cons 55297 (cons 55303 (cons 49158 (cons 51200 (cons 51201 (cons 51207 (cons 32908 (nil Nat)))))))))))))))))))))}
+
+definition{name: el0Readable, parameters: [], result: (List Nat), body: (cons 55840 (cons 55841 (cons 55824 (cons 56962 (cons 56963 (cons 55297 (cons 55303 (cons 57088 (nil Nat)))))))))}
+
+definition{name: el0Writable, parameters: [], result: (List Nat), body: (cons 55840 (cons 55841 (cons 55824 (cons 56962 (nil Nat)))))}
+
+definition{name: idValue, parameters: [enc : Nat], result: Nat, body: (if (enc =? 49152) then 0 else (if (enc =? 49157) then 2147483648 else (if (enc =? 49184) then 17 else (if (enc =? 49185) then 0 else (if (enc =? 49192) then 0 else (if (enc =? 49200) then 0 else (if (enc =? 49201) then 0 else (if (enc =? 49208) then 251658240 else (if (enc =? 49209) then 0 else (if (enc =? 49210) then 0 else (if (enc =? 55297) then 2147794948 else (if (enc =? 55303) then 20 else 0))))))))))))}
+
+definition{name: idSpace, parameters: [enc : Nat], result: Nat, body: (if ((49160 <=? enc) && (enc <=? 49215)) then 1 else 0)}
+
+definition{name: readOnlyOf, parameters: [enc : Nat], result: Nat, body: (if ((idSpace enc) =? 1) then 1 else (hasIn (readOnlyRegisters) enc))}
+
+definition{name: breakpoints, parameters: [], result: Nat, body: ((prim remainder (prim quotient (idValue 49192) 4096 0 : Nat) 16 0 : Nat) + 1)}
+
+definition{name: watchpoints, parameters: [], result: Nat, body: ((prim remainder (prim quotient (idValue 49192) 1048576 0 : Nat) 16 0 : Nat) + 1)}
+
+definition{name: debugNumbered, parameters: [enc : Nat], result: Nat, body: (if (((32768 <=? enc) && (enc <? 32896)) && (4 <=? (prim remainder enc 8 0 : Nat))) then (if ((prim quotient (prim remainder enc 128 0 : Nat) 8 0 : Nat) <? (if ((prim remainder enc 8 0 : Nat) <? 6) then (breakpoints) else (watchpoints))) then 1 else 0) else 0)}
+
+definition{name: listedOf, parameters: [enc : Nat], result: Nat, body: (if ((idSpace enc) =? 1) then 1 else (if ((debugNumbered enc) =? 1) then 1 else (if (((hasIn (specialRegisters) enc) =? 1) || (((hasIn (storedRegisters) enc) =? 1) || ((hasIn (readOnlyRegisters) enc) =? 1))) then 1 else 0)))}
+
+definition{name: rowAt, parameters: [row : (List Nat), i : Nat], result: Nat, body: (match row | List.nil => 0 | List.cons a rest => (match i | Nat.zero => a | Nat.succ j => (rowAt rest j))), recursive_argument: row}
+
+definition{name: lookupIn, parameters: [rows : (List (List Nat)), enc : Nat], result: Nat, body: (match rows | List.nil => 0 | List.cons row rest => (if ((rowAt row 0) =? enc) then (rowAt row 1) else (lookupIn rest enc))), recursive_argument: rows}
+
+definition{name: withoutIn, parameters: [rows : (List (List Nat)), enc : Nat], result: (List (List Nat)), body: (match rows | List.nil => (nil (List Nat)) | List.cons row rest => (if ((rowAt row 0) =? enc) then (withoutIn rest enc) else (cons row (withoutIn rest enc)))), recursive_argument: rows}
+
+definition{name: setIn, parameters: [rows : (List (List Nat)), enc : Nat, v : Nat], result: (List (List Nat)), body: (cons (cons enc (cons v (nil Nat))) (withoutIn rows enc))}
+
+definition{name: timerFires, parameters: [ctl : Nat, cval : Nat, count : Nat], result: Nat, body: (if ((((prim remainder ctl 2 0 : Nat) =? 1) && ((prim remainder (prim quotient ctl 2 0 : Nat) 2 0 : Nat) =? 0)) && (cval <=? count)) then 1 else 0)}
+
+definition{name: irqDueOf, parameters: [ctl : Nat, cval : Nat, count : Nat, daif : Nat], result: Nat, body: (if ((prim remainder (prim quotient daif 2 0 : Nat) 2 0 : Nat) =? 1) then 0 else (timerFires ctl cval count))}
+
+definition{name: tvalOf, parameters: [cval : Nat, count : Nat], result: Nat, body: (prim remainder (Arm64::adds (Arm64::all) cval (Arm64::inverse (Arm64::all) count) 1) 4294967296 0 : Nat)}
+
+definition{name: cvalFromTval, parameters: [v : Nat, count : Nat], result: Nat, body: (let t : Nat := (prim remainder v 4294967296 0 : Nat); (Arm64::adds (Arm64::all) count (if (t <? 2147483648) then t else (18446744069414584320 + t)) 0))}
+
+definition{name: irqOffset, parameters: [fromEl : Nat, spSel : Nat], result: Nat, body: ((vectorOffset fromEl spSel) + 128)}
+
+definition{name: exclusiveMark, parameters: [], result: Nat, body: 65536}
+
+definition{name: markUse, parameters: [code : Nat], result: Nat, body: (if (((Arm64::field code 16777216 64) =? 8) && ((Arm64::field code 8388608 2) =? 0)) then (if ((Arm64::field code 4194304 2) =? 1) then 1 else 2) else 0)}
+
+definition{name: statusOf, parameters: [mark : Nat], result: Nat, body: (if (mark =? 1) then 0 else 1)}
+
+definition{name: markAfter, parameters: [store : (List (List Nat)), use : Nat], result: (List (List Nat)), body: (if (use =? 1) then (setIn store (exclusiveMark) 1) else (withoutIn store (exclusiveMark)))}
+
+definition{name: moved, parameters: [s : Sys, e : Nat, p : Nat], result: Sys, body: (let ob : Nat := (bankOf (project s el) (project s spSel)); (let nb : Nat := (bankOf e p); (let cur : Nat := (Arm64::raw (project s cpu) 31); (let b0 : Nat := (if (ob =? 0) then cur else (project s bank0)); (let b1 : Nat := (if (ob =? 1) then cur else (project s bank1)); (if (ob =? nb) then (sysOf (project s cpu) e p (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count)) else (sysOf (Arm64::setRaw (project s cpu) 31 (if (nb =? 0) then b0 else b1)) e p b0 b1 (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count))))))))}
+
+definition{name: withCpu, parameters: [s : Sys, c : Arm64::Cpu], result: Sys, body: (sysOf c (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count))}
+
+definition{name: taken, parameters: [s : Sys, ec : Nat, iss : Nat, back : Nat], result: Sys, body: (let saved : Nat := (((prim multiply 268435456 (project (project s cpu) flags) : Nat) + (prim multiply (project s daif) 64 : Nat)) + (modeOf (project s el) (project s spSel))); (let off : Nat := (vectorOffset (project s el) (project s spSel)); (let t : Sys := (moved s 1 1); (sysOf (Arm64::halt (Arm64::go (project t cpu) (Arm64::adds (Arm64::all) (project s vbar) off 0)) 0) 1 1 (project t bank0) (project t bank1) back saved (esrOf ec iss) (project s far) (project s vbar) (entryMask) (withoutIn (project s store) (exclusiveMark)) (project s count)))))}
+
+definition{name: returned, parameters: [s : Sys], result: Sys, body: (let m : Nat := (prim remainder (project s spsr) 16 0 : Nat); (if (not ((returnOutcome m (prim remainder (prim quotient (project s spsr) 16 0 : Nat) 2 0 : Nat)) =? 0)) then (withCpu s (Arm64::halt (project s cpu) 7)) else (let t : Sys := (moved s (elOfMode m) (spSelOfMode m)); (let c : Arm64::Cpu := (project t cpu); (sysOf (record Arm64::Cpu {regs := (project c regs), parts := (project c parts), pc := (project s elr), flags := (prim remainder (prim quotient (project s spsr) 268435456 0 : Nat) 16 0 : Nat), stop := 0, rights := (project c rights), space := (project c space)}) (project t el) (project t spSel) (project t bank0) (project t bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (prim remainder (prim quotient (project s spsr) 64 0 : Nat) 16 0 : Nat) (withoutIn (project s store) (exclusiveMark)) (project s count))))))}
+
+definition{name: ticked, parameters: [s : Sys], result: Sys, body: (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) ((project s count) + 1))}
+
+definition{name: takenIrq, parameters: [s : Sys], result: Sys, body: (let saved : Nat := (((prim multiply 268435456 (project (project s cpu) flags) : Nat) + (prim multiply (project s daif) 64 : Nat)) + (modeOf (project s el) (project s spSel))); (let off : Nat := (irqOffset (project s el) (project s spSel)); (let t : Sys := (moved s 1 1); (sysOf (Arm64::halt (Arm64::go (project t cpu) (Arm64::adds (Arm64::all) (project s vbar) off 0)) 0) 1 1 (project t bank0) (project t bank1) (project (project s cpu) pc) saved (project s esr) (project s far) (project s vbar) (entryMask) (withoutIn (project s store) (exclusiveMark)) (project s count)))))}
+
+definition{name: woken, parameters: [s : Sys], result: Sys, body: (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (if ((project s count) <? (lookupIn (project s store) 57114)) then (lookupIn (project s store) 57114) else (project s count)))}
+
+definition{name: irqDue, parameters: [s : Sys], result: Nat, body: (irqDueOf (lookupIn (project s store) 57113) (lookupIn (project s store) 57114) (project s count) (project s daif))}
+
+definition{name: lockStatus, parameters: [unlocked : Nat], result: Nat, body: (if (unlocked =? 1) then 8 else 10)}
+
+definition{name: readSys, parameters: [s : Sys, enc : Nat], result: Nat, body: (if (enc =? 32908) then (lockStatus (lookupIn (project s store) 32900)) else (if (enc =? 55824) then (prim multiply 268435456 (project (project s cpu) flags) : Nat) else (if (enc =? 55825) then (prim multiply (project s daif) 64 : Nat) else (if (enc =? 49682) then (prim multiply (project s el) 4 : Nat) else (if (enc =? 49680) then (project s spSel) else (if (enc =? 49672) then (if ((bankOf (project s el) (project s spSel)) =? 0) then (Arm64::raw (project s cpu) 31) else (project s bank0)) else (if (enc =? 49665) then (project s elr) else (if (enc =? 49664) then (project s spsr) else (if (enc =? 49808) then (project s esr) else (if (enc =? 49920) then (project s far) else (if (enc =? 50688) then (project s vbar) else (if ((enc =? 57089) || (enc =? 57090)) then (project s count) else (if (enc =? 57112) then (tvalOf (lookupIn (project s store) 57114) (project s count)) else (if (enc =? 57113) then ((prim remainder (lookupIn (project s store) 57113) 4 0 : Nat) + (prim multiply 4 (if ((lookupIn (project s store) 57114) <=? (project s count)) then 1 else 0) : Nat)) else (if ((readOnlyOf enc) =? 1) then (idValue enc) else (lookupIn (project s store) enc))))))))))))))))}
+
+definition{name: writeSys, parameters: [s : Sys, enc : Nat, v : Nat], result: Sys, body: (if (enc =? 32900) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (setIn (project s store) 32900 (prim subtract 1 (prim remainder v 2 0 : Nat) : Nat)) (project s count)) else (if (enc =? 32924) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (setIn (project s store) 32924 (prim remainder v 2 0 : Nat)) (project s count)) else (if (enc =? 55824) then (sysOf (record Arm64::Cpu {regs := (project (project s cpu) regs), parts := (project (project s cpu) parts), pc := (project (project s cpu) pc), flags := (prim remainder (prim quotient v 268435456 0 : Nat) 16 0 : Nat), stop := (project (project s cpu) stop), rights := (project (project s cpu) rights), space := (project (project s cpu) space)}) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count)) else (if (enc =? 55825) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (prim remainder (prim quotient v 64 0 : Nat) 16 0 : Nat) (project s store) (project s count)) else (if (enc =? 49680) then (moved s (project s el) (prim remainder v 2 0 : Nat)) else (if (enc =? 49672) then (if ((bankOf (project s el) (project s spSel)) =? 0) then (sysOf (Arm64::setRaw (project s cpu) 31 v) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count)) else (sysOf (project s cpu) (project s el) (project s spSel) v (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count))) else (if (enc =? 49665) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) v (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count)) else (if (enc =? 49664) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) v (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count)) else (if (enc =? 49808) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) v (project s far) (project s vbar) (project s daif) (project s store) (project s count)) else (if (enc =? 49920) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) v (project s vbar) (project s daif) (project s store) (project s count)) else (if (enc =? 50688) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) v (project s daif) (project s store) (project s count)) else (if (enc =? 57112) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (setIn (project s store) 57114 (cvalFromTval v (project s count))) (project s count)) else (if (enc =? 57113) then (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (setIn (project s store) 57113 (prim remainder v 4 0 : Nat)) (project s count)) else (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (setIn (project s store) enc v) (project s count)))))))))))))))}
+
+definition{name: nextOf, parameters: [s : Sys], result: Sys, body: (withCpu s (Arm64::go (project s cpu) (Arm64::nextCounter (project (project s cpu) pc))))}
+
+definition{name: accessIss, parameters: [code : Nat], result: Nat, body: (let op0 : Nat := (Arm64::field code 524288 4); (let op1 : Nat := (Arm64::field code 65536 8); (let crn : Nat := (Arm64::field code 4096 16); (let crm : Nat := (Arm64::field code 256 16); (let op2 : Nat := (Arm64::field code 32 8); ((((((prim multiply 1048576 op0 : Nat) + (prim multiply 131072 op2 : Nat)) + (prim multiply 16384 op1 : Nat)) + (prim multiply crn 1024 : Nat)) + ((prim multiply (Arm64::field code 1 32) 32 : Nat) + (prim multiply crm 2 : Nat))) + (Arm64::field code 2097152 2)))))))}
+
+definition{name: instructionNotModelled, parameters: [], result: Nat, body: 16}
+
+definition{name: notModelled, parameters: [s : Sys], result: Sys, body: (withCpu s (Arm64::halt (project s cpu) (instructionNotModelled)))}
+
+definition{name: belowItsLevel, parameters: [el : Nat, code : Nat], result: Bool, body: ((el =? 0) && (not ((Arm64::field code 65536 8) =? 3)))}
+
+definition{name: accessed, parameters: [s : Sys, code : Nat], result: Sys, body: (let enc : Nat := (((((prim multiply 16384 (Arm64::field code 524288 4) : Nat) + (prim multiply (Arm64::field code 65536 8) 2048 : Nat)) + (prim multiply (Arm64::field code 4096 16) 128 : Nat)) + (prim multiply (Arm64::field code 256 16) 8 : Nat)) + (Arm64::field code 32 8)); (let write : Nat := (if ((Arm64::field code 2097152 2) =? 1) then 0 else 1); (let may : Nat := (if ((write =? 0) && (enc =? 57090)) then (prim remainder (prim quotient (lookupIn (project s store) 50952) 2 0 : Nat) 2 0 : Nat) else (if ((write =? 0) && (enc =? 57089)) then (prim remainder (lookupIn (project s store) 50952) 2 0 : Nat) else (if (write =? 1) then (hasIn (el0Writable) enc) else (hasIn (el0Readable) enc)))); (let o : Nat := (accessOutcome (project s el) (if ((write =? 0) && (enc =? 32900)) then 0 else (listedOf enc)) may (readOnlyOf enc) write); (let rt : Nat := (Arm64::field code 1 32); (if (o =? 1) then (if (((listedOf enc) =? 1) || (belowItsLevel (project s el) code)) then (taken s 0 0 (project (project s cpu) pc)) else (notModelled s)) else (if (o =? 2) then (taken s 24 (accessIss code) (project (project s cpu) pc)) else (if (write =? 1) then (nextOf (writeSys s enc (Arm64::reg (project s cpu) rt))) else (withCpu s (Arm64::give (project s cpu) rt (readSys s enc)))))))))))}
+
+definition{name: bitAnd4, parameters: [a : Nat, b : Nat, i : Nat], result: Nat, body: (match i | Nat.zero => 0 | Nat.succ j => ((prim multiply (bitAnd4 (prim quotient a 2 0 : Nat) (prim quotient b 2 0 : Nat) j) 2 : Nat) + (if (((prim remainder a 2 0 : Nat) =? 1) && ((prim remainder b 2 0 : Nat) =? 1)) then 1 else 0))), recursive_argument: i}
+
+definition{name: pstateSet, parameters: [s : Sys, code : Nat], result: Sys, body: (let op1 : Nat := (Arm64::field code 65536 8); (let op2 : Nat := (Arm64::field code 32 8); (let crm : Nat := (Arm64::field code 256 16); (if ((project s el) =? 0) then (taken s 24 (accessIss code) (project (project s cpu) pc)) else (if ((op1 =? 3) && (op2 =? 6)) then (nextOf (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (prim subtract ((project s daif) + crm) (bitAnd4 (project s daif) crm 4) : Nat) (project s store) (project s count))) else (if ((op1 =? 3) && (op2 =? 7)) then (nextOf (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (prim subtract (project s daif) (bitAnd4 (project s daif) crm 4) : Nat) (project s store) (project s count))) else (if ((op1 =? 0) && (op2 =? 5)) then (nextOf (moved s 1 (prim remainder crm 2 0 : Nat))) else (notModelled s))))))))}
+
+definition{name: landed, parameters: [s : Sys, code : Nat, here : Nat, c : Arm64::Cpu], result: Sys, body: (if (((project c stop) =? 5) || ((project c stop) =? 17)) then (taken s (classOfStop (project c stop)) (if ((project c stop) =? 5) then (Arm64::field code 32 65536) else 0) (if ((project c stop) =? 5) then (here + 4) else here)) else (if ((project c stop) =? 2) then (notModelled s) else (withCpu s c)))}
+
+definition{name: withStore, parameters: [s : Sys, store : (List (List Nat))], result: Sys, body: (sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) store (project s count))}
+
+definition{name: vectorKey, parameters: [], result: Nat, body: 65537}
+
+definition{name: rowOf, parameters: [rows : (List (List Nat)), enc : Nat], result: (List Nat), body: (match rows | List.nil => (nil Nat) | List.cons row rest => (if ((rowAt row 0) =? enc) then row else (rowOf rest enc))), recursive_argument: rows}
+
+definition{name: vectorsOf, parameters: [rows : (List (List Nat))], result: (List Nat), body: (match (rowOf rows (vectorKey)) | List.nil => (Arm64::zeroCells 64) | List.cons key halves => halves)}
+
+definition{name: fpMay, parameters: [s : Sys], result: Bool, body: (let f : Nat := (Arm64::field (lookupIn (project s store) 49282) 1048576 4); (if ((project s el) =? 0) then (f =? 3) else ((f =? 1) || (f =? 3))))}
+
+definition{name: fpIss, parameters: [], result: Nat, body: 31457280}
+
+definition{name: raisedIn, parameters: [rows : (List (List Nat)), flags : Nat], result: (List (List Nat)), body: (if (flags =? 0) then rows else (setIn rows 55841 (Arm64::bitsOr (lookupIn rows 55841) flags)))}
+
+definition{name: floated, parameters: [s : Sys, code : Nat, here : Nat], result: Sys, body: (if (not (fpMay s)) then (taken s 7 (fpIss) here) else (if ((not ((Arm64Float::floatKind code) =? 0)) && (((Arm64Float::openedKind code) =? 0) || (not ((lookupIn (project s store) 55840) =? 0)))) then (notModelled s) else (let done : Arm64Float::Vec := (Arm64Float::systemPart (Arm64Float::vecWith (project s cpu) (vectorsOf (project s store))) code); (let c : Arm64::Cpu := (project done cpu); (if ((project c stop) =? 0) then (withCpu (withStore s (raisedIn (cons (cons (vectorKey) (project done vectors)) (withoutIn (project s store) (vectorKey))) (project done raised))) c) else (if ((project c stop) =? 14) then (notModelled s) else (landed s code here c)))))))}
+
+definition{name: encOf, parameters: [code : Nat], result: Nat, body: (((((prim multiply 16384 (Arm64::field code 524288 4) : Nat) + (prim multiply (Arm64::field code 65536 8) 2048 : Nat)) + (prim multiply (Arm64::field code 4096 16) 128 : Nat)) + (prim multiply (Arm64::field code 256 16) 8 : Nat)) + (Arm64::field code 32 8))}
+
+definition{name: fpGuarded, parameters: [s : Sys, code : Nat], result: Sys, body: (if (((encOf code) =? 55840) || ((encOf code) =? 55841)) then (if (not (fpMay s)) then (taken s 7 (fpIss) (project (project s cpu) pc)) else (if ((((Arm64::field code 2097152 2) =? 0) && ((encOf code) =? 55840)) && (not ((Arm64::reg (project s cpu) (Arm64::field code 1 32)) =? 0))) then (notModelled s) else (accessed s code))) else (accessed s code))}
+
+definition{name: exclusiveStep, parameters: [s : Sys, code : Nat, here : Nat], result: Sys, body: (let use : Nat := (markUse code); (if ((use =? 2) && (((statusOf (lookupIn (project s store) (exclusiveMark))) =? 1) && (Arm64::exclusiveKnown code))) then (nextOf (withCpu s (Arm64::setReg (project s cpu) (Arm64::field code 65536 32) 1))) else (let c : Arm64::Cpu := (Arm64::exclusive (project s cpu) code); (let t : Sys := (landed s code here c); (if ((project c stop) =? 0) then (withStore t (markAfter (project s store) use)) else t)))))}
+
+definition{name: systemStep, parameters: [s : Sys, code : Nat], result: Sys, body: (let here : Nat := (project (project s cpu) pc); (if (Arm64Float::takes code) then (floated s code here) else (if (code =? 3600745440) then (if ((eretOutcome (project s el)) =? 1) then (taken s 0 0 here) else (returned s)) else (if (((Arm64::field code 2097152 2048) =? 1696) && (not ((callRefusal (Arm64::field code 1 32)) =? 0))) then (withCpu s (Arm64::halt (project s cpu) (callRefusal (Arm64::field code 1 32)))) else (if ((Arm64::field code 4194304 1024) =? 852) then (if (2 <=? (Arm64::field code 524288 4)) then (fpGuarded s code) else (if (((Arm64::field code 524288 4) =? 0) && ((Arm64::field code 4096 16) =? 4)) then (pstateSet s code) else (if (((Arm64::field code 524288 4) =? 0) && ((Arm64::field code 4096 16) =? 2)) then (if ((waitOutcome (Arm64::field code 256 16) (Arm64::field code 32 8)) =? 10) then (if (((Arm64::field code 32 8) =? 3) && ((timerFires (lookupIn (project s store) 57113) 0 0) =? 1)) then (nextOf (woken s)) else (withCpu s (Arm64::halt (Arm64::go (project s cpu) (here + 4)) 10))) else (nextOf s)) else (if (((Arm64::field code 524288 4) =? 0) && ((Arm64::field code 4096 16) =? 3)) then (nextOf (if ((Arm64::field code 32 8) =? 2) then (withStore s (withoutIn (project s store) (exclusiveMark))) else s)) else (if ((((Arm64::field code 524288 4) =? 1) && ((Arm64::field code 2097152 2) =? 0)) && (((project s el) =? 1) && ((maintenanceOutcome (Arm64::field code 4096 16) (Arm64::field code 256 16) (Arm64::field code 65536 8) (Arm64::field code 32 8)) =? 1))) then (nextOf s) else (if (belowItsLevel (project s el) code) then (taken s 0 0 here) else (notModelled s))))))) else (if ((markUse code) =? 0) then (landed s code here (Arm64::step (project s cpu) code)) else (exclusiveStep s code here)))))))}
+
+definition{name: systemRun, parameters: [fuel : Nat, s : Sys], result: Sys, body: (match fuel | Nat.zero => s | Nat.succ rest => (if ((project (project s cpu) stop) =? 0) then (if ((irqDue s) =? 1) then (systemRun rest (ticked (takenIrq s))) else (systemRun rest (ticked (systemStep s (Arm64::fetched (project (project s cpu) parts) (project (project s cpu) pc)))))) else s)), recursive_argument: fuel}
+
+theorem{name: sctlrReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 49280 (cons v (nil Nat))) rows) 49280) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: cpacrReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 49282 (cons v (nil Nat))) rows) 49282) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: ttbrZeroReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 49408 (cons v (nil Nat))) rows) 49408) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: ttbrOneReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 49409 (cons v (nil Nat))) rows) 49409) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: tcrReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 49410 (cons v (nil Nat))) rows) 49410) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: mairReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 50448 (cons v (nil Nat))) rows) 50448) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: amairReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 50456 (cons v (nil Nat))) rows) 50456) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: contextidrReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 50817 (cons v (nil Nat))) rows) 50817) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: tpidrElOneReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 50820 (cons v (nil Nat))) rows) 50820) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: tpidrElZeroReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 56962 (cons v (nil Nat))) rows) 56962) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: tpidrroReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 56963 (cons v (nil Nat))) rows) 56963) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: cntfrqReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 57088 (cons v (nil Nat))) rows) 57088) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: cntkctlReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 50952 (cons v (nil Nat))) rows) 50952) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: mdscrReadsBackWhatWasWritten, parameters: [rows : (List (List Nat)), v : Nat], statement: ((lookupIn (cons (cons 32786 (cons v (nil Nat))) rows) 32786) = v), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSyndromeCarriesItsClassAndImmediate, parameters: [ec : Nat, iss : Nat], statement: ((esrOf ec iss) = ((33554432 + (prim multiply 67108864 ec : Nat)) + iss)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReturnToAarch32IsIllegal, parameters: [m : Nat], statement: ((returnOutcome m 1) = 7), proof: reflexivity{}, axioms: []}
+
+theorem{name: eachStepIsOneTickOfLogicalTime, parameters: [s : Sys], statement: ((project (ticked s) count) = ((project s count) + 1)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aDisabledTimerNeverFires, parameters: [cval : Nat, count : Nat], statement: ((timerFires 0 cval count) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aMaskedTimerNeverFires, parameters: [cval : Nat, count : Nat], statement: ((timerFires 3 cval count) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anArmedTimerFiresAtItsDeadline, parameters: [], statement: ((timerFires 1 100 100) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: anArmedTimerWaitsBeforeItsDeadline, parameters: [], statement: ((timerFires 1 100 99) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: tvalCountsDownToTheDeadline, parameters: [], statement: ((tvalOf 150 100) = 50), proof: reflexivity{}, axioms: []}
+
+theorem{name: tvalIsNegativePastTheDeadline, parameters: [], statement: ((tvalOf 100 150) = 4294967246), proof: reflexivity{}, axioms: []}
+
+theorem{name: writingTvalSetsTheDeadlineAhead, parameters: [], statement: ((cvalFromTval 20 100) = 120), proof: reflexivity{}, axioms: []}
+
+theorem{name: aNegativeTvalSetsTheDeadlineBehind, parameters: [], statement: ((cvalFromTval 4294967295 100) = 99), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIrqWaitsWhileIIsMasked, parameters: [ctl : Nat, cval : Nat, count : Nat], statement: ((irqDueOf ctl cval count 2) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIrqFromElZeroGoesToItsVector, parameters: [p : Nat], statement: ((irqOffset 0 p) = 1152), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIrqAtElOneWithSpElOneGoesToItsVector, parameters: [], statement: ((irqOffset 1 1) = 640), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIrqAtElOneWithSpElZeroGoesToItsVector, parameters: [], statement: ((irqOffset 1 0) = 128), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIrqLeavesTheSyndromeAsItWas, parameters: [s : Sys], statement: ((project (takenIrq s) esr) = (project s esr)), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIrqMasksEveryInterrupt, parameters: [s : Sys], statement: ((project (takenIrq s) daif) = 15), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIrqReturnsToTheInterruptedInstruction, parameters: [s : Sys], statement: ((project (takenIrq s) elr) = (project (project s cpu) pc)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTlbInvalidateIsANoOp, parameters: [], statement: ((maintenanceOutcome 8 7 0 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aDataCacheCleanIsANoOp, parameters: [], statement: ((maintenanceOutcome 7 10 3 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: anInstructionCacheInvalidateIsANoOp, parameters: [], statement: ((maintenanceOutcome 7 5 0 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: anAddressTranslateIsNotANoOp, parameters: [], statement: ((maintenanceOutcome 7 8 0 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: dataCacheZeroIsNotANoOp, parameters: [], statement: ((maintenanceOutcome 7 4 3 1) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anUnlistedRegisterIsAnUnknownInstruction, parameters: [el : Nat, may : Nat, readOnly : Nat, write : Nat], statement: ((accessOutcome el 0 may readOnly write) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aListedRegisterIsReadAtElOne, parameters: [readOnly : Nat], statement: ((accessOutcome 1 1 0 readOnly 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anElOneRegisterAtElZeroTraps, parameters: [readOnly : Nat, write : Nat], statement: ((accessOutcome 0 1 0 readOnly write) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIdRegisterIsNeverWrittenAtElOne, parameters: [may : Nat], statement: ((accessOutcome 1 1 may 1 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIdRegisterIsNeverWrittenAtElZeroWhenAllowed, parameters: [], statement: ((accessOutcome 0 1 1 1 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: anIdRegisterAtElZeroOtherwiseTraps, parameters: [], statement: ((accessOutcome 0 1 0 1 1) = 2), proof: reflexivity{}, axioms: []}
+
+definition{name: breaksTheExceptionLevelIsOnlyZeroOrOne, parameters: [m : Nat], result: Bool, body: (not ((elOfMode m) <=? 1))}
+
+theorem{name: theExceptionLevelIsOnlyZeroOrOne, parameters: [m : Nat], statement: ((breaksTheExceptionLevelIsOnlyZeroOrOne m) = false), proof: linear_arithmetic{definitions: [breaksTheExceptionLevelIsOnlyZeroOrOne, elOfMode]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksHvcIsRefusedByItsNumber, parameters: [], result: Bool, body: (not ((callRefusal 2) =? 8))}
+
+theorem{name: hvcIsRefusedByItsNumber, parameters: [], statement: ((breaksHvcIsRefusedByItsNumber) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSmcIsRefusedByItsNumber, parameters: [], result: Bool, body: (not ((callRefusal 3) =? 9))}
+
+theorem{name: smcIsRefusedByItsNumber, parameters: [], statement: ((breaksSmcIsRefusedByItsNumber) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSvcAtElZeroGoesToTheLowerLevelVector, parameters: [p : Nat], result: Bool, body: (not ((vectorOffset 0 p) =? 1024))}
+
+theorem{name: svcAtElZeroGoesToTheLowerLevelVector, parameters: [p : Nat], statement: ((breaksSvcAtElZeroGoesToTheLowerLevelVector p) = false), proof: linear_arithmetic{definitions: [breaksSvcAtElZeroGoesToTheLowerLevelVector, vectorOffset]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSvcIsClassTwentyOne, parameters: [], result: Bool, body: (not ((classOfStop 5) =? 21))}
+
+theorem{name: svcIsClassTwentyOne, parameters: [], statement: ((breaksSvcIsClassTwentyOne) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAnExceptionAtElOneWithSpElOneGoesToItsVector, parameters: [], result: Bool, body: (not ((vectorOffset 1 1) =? 512))}
+
+theorem{name: anExceptionAtElOneWithSpElOneGoesToItsVector, parameters: [], statement: ((breaksAnExceptionAtElOneWithSpElOneGoesToItsVector) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAnExceptionAtElOneWithSpElZeroGoesToItsVector, parameters: [], result: Bool, body: (not ((vectorOffset 1 0) =? 0))}
+
+theorem{name: anExceptionAtElOneWithSpElZeroGoesToItsVector, parameters: [], statement: ((breaksAnExceptionAtElOneWithSpElZeroGoesToItsVector) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEntryMasksEveryInterrupt, parameters: [], result: Bool, body: (not ((entryMask) =? 15))}
+
+theorem{name: entryMasksEveryInterrupt, parameters: [], statement: ((breaksEntryMasksEveryInterrupt) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAReturnToElZeroIsLegal, parameters: [], result: Bool, body: (not ((returnOutcome 0 0) =? 0))}
+
+theorem{name: aReturnToElZeroIsLegal, parameters: [], statement: ((breaksAReturnToElZeroIsLegal) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAReturnToElOneWithSpElZeroIsLegal, parameters: [], result: Bool, body: (not ((returnOutcome 4 0) =? 0))}
+
+theorem{name: aReturnToElOneWithSpElZeroIsLegal, parameters: [], statement: ((breaksAReturnToElOneWithSpElZeroIsLegal) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAReturnToElOneWithSpElOneIsLegal, parameters: [], result: Bool, body: (not ((returnOutcome 5 0) =? 0))}
+
+theorem{name: aReturnToElOneWithSpElOneIsLegal, parameters: [], statement: ((breaksAReturnToElOneWithSpElOneIsLegal) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEachModeNamesItsLevelAndStack, parameters: [], result: Bool, body: (not ((((elOfMode 0) =? 0) && ((spSelOfMode 0) =? 0)) && ((((elOfMode 4) =? 1) && ((spSelOfMode 4) =? 0)) && (((elOfMode 5) =? 1) && ((spSelOfMode 5) =? 1)))))}
+
+theorem{name: eachModeNamesItsLevelAndStack, parameters: [], statement: ((breaksEachModeNamesItsLevelAndStack) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAReturnToAnotherModeIsIllegal, parameters: [m : Nat, aarch32 : Nat], result: Bool, body: ((((not (m =? 0)) && (not (m =? 4))) && (not (m =? 5))) && (not ((returnOutcome m aarch32) =? 7)))}
+
+theorem{name: aReturnToAnotherModeIsIllegal, parameters: [m : Nat, aarch32 : Nat], statement: ((breaksAReturnToAnotherModeIsIllegal m aarch32) = false), proof: linear_arithmetic{definitions: [breaksAReturnToAnotherModeIsIllegal, returnOutcome]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEretAtElZeroIsUnknown, parameters: [], result: Bool, body: (not ((eretOutcome 0) =? 1))}
+
+theorem{name: eretAtElZeroIsUnknown, parameters: [], statement: ((breaksEretAtElZeroIsUnknown) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksElZeroAlwaysUsesSpElZero, parameters: [p : Nat], result: Bool, body: (not ((bankOf 0 p) =? 0))}
+
+theorem{name: elZeroAlwaysUsesSpElZero, parameters: [p : Nat], statement: ((breaksElZeroAlwaysUsesSpElZero p) = false), proof: linear_arithmetic{definitions: [bankOf, breaksElZeroAlwaysUsesSpElZero]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksElOneUsesTheStackSpSelNames, parameters: [], result: Bool, body: (not (((bankOf 1 0) =? 0) && ((bankOf 1 1) =? 1)))}
+
+theorem{name: elOneUsesTheStackSpSelNames, parameters: [], statement: ((breaksElOneUsesTheStackSpSelNames) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAnUnknownInstructionIsClassZero, parameters: [], result: Bool, body: (not ((classOfStop 2) =? 0))}
+
+theorem{name: anUnknownInstructionIsClassZero, parameters: [], statement: ((breaksAnUnknownInstructionIsClassZero) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWaitForInterruptWaits, parameters: [], result: Bool, body: (not ((waitOutcome 0 3) =? 10))}
+
+theorem{name: waitForInterruptWaits, parameters: [], statement: ((breaksWaitForInterruptWaits) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWaitForEventMovesOn, parameters: [], result: Bool, body: (not ((waitOutcome 0 2) =? 0))}
+
+theorem{name: waitForEventMovesOn, parameters: [], statement: ((breaksWaitForEventMovesOn) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: hintRow, parameters: [code : Nat], result: Nat, body: (Arm64::field code 256 16)}
+
+definition{name: hintNumber, parameters: [code : Nat], result: Nat, body: (Arm64::field code 32 8)}
+
+theorem{name: theBranchTargetMarkIsInRowFour, parameters: [], statement: ((hintRow 3573752927) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: andCarriesTheNumberWaitForEventHas, parameters: [], statement: ((hintNumber 3573752927) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBranchTargetMarkDoesNotWait, parameters: [], statement: ((waitOutcome (hintRow 3573752927) (hintNumber 3573752927)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: waitForEventItselfDoesNotWait, parameters: [], statement: ((waitOutcome (hintRow 3573751903) (hintNumber 3573751903)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: waitForInterruptItselfStillWaits, parameters: [], statement: ((waitOutcome (hintRow 3573751935) (hintNumber 3573751935)) = 10), proof: reflexivity{}, axioms: []}
+
+theorem{name: theEmptyHintDoesNotWait, parameters: [], statement: ((waitOutcome (hintRow 3573751839) (hintNumber 3573751839)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aHintOfAnotherRowWithTheInterruptNumberDoesNotWait, parameters: [], statement: ((waitOutcome 4 3) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: breaksOnlyTheFirstRowOfHintsWaits, parameters: [crm : Nat, op2 : Nat], result: Bool, body: (((waitOutcome crm op2) =? 10) && (not (crm =? 0)))}
+
+theorem{name: onlyTheFirstRowOfHintsWaits, parameters: [crm : Nat, op2 : Nat], statement: ((breaksOnlyTheFirstRowOfHintsWaits crm op2) = false), proof: linear_arithmetic{definitions: [breaksOnlyTheFirstRowOfHintsWaits, waitOutcome]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+
+theorem{name: theThirdMemoryFeatureRegisterIsInTheIdentificationSpace, parameters: [], statement: ((idSpace 49211) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: andIsListedThoughTheModelDoesNotNameIt, parameters: [], statement: ((listedOf 49211) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: andReadsZero, parameters: [], statement: ((idValue 49211) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfItAtTheKernelsLevelIsAllowed, parameters: [], statement: ((accessOutcome 1 (listedOf 49211) 0 (readOnlyOf 49211) 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteToItIsUndefined, parameters: [], statement: ((accessOutcome 1 (listedOf 49211) 0 (readOnlyOf 49211) 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfItFromAProgramIsTrapped, parameters: [], statement: ((accessOutcome 0 (listedOf 49211) 0 (readOnlyOf 49211) 0) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSpaceStartsAtItsFirstRow, parameters: [], statement: ((idSpace 49160) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: theRegisterBeforeTheSpaceIsOutside, parameters: [], statement: ((idSpace 49159) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSpaceEndsWithItsSeventhRow, parameters: [], statement: ((idSpace 49215) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: theRegisterAfterTheSpaceIsOutside, parameters: [], statement: ((idSpace 49216) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aNamedRegisterInTheSpaceKeepsItsValue, parameters: [], statement: ((readSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (nil Nat)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 0 15 (nil (List Nat)) 0) 49208) = 251658240), proof: reflexivity{}, axioms: []}
+
+definition{name: breaksEveryRegisterOfTheSpaceIsListed, parameters: [enc : Nat], result: Bool, body: (((idSpace enc) =? 1) && (not ((listedOf enc) =? 1)))}
+
+theorem{name: everyRegisterOfTheSpaceIsListed, parameters: [enc : Nat], statement: ((breaksEveryRegisterOfTheSpaceIsListed enc) = false), proof: linear_arithmetic{definitions: [breaksEveryRegisterOfTheSpaceIsListed, idSpace, listedOf]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: breaksEveryRegisterOfTheSpaceIsReadOnly, parameters: [enc : Nat], result: Bool, body: (((idSpace enc) =? 1) && (not ((readOnlyOf enc) =? 1)))}
+
+theorem{name: everyRegisterOfTheSpaceIsReadOnly, parameters: [enc : Nat], statement: ((breaksEveryRegisterOfTheSpaceIsReadOnly enc) = false), proof: linear_arithmetic{definitions: [breaksEveryRegisterOfTheSpaceIsReadOnly, idSpace, readOnlyOf]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: breaksARegisterTheModelDoesNotNameReadsZero, parameters: [enc : Nat], result: Bool, body: ((not ((enc =? 49152) || ((enc =? 49157) || ((enc =? 49184) || ((enc =? 49185) || ((enc =? 49192) || ((enc =? 49200) || ((enc =? 49201) || ((enc =? 49208) || ((enc =? 49209) || ((enc =? 49210) || ((enc =? 55297) || (enc =? 55303))))))))))))) && (not ((idValue enc) =? 0)))}
+
+theorem{name: aRegisterTheModelDoesNotNameReadsZero, parameters: [enc : Nat], statement: ((breaksARegisterTheModelDoesNotNameReadsZero enc) = false), proof: linear_arithmetic{definitions: [breaksARegisterTheModelDoesNotNameReadsZero, idValue]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: theProcessorFeatureRegisterReportsFloatingPoint, parameters: [], statement: ((Arm64::field (idValue 49184) 65536 16) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: andVectorInstructions, parameters: [], statement: ((Arm64::field (idValue 49184) 1048576 16) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theKernelsLoadAcquireExclusiveUsesTheMark, parameters: [], statement: ((markUse 2287992417) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreExclusiveUsesTheMarkToo, parameters: [], statement: ((markUse 2281929730) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theOrderedLoadDoesNotUseTheMark, parameters: [], statement: ((markUse 2296380417) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anOrdinaryLoadDoesNotUseTheMark, parameters: [], statement: ((markUse 3107979265) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: noSystemRegisterIsListedUnderTheMarksNumber, parameters: [], statement: ((listedOf (exclusiveMark)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theGreatestSystemRegisterNumberIsBelowTheMark, parameters: [], statement: (((((((prim multiply 3 16384 : Nat) + (prim multiply 7 2048 : Nat)) + (prim multiply 15 128 : Nat)) + (prim multiply 15 8 : Nat)) + 7) <? (exclusiveMark)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadExclusiveSetsTheMark, parameters: [], statement: ((lookupIn (markAfter (nil (List Nat)) 1) (exclusiveMark)) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreExclusiveClearsTheMark, parameters: [], statement: ((lookupIn (markAfter (markAfter (nil (List Nat)) 1) 2) (exclusiveMark)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: withTheMarkAStoreExclusiveAnswersZero, parameters: [], statement: ((statusOf 1) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: withoutTheMarkItAnswersOne, parameters: [], statement: ((statusOf (lookupIn (nil (List Nat)) (exclusiveMark))) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: settingTheMarkLeavesTheSystemRegistersAsTheyWere, parameters: [], statement: ((lookupIn (markAfter (setIn (nil (List Nat)) 49280 5) 1) 49280) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: clearingAMarkThatIsNotSetLeavesTheStoreAsItWas, parameters: [], statement: ((withoutIn (setIn (nil (List Nat)) 49280 5) (exclusiveMark)) = (setIn (nil (List Nat)) 49280 5)), proof: reflexivity{}, axioms: []}
+
+definition{name: breaksNoRegisterEncodingReachesTheMark, parameters: [a : Nat, b : Nat, c : Nat, d : Nat, e : Nat], result: Bool, body: ((((a <? 4) && (b <? 8)) && (((c <? 16) && (d <? 16)) && (e <? 8))) && ((((((prim multiply a 16384 : Nat) + (prim multiply b 2048 : Nat)) + (prim multiply c 128 : Nat)) + (prim multiply d 8 : Nat)) + e) =? (exclusiveMark)))}
+
+theorem{name: noRegisterEncodingReachesTheMark, parameters: [a : Nat, b : Nat, c : Nat, d : Nat, e : Nat], statement: ((breaksNoRegisterEncodingReachesTheMark a b c d e) = false), proof: linear_arithmetic{definitions: [breaksNoRegisterEncodingReachesTheMark, exclusiveMark]}, axioms: [Classical.choice, Quot.sound, propext]}
+theorem{name: theCacheLevelRegisterIsListedOutsideTheIdentificationSpace, parameters: [], statement: (((listedOf 51201) + (idSpace 51201)) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: itDescribesAMachineWithNoCacheLevels, parameters: [], statement: ((idValue 51201) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfTheCacheLevelRegisterAtTheKernelsLevelIsAllowed, parameters: [], statement: ((accessOutcome 1 (listedOf 51201) (hasIn (el0Readable) 51201) (readOnlyOf 51201) 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteToTheCacheLevelRegisterIsUndefined, parameters: [], statement: ((accessOutcome 1 (listedOf 51201) (hasIn (el0Writable) 51201) (readOnlyOf 51201) 1) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfTheCacheLevelRegisterFromAProgramIsTrapped, parameters: [], statement: ((accessOutcome 0 (listedOf 51201) (hasIn (el0Readable) 51201) (readOnlyOf 51201) 0) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theKernelsReadOfTheCacheLevelRegisterGoesOnToTheNextInstruction, parameters: [], statement: ((project (project (accessed (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 3577282594) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTakesNoException, parameters: [], statement: ((project (accessed (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 3577282594) esr) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theCacheSizeRegisterIsListedReadOnlyAndReadsZero, parameters: [], statement: ((((listedOf 51200) + (readOnlyOf 51200)) + (idValue 51200)) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theAuxiliaryIdentityRegisterIsListedReadOnlyAndReadsZero, parameters: [], statement: ((((listedOf 51207) + (readOnlyOf 51207)) + (idValue 51207)) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theRevisionIdentityRegisterIsListedReadOnlyAndReadsZero, parameters: [], statement: ((((listedOf 49158) + (readOnlyOf 49158)) + (idValue 49158)) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theCacheSelectionRegisterIsListedAndMayBeWritten, parameters: [], statement: (((listedOf 53248) + (readOnlyOf 53248)) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteToTheCacheSelectionRegisterAtTheKernelsLevelIsAllowed, parameters: [], statement: ((accessOutcome 1 (listedOf 53248) (hasIn (el0Writable) 53248) (readOnlyOf 53248) 1) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: whatIsWrittenToTheCacheSelectionRegisterIsReadBack, parameters: [], statement: ((readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 53248 2) 53248) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theNeighboursThisMachineLacksStayUndefined, parameters: [], statement: ((((listedOf 51202) + (listedOf 51204)) + (listedOf 51206)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: unwrittenTheCacheSelectionRegisterReadsZero, parameters: [], statement: ((readSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 53248) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: andAReadOfItAddsNoRowToTheStore, parameters: [], statement: ((prim length (project (accessed (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 3577348097) store) : Nat) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theThreeDebugLockRegistersAreListed, parameters: [], statement: ((((listedOf 32900) + (listedOf 32908)) + (listedOf 32924)) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: onlyTheLockStatusIsReadOnly, parameters: [], statement: ((((readOnlyOf 32900) + (readOnlyOf 32908)) + (readOnlyOf 32924)) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: outOfResetTheLockIsSet, parameters: [], statement: ((readSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32908) = 10), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteOfZeroToTheLockRegisterClearsTheLock, parameters: [], statement: ((readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32900 0) 32908) = 8), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteOfOneSetsItAgain, parameters: [], statement: ((readSys (writeSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32900 0) 32900 1) 32908) = 10), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfTheLockRegisterIsUndefined, parameters: [], statement: ((project (project (accessed (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 3576696961) cpu) pc) = 4608), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfTheLockStatusAddsNoRowToTheStore, parameters: [], statement: ((prim length (project (accessed (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 3576697217) store) : Nat) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theDoubleLockKeepsItsOneBit, parameters: [], statement: ((readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32924 3) 32924) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: unwrittenTheDoubleLockReadsZero, parameters: [], statement: ((readSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32924) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: breaksOnlyWaitForInterruptWaits, parameters: [crm : Nat, op2 : Nat], result: Bool, body: (((waitOutcome crm op2) =? 10) && (not ((crm =? 0) && (op2 =? 3))))}
+
+theorem{name: onlyWaitForInterruptWaits, parameters: [crm : Nat, op2 : Nat], statement: ((breaksOnlyWaitForInterruptWaits crm op2) = false), proof: linear_arithmetic{definitions: [breaksOnlyWaitForInterruptWaits, waitOutcome]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+theorem{name: waitForEventOnlyMovesOn, parameters: [s : Sys], statement: ((systemStep s 3573751903) = (nextOf s)), proof: reflexivity{}, axioms: []}
+theorem{name: theIdTableIsReadAsOneBreakpointAndOneWatchpoint, parameters: [], statement: ((cons (breakpoints) (cons (watchpoints) (nil Nat))) = (cons 1 (cons 1 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+definition{name: listedFrom, parameters: [fuel : Nat, n : Nat, lowest : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (((listedOf (lowest + (prim multiply 8 n : Nat))) + (listedOf ((lowest + 1) + (prim multiply 8 n : Nat)))) + (listedFrom rest (n + 1) lowest))), recursive_argument: fuel}
+
+theorem{name: fromTheCountUpToFifteenNoBreakpointRegisterIsDefined, parameters: [], statement: ((listedFrom (prim subtract 16 (breakpoints) : Nat) (breakpoints) 32772) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: fromTheCountUpToFifteenNoWatchpointRegisterIsDefined, parameters: [], statement: ((listedFrom (prim subtract 16 (watchpoints) : Nat) (watchpoints) 32774) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFourDebugRegistersNumberZeroAreListedAndMayBeWritten, parameters: [], statement: ((cons ((((listedOf 32772) + (listedOf 32773)) + (listedOf 32774)) + (listedOf 32775)) (cons ((((readOnlyOf 32772) + (readOnlyOf 32773)) + (readOnlyOf 32774)) + (readOnlyOf 32775)) (nil Nat))) = (cons 4 (cons 0 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteToTheBreakpointControlAtTheKernelsLevelIsAllowed, parameters: [], statement: ((accessOutcome 1 (listedOf 32773) (hasIn (el0Writable) 32773) (readOnlyOf 32773) 1) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteToItFromAProgramIsNot, parameters: [], statement: (((accessOutcome 0 (listedOf 32773) (hasIn (el0Writable) 32773) (readOnlyOf 32773) 1) =? 0) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: whatIsWrittenToTheBreakpointValueIsReadBack, parameters: [], statement: ((readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32772 18446603336221196288) 32772) = 18446603336221196288), proof: reflexivity{}, axioms: []}
+
+theorem{name: whatIsWrittenToTheBreakpointControlIsReadBack, parameters: [], statement: ((readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32773 485) 32773) = 485), proof: reflexivity{}, axioms: []}
+
+theorem{name: whatIsWrittenToTheWatchpointValueIsReadBack, parameters: [], statement: ((readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32774 18446603336221196296) 32774) = 18446603336221196296), proof: reflexivity{}, axioms: []}
+
+theorem{name: whatIsWrittenToTheWatchpointControlIsReadBack, parameters: [], statement: ((readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32775 4117) 32775) = 4117), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteToOneLeavesTheOthersUnwritten, parameters: [], statement: ((((readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32773 485) 32772) + (readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32773 485) 32774)) + (readSys (writeSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32773 485) 32775)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: unwrittenTheFourReadZero, parameters: [], statement: (((((readSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32772) + (readSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32773)) + (readSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32774)) + (readSys (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 32775)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theKernelsWriteOfTheBreakpointControlGoesOnToTheNextInstruction, parameters: [], statement: ((project (project (accessed (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 3574595765) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: andThatWriteTakesNoException, parameters: [], statement: ((project (accessed (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0) 3574595765) esr) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theDebugRegistersNumberOneStayUndefined, parameters: [], statement: (((((listedOf 32780) + (listedOf 32781)) + (listedOf 32782)) + (listedOf 32783)) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: bareAt, parameters: [el : Nat], result: Sys, body: (sysOf (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) el 1 0 0 0 0 0 0 4096 15 (nil (List Nat)) 0)}
+
+theorem{name: aWordTheDecodeHasNoAnswerForStopsTheMachineAndChangesNothingElse, parameters: [], statement: ((systemStep (bareAt 1) 4162912258) = (notModelled (bareAt 1))), proof: reflexivity{}, axioms: []}
+
+theorem{name: inEveryStateTheCoresNoAnswerBecomesTheStop, parameters: [s : Sys, code : Nat, here : Nat], statement: ((landed s code here (Arm64::unknown (project s cpu))) = (notModelled s)), proof: reflexivity{}, axioms: []}
+
+theorem{name: inEveryStateAWordArmLeavesUndefinedBecomesTheException, parameters: [s : Sys, code : Nat, here : Nat], statement: ((landed s code here (Arm64::undefinedByArm (project s cpu))) = (taken s 0 0 here)), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStopIsTheStateBeforeWithOnlyTheStopFieldSet, parameters: [s : Sys], statement: ((notModelled s) = (sysOf (Arm64::halt (project s cpu) 16) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) (project s far) (project s vbar) (project s daif) (project s store) (project s count))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStopFieldIsSixteen, parameters: [s : Sys], statement: ((project (project (notModelled s) cpu) stop) = 16), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStopKeepsTheProgramCounter, parameters: [c : Arm64::Cpu], statement: ((project (Arm64::halt c 16) pc) = (project c pc)), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStopKeepsTheRegisters, parameters: [c : Arm64::Cpu], statement: ((project (Arm64::halt c 16) regs) = (project c regs)), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStopKeepsTheMemory, parameters: [c : Arm64::Cpu], statement: ((project (Arm64::halt c 16) parts) = (project c parts)), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStopKeepsEveryOtherFieldOfTheProcessor, parameters: [c : Arm64::Cpu], statement: ((Arm64::halt c 16) = (record Arm64::Cpu {regs := (project c regs), parts := (project c parts), pc := (project c pc), flags := (project c flags), stop := 16, rights := (project c rights), space := (project c space)})), proof: reflexivity{}, axioms: []}
+
+theorem{name: thePermanentlyUndefinedWordStillEntersTheHandler, parameters: [], statement: ((project (project (systemStep (bareAt 1) 0) cpu) pc) = 4608), proof: reflexivity{}, axioms: []}
+
+theorem{name: withTheUnknownClassInTheSyndrome, parameters: [], statement: ((project (systemStep (bareAt 1) 0) esr) = 33554432), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheMachineCarriesOn, parameters: [], statement: ((project (project (systemStep (bareAt 1) 0) cpu) stop) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorWordIsTheEnableTrapWhileTheFieldForbids, parameters: [], statement: ((project (project (systemStep (bareAt 1) 1310753792) cpu) pc) = 4608), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorLoadIsTheEnableTrapWhileTheFieldForbids, parameters: [], statement: ((project (project (systemStep (bareAt 1) 1035993088) cpu) pc) = 4608), proof: reflexivity{}, axioms: []}
+
+theorem{name: theThreeUnallocatedUnprivilegedWordsAreTheException, parameters: [], statement: ((cons (project (project (systemStep (bareAt 1) 3099592705) cpu) pc) (cons (project (project (systemStep (bareAt 1) 4169140225) cpu) pc) (cons (project (project (systemStep (bareAt 1) 4173334529) cpu) pc) (nil Nat)))) = (cons 4608 (cons 4608 (cons 4608 (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfARegisterTheTableLacksStops, parameters: [], statement: ((systemStep (bareAt 1) 3577282624) = (notModelled (bareAt 1))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteToAReadOnlyRegisterIsStillTheException, parameters: [], statement: ((project (project (systemStep (bareAt 1) 3575121760) cpu) pc) = 4608), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSystemInstructionTheTableLacksStops, parameters: [], statement: ((systemStep (bareAt 1) 3574102016) = (notModelled (bareAt 1))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aProcessorStateFieldTheModelLacksStops, parameters: [], statement: ((systemStep (bareAt 1) 3573563519) = (notModelled (bareAt 1))), proof: reflexivity{}, axioms: []}
+
+theorem{name: anExceptionReturnAtLevelZeroIsStillTheException, parameters: [], statement: ((project (systemStep (bareAt 0) 3600745440) esr) = 33554432), proof: reflexivity{}, axioms: []}
+
+theorem{name: compareAndSwapIsTheExceptionWhileTheFeatureReadsAbsent, parameters: [], statement: ((project (project (systemStep (bareAt 1) 2292284418) cpu) pc) = 4608), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLevelOneSystemInstructionAtLevelZeroIsStillTheException, parameters: [], statement: ((project (systemStep (bareAt 0) 3574105887) esr) = 33554432), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLevelOneRegisterTheTableLacksIsTheExceptionAtLevelZero, parameters: [], statement: ((project (systemStep (bareAt 0) 3577282624) esr) = 33554432), proof: reflexivity{}, axioms: []}
+
+theorem{name: onlyLevelZeroAndAnEncodingNotItsOwnIsBelowItsLevel, parameters: [], statement: ((cons (belowItsLevel 0 3574105887) (cons (belowItsLevel 1 3574105887) (cons (belowItsLevel 0 3574299168) (nil Bool)))) = (cons true (cons false (cons false (nil Bool))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theUndefinedStopHasTheUnknownClass, parameters: [], statement: ((classOfStop 17) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: fpAt, parameters: [el : Nat, setting : Nat], result: Sys, body: (withStore (bareAt el) (cons (cons 49282 (cons (prim multiply setting 1048576 : Nat) (nil Nat))) (nil (List Nat))))}
+
+theorem{name: theEnableTrapHasItsOwnClassInTheSyndrome, parameters: [], statement: ((project (systemStep (bareAt 1) 1310753792) esr) = 534773760), proof: reflexivity{}, axioms: []}
+
+theorem{name: theEnableTrapReturnsToTheWordItself, parameters: [], statement: ((project (systemStep (bareAt 1) 1310753792) elr) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: atLevelZeroFieldZeroTraps, parameters: [], statement: ((project (project (systemStep (fpAt 0 0) 1308691488) cpu) pc) = 5120), proof: reflexivity{}, axioms: []}
+
+theorem{name: atLevelZeroFieldOneTraps, parameters: [], statement: ((project (project (systemStep (fpAt 0 1) 1308691488) cpu) pc) = 5120), proof: reflexivity{}, axioms: []}
+
+theorem{name: atLevelZeroFieldTwoTraps, parameters: [], statement: ((project (project (systemStep (fpAt 0 2) 1308691488) cpu) pc) = 5120), proof: reflexivity{}, axioms: []}
+
+theorem{name: atLevelZeroFieldThreeRuns, parameters: [], statement: ((project (project (systemStep (fpAt 0 3) 1308691488) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: atLevelOneFieldZeroTraps, parameters: [], statement: ((project (project (systemStep (fpAt 1 0) 1308691488) cpu) pc) = 4608), proof: reflexivity{}, axioms: []}
+
+theorem{name: atLevelOneFieldOneRuns, parameters: [], statement: ((project (project (systemStep (fpAt 1 1) 1308691488) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: atLevelOneFieldTwoTraps, parameters: [], statement: ((project (project (systemStep (fpAt 1 2) 1308691488) cpu) pc) = 4608), proof: reflexivity{}, axioms: []}
+
+theorem{name: atLevelOneFieldThreeRuns, parameters: [], statement: ((project (project (systemStep (fpAt 1 3) 1308691488) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFillTheShellMetFillsTheLowHalf, parameters: [], statement: ((Arm64Float::half (vectorsOf (project (systemStep (withCpu (fpAt 0 3) (Arm64::setRaw (project (fpAt 0 3) cpu) 1 171)) 1308691488) store)) 0) = 12370169555311111083), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheHighHalf, parameters: [], statement: ((Arm64Float::half (vectorsOf (project (systemStep (withCpu (fpAt 0 3) (Arm64::setRaw (project (fpAt 0 3) cpu) 1 171)) 1308691488) store)) 1) = 12370169555311111083), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLaneCompareRunsInTheSystemMachine, parameters: [], statement: ((Arm64Float::half (vectorsOf (project (systemStep (fpAt 0 3) 237017123) store)) 6) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStateWithoutTheRowReadsEveryVectorRegisterAsZero, parameters: [], statement: ((vectorsOf (nil (List Nat))) = (Arm64::zeroCells 64)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStepThatIsNotAVectorWordAddsNoRow, parameters: [], statement: ((rowOf (project (systemStep (bareAt 1) 3573751839) store) (vectorKey)) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: theVectorRowsKeyIsAboveTheMark, parameters: [], statement: (((exclusiveMark) <? (vectorKey)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: theVectorRowSurvivesAnExceptionEntry, parameters: [], statement: ((rowOf (project (taken (withStore (bareAt 0) (cons (cons 65537 (cons 7 (nil Nat))) (nil (List Nat)))) 21 0 0) store) (vectorKey)) = (cons 65537 (cons 7 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfTheControlRegisterTrapsWhileTheFieldForbids, parameters: [], statement: ((project (project (systemStep (bareAt 0) 3577431040) cpu) pc) = 5120), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadOfTheControlRegisterRunsWhenAllowed, parameters: [], statement: ((project (project (systemStep (fpAt 0 3) 3577431040) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteOfZeroToTheControlRegisterRuns, parameters: [], statement: ((project (project (systemStep (fpAt 0 3) 3575333888) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteOfTheControlRegisterTheModuleCannotHonourStops, parameters: [], statement: ((project (project (systemStep (withCpu (fpAt 0 3) (Arm64::setRaw (project (fpAt 0 3) cpu) 0 4194304)) 3575333888) cpu) stop) = 16), proof: reflexivity{}, axioms: []}
+
+theorem{name: andIsNotStored, parameters: [], statement: ((lookupIn (project (systemStep (withCpu (fpAt 0 3) (Arm64::setRaw (project (fpAt 0 3) cpu) 0 4194304)) 3575333888) store) 55840) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theProcessorFeatureRegisterIsSeventeen, parameters: [], statement: ((idValue 49184) = 17), proof: reflexivity{}, axioms: []}
+
+theorem{name: aFloatingPointWordStopsTheSystemMachineByName, parameters: [], statement: ((project (project (systemStep (fpAt 0 3) 518203459) cpu) stop) = 16), proof: reflexivity{}, axioms: []}
+
+theorem{name: aScalarAddRunsInTheSystemMachine, parameters: [], statement: ((project (project (systemStep (fpAt 0 3) 509749280) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheEnableTrapStillComesFirst, parameters: [], statement: ((project (project (systemStep (bareAt 0) 509749280) cpu) pc) = 5120), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSignedConversionRunsInTheSystemMachine, parameters: [], statement: ((project (project (systemStep (fpAt 0 3) 509739071) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: aCompareRunsInTheSystemMachine, parameters: [], statement: ((project (project (systemStep (fpAt 0 3) 509616624) cpu) flags) = 6), proof: reflexivity{}, axioms: []}
+
+theorem{name: aCompareStopsWhileTheControlRegisterIsNotZero, parameters: [], statement: ((project (project (systemStep (withStore (fpAt 0 3) (setIn (project (fpAt 0 3) store) 55840 4194304)) 509616624) cpu) stop) = 16), proof: reflexivity{}, axioms: []}
+
+theorem{name: andItsEnableTrapComesFirst, parameters: [], statement: ((project (project (systemStep (bareAt 0) 509616624) cpu) pc) = 5120), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

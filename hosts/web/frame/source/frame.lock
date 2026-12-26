@@ -123,7 +123,7 @@
     },
     {
       "path": "frame/panels.mjs",
-      "sha256": "4aa7e6f1eb35f6f45528d24e88eb9c4e6fcc331e7c5a4d192784251320747d11"
+      "sha256": "c66c54502012f661a42bd90c920992e611cdf9ec5f8fada0d2362d0af093ef85"
     },
     {
       "path": "frame/publish.mjs",

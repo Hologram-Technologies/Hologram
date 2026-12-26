@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="en">
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; base-uri 'none'; form-action 'none'">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Linux</title>
+<link rel="stylesheet" href="../vendor/xterm/xterm.css"><link rel="stylesheet" href="page.css">
+<script src="../vendor/xterm/xterm.js" defer></script><script type="module" src="page.mjs"></script>
+</head>
+<body data-state="fetching">
+<main id="term"></main>
+<section id="layer" role="status">
+  <p class="fetching">Fetching the saved Linux, 28 MB, and checking it.</p>
+  <p class="waking">Waking a saved Alpine Linux in this tab, about 5 to 15 seconds.</p>
+  <p class="refused">Linux was not started: a file could not be fetched, or is not the right one. Nothing was run. Check that you are online, then reload the page.</p>
+  <p class="memory">This device does not have enough free memory to run Linux in this tab. It needs about 0.7 GB free. Close other tabs or programs and reload.</p>
+  <p class="fetching waking">This Linux is exact and slow: a letter can take a quarter of a second, a command ten seconds or more. In Firefox it is slower still.</p>
+  <p class="fetching waking">No disk or network; nothing is kept.</p>
+  <p class="fetching waking">Everyone who opens this Linux starts with the same random numbers. Don't make keys or passwords in it.</p>
+  <p class="fetching waking">The i in the corner tells the rest.</p>
+</section>
+<p id="stop" role="status">Linux has stopped: it met something this page cannot do yet. Nothing is wrong with your computer or browser. Press Back to the saved prompt to start again.</p>
+<details><summary aria-label="About this Linux">i</summary>
+  <p>Alpine Linux 3.22.8, unmodified, saved at its prompt and woken in this tab. After waking, the page presses Enter once, so that the prompt shows.</p>
+  <p>It has no disk and no network, and nothing is kept when you close or reload the tab. Only the small built-in commands are here. Some full-screen programs may not draw correctly.</p>
+  <p>This Linux is exact and slow: a letter can take a quarter of a second, a command ten seconds or more. In Firefox it is slower still.</p>
+  <p>While a line is half typed or a program is open, this tab keeps one processor core busy, which uses battery. In vi, pause a second or two after Escape before you type the next command.</p>
+  <p>At an empty prompt this Linux sleeps, and so do programs left in the background. To let them finish, type wait and press Enter.</p>
+  <p>Everyone who opens this Linux starts with the same random numbers. Don't make keys or passwords in it.</p>
+  <p>Linux and its programs keep their own licences: <a href="files/LICENCES-linux.txt">the list, and where each source is</a>, <a href="files/LICENCE-TEXTS-linux.txt">their full texts</a>. The terminal is xterm.js, <a href="../vendor/xterm/LICENSE">MIT licence</a>.</p>
+  <p>This release: <code id="release"></code></p>
+  <p><button id="back">Back to the saved prompt</button> <button id="copy">Copy text</button> <button id="interrupt">Send Ctrl+C</button></p>
+</details>
+</body>
+</html>

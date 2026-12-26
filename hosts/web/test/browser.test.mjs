@@ -6,7 +6,7 @@ import { execSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
-import { tmpdir } from "node:os";
+import { freemem, tmpdir } from "node:os";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "./browser-test.mjs";
@@ -1095,14 +1095,19 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   test(`${name}: a tree edited through the provider is read in the machine, and the reverse, and survives a suspend and a reload`, async () => {
     const browser = await playwright[name].launch();
     try {
-      const page = await browser.newPage();
+      // No service worker, so the terminal's module comes from the network and can be held back (below).
+      const page = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
       const errors = [];
       page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
+      // The terminal is slow to come: Linux is not said to be ready (timings) until its prompt is on the screen, so a
+      // line typed then is never typed before the prompt.
+      await page.route("**/terminal.mjs", async (route) => { await new Promise((done) => setTimeout(done, 3000)); await route.continue(); });
       await page.click("#linux-open");
       await page.waitForFunction(() => window.holospace.linux.timings !== null, null, long);
+      assert.ok((await page.evaluate(() => window.holospace.linux.screen)).includes("holospace:/workspace# "), "the prompt is on the screen when Linux is said to be ready");
       const type = async (line) => { await page.fill("#term-in", line); await page.press("#term-in", "Enter"); };
       const screenHas = (text) => page.waitForFunction((t) => window.holospace.linux.screen.includes(t), text, long);
       // The provider, driven as a workbench drives it: bytes in, bytes out, refusals by code.
@@ -2235,7 +2240,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", noting(errors));
       const address = standIn.labelOf(new Uint8Array(await readFile(join(root, "fixtures/holo-linux.holo"))));
-      page.on("crash", () => console.log(`# ${name}: the page crashed ${Date.now() - opened} ms after it was opened`));
       const opened = Date.now();
       // The release's parts from this site's copy first (#kappa: keep-release.mjs keeps it in CI), the gateways after:
       // a public gateway throttles a CI runner for long enough (62 s on three parts) that Firefox's first answer
@@ -2799,7 +2803,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
           told(page.evaluate(() => window.holospace.replaced.map((r) => ({ replaced: r.replaced, reason: r.reason })))),
           told(frame.evaluate(() => ({ checked: window.prismModel.last?.success, proof: window.prismModel.proof }))),
         ]);
-        console.log(`# ${name}: still waiting for the edited build: ${JSON.stringify({ holospace, editor })}`);
+        console.log(`# ${name}: still waiting for the edited build: ${JSON.stringify({ holospace, editor, freeMB: Math.round(freemem() / 1e6) })}`);
       }, 60_000);
       try {
         for (let seen = 0; ; ) {

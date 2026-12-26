@@ -13,6 +13,7 @@
 // when it times out: what its body waits for is refused, and the file goes on to its next test.
 import { AsyncLocalStorage } from "node:async_hooks";
 import { execSync } from "node:child_process";
+import { freemem } from "node:os";
 import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import nodeTest from "node:test";
@@ -35,6 +36,24 @@ export const withLimit = (options = {}) => ({ ...options, timeout: options.timeo
 const running = new AsyncLocalStorage();
 const close = (browser) => Promise.resolve(browser.close()).catch(() => { /* already closed */ });
 
+// Three tests lost their WebKit page to "closed" (2026-12-25), which Playwright also says of a page that crashed. So a
+// page that crashes, and a browser that goes away before it is closed here, are printed with the test they belong to.
+// Only printed: nothing here throws, and no test's result, limit or closing changes. browser.newPage makes its context
+// by newContext, and a context tells of every page in it, a page's own popups too.
+const printEnds = (browser, kind, test) => {
+  const since = Date.now();
+  let closed = false;
+  const ended = (how) => { if (!closed) try { console.log(`# ${kind}: ${how} ${Date.now() - since} ms after its browser started, ${Math.round(freemem() / 1e6)} MB free, in "${test}"`); } catch { /* only a print */ } };
+  const { close, newContext } = browser;
+  browser.close = (...args) => { closed = true; return close.apply(browser, args); };
+  browser.on?.("disconnected", () => ended("the browser went away"));
+  browser.newContext = async (...args) => {
+    const context = await newContext.apply(browser, args);
+    context.on("page", (page) => page.on("crash", () => ended("a page crashed")));
+    return context;
+  };
+};
+
 /** Playwright's browser types, each launch noted with the test that asked for it. The files import the same module. */
 let noted = null;
 const noteLaunches = () => noted ??= (async () => {
@@ -46,6 +65,7 @@ const noteLaunches = () => noted ??= (async () => {
     const launch = type.launch.bind(type);
     type.launch = async (...args) => {
       const browser = await launch(...args), own = running.getStore();
+      printEnds(browser, type.name?.(), own?.name);
       if (own) { own.browsers.push(browser); if (own.over) close(browser); }
       return browser;
     };
@@ -55,7 +75,7 @@ const noteLaunches = () => noted ??= (async () => {
 /** A test's body, its browsers closed when the test is cut off. */
 const closing = (fn) => async (t) => {
   await noteLaunches();
-  const own = { browsers: [], over: false };
+  const own = { name: t.name, browsers: [], over: false };
   t.signal.addEventListener("abort", () => { own.over = true; own.browsers.forEach(close); }, { once: true });
   return running.run(own, () => fn(t));
 };

@@ -54,4 +54,11 @@ test("Q's wallet skills: the frame's figures decide, Q never loosens, Own still 
   assert.equal(await a({ skill: SKILL['limit.loosen'], level: 3, consent: true }), 'q: only you can, on your dashboard');
   assert.equal(await a({ skill: SKILL.pay, level: 3, signed: false }), 'q: sign in with Prism ID');
   assert.equal(await a({ skill: 0, level: 3 }), 'q: not a wallet skill');
+  assert.equal(await a({ skill: SKILL['address.view'], level: 1 }), 'q: done');
+  assert.equal(SKILL.send, undefined);
+  assert.equal(await a({ skill: 18, level: 3 }), 'q: ask the person');
+  assert.equal(await a({ skill: 18, level: 3, consent: true }), 'q: done');
+  assert.equal(await a({ skill: 18, level: 3, consent: true, spentToday: 95_000 }), 'q: refused by your policy');
+  for (const name of ['wallet.make', 'seed.show', 'seed.export']) assert.equal(await a({ skill: SKILL[name], level: 3, consent: true }), 'q: only you can, on your dashboard');
+  assert.equal(await a({ skill: 22, level: 3 }), 'q: not a wallet skill');
 });

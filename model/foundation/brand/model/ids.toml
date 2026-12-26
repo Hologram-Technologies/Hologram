@@ -114,5 +114,33 @@ theorems = ["Brand.the_telegram_avatar_loops_inside_the_crop"]
 id = "RDM-01"
 level = "build"
 suite = "brand"
-statement = "The README is the brand model's: the request \"readme\" answers Hologram's README, its 135 lines joined by newlines"
+statement = "The README is the brand model's: the request \"readme\" answers Hologram's README, its 92 lines, each ended by a newline"
 theorems = ["Readme.RDM_01_the_readme_has_this_many_lines"]
+
+[[id]]
+id = "RDM-02"
+level = "build"
+suite = "brand"
+statement = "In the README's table, the row of a part not marked a host prints \"Rules proved\" and links the CONFORMANCE.md of its folder under model/, whatever its name, text and folder"
+theorems = ["Readme.RDM_02_a_model_prints_rules_proved_and_its_own_register"]
+
+[[id]]
+id = "RDM-03"
+level = "build"
+suite = "brand"
+statement = "In the README's table, the row of a part marked a host prints \"Tested\" and links the README of its folder under hosts/, whatever its name, text and folder"
+theorems = ["Readme.RDM_03_a_host_prints_tested_and_its_own_readme"]
+
+[[id]]
+id = "RDM-04"
+level = "build"
+suite = "brand"
+statement = "SECURITY.md is the brand model's: the request \"security\" answers its 26 lines, each ended by a newline"
+theorems = ["Readme.RDM_04_the_security_page_has_this_many_lines"]
+
+[[id]]
+id = "RDM-05"
+level = "build"
+suite = "brand"
+statement = ".github/CONTRIBUTING.md is the brand model's: the request \"contributing\" answers its 69 lines, each ended by a newline"
+theorems = ["Readme.RDM_05_the_contributing_page_has_this_many_lines"]

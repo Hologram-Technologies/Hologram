@@ -58,7 +58,8 @@ const store = (mode, work) => new Promise((done, fail) => {
     tx.onerror = () => (open.result.close(), fail(tx.error));
   };
 });
-const loadDevice = () => store("readonly", (s) => s.get("self")).catch(() => null);
+// A read that fails is refused, never taken for "no device here": a new id would then be saved over the one kept.
+const loadDevice = () => store("readonly", (s) => s.get("self")).catch(() => { throw err("account.unreadable", "This browser couldn't read your Prism ID. Nothing was changed. Try again, add this browser from another of your devices, or restore from your recovery kit. Restoring makes a new recovery kit; the old one stops working."); });
 const saveDevice = (held) => store("readwrite", (s) => s.put(held, "self"));
 // The kit waiting to be saved is kept sealed ("kit-sealed") whenever the passkey gives a PRF secret, so script on this
 // origin, or anyone holding a copy of the browser's storage, cannot read it and take the account over; only the
@@ -654,7 +655,7 @@ async function detailsTopic(Prism, held) {
 }
 const openDetails = (Prism, held, kept) => (kept?.prism === held.prism ? Prism.openPrivate(held, kept.sealed).catch(() => null) : null);
 async function newestDetails(Prism, bus, held) {
-  let best = await openDetails(Prism, held, await store("readonly", (s) => s.get("details")).catch(() => null));
+  let best = await openDetails(Prism, held, await store("readonly", (s) => s.get("details")));   // a failed read is an error, never "no details": a save would clear them
   const topic = await detailsTopic(Prism, held);
   for (const bytes of await bus.retained(topic).catch(() => [])) {
     const heard = await openDetails(Prism, held, { prism: held.prism, sealed: parse(bytes) });

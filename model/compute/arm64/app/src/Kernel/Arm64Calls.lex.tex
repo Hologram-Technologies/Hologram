@@ -1,0 +1,100 @@
+\begin{lexlean}{Kernel.Arm64Calls}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kernel.Calls}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: callExit, parameters: [], result: Nat, body: 93}
+
+definition{name: callExitGroup, parameters: [], result: Nat, body: 94}
+
+definition{name: callWrite, parameters: [], result: Nat, body: 64}
+
+definition{name: callWritev, parameters: [], result: Nat, body: 66}
+
+definition{name: callRead, parameters: [], result: Nat, body: 63}
+
+definition{name: callReadv, parameters: [], result: Nat, body: 65}
+
+definition{name: callOpenat, parameters: [], result: Nat, body: 56}
+
+definition{name: callClose, parameters: [], result: Nat, body: 57}
+
+definition{name: callLseek, parameters: [], result: Nat, body: 62}
+
+definition{name: callFstat, parameters: [], result: Nat, body: 80}
+
+definition{name: callFstatat, parameters: [], result: Nat, body: 79}
+
+definition{name: callFcntl, parameters: [], result: Nat, body: 25}
+
+definition{name: callIoctl, parameters: [], result: Nat, body: 29}
+
+definition{name: callReadlinkat, parameters: [], result: Nat, body: 78}
+
+definition{name: callSetTidAddress, parameters: [], result: Nat, body: 96}
+
+definition{name: callFutex, parameters: [], result: Nat, body: 98}
+
+definition{name: callSetRobustList, parameters: [], result: Nat, body: 99}
+
+definition{name: callClockGettime, parameters: [], result: Nat, body: 113}
+
+definition{name: callSigaction, parameters: [], result: Nat, body: 134}
+
+definition{name: callSigprocmask, parameters: [], result: Nat, body: 135}
+
+definition{name: callUname, parameters: [], result: Nat, body: 160}
+
+definition{name: callGetpid, parameters: [], result: Nat, body: 172}
+
+definition{name: callGetuid, parameters: [], result: Nat, body: 174}
+
+definition{name: callGeteuid, parameters: [], result: Nat, body: 175}
+
+definition{name: callGetgid, parameters: [], result: Nat, body: 176}
+
+definition{name: callGetegid, parameters: [], result: Nat, body: 177}
+
+definition{name: callGettid, parameters: [], result: Nat, body: 178}
+
+definition{name: callBrk, parameters: [], result: Nat, body: 214}
+
+definition{name: callMunmap, parameters: [], result: Nat, body: 215}
+
+definition{name: callMmap, parameters: [], result: Nat, body: 222}
+
+definition{name: callMprotect, parameters: [], result: Nat, body: 226}
+
+definition{name: callPrlimit, parameters: [], result: Nat, body: 261}
+
+definition{name: callGetrandom, parameters: [], result: Nat, body: 278}
+
+definition{name: allCalls, parameters: [], result: (List Nat), body: (cons (callExit) (cons (callExitGroup) (cons (callWrite) (cons (callWritev) (cons (callRead) (cons (callReadv) (cons (callOpenat) (cons (callClose) (cons (callLseek) (cons (callFstat) (cons (callFstatat) (cons (callFcntl) (cons (callIoctl) (cons (callReadlinkat) (cons (callSetTidAddress) (cons (callFutex) (cons (callSetRobustList) (cons (callClockGettime) (cons (callSigaction) (cons (callSigprocmask) (cons (callUname) (cons (callGetpid) (cons (callGetuid) (cons (callGeteuid) (cons (callGetgid) (cons (callGetegid) (cons (callGettid) (cons (callBrk) (cons (callMunmap) (cons (callMmap) (cons (callMprotect) (cons (callPrlimit) (cons (callGetrandom) (nil Nat))))))))))))))))))))))))))))))))))}
+
+definition{name: timesIn, parameters: [list : (List Nat), n : Nat], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => ((if (head =? n) then 1 else 0) + (timesIn rest n))), recursive_argument: list}
+
+definition{name: repeatsIn, parameters: [list : (List Nat)], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => ((timesIn rest head) + (repeatsIn rest))), recursive_argument: list}
+
+definition{name: callCount, parameters: [list : (List Nat)], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => (1 + (callCount rest))), recursive_argument: list}
+
+definition{name: callTableFaults, parameters: [], result: Nat, body: ((repeatsIn (allCalls)) + ((prim subtract 33 (callCount (allCalls)) : Nat) + (prim subtract (callCount (allCalls)) 33 : Nat)))}
+
+theorem{name: eachCallHasItsOwnNumber, parameters: [], statement: ((callTableFaults) = 0), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: callOf, parameters: [n : Nat], result: Nat, body: (if (n =? 93) then (Kernel.Calls::callExit) else (if (n =? 94) then (Kernel.Calls::callExitGroup) else (if (n =? 64) then (Kernel.Calls::callWrite) else (if (n =? 66) then (Kernel.Calls::callWritev) else (if (n =? 63) then (Kernel.Calls::callRead) else (if (n =? 65) then (Kernel.Calls::callReadv) else (if (n =? 56) then (Kernel.Calls::callOpenat) else (if (n =? 57) then (Kernel.Calls::callClose) else (if (n =? 62) then (Kernel.Calls::callLseek) else (if (n =? 80) then (Kernel.Calls::callFstat) else (if (n =? 79) then (Kernel.Calls::callFstatat) else (if (n =? 25) then (Kernel.Calls::callFcntl) else (if (n =? 29) then (Kernel.Calls::callIoctl) else (if (n =? 78) then (Kernel.Calls::callReadlinkat) else (if (n =? 96) then (Kernel.Calls::callSetTidAddress) else (if (n =? 98) then (Kernel.Calls::callFutex) else (if (n =? 99) then (Kernel.Calls::callSetRobustList) else (if (n =? 113) then (Kernel.Calls::callClockGettime) else (if (n =? 134) then (Kernel.Calls::callSigaction) else (if (n =? 135) then (Kernel.Calls::callSigprocmask) else (if (n =? 160) then (Kernel.Calls::callUname) else (if (n =? 172) then (Kernel.Calls::callGetpid) else (if (n =? 174) then (Kernel.Calls::callGetuid) else (if (n =? 175) then (Kernel.Calls::callGeteuid) else (if (n =? 176) then (Kernel.Calls::callGetgid) else (if (n =? 177) then (Kernel.Calls::callGetegid) else (if (n =? 178) then (Kernel.Calls::callGettid) else (if (n =? 214) then (Kernel.Calls::callBrk) else (if (n =? 215) then (Kernel.Calls::callMunmap) else (if (n =? 222) then (Kernel.Calls::callMmap) else (if (n =? 226) then (Kernel.Calls::callMprotect) else (if (n =? 261) then (Kernel.Calls::callPrlimit) else (if (n =? 278) then (Kernel.Calls::callGetrandom) else 0)))))))))))))))))))))))))))))))))}
+
+definition{name: mappedFaults, parameters: [numbers : (List Nat), ids : (List Nat)], result: Nat, body: (match numbers | List.nil => 0 | List.cons head rest => (match ids | List.nil => 1 | List.cons wanted more => ((if ((callOf head) =? wanted) then 0 else 1) + (mappedFaults rest more)))), recursive_argument: numbers}
+
+definition{name: statSize, parameters: [], result: Nat, body: 128}
+
+definition{name: layout, parameters: [], result: Kernel.Calls::Layout, body: (record Kernel.Calls::Layout {statSize := (statSize), statModeAt := 16, statLinksAt := 20, statSizeAt := 48, statBlockAt := 56, nameField := 65, nameCount := 6, names := (cons (prim utf8_encode "4c696e7578" : Bytes) (cons (prim utf8_encode "686f6c6f" : Bytes) (cons (prim utf8_encode "372e332e30" : Bytes) (cons (prim utf8_encode "2331" : Bytes) (cons (prim utf8_encode "61617263683634" : Bytes) (nil Bytes))))))})}
+
+theorem{name: eachArm64NumberNamesItsCall, parameters: [], statement: ((mappedFaults (allCalls) (Kernel.Calls::allCalls)) = 0), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: anUnlistedArm64NumberIsNoCall, parameters: [], statement: ((callOf 1000) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theArm64StatIs128Bytes, parameters: [], statement: ((statSize) = 128), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

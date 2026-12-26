@@ -59,3 +59,14 @@ test("whether a pointer is taken or kept, and a channel step and quorum, are the
   assert.equal(await d.step({ ...flags, signed: false }), "signature");
   assert.equal(await d.quorum(2, 2), true); assert.equal(await d.quorum(1, 2), false); assert.equal(await d.quorum(5, 0), false);
 });
+
+test("KN-44: whether the kept checkpoint is used, and the step a moved release meets against the last whole one, are the app's answers", async () => {
+  const d = await import("../kappa-decide.mjs");
+  assert.equal(await d.checkpoint({ named: true, matches: true }), "use");
+  assert.equal(await d.checkpoint({ named: true, matches: false }), "absent");
+  assert.equal(await d.checkpoint({ named: false, matches: true }), "absent");
+  assert.equal(await d.floor({ step: 1, haveWhole: true, seqOk: true, wholeSeq: 2, seq: 1 }), 3, "older than the last whole one");
+  assert.equal(await d.floor({ step: 1, haveWhole: true, seqOk: true, wholeSeq: 2, seq: 3 }), 1);
+  assert.equal(await d.floor({ step: 1, haveWhole: true, seqOk: false, wholeSeq: 2, seq: 1 }), 1, "a record that is not a count is none");
+  assert.equal(await d.floor({ step: 2, haveWhole: true, seqOk: true, wholeSeq: 2, seq: 2 }), 2);
+});

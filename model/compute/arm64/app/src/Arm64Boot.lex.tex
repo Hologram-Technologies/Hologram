@@ -1,0 +1,183 @@
+\begin{lexlean}{Arm64Boot}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64}
+\importmodule{Arm64System}
+\importmodule{Arm64Memory}
+\importmodule{Arm64Gic}
+\importmodule{Arm64Uart}
+\importmodule{Arm64Bus}
+\importmodule{Arm64Mmu}
+\importmodule{Arm64Fdt}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: byteAt, parameters: [bytes : (List Nat), at : Nat], result: Nat, body: (match (prim index bytes at : (Option Nat)) | Option.none => 0 | Option.some found => found)}
+
+definition{name: leAt, parameters: [amount : Nat, bytes : (List Nat), at : Nat], result: Nat, body: (match amount | Nat.zero => 0 | Nat.succ rest => ((byteAt bytes at) + (prim multiply 256 (leAt rest bytes (at + 1)) : Nat))), recursive_argument: amount}
+
+definition{name: beAt, parameters: [amount : Nat, bytes : (List Nat), at : Nat, had : Nat], result: Nat, body: (match amount | Nat.zero => had | Nat.succ rest => (beAt rest bytes (at + 1) ((prim multiply had 256 : Nat) + (byteAt bytes at)))), recursive_argument: amount}
+
+definition{name: imageMagic, parameters: [], result: Nat, body: 1682788929}
+
+definition{name: textOffset, parameters: [header : (List Nat)], result: Nat, body: (leAt 8 header 8)}
+
+definition{name: imageSize, parameters: [header : (List Nat)], result: Nat, body: (leAt 8 header 16)}
+
+definition{name: flagsOf, parameters: [header : (List Nat)], result: Nat, body: (leAt 8 header 24)}
+
+definition{name: magicOf, parameters: [header : (List Nat)], result: Nat, body: (leAt 4 header 56)}
+
+definition{name: bigEndian, parameters: [header : (List Nat)], result: Nat, body: (prim remainder (flagsOf header) 2 0 : Nat)}
+
+definition{name: pageKind, parameters: [header : (List Nat)], result: Nat, body: (prim remainder (prim quotient (flagsOf header) 2 0 : Nat) 4 0 : Nat)}
+
+definition{name: twoMeg, parameters: [], result: Nat, body: 2097152}
+
+definition{name: upTwoMeg, parameters: [n : Nat], result: Nat, body: (prim multiply 2097152 (prim quotient (2097151 + n) 2097152 0 : Nat) : Nat)}
+
+theorem{name: theRoundingIsTheSameWithItsNumbersFirst, parameters: [], statement: ((cons (upTwoMeg 0) (cons (upTwoMeg 1) (cons (upTwoMeg 2097152) (cons (upTwoMeg 2097153) (cons (upTwoMeg 1610612735) (nil Nat)))))) = (cons (prim multiply (prim quotient (0 + 2097151) 2097152 0 : Nat) 2097152 : Nat) (cons (prim multiply (prim quotient (1 + 2097151) 2097152 0 : Nat) 2097152 : Nat) (cons (prim multiply (prim quotient (2097152 + 2097151) 2097152 0 : Nat) 2097152 : Nat) (cons (prim multiply (prim quotient (2097153 + 2097151) 2097152 0 : Nat) 2097152 : Nat) (cons (prim multiply (prim quotient (1610612735 + 2097151) 2097152 0 : Nat) 2097152 : Nat) (nil Nat))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theTreesRoomIsTheSameWithItsNumberFirst, parameters: [place : Nat], statement: (((twoMeg) + place) = (place + (twoMeg))), proof: linear_arithmetic{definitions: [twoMeg]}, axioms: [Quot.sound, propext]}
+
+theorem{name: aPlacesOffsetIsThePlaceLessTheBase, parameters: [], statement: ((cons (Arm64Memory::ramOffset 1073741823) (cons (Arm64Memory::ramOffset 1073741824) (cons (Arm64Memory::ramOffset 1075838976) (cons (Arm64Memory::ramOffset 1610612735) (cons (Arm64Memory::ramOffset 2147483653) (nil Nat)))))) = (cons (prim subtract 1073741823 1073741824 : Nat) (cons (prim subtract 1073741824 1073741824 : Nat) (cons (prim subtract 1075838976 1073741824 : Nat) (cons (prim subtract 1610612735 1073741824 : Nat) (cons (prim subtract 2147483653 1073741824 : Nat) (nil Nat))))))), proof: reflexivity{}, axioms: []}
+
+definition{name: kernelBase, parameters: [], result: Nat, body: (Arm64Memory::ramBase)}
+
+definition{name: imageAt, parameters: [header : (List Nat)], result: Nat, body: ((kernelBase) + (textOffset header))}
+
+definition{name: initrdAt, parameters: [header : (List Nat)], result: Nat, body: (upTwoMeg ((imageAt header) + (imageSize header)))}
+
+definition{name: initrdEnd, parameters: [header : (List Nat), initrd : Nat], result: Nat, body: ((initrdAt header) + initrd)}
+
+definition{name: dtbAt, parameters: [header : (List Nat), initrd : Nat], result: Nat, body: (upTwoMeg (initrdEnd header initrd))}
+
+definition{name: memoryEnd, parameters: [], result: Nat, body: 1610612736}
+
+theorem{name: theEndOfMemoryIsTheNodesBaseAndSize, parameters: [], statement: ((memoryEnd) = ((Arm64Memory::ramBase) + (Arm64Memory::ramSize))), proof: reflexivity{}, axioms: []}
+
+definition{name: startRefusal, parameters: [header : (List Nat), file : Nat, initrd : Nat], result: Nat, body: (if ((prim length header : Nat) <? 64) then 1 else (if (not ((magicOf header) =? (imageMagic))) then 2 else (if ((bigEndian header) =? 1) then 3 else (if (2 <=? (pageKind header)) then 4 else (if ((imageSize header) =? 0) then 5 else (if (not ((prim remainder (textOffset header) 4 0 : Nat) =? 0)) then 6 else (if ((imageSize header) <? file) then 7 else (if ((memoryEnd) <? ((twoMeg) + (dtbAt header initrd))) then 8 else 0))))))))}
+
+definition{name: initrdRows, parameters: [header : (List Nat), initrd : Nat], result: (List (List Nat)), body: (if (initrd =? 0) then (nil (List Nat)) else (cons (Arm64Fdt::propRow (cons 108 (cons 105 (cons 110 (cons 117 (cons 120 (cons 44 (cons 105 (cons 110 (cons 105 (cons 116 (cons 114 (cons 100 (cons 45 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (nil Nat))))))))))))))))))) (Arm64Fdt::be64 (initrdAt header))) (cons (Arm64Fdt::propRow (cons 108 (cons 105 (cons 110 (cons 117 (cons 120 (cons 44 (cons 105 (cons 110 (cons 105 (cons 116 (cons 114 (cons 100 (cons 45 (cons 101 (cons 110 (cons 100 (nil Nat))))))))))))))))) (Arm64Fdt::be64 (initrdEnd header initrd))) (nil (List Nat)))))}
+
+definition{name: startChosen, parameters: [header : (List Nat), initrd : Nat, arguments : (List Nat)], result: (List (List Nat)), body: (prim append (Arm64Fdt::chosenRows arguments) (initrdRows header initrd) : (List (List Nat)))}
+
+definition{name: startBlob, parameters: [header : (List Nat), initrd : Nat, arguments : (List Nat)], result: (List Nat), body: (Arm64Fdt::blobOf (Arm64Fdt::boardRows (startChosen header initrd arguments)))}
+
+definition{name: placed, parameters: [bytes : (List Nat), parts : (List (List (List (List (List (List (List Nat))))))), place : Nat], result: (List (List (List (List (List (List (List Nat))))))), body: (match bytes | List.nil => parts | List.cons b rest => (placed rest (Arm64::ramStoredIn parts place 1 b) (place + 1))), recursive_argument: bytes}
+
+definition{name: startRegs, parameters: [tree : Nat], result: (List Nat), body: (cons tree (Arm64::zeroCells 31))}
+
+definition{name: startParts, parameters: [low : (List (List (List Nat))), image : (List Nat), initrd : (List Nat), arguments : (List Nat)], result: Arm64::Memory, body: (record Arm64::Memory {cells := low, ram := (placed (startBlob image (prim length initrd : Nat) arguments) (placed initrd (placed image (Arm64::noRam) (imageAt image)) (initrdAt image)) (dtbAt image (prim length initrd : Nat)))})}
+
+definition{name: counterFrequency, parameters: [], result: Nat, body: 62500000}
+
+definition{name: startSys, parameters: [parts : Arm64::Memory, entry : Nat, tree : Nat], result: Arm64System::Sys, body: (Arm64System::sysOf (record Arm64::Cpu {regs := (Arm64::grouped (startRegs tree)), parts := parts, pc := entry, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 0 (Arm64System::entryMask) (cons (cons 57088 (cons (counterFrequency) (nil Nat))) (nil (List Nat))) 0)}
+
+definition{name: entryBoard, parameters: [], result: Arm64Bus::Board, body: (Arm64Bus::busWrite (Arm64Bus::boardReset) 150994992 4 769)}
+
+definition{name: started, parameters: [low : (List (List (List Nat))), image : (List Nat), initrd : (List Nat), arguments : (List Nat)], result: Arm64Mmu::Machine, body: (Arm64Mmu::machineOf (startSys (startParts low image initrd arguments) (imageAt image) (dtbAt image (prim length initrd : Nat))) (entryBoard))}
+
+definition{name: bigEndianField, parameters: [header : (List Nat)], result: Nat, body: (beAt 8 header 16 0)}
+
+definition{name: alpineHeader, parameters: [], result: (List Nat), body: (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 18 (cons 2 (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: tinyHeader, parameters: [], result: (List Nat), body: (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
+
+theorem{name: theHeaderGivesTheImagesSize, parameters: [], statement: ((imageSize (alpineHeader)) = 34734080), proof: reflexivity{}, axioms: []}
+
+theorem{name: theHeaderGivesItsOffset, parameters: [], statement: ((textOffset (alpineHeader)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theHeaderGivesItsFlags, parameters: [], statement: ((flagsOf (alpineHeader)) = 10), proof: reflexivity{}, axioms: []}
+
+theorem{name: theMagicIsReadAtByteFiftySix, parameters: [], statement: ((magicOf (alpineHeader)) = 1682788929), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLittleEndianFourKilobyteImageIsAccepted, parameters: [], statement: ((startRefusal (alpineHeader) 34734080 8922335) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aHeaderShorterThanSixtyFourBytesIsRefused, parameters: [], statement: ((startRefusal (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) 63 0) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aFileWithoutTheMagicIsRefused, parameters: [], statement: ((startRefusal (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 66 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) 64 0) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: aBigEndianImageIsRefused, parameters: [], statement: ((startRefusal (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 11 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) 64 0) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSixteenKilobytePageImageIsRefused, parameters: [], statement: ((startRefusal (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 12 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) 64 0) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: anImageThatDoesNotStateItsSizeIsRefused, parameters: [], statement: ((startRefusal (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) 64 0) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: anOffsetThatIsNotAWholeInstructionIsRefused, parameters: [], statement: ((startRefusal (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 2 (cons 0 (cons 8 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) 64 0) = 6), proof: reflexivity{}, axioms: []}
+
+theorem{name: aFileLongerThanItsStatedSizeIsRefused, parameters: [], statement: ((startRefusal (tinyHeader) 4097 0) = 7), proof: reflexivity{}, axioms: []}
+
+theorem{name: aFieldReadBigEndianIsCaught, parameters: [], statement: (((bigEndianField (alpineHeader)) =? (imageSize (alpineHeader))) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theImageGoesAtTheBaseOfMemoryPlusItsOffset, parameters: [], statement: ((imageAt (alpineHeader)) = 1073741824), proof: reflexivity{}, axioms: []}
+
+theorem{name: anOlderOffsetMovesTheImageUp, parameters: [], statement: ((imageAt (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 8 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 16 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) = 1074266112), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBaseIsOnATwoMegabyteBoundary, parameters: [], statement: ((prim remainder (kernelBase) (twoMeg) 0 : Nat) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theInitramfsStartsOnTheNextTwoMegabyteBoundaryPastTheImage, parameters: [], statement: ((initrdAt (alpineHeader)) = 1109393408), proof: reflexivity{}, axioms: []}
+
+theorem{name: theInitramfsEndsAfterItsBytes, parameters: [], statement: ((initrdEnd (alpineHeader) 8922335) = 1118315743), proof: reflexivity{}, axioms: []}
+
+theorem{name: theDeviceTreeStartsOnTheNextTwoMegabyteBoundaryPastTheInitramfs, parameters: [], statement: ((dtbAt (alpineHeader) 8922335) = 1119879168), proof: reflexivity{}, axioms: []}
+
+theorem{name: theDeviceTreeIsOnAnEightByteBoundary, parameters: [], statement: ((prim remainder (dtbAt (alpineHeader) 8922335) 8 0 : Nat) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: withNoInitramfsTheDeviceTreeTakesItsPlace, parameters: [], statement: ((dtbAt (alpineHeader) 0) = 1109393408), proof: reflexivity{}, axioms: []}
+
+theorem{name: allThreeAreInOneGigabyteWindow, parameters: [], statement: ((prim quotient ((dtbAt (alpineHeader) 8922335) + (twoMeg)) 1073741824 0 : Nat) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: anImageTooLargeForTheMemoryIsRefused, parameters: [], statement: ((startRefusal (cons 16 (cons 0 (cons 0 (cons 20 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 32 (cons 0 (cons 0 (cons 0 (cons 0 (cons 10 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 0 (cons 65 (cons 82 (cons 77 (cons 100 (cons 0 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))) 64 0) = 8), proof: reflexivity{}, axioms: []}
+
+theorem{name: anInitramfsTooLargeForTheMemoryIsRefused, parameters: [], statement: ((startRefusal (alpineHeader) 64 503316480) = 8), proof: reflexivity{}, axioms: []}
+
+theorem{name: theLargestInitramfsThatFitsIsAccepted, parameters: [], statement: ((startRefusal (alpineHeader) 64 499122176) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: oneByteMoreIsRefused, parameters: [], statement: ((startRefusal (alpineHeader) 64 499122177) = 8), proof: reflexivity{}, axioms: []}
+
+theorem{name: theChosenNodeNamesWhereTheInitramfsStartsAndEnds, parameters: [], statement: ((initrdRows (alpineHeader) 8922335) = (cons (Arm64Fdt::propRow (cons 108 (cons 105 (cons 110 (cons 117 (cons 120 (cons 44 (cons 105 (cons 110 (cons 105 (cons 116 (cons 114 (cons 100 (cons 45 (cons 115 (cons 116 (cons 97 (cons 114 (cons 116 (nil Nat))))))))))))))))))) (cons 0 (cons 0 (cons 0 (cons 0 (cons 66 (cons 32 (cons 0 (cons 0 (nil Nat)))))))))) (cons (Arm64Fdt::propRow (cons 108 (cons 105 (cons 110 (cons 117 (cons 120 (cons 44 (cons 105 (cons 110 (cons 105 (cons 116 (cons 114 (cons 100 (cons 45 (cons 101 (cons 110 (cons 100 (nil Nat))))))))))))))))) (cons 0 (cons 0 (cons 0 (cons 0 (cons 66 (cons 168 (cons 36 (cons 223 (nil Nat)))))))))) (nil (List Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: withNoInitramfsTheChosenNodeNamesNone, parameters: [], statement: ((prim length (initrdRows (alpineHeader) 0) : Nat) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStartTreeHasTheLengthTheSecondEncoderGives, parameters: [], statement: ((prim length (startBlob (alpineHeader) 8922335 (cons 97 (cons 61 (cons 98 (nil Nat))))) : Nat) = 1266), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheSameBytesBySum, parameters: [], statement: ((Arm64Fdt::sumOf (startBlob (alpineHeader) 8922335 (cons 97 (cons 61 (cons 98 (nil Nat)))))) = 51830), proof: reflexivity{}, axioms: []}
+
+theorem{name: withNoInitramfsItIsTheBoardsTree, parameters: [], statement: ((Arm64Fdt::same (startBlob (alpineHeader) 0 (cons 97 (cons 61 (cons 98 (nil Nat))))) (Arm64Fdt::boardBlob (cons 97 (cons 61 (cons 98 (nil Nat)))))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: theTreeIsSmallerThanTwoMegabytes, parameters: [], statement: (((prim length (startBlob (alpineHeader) 8922335 (cons 97 (cons 61 (cons 98 (nil Nat))))) : Nat) <? (twoMeg)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFirstRegisterHoldsTheDeviceTreesPlace, parameters: [], statement: ((Arm64::reg (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) cpu) 0) = 1119879168), proof: reflexivity{}, axioms: []}
+
+theorem{name: theNextThreeRegistersAreZero, parameters: [], statement: ((((Arm64::reg (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) cpu) 1) + (Arm64::reg (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) cpu) 2)) + (Arm64::reg (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) cpu) 3)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theRunStartsAtTheImagesFirstInstruction, parameters: [], statement: ((project (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) cpu) pc) = 1073741824), proof: reflexivity{}, axioms: []}
+
+theorem{name: theRunStartsAtExceptionLevelOne, parameters: [], statement: ((project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) el) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: allFourInterruptMasksAreSet, parameters: [], statement: ((project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) daif) = 15), proof: reflexivity{}, axioms: []}
+
+theorem{name: theMmuIsOff, parameters: [], statement: ((prim remainder (Arm64System::lookupIn (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) store) 49280) 2 0 : Nat) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theProcessorIsNotStopped, parameters: [], statement: ((project (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) cpu) stop) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theCounterFrequencyIsSetBeforeEntry, parameters: [], statement: ((Arm64System::lookupIn (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) store) 57088) = 62500000), proof: reflexivity{}, axioms: []}
+
+theorem{name: andNothingElseIsInTheStartStore, parameters: [], statement: ((prim length (project (startSys (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}) (imageAt (alpineHeader)) (dtbAt (alpineHeader) 8922335)) store) : Nat) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSerialPortIsEnabledBeforeEntry, parameters: [], statement: ((project (project (entryBoard) uart) cr) = 769), proof: reflexivity{}, axioms: []}
+
+theorem{name: aByteWrittenOnTheEnteredBoardIsSent, parameters: [], statement: ((project (project (Arm64Bus::busWrite (entryBoard) 150994944 4 72) uart) sent) = (cons 72 (nil Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: andThePortThenReportsNotBusy, parameters: [], statement: ((Arm64Uart::bit (Arm64Uart::flags (project (Arm64Bus::busWrite (entryBoard) 150994944 4 72) uart)) 8) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: onTheResetBoardTheSameWriteIsHeldAndThePortStaysBusy, parameters: [], statement: ((Arm64Uart::bit (Arm64Uart::flags (project (Arm64Bus::busWrite (Arm64Bus::boardReset) 150994944 4 72) uart)) 8) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: bytesPlacedAreReadBackInOrder, parameters: [], statement: ((Arm64::ramLoadedIn (placed (cons 208 (cons 13 (cons 254 (cons 237 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))))))) (Arm64::noRam) 1119879166) 1119879166 4) = 3992849872), proof: reflexivity{}, axioms: []}
+
+theorem{name: evenAcrossATwoMegabyteBoundary, parameters: [], statement: ((Arm64::ramLoadedIn (placed (cons 208 (cons 13 (cons 254 (cons 237 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))))))) (Arm64::noRam) 1119879166) 1119879171 4) = 84148994), proof: reflexivity{}, axioms: []}
+
+theorem{name: whatWasNotPlacedReadsZero, parameters: [], statement: ((Arm64::ramLoadedIn (placed (cons 208 (cons 13 (cons 254 (cons 237 (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (nil Nat)))))))))) (Arm64::noRam) 1119879166) 1119879176 8) = 0), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

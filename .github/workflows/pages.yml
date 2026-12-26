@@ -43,6 +43,9 @@ on:
       - "model/network/hub/app/src/Skill/**"
       - "model/foundation/ui-kit/**"
       - "model/network/hub/app/src/SurfaceKit/**"
+      - "README.md"
+      - "SECURITY.md"
+      - ".github/CONTRIBUTING.md"
   workflow_dispatch:
 
 permissions:
@@ -156,6 +159,15 @@ jobs:
         run: |
           set -o pipefail
           npm run collect | tee -a "$GITHUB_STEP_SUMMARY"
+      # The WASI suite's cases and tools as shell-test.yml last kept them from main; read here, never written. build.mjs holds
+      # each file to suite.json's pin, and one that does not match is fetched and built again, never used.
+      - name: The WASI suite's cases and tools, as last kept
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            hosts/web/fixtures/wasi-suite/cases
+            hosts/web/fixtures/wasi-suite/tools
+          key: wasi-suite-${{ hashFiles('hosts/web/fixtures/wasi-suite/suite.json') }}
       - name: The shell's kernels, open path, host and compatibility
         working-directory: hosts/web
         env:
@@ -390,7 +402,7 @@ jobs:
         working-directory: model/foundation/onboarding
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
       # The brand model (model/foundation/brand): every theorem and vector, then its outputs written again by
-      # its own "files" answer with no difference, the README its "readme" answer, and each served stylesheet its bytes.
+      # its own "files" answer with no difference, the three front pages its "readme", "security" and "contributing" answers, and each served stylesheet its bytes.
       - name: Build the brand model
         working-directory: model/foundation/brand
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
@@ -407,11 +419,14 @@ jobs:
           node -e 'const fs=require("fs"),path=require("path"),r=JSON.parse(fs.readFileSync(0,"utf8")),a=r.summary.answers,m=new Map(a[0].response.split("\n").filter(Boolean).map(l=>l.split("\t")));for(const x of a.slice(1)){const rel=m.get(x.request);if(!rel||rel.split("/").includes("..")||path.isAbsolute(rel))throw new Error("no safe output path for "+x.request);const p="generated/"+rel;fs.mkdirSync(path.dirname(p),{recursive:true});fs.writeFileSync(p,x.response);console.log(p,Buffer.byteLength(x.response))}' < "$RUNNER_TEMP/brand-eval.json"
           git diff --exit-code -- generated/
           [ -z "$(git status --porcelain -- generated/)" ] || { git status --porcelain -- generated/; echo "::error::the brand model writes files generated/ does not hold"; exit 1; }
-      - name: The README is the brand model's
+      - name: The README, security and contributing pages are the brand model's
         working-directory: model/foundation/brand
         run: |
-          npx -y "prism-code@${PRISM_CODE}" eval readme --json > "$RUNNER_TEMP/brand-readme.json"
-          node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).summary.answers[0].response)' < "$RUNNER_TEMP/brand-readme.json" | cmp - "$GITHUB_WORKSPACE/README.md" || { echo "::error::README.md is not the brand model's readme"; exit 1; }
+          for page in readme=README.md security=SECURITY.md contributing=.github/CONTRIBUTING.md; do
+            request="${page%%=*}"; file="${page#*=}"
+            npx -y "prism-code@${PRISM_CODE}" eval "$request" --json > "$RUNNER_TEMP/brand-$request.json"
+            node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).summary.answers[0].response)' < "$RUNNER_TEMP/brand-$request.json" | cmp - "$GITHUB_WORKSPACE/$file" || { echo "::error::$file is not the brand model's $request"; exit 1; }
+          done
       - name: Each served stylesheet is the brand model's
         run: |
           for f in hosts/web/brand/hologram-warm.css hosts/web/frame/source/site/brand/hologram-warm.css services/holohub/site/brand/hologram-warm.css; do
@@ -688,6 +703,31 @@ jobs:
           rm -f site/plymouth/build.mjs
           open="./space.html#app=${address}&holo=${SITE}/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
+      # The Linux page (hosts/web/linux/) asks for five files from its own origin and refuses any other bytes. They are a
+      # release's files, never in the tree: on a deploy run they are fetched here from the public release whose tag is
+      # the root's first 12 digits, and each is held to the name the page itself carries. Any fault fails the run by name.
+      - name: The Linux page's release files
+        run: |
+          if [ "${{ needs.release.outputs.deploy }}" != "true" ]; then echo "nothing fetched: this run publishes nothing"; exit 0; fi
+          root=$(grep -oE '^const RELEASE = "[0-9a-f]{64}";$' hosts/web/linux/worker.mjs | grep -oE '[0-9a-f]{64}' || true)
+          [ "$(printf '%s\n' "$root" | grep -c .)" = 1 ] || { echo "::error::worker.mjs must name exactly one release root"; exit 1; }
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/linux-${root:0:12}"
+          echo "fetching from the release tagged linux-${root:0:12}"
+          mkdir -p site/linux/files && cd site/linux/files
+          curl -fsSL --retry 3 -o release.json "$base/release.json" || { echo "::error::release.json: not fetched"; exit 1; }
+          node --input-type=module -e '
+            const { readFileSync } = await import("node:fs"), { blake3, toHex, ready } = await import(process.argv[2]); await ready;
+            const name = (f) => toHex(blake3(new Uint8Array(readFileSync(f)))), want = ["LICENCE-TEXTS-linux.txt", "LICENCES-linux.txt", "linux-engine.wasm", "linux-saved.gz"];
+            if (name("release.json") !== process.argv[1]) throw new Error("release.json: not the root worker.mjs names");
+            const files = JSON.parse(readFileSync("release.json", "utf8")).files, paths = files.map((f) => f.path).sort();
+            if (paths.join() !== want.join()) throw new Error(`release.json lists ${paths.join(", ")}, not the four files`);
+            for (const f of files) console.log(`${f.path} ${f.size} ${f.blake3}`);' "$root" "file://$GITHUB_WORKSPACE/hosts/web/hash.mjs" > want.txt
+          while read -r path size b3; do
+            curl -fsSL --retry 3 -o "$path" "$base/$path" || { echo "::error::$path: not fetched"; exit 1; }
+            [ "$(stat -c %s "$path")" = "$size" ] || { echo "::error::$path: $(stat -c %s "$path") bytes, not $size"; exit 1; }
+            node --input-type=module -e 'const { readFileSync } = await import("node:fs"), { blake3, toHex, ready } = await import(process.argv[3]); await ready; if (toHex(blake3(new Uint8Array(readFileSync(process.argv[1])))) !== process.argv[2]) { console.log(`::error::${process.argv[1]}: not the bytes release.json names`); process.exit(1); }' "$path" "$b3" "file://$GITHUB_WORKSPACE/hosts/web/hash.mjs"
+          done < want.txt
+          rm want.txt && ls -l
       # Every app the site serves that is built from Hologram's model carries its model and the record of its proofs,
       # and both hold: prism-code verify proves it again from the holo alone (reproved) and reads its sources again
       # (sources). No remembered verdict is used: kappa/kernel-path is deleted first. The fixtures are test data, some
@@ -707,9 +747,10 @@ jobs:
           done
       # Signing writes to the public transparency log, which at times answers 500 (three pushes to main on
       # 2026-12-11). It is asked up to three times, 30 s and then 90 s apart; a third refusal fails the job.
+      # Only main's builds are signed: a run started by hand on a branch builds and verifies, and signs nothing.
       - name: Name the holos to sign
         id: holos
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         run: |
           {
             echo 'paths<<EOF'
@@ -726,7 +767,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: Sign the holo's build provenance
         id: sign1
-        if: github.event_name != 'pull_request'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -736,7 +777,7 @@ jobs:
         run: sleep 30
       - name: Sign the holo's build provenance, second attempt
         id: sign2
-        if: github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
         continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -746,7 +787,7 @@ jobs:
         run: sleep 90
       - name: Sign the holo's build provenance, third attempt
         id: sign3
-        if: github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
+        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ steps.holos.outputs.paths }}

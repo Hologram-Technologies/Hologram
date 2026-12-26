@@ -98,4 +98,28 @@ Feature: wordmark
   Scenario: The README is the brand model's
     Given the model in app/src/Readme.lex.tex
     When prism-code check has Lean's kernel prove the README line count
-    Then the request "readme" answers the README's 135 lines, joined by newlines
+    Then the request "readme" answers the README's 92 lines, each ended by a newline
+
+  @RDM-02 @build
+  Scenario: A model prints its own register
+    Given the model in app/src/Readme.lex.tex
+    When prism-code check has Lean's kernel prove the row of a part not marked a host
+    Then the row prints "Rules proved" and links the CONFORMANCE.md of its folder under model/
+
+  @RDM-03 @build
+  Scenario: Host code is shown as tested
+    Given the model in app/src/Readme.lex.tex
+    When prism-code check has Lean's kernel prove the row of a part marked a host
+    Then the row prints "Tested" and links the README of its folder under hosts/
+
+  @RDM-04 @build
+  Scenario: SECURITY.md is the brand model's
+    Given the model in app/src/Readme.lex.tex
+    When prism-code check has Lean's kernel prove the security page's line count
+    Then the request "security" answers the page's 26 lines, each ended by a newline
+
+  @RDM-05 @build
+  Scenario: CONTRIBUTING.md is the brand model's
+    Given the model in app/src/Readme.lex.tex
+    When prism-code check has Lean's kernel prove the contributing page's line count
+    Then the request "contributing" answers the page's 69 lines, each ended by a newline

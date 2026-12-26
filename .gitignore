@@ -41,6 +41,7 @@ hosts/web/test/.models/*
 /model/network/browser/app/language/
 /model/network/hub/site/app/language/
 /model/storage/content-store/language/
+/model/compute/arm64/app/language/
 
 # The template's page, placed by tools/place.mjs from the one in model/foundation/ui-kit/app.
 /model/foundation/home/app/view/app.js
@@ -52,3 +53,7 @@ hosts/web/test/.models/*
 /model/foundation/strings/app/view/app.js
 /model/foundation/strings/app/view/index.html
 /model/network/browser/app/view/app.js
+
+# The hub modules the ARM64 machine uses, placed by tools/place.mjs.
+/model/compute/arm64/app/src/Foundation/
+/model/compute/arm64/app/src/Kappa/

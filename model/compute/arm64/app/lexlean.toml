@@ -1,0 +1,32 @@
+spec = "lexlean/project/1"
+name = "prism-arm64step"
+language = "1.2"
+module_prefix = "PrismArm64step"
+source_roots = ["src"]
+entrypoints = ["src/App.lex.tex", "src/Arm64Boot.lex.tex", "src/Arm64Bus.lex.tex", "src/Arm64Fdt.lex.tex", "src/Arm64Float.lex.tex", "src/Arm64Gic.lex.tex", "src/Arm64Memory.lex.tex", "src/Arm64Mmu.lex.tex", "src/Arm64Proofs.lex.tex", "src/Arm64Space.lex.tex", "src/Arm64Stored.lex.tex", "src/Arm64System.lex.tex", "src/Arm64Translate.lex.tex", "src/Arm64Uart.lex.tex", "src/Arm64User.lex.tex", "src/ElfLayout.lex.tex", "src/Kernel.lex.tex", "src/Kernel/TestArchCalls.lex.tex"]
+build_root = ".lexlean"
+lockfile = "lexlean.lock"
+lean_workspace = "."
+lean_toolchain = "leanprover/lean4:v4.32.2"
+
+[[lexicon_source]]
+package = "lexlean.std.nat"
+kind = "builtin"
+
+[[lexicon_source]]
+package = "prism.arch"
+kind = "path"
+path = "language/prism.arch"
+
+[limits]
+max_file_bytes = 4194304
+max_total_source_bytes = 67108864
+max_primitive_atoms = 2000000
+max_token_lattice_edges = 4000000
+max_parse_states = 4000000
+max_ir_nodes = 2000000
+max_scope_depth = 1024
+max_import_depth = 128
+max_diagnostics = 256
+max_child_output_bytes = 16777216
+child_timeout_ms = 300000

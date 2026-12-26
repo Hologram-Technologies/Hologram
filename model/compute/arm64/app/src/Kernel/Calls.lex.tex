@@ -1,0 +1,91 @@
+\begin{lexlean}{Kernel.Calls}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: callExit, parameters: [], result: Nat, body: 1}
+
+definition{name: callExitGroup, parameters: [], result: Nat, body: 2}
+
+definition{name: callWrite, parameters: [], result: Nat, body: 3}
+
+definition{name: callWritev, parameters: [], result: Nat, body: 4}
+
+definition{name: callRead, parameters: [], result: Nat, body: 5}
+
+definition{name: callReadv, parameters: [], result: Nat, body: 6}
+
+definition{name: callOpenat, parameters: [], result: Nat, body: 7}
+
+definition{name: callClose, parameters: [], result: Nat, body: 8}
+
+definition{name: callLseek, parameters: [], result: Nat, body: 9}
+
+definition{name: callFstat, parameters: [], result: Nat, body: 10}
+
+definition{name: callFstatat, parameters: [], result: Nat, body: 11}
+
+definition{name: callFcntl, parameters: [], result: Nat, body: 12}
+
+definition{name: callIoctl, parameters: [], result: Nat, body: 13}
+
+definition{name: callReadlinkat, parameters: [], result: Nat, body: 14}
+
+definition{name: callSetTidAddress, parameters: [], result: Nat, body: 15}
+
+definition{name: callFutex, parameters: [], result: Nat, body: 16}
+
+definition{name: callSetRobustList, parameters: [], result: Nat, body: 17}
+
+definition{name: callClockGettime, parameters: [], result: Nat, body: 18}
+
+definition{name: callSigaction, parameters: [], result: Nat, body: 19}
+
+definition{name: callSigprocmask, parameters: [], result: Nat, body: 20}
+
+definition{name: callUname, parameters: [], result: Nat, body: 21}
+
+definition{name: callGetpid, parameters: [], result: Nat, body: 22}
+
+definition{name: callGetuid, parameters: [], result: Nat, body: 23}
+
+definition{name: callGeteuid, parameters: [], result: Nat, body: 24}
+
+definition{name: callGetgid, parameters: [], result: Nat, body: 25}
+
+definition{name: callGetegid, parameters: [], result: Nat, body: 26}
+
+definition{name: callGettid, parameters: [], result: Nat, body: 27}
+
+definition{name: callBrk, parameters: [], result: Nat, body: 28}
+
+definition{name: callMunmap, parameters: [], result: Nat, body: 29}
+
+definition{name: callMmap, parameters: [], result: Nat, body: 30}
+
+definition{name: callMprotect, parameters: [], result: Nat, body: 31}
+
+definition{name: callPrlimit, parameters: [], result: Nat, body: 32}
+
+definition{name: callGetrandom, parameters: [], result: Nat, body: 33}
+
+definition{name: allCalls, parameters: [], result: (List Nat), body: (cons (callExit) (cons (callExitGroup) (cons (callWrite) (cons (callWritev) (cons (callRead) (cons (callReadv) (cons (callOpenat) (cons (callClose) (cons (callLseek) (cons (callFstat) (cons (callFstatat) (cons (callFcntl) (cons (callIoctl) (cons (callReadlinkat) (cons (callSetTidAddress) (cons (callFutex) (cons (callSetRobustList) (cons (callClockGettime) (cons (callSigaction) (cons (callSigprocmask) (cons (callUname) (cons (callGetpid) (cons (callGetuid) (cons (callGeteuid) (cons (callGetgid) (cons (callGetegid) (cons (callGettid) (cons (callBrk) (cons (callMunmap) (cons (callMmap) (cons (callMprotect) (cons (callPrlimit) (cons (callGetrandom) (nil Nat))))))))))))))))))))))))))))))))))}
+
+definition{name: timesIn, parameters: [list : (List Nat), n : Nat], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => ((if (head =? n) then 1 else 0) + (timesIn rest n))), recursive_argument: list}
+
+definition{name: repeatsIn, parameters: [list : (List Nat)], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => ((timesIn rest head) + (repeatsIn rest))), recursive_argument: list}
+
+definition{name: callCount, parameters: [list : (List Nat)], result: Nat, body: (match list | List.nil => 0 | List.cons head rest => (1 + (callCount rest))), recursive_argument: list}
+
+definition{name: callTableFaults, parameters: [], result: Nat, body: ((repeatsIn (allCalls)) + ((prim subtract 33 (callCount (allCalls)) : Nat) + (prim subtract (callCount (allCalls)) 33 : Nat)))}
+
+definition{name: noCall, parameters: [], result: Nat, body: 0}
+
+structure{name: Layout, type_parameters: [], parameters: [], fields: [{name: statSize, type: Nat}, {name: statModeAt, type: Nat}, {name: statLinksAt, type: Nat}, {name: statSizeAt, type: Nat}, {name: statBlockAt, type: Nat}, {name: nameField, type: Nat}, {name: nameCount, type: Nat}, {name: names, type: (List Bytes)}]}
+
+theorem{name: eachCallHasItsOwnId, parameters: [], statement: ((callTableFaults) = 0), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: noCallIdIsZero, parameters: [], statement: ((timesIn (allCalls) (noCall)) = 0), proof: decide{}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}

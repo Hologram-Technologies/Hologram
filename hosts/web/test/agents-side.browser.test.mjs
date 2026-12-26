@@ -104,6 +104,46 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   });
 }
 
+// A project whose deletion fails stays in the list, so what is left of it can still be reached; once deleting works, it
+// goes. The failure is a real one: a second tab reads only while the first holds the store, and refuses every delete.
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a project whose deletion fails stays in the list`, { timeout: 300_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1200, height: 860 } });
+      const id = "a".repeat(64);
+      await context.addInitScript((id) => { if (!localStorage.getItem("holospace-home-projects")) localStorage.setItem("holospace-home-projects", JSON.stringify([{ id, name: "Kept project" }])); }, id);
+      const open = async () => {
+        const page = await context.newPage();
+        await page.goto(`${url}agents.html`);
+        await page.frameLocator("#chat").locator("textarea").waitFor();
+        // The page's own state is a global on a loopback address only (holospaceHome); it says whether this tab writes.
+        await page.waitForFunction(() => globalThis.holospaceHome?.h?.store?.writable !== undefined, null, { polling: 100, timeout: 120_000 });
+        return page;
+      };
+      const first = await open();
+      await first.waitForFunction(() => globalThis.holospaceHome.h.store.writable === true, null, { polling: 100, timeout: 60_000 });
+      const second = await open();
+      assert.equal(await second.evaluate(() => globalThis.holospaceHome.h.store.writable), false, "the second tab reads only");
+      const errors = [];
+      second.on("pageerror", (error) => errors.push(String(error)));
+      const listed = () => second.evaluate((id) => JSON.parse(localStorage.getItem("holospace-home-projects") ?? "[]").some((p) => p.id === id), id);
+      const remove = async () => { await second.click('.side-more[aria-label="More for Kept project"]'); await second.click('.side-menu [role=menuitem]:has-text("Remove from the sidebar")'); };
+      await remove();
+      for (let i = 0; i < 50 && !errors.some((e) => /another tab/.test(e)); i += 1) await second.waitForTimeout(100);
+      assert.ok(errors.some((e) => /another tab/.test(e)), "the refused delete is not hidden");
+      assert.equal(await listed(), true, "the project stays in the list");
+      // The first tab closes, the second becomes the one that writes, and the same press removes the project.
+      await first.close();
+      await second.waitForFunction(() => globalThis.holospaceHome.h.store.writable === true, null, { polling: 100, timeout: 60_000 });
+      await remove();
+      for (let i = 0; i < 50 && (await listed()); i += 1) await second.waitForTimeout(100);
+      assert.equal(await listed(), false);
+      assert.deepEqual(errors.filter((e) => !/another tab/.test(e)), []);
+    } finally { await browser.close(); }
+  });
+}
+
 // The home's state, its store and its vault are not a global of the page (security review of 2026-12-03): the chat's
 // frame is of the same origin, and a global put them one property away from any script that ever ran there. The
 // frame is not sandboxed: WebKit refuses a sandboxed page's own scripts and stylesheets under 'self'.

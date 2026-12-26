@@ -21,7 +21,7 @@ export const nodeProcesses = () => live;
 async function startWorker(entry, { stackSizeMb } = {}) {
   if (inBrowser()) {
     const worker = new Worker(scriptURL(entry), { type: "module" });
-    return { post: (m, transfer = []) => worker.postMessage(m, transfer), end: () => worker.terminate(), set onmessage(f) { worker.onmessage = (e) => f(e.data); }, set onerror(f) { worker.onerror = (e) => { e.preventDefault?.(); f(new Error(e.message ?? "the Node worker failed")); }; } };
+    return { post: (m, transfer = []) => worker.postMessage(m, transfer), end: () => worker.terminate(), set onmessage(f) { worker.onmessage = (e) => f(e.data); }, set onerror(f) { worker.onerror = (e) => { e.preventDefault?.(); f(new Error(e.message || "Programs can't run here.")); }; } };
   }
   const { Worker: NodeWorker } = await import(/* @vite-ignore */ "node:worker_threads");
   // A worker_threads Worker's stack, as asked (resourceLimits.stackSizeMb); a page's workers have the browser's.

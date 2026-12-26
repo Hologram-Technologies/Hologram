@@ -1,0 +1,576 @@
+\begin{lexlean}{Arm64Run}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64}
+\importmodule{Arm64Block}
+\importmodule{Arm64Session}
+\importmodule{Arm64User}
+\importmodule{Arm64Space}
+\importmodule{Arm64System}
+\importmodule{Arm64Translate}
+\importmodule{Arm64Mmu}
+\importmodule{Arm64Gic}
+\importmodule{Arm64Uart}
+\importmodule{Arm64Bus}
+\importmodule{Arm64Fdt}
+\importmodule{Arm64Boot}
+\importmodule{Arm64Stored}
+\importmodule{Arm64Memory}
+\importmodule{ElfLayout}
+\importmodule{Kernel}
+\importmodule{Kernel.Arm64Calls}
+\importmodule{Foundation.Text}
+\importmodule{Kappa.Container}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Box, type_parameters: [], parameters: [], fields: [{name: cpu, type: Arm64::Cpu}, {name: typed, type: (List Nat)}, {name: said, type: Bytes}]}
+
+definition{name: wordIn, parameters: [twos : Bytes, amount : Nat, a : Nat], result: Bytes, body: (match amount | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (wordIn twos rest (prim quotient a 256 0 : Nat)) (Arm64Block::pairIn twos (prim remainder a 256 0 : Nat)) : Bytes)), recursive_argument: amount}
+
+definition{name: textWord, parameters: [amount : Nat, a : Nat], result: Bytes, body: (wordIn (Arm64Block::pairs) amount a)}
+
+definition{name: textWords, parameters: [cells : (List Nat)], result: Bytes, body: (match cells | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (prim append (textWord 8 head) (textWords rest) : Bytes)), recursive_argument: cells}
+
+definition{name: empty, parameters: [cells : (List Nat)], result: Bool, body: (match cells | List.nil => true | List.cons head rest => (if (head =? 0) then (empty rest) else false)), recursive_argument: cells}
+
+definition{name: textPages, parameters: [pages : (List (List Nat)), at : Nat], result: Bytes, body: (match pages | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (if (empty head) then (textPages rest (at + 1)) else (prim append (prim append (textWord 2 at) (textWords head) : Bytes) (textPages rest (at + 1)) : Bytes))), recursive_argument: pages}
+
+definition{name: textParts, parameters: [parts : (List (List (List Nat))), at : Nat], result: Bytes, body: (match parts | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (prim append (textPages head at) (textParts rest (at + 32)) : Bytes)), recursive_argument: parts}
+
+definition{name: nibble, parameters: [b : Nat], result: Nat, body: (if ((48 <=? b) && (b <=? 57)) then (prim subtract b 48 : Nat) else (if ((97 <=? b) && (b <=? 102)) then (prim subtract b 87 : Nat) else 16))}
+
+definition{name: numberAt, parameters: [amount : Nat, text : Bytes, at : Nat, had : Nat], result: Nat, body: (match amount | Nat.zero => had | Nat.succ rest => (match (prim index text at : (Option UInt8)) | Option.none => (Arm64::all) | Option.some byte => (let v : Nat := (nibble (prim to_nat byte : Nat)); (if (v =? 16) then (Arm64::all) else (numberAt rest text (at + 1) ((prim multiply had 16 : Nat) + v)))))), recursive_argument: amount}
+
+definition{name: hexAt, parameters: [amount : Nat, text : Bytes, at : Nat], result: Bool, body: (match amount | Nat.zero => true | Nat.succ rest => (match (prim index text at : (Option UInt8)) | Option.none => false | Option.some byte => (if ((nibble (prim to_nat byte : Nat)) =? 16) then false else (hexAt rest text (at + 1))))), recursive_argument: amount}
+
+definition{name: wordsOnto, parameters: [amount : Nat, text : Bytes, at : Nat, made : (List Nat)], result: (List Nat), body: (match amount | Nat.zero => made | Nat.succ rest => (wordsOnto rest text at (cons (numberAt 16 text (at + (prim multiply 16 rest : Nat)) 0) made))), recursive_argument: amount}
+
+definition{name: wordsAt, parameters: [amount : Nat, text : Bytes, at : Nat], result: (List Nat), body: (wordsOnto amount text at (nil Nat))}
+
+definition{name: bytesAt, parameters: [amount : Nat, text : Bytes, at : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons (numberAt 2 text at 0) (bytesAt rest text (at + 2)))), recursive_argument: amount}
+
+definition{name: allBelow, parameters: [cells : (List Nat), bound : Nat], result: Bool, body: (match cells | List.nil => true | List.cons head rest => ((head <? bound) && (allBelow rest bound))), recursive_argument: cells}
+
+definition{name: zeros, parameters: [amount : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons 0 (zeros rest))), recursive_argument: amount}
+
+definition{name: copies, parameters: [amount : Nat, cells : (List Nat)], result: (List (List Nat)), body: (match amount | Nat.zero => (nil (List Nat)) | Nat.succ rest => (cons cells (copies rest cells))), recursive_argument: amount}
+
+definition{name: partCopies, parameters: [amount : Nat, pages : (List (List Nat))], result: (List (List (List Nat))), body: (match amount | Nat.zero => (nil (List (List Nat))) | Nat.succ rest => (cons pages (partCopies rest pages))), recursive_argument: amount}
+
+definition{name: blank, parameters: [], result: (List (List (List Nat))), body: (partCopies 32 (copies 32 (zeros 32)))}
+
+definition{name: pagesFrom, parameters: [amount : Nat, text : Bytes, at : Nat, parts : (List (List (List Nat)))], result: (Option (List (List (List Nat)))), body: (match amount | Nat.zero => (ctor Option.some [(List (List (List Nat)))] parts) | Nat.succ rest => (let page : Nat := (numberAt 4 text at 0); (let cells : (List Nat) := (wordsAt 32 text (at + 4)); (if ((page <? 1024) && (hexAt (prim multiply 32 16 : Nat) text (at + 4))) then (pagesFrom rest text (at + 516) (Arm64::setPageAt parts page cells)) else (ctor Option.none [(List (List (List Nat)))]))))), recursive_argument: amount}
+
+definition{name: textFrom, parameters: [amount : Nat, parts : (List (List (List Nat))), place : Nat], result: Bytes, body: (match amount | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (Arm64Block::text2 (Arm64::loadedIn parts place 1)) (textFrom rest parts (place + 1)) : Bytes)), recursive_argument: amount}
+
+definition{name: putTyped, parameters: [amount : Nat, typed : (List Nat), parts : (List (List (List Nat))), place : Nat], result: (List (List (List Nat))), body: (match amount | Nat.zero => parts | Nat.succ rest => (match typed | List.nil => parts | List.cons head tail => (putTyped rest tail (Arm64::storedIn parts place 1 head) (place + 1)))), recursive_argument: amount}
+
+definition{name: dropped, parameters: [amount : Nat, typed : (List Nat)], result: (List Nat), body: (match amount | Nat.zero => typed | Nat.succ rest => (match typed | List.nil => (nil Nat) | List.cons head tail => (dropped rest tail))), recursive_argument: amount}
+
+definition{name: smaller, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <? b) then a else b)}
+
+definition{name: awake, parameters: [cpu : Arm64::Cpu], result: Arm64::Cpu, body: (record Arm64::Cpu {regs := (project cpu regs), parts := (project cpu parts), pc := (project cpu pc), flags := (project cpu flags), stop := 0, rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: answer, parameters: [cpu : Arm64::Cpu, value : Nat], result: Arm64::Cpu, body: (Arm64::give (awake cpu) 0 value)}
+
+definition{name: callAction, parameters: [which : Nat, a : Nat, place : Nat, size : Nat, waits : Nat], result: Nat, body: (if (which =? 64) then (if (((a =? 1) || (a =? 2)) && (Arm64::inMemory place (smaller size 4096))) then 1 else 0) else (if (which =? 63) then (if ((a =? 0) && ((not ((smaller size 4096) =? 0)) && (Arm64::writable place (smaller size 4096)))) then (if (waits =? 0) then 4 else 2) else 0) else (if ((which =? 93) || (which =? 94)) then 3 else 0)))}
+
+definition{name: callValue, parameters: [which : Nat, a : Nat, place : Nat, size : Nat, waits : Nat], result: Nat, body: (if (which =? 64) then (if ((a =? 1) || (a =? 2)) then (if (Arm64::inMemory place (smaller size 4096)) then (smaller size 4096) else 18446744073709551602) else 18446744073709551607) else (if (which =? 63) then (if (a =? 0) then (if ((smaller size 4096) =? 0) then 0 else (if (Arm64::writable place (smaller size 4096)) then (smaller (smaller size 4096) waits) else 18446744073709551602)) else 18446744073709551607) else 18446744073709551578))}
+
+definition{name: called, parameters: [box : Box, cpu : Arm64::Cpu], result: Box, body: (let does : Nat := (callAction (Arm64::reg cpu 8) (Arm64::reg cpu 0) (Arm64::reg cpu 1) (Arm64::reg cpu 2) (prim length (project box typed) : Nat)); (let value : Nat := (callValue (Arm64::reg cpu 8) (Arm64::reg cpu 0) (Arm64::reg cpu 1) (Arm64::reg cpu 2) (prim length (project box typed) : Nat)); (if (does =? 0) then (record Box {cpu := (answer cpu value), typed := (project box typed), said := (project box said)}) else (if (does =? 1) then (record Box {cpu := (answer cpu value), typed := (project box typed), said := (prim append (project box said) (textFrom value (project (project cpu parts) cells) (Arm64::reg cpu 1)) : Bytes)}) else (if (does =? 2) then (record Box {cpu := (answer (record Arm64::Cpu {regs := (project cpu regs), parts := (record Arm64::Memory {cells := (putTyped value (project box typed) (project (project cpu parts) cells) (Arm64::reg cpu 1)), ram := (project (project cpu parts) ram)}), pc := (project cpu pc), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)}) value), typed := (dropped value (project box typed)), said := (project box said)}) else (if (does =? 3) then (record Box {cpu := (Arm64::halt cpu 1), typed := (project box typed), said := (project box said)}) else (record Box {cpu := (Arm64::halt cpu 4), typed := (project box typed), said := (project box said)})))))))}
+
+definition{name: turn, parameters: [box : Box, cpu : Arm64::Cpu], result: Box, body: (if ((project cpu stop) =? 5) then (called box cpu) else (record Box {cpu := cpu, typed := (project box typed), said := (project box said)}))}
+
+definition{name: stepped, parameters: [box : Box], result: Box, body: (let cpu : Arm64::Cpu := (project box cpu); (if (Arm64::mayRunAt cpu (project cpu pc)) then (turn box (Arm64::step cpu (Arm64::fetchedIn (project (project cpu parts) cells) (project cpu pc)))) else (record Box {cpu := (Arm64::halt cpu 3), typed := (project box typed), said := (project box said)})))}
+
+definition{name: run, parameters: [fuel : Nat, box : Box], result: Box, body: (match fuel | Nat.zero => box | Nat.succ rest => (if ((project (project box cpu) stop) =? 0) then (run rest (stepped box)) else box)), recursive_argument: fuel}
+
+definition{name: asleep, parameters: [cpu : Arm64::Cpu], result: Bytes, body: (prim append (prim append (textWord 8 (project cpu pc)) (textWord 1 (project cpu flags)) : Bytes) (prim append (textWords (Arm64::flat (project cpu regs))) (textParts (project (project cpu parts) cells) 0) : Bytes) : Bytes)}
+
+definition{name: shown, parameters: [box : Box], result: Bytes, body: (prim append (prim append (Arm64Block::text2 (project (project box cpu) stop)) (prim append (textWord 4 (prim quotient (prim length (project box said) : Nat) 2 0 : Nat)) (textWord 2 (prim length (project box typed) : Nat)) : Bytes) : Bytes) (prim append (project box said) (asleep (project box cpu)) : Bytes) : Bytes)}
+
+definition{name: refused, parameters: [], result: Bytes, body: (prim utf8_encode "refused: not a machine this model can wake" : Bytes)}
+
+definition{name: started, parameters: [steps : Nat, typed : (List Nat), cpu : Arm64::Cpu], result: Bytes, body: (if (allBelow typed 256) then (shown (run steps (record Box {cpu := cpu, typed := typed, said := (prim utf8_encode "" : Bytes)}))) else (refused))}
+
+definition{name: codesAt, parameters: [amount : Nat, text : Bytes, at : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons (numberAt 8 text at 0) (codesAt rest text (at + 8)))), recursive_argument: amount}
+
+definition{name: codeAsked, parameters: [text : Bytes], result: Bytes, body: (let start : Nat := (numberAt 16 text 1 0); (let entry : Nat := (numberAt 4 text 17 0); (let amount : Nat := (prim quotient (prim subtract (prim length text : Nat) 21 : Nat) 8 0 : Nat); (let codes : (List Nat) := (codesAt amount text 21); (if ((((Arm64::mayRun start) && (amount <=? 128)) && ((start + (prim multiply amount 4 : Nat)) <=? (Arm64::writeFrom))) && (((allBelow codes 4294967296) && (entry <? amount)) && ((21 + (prim multiply amount 8 : Nat)) =? (prim length text : Nat)))) then (if (Arm64Block::takesAt codes entry start) then (Arm64Block::window start entry codes) else (prim utf8_encode "" : Bytes)) else (refused))))))}
+
+definition{name: windowAsked, parameters: [text : Bytes], result: Bytes, body: (let pc : Nat := (numberAt 16 text 1 0); (let code : Nat := (numberAt 8 text 17 0); (if (not ((code <? 4294967296) && ((prim length text : Nat) =? 25))) then (refused) else (if (not (Arm64::mayRun pc)) then (prim utf8_encode "0" : Bytes) else (if ((prim quotient code 2097152 0 : Nat) =? 1696) then (if ((Arm64::field code 1 32) =? 1) then (prim utf8_encode "2" : Bytes) else (prim utf8_encode "0" : Bytes)) else (if (not (Arm64Block::supported code pc 0)) then (prim utf8_encode "0" : Bytes) else (let start : Nat := (Arm64Block::windowStart pc); (prim append (prim utf8_encode "1" : Bytes) (prim append (textWord 8 start) (textWord 2 (Arm64Block::windowAmount start)) : Bytes) : Bytes))))))))}
+
+definition{name: callAsked, parameters: [text : Bytes], result: Bytes, body: (match (wordsAt 5 text 1) | List.nil => (refused) | List.cons which l1 => (match l1 | List.nil => (refused) | List.cons a l2 => (match l2 | List.nil => (refused) | List.cons place l3 => (match l3 | List.nil => (refused) | List.cons size l4 => (match l4 | List.nil => (refused) | List.cons waits l5 => (if ((hexAt 80 text 1) && ((prim length text : Nat) =? 81)) then (prim append (textWord 1 (callAction which a place size waits)) (textWord 8 (callValue which a place size waits)) : Bytes) else (refused)))))))}
+
+definition{name: flagsAsked, parameters: [text : Bytes], result: Bytes, body: (let a : Nat := (numberAt 16 text 3 0); (let b : Nat := (numberAt 16 text 19 0); (let flags : Nat := (numberAt 2 text 35 0); (if ((((prim length text : Nat) =? 37) && (flags <? 16)) && ((hexAt 16 text 3) && (hexAt 16 text 19))) then (Arm64Block::text2 (Arm64Block::flagsFrom (numberAt 2 text 1 0) a b flags)) else (refused)))))}
+
+definition{name: sessionAsked, parameters: [text : Bytes], result: Bytes, body: (let state : Nat := (numberAt 2 text 1 0); (let event : Nat := (numberAt 2 text 3 0); (let value : Nat := (numberAt 2 text 5 0); (let steps : Nat := (numberAt 8 text 7 0); (let ms : Nat := (numberAt 4 text 15 0); (if ((((prim length text : Nat) =? 19) && (state <=? 6)) && (((event <? 256) && (value <? 256)) && (((1000 <=? steps) && (steps <=? 256000000)) && (ms <? 65536)))) then (prim append (prim append (Arm64Block::text2 (Arm64Session::nextState state event value)) (Arm64Block::text2 (Arm64Session::action state event value)) : Bytes) (prim append (textWord 4 (Arm64Session::nextSteps steps ms)) (Arm64Session::sentence state event value) : Bytes) : Bytes) else (refused)))))))}
+
+definition{name: wake, parameters: [steps : Nat, amount : Nat, text : Bytes], result: Bytes, body: (let at : Nat := (12 + (amount + amount)); (let rest : Nat := (prim subtract (prim length text : Nat) (at + 530) : Nat); (let pc : Nat := (numberAt 16 text at 0); (let flags : Nat := (numberAt 2 text (at + 16) 0); (let regs : (List Nat) := (wordsAt 32 text (at + 18)); (if (((hexAt 16 text at) && ((flags <? 16) && (hexAt (prim multiply 32 16 : Nat) text (at + 18)))) && (((at + 530) <=? (prim length text : Nat)) && ((prim remainder rest 516 0 : Nat) =? 0))) then (match (pagesFrom (prim quotient rest 516 0 : Nat) text (at + 530) (blank)) | Option.none => (refused) | Option.some parts => (started steps (bytesAt amount text 12) (record Arm64::Cpu {regs := (Arm64::grouped regs), parts := (record Arm64::Memory {cells := parts, ram := (Arm64::noRam)}), pc := pc, flags := flags, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}))) else (refused)))))))}
+
+definition{name: stepsAsked, parameters: [request : Bytes], result: Bytes, body: (let steps : Nat := (numberAt 8 request 0 0); (let amount : Nat := (numberAt 4 request 8 0); (if ((steps <=? 1000000) && (amount <=? 4096)) then (wake steps amount request) else (refused))))}
+
+definition{name: span, parameters: [fuel : Nat, page : Nat, end : Nat], result: (List Nat), body: (match fuel | Nat.zero => (nil Nat) | Nat.succ rest => (if ((page <? 1024) && ((prim multiply page 256 : Nat) <? end)) then (cons page (span rest (page + 1) end)) else (nil Nat))), recursive_argument: fuel}
+
+definition{name: touched, parameters: [place : Nat, amount : Nat], result: (List Nat), body: (span 18 (prim quotient place 256 0 : Nat) (place + amount))}
+
+definition{name: touches, parameters: [cpu : Arm64::Cpu, code : Nat, amount : Nat], result: (List Nat), body: (let kind : Nat := (prim remainder (prim quotient code 33554432 0 : Nat) 16 0 : Nat); (if ((kind =? 4) || ((kind =? 6) || ((kind =? 12) || (kind =? 14)))) then (touched (Arm64::placeOf cpu code) 16) else (if (not ((prim quotient code 2097152 0 : Nat) =? 1696)) then (nil Nat) else (if ((Arm64::reg cpu 8) =? 64) then (touched (Arm64::reg cpu 1) (smaller (Arm64::reg cpu 2) 4096)) else (if ((Arm64::reg cpu 8) =? 63) then (touched (Arm64::reg cpu 1) (smaller amount (smaller (Arm64::reg cpu 2) 4096))) else (nil Nat))))))}
+
+definition{name: without, parameters: [pages : (List Nat), given : (List Nat)], result: (List Nat), body: (match pages | List.nil => (nil Nat) | List.cons head rest => (if (Arm64Block::among given head) then (without rest given) else (cons head (without rest given)))), recursive_argument: pages}
+
+definition{name: missing, parameters: [cpu : Arm64::Cpu, given : (List Nat), amount : Nat], result: (List Nat), body: (let pc : Nat := (project cpu pc); (if (not (Arm64::mayRunAt cpu pc)) then (nil Nat) else (let own : (List Nat) := (without (cons (prim quotient pc 256 0 : Nat) (nil Nat)) given); (match own | List.nil => (without (touches cpu (Arm64::fetchedIn (project (project cpu parts) cells) pc) amount) given) | List.cons head rest => own))))}
+
+definition{name: pageNumbers, parameters: [amount : Nat, text : Bytes, at : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons (numberAt 4 text at 0) (pageNumbers rest text (at + 516)))), recursive_argument: amount}
+
+definition{name: textNumbers, parameters: [cells : (List Nat)], result: Bytes, body: (match cells | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (prim append (textWord 2 head) (textNumbers rest) : Bytes)), recursive_argument: cells}
+
+definition{name: textGiven, parameters: [given : (List Nat), parts : (List (List (List Nat)))], result: Bytes, body: (match given | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (if (head <? 512) then (textGiven rest parts) else (prim append (prim append (textWord 2 head) (textWords (Arm64::pageOf parts head)) : Bytes) (textGiven rest parts) : Bytes))), recursive_argument: given}
+
+definition{name: shownPart, parameters: [box : Box, given : (List Nat)], result: Bytes, body: (let cpu : Arm64::Cpu := (project box cpu); (prim append (prim append (Arm64Block::text2 (project cpu stop)) (prim append (textWord 4 (prim quotient (prim length (project box said) : Nat) 2 0 : Nat)) (textWord 2 (prim length (project box typed) : Nat)) : Bytes) : Bytes) (prim append (prim append (project box said) (prim append (textWord 8 (project cpu pc)) (textWord 1 (project cpu flags)) : Bytes) : Bytes) (prim append (textWords (Arm64::flat (project cpu regs))) (textGiven given (project (project cpu parts) cells)) : Bytes) : Bytes) : Bytes))}
+
+definition{name: oneStep, parameters: [cpu : Arm64::Cpu, typed : (List Nat), given : (List Nat)], result: Bytes, body: (if (not (allBelow typed 256)) then (refused) else (let lacks : (List Nat) := (missing cpu given (prim length typed : Nat)); (match lacks | List.nil => (shownPart (stepped (record Box {cpu := cpu, typed := typed, said := (prim utf8_encode "" : Bytes)})) given) | List.cons head rest => (prim append (prim utf8_encode "m" : Bytes) (textNumbers lacks) : Bytes))))}
+
+definition{name: stepAsked, parameters: [text : Bytes], result: Bytes, body: (let amount : Nat := (numberAt 4 text 1 0); (if (4096 <? amount) then (refused) else (let a : Nat := (numberAt 16 text 7 0); (let b : Nat := (numberAt 16 text 23 0); (let at : Nat := (39 + (amount + amount)); (let rest : Nat := (prim subtract (prim length text : Nat) (at + 530) : Nat); (let pc : Nat := (numberAt 16 text at 0); (let flags : Nat := (numberAt 2 text (at + 16) 0); (let regs : (List Nat) := (wordsAt 32 text (at + 18)); (if ((((hexAt 16 text at) && ((flags <? 16) && (hexAt (prim multiply 32 16 : Nat) text (at + 18)))) && ((hexAt 16 text 7) && (hexAt 16 text 23))) && (((at + 530) <=? (prim length text : Nat)) && ((prim remainder rest 516 0 : Nat) =? 0))) then (match (pagesFrom (prim quotient rest 516 0 : Nat) text (at + 530) (blank)) | Option.none => (refused) | Option.some parts => (oneStep (record Arm64::Cpu {regs := (Arm64::grouped regs), parts := (record Arm64::Memory {cells := parts, ram := (Arm64::noRam)}), pc := pc, flags := (Arm64Block::flagsFrom (numberAt 2 text 5 0) a b flags), stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) (bytesAt amount text 39) (pageNumbers (prim quotient rest 516 0 : Nat) text (at + 530)))) else (refused)))))))))))}
+
+definition{name: blankWide, parameters: [], result: (List (List (List Nat))), body: (partCopies 2048 (copies 32 (nil Nat)))}
+
+definition{name: pagesWide, parameters: [amount : Nat, text : Bytes, at : Nat, parts : (List (List (List Nat)))], result: (Option (List (List (List Nat)))), body: (match amount | Nat.zero => (ctor Option.some [(List (List (List Nat)))] parts) | Nat.succ rest => (let page : Nat := (numberAt 4 text at 0); (let cells : (List Nat) := (wordsAt 32 text (at + 4)); (if ((page <? 65536) && (hexAt (prim multiply 32 16 : Nat) text (at + 4))) then (pagesWide rest text (at + 516) (Arm64::setPageAt parts page cells)) else (ctor Option.none [(List (List (List Nat)))]))))), recursive_argument: amount}
+
+definition{name: regionsAt, parameters: [amount : Nat, text : Bytes, at : Nat], result: (List (List Nat)), body: (match amount | Nat.zero => (nil (List Nat)) | Nat.succ rest => (cons (cons (numberAt 8 text at 0) (cons (numberAt 8 text (at + 8) 0) (cons (numberAt 1 text (at + 16) 0) (nil Nat)))) (regionsAt rest text (at + 17)))), recursive_argument: amount}
+
+definition{name: textUser, parameters: [user : Arm64User::User], result: Bytes, body: (let cpu : Arm64::Cpu := (project user cpu); (prim append (prim append (prim append (textWord 8 (project cpu pc)) (textWord 1 (project cpu flags)) : Bytes) (prim append (textWords (Arm64::flat (project cpu regs))) (textWords (project user vectors)) : Bytes) : Bytes) (prim append (prim append (textWord 8 (project user threadWord)) (textWord 4 (project user modeWord)) : Bytes) (prim append (textWord 4 (project user statusWord)) (prim append (textWord 8 (project user markAt)) (textWord 1 (project user markSize)) : Bytes) : Bytes) : Bytes) : Bytes))}
+
+definition{name: textPagesKept, parameters: [pages : (List (List Nat)), at : Nat, regions : (List (List Nat))], result: Bytes, body: (match pages | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (if ((empty head) || (not (Arm64Space::holdsRight (Arm64Space::rightsAt regions (prim multiply at 256 : Nat)) 2))) then (textPagesKept rest (at + 1) regions) else (prim append (prim append (textWord 2 at) (textWords head) : Bytes) (textPagesKept rest (at + 1) regions) : Bytes))), recursive_argument: pages}
+
+definition{name: textPartsKept, parameters: [parts : (List (List (List Nat))), at : Nat, regions : (List (List Nat))], result: Bytes, body: (match parts | List.nil => (prim utf8_encode "" : Bytes) | List.cons head rest => (prim append (textPagesKept head at regions) (textPartsKept rest (at + 32) regions) : Bytes)), recursive_argument: parts}
+
+definition{name: ran, parameters: [fuel : Nat, user : Arm64User::User], result: Arm64User::User, body: (match fuel | Nat.zero => user | Nat.succ rest => (let cpu : Arm64::Cpu := (project user cpu); (if ((project cpu stop) =? 0) then (if (Arm64::mayRunAt cpu (project cpu pc)) then (ran rest (Arm64User::userStep user (Arm64::fetchedIn (project (project cpu parts) cells) (project cpu pc)))) else (Arm64User::settle user (Arm64::halt cpu 3))) else user))), recursive_argument: fuel}
+
+
+definition{name: shownUser, parameters: [user : Arm64User::User], result: Bytes, body: (let cpu : Arm64::Cpu := (project user cpu); (prim append (Arm64Block::text2 (project cpu stop)) (prim append (textUser user) (textPartsKept (project (project cpu parts) cells) 0 (project cpu rights)) : Bytes) : Bytes))}
+
+definition{name: userAsked, parameters: [text : Bytes], result: Bytes, body: (let count : Nat := (numberAt 2 text 1610 0); (if (not ((1 <=? count) && (count <? 256))) then (refused) else (let at : Nat := (1612 + (prim multiply count 17 : Nat)); (let rest : Nat := (prim subtract (prim length text : Nat) at : Nat); (let pc : Nat := (numberAt 16 text 6 0); (let flags : Nat := (numberAt 2 text 22 0); (let regs : (List Nat) := (wordsAt 32 text 24); (let vectors : (List Nat) := (wordsAt 64 text 536); (let threadWord : Nat := (numberAt 16 text 1560 0); (let modeWord : Nat := (numberAt 8 text 1576 0); (let statusWord : Nat := (numberAt 8 text 1584 0); (let markAt : Nat := (numberAt 16 text 1592 0); (let markSize : Nat := (numberAt 2 text 1608 0); (let regions : (List (List Nat)) := (regionsAt count text 1612); (if (((((hexAt 16 text 6) && (flags <? 16)) && ((hexAt (prim multiply 32 16 : Nat) text 24) && (hexAt (prim multiply 64 16 : Nat) text 536))) && (((hexAt 16 text 1560) && (modeWord <? 4294967296)) && ((statusWord <? 4294967296) && ((hexAt 16 text 1592) && (markSize <=? 16))))) && (((at <=? (prim length text : Nat)) && ((prim remainder rest 516 0 : Nat) =? 0)) && ((Arm64Space::mapOk regions) && ((numberAt 5 text 1 0) <? 1048576)))) then (match (pagesWide (prim quotient rest 516 0 : Nat) text at (blankWide)) | Option.none => (refused) | Option.some parts => (shownUser (ran (numberAt 5 text 1 0) (record Arm64User::User {cpu := (record Arm64::Cpu {regs := (Arm64::grouped regs), parts := (record Arm64::Memory {cells := parts, ram := (Arm64::noRam)}), pc := pc, flags := flags, stop := 0, rights := regions, space := (nil (List Nat))}), threadWord := threadWord, modeWord := modeWord, statusWord := statusWord, markAt := markAt, markSize := markSize, vectors := vectors})))) else (refused))))))))))))))))}
+
+definition{name: notAProgram, parameters: [], result: Bytes, body: (prim utf8_encode "refused: not a program this model can load" : Bytes)}
+
+definition{name: layoutPartsText, parameters: [parts : (List ElfLayout::Part)], result: Bytes, body: (match parts | List.nil => (prim utf8_encode "" : Bytes) | List.cons p rest => (prim append (Arm64Block::text2 (ElfLayout::rightsOf (project p flags))) (prim append (textWord 8 (project p place)) (prim append (textWord 8 (project p size)) (prim append (textWord 8 (project p offset)) (prim append (textWord 8 (project p fileSize)) (layoutPartsText rest) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)), recursive_argument: parts}
+
+definition{name: layoutAsked, parameters: [request : Bytes], result: Bytes, body: (match (prim slice request 1 (prim subtract (prim length request : Nat) 1 : Nat) : (Option Bytes)) | Option.none => (notAProgram) | Option.some file => (match (ElfLayout::read file) | Option.none => (notAProgram) | Option.some layout => (prim append (textWord 8 (project layout entry)) (prim append (Arm64Block::text2 (prim length (project layout parts) : Nat)) (layoutPartsText (project layout parts)) : Bytes) : Bytes)))}
+
+structure{name: Joined, type_parameters: [], parameters: [], fields: [{name: refusal, type: Nat}, {name: bytes, type: Bytes}]}
+
+definition{name: blockRefusal, parameters: [fact : Nat, size : Nat, left : Nat], result: Nat, body: (if (fact =? 49) then (if ((size <=? 262144) && (size <=? left)) then 0 else 3) else (if (fact =? 48) then 1 else (if (fact =? 50) then 2 else 3)))}
+
+definition{name: joinedAfter, parameters: [payload : Bytes, after : Joined], result: Joined, body: (if ((project after refusal) =? 0) then (record Joined {refusal := 0, bytes := (prim append payload (project after bytes) : Bytes)}) else after)}
+
+definition{name: joinBlocks, parameters: [rest : Bytes, fuel : Nat], result: Joined, body: (match fuel | Nat.zero => (record Joined {refusal := (if ((prim length rest : Nat) =? 0) then 0 else 3), bytes := (prim utf8_encode "" : Bytes)}) | Nat.succ more => (if ((prim length rest : Nat) =? 0) then (record Joined {refusal := 0, bytes := (prim utf8_encode "" : Bytes)}) else (if ((blockRefusal (ElfLayout::byteAt rest 0) (numberAt 6 rest 1 0) (prim subtract (prim length rest : Nat) 7 : Nat)) =? 0) then (match (prim slice rest 7 (numberAt 6 rest 1 0) : (Option Bytes)) | Option.none => (record Joined {refusal := 3, bytes := (prim utf8_encode "" : Bytes)}) | Option.some payload => (match (prim slice rest (7 + (numberAt 6 rest 1 0)) (prim subtract (prim subtract (prim length rest : Nat) 7 : Nat) (numberAt 6 rest 1 0) : Nat) : (Option Bytes)) | Option.none => (record Joined {refusal := 3, bytes := (prim utf8_encode "" : Bytes)}) | Option.some after => (joinedAfter payload (joinBlocks after more)))) else (record Joined {refusal := (blockRefusal (ElfLayout::byteAt rest 0) (numberAt 6 rest 1 0) (prim subtract (prim length rest : Nat) 7 : Nat)), bytes := (prim utf8_encode "" : Bytes)})))), recursive_argument: fuel}
+
+definition{name: blockRefusalText, parameters: [refusal : Nat], result: Bytes, body: (if (refusal =? 1) then (prim utf8_encode "refused: a block not known to be its address" : Bytes) else (if (refusal =? 2) then (prim utf8_encode "refused: a block that is not its address" : Bytes) else (prim utf8_encode "refused: blocks not well formed" : Bytes)))}
+
+definition{name: blocksAsked, parameters: [request : Bytes], result: Bytes, body: (match (prim slice request 1 (prim subtract (prim length request : Nat) 1 : Nat) : (Option Bytes)) | Option.none => (notAProgram) | Option.some body => (if ((project (joinBlocks body (prim length body : Nat)) refusal) =? 0) then (layoutAsked (prim append (prim utf8_encode "l" : Bytes) (project (joinBlocks body (prim length body : Nat)) bytes) : Bytes)) else (blockRefusalText (project (joinBlocks body (prim length body : Nat)) refusal))))}
+
+definition{name: breaksOnlyABlockToldToBeItsAddressIsTaken, parameters: [fact : Nat, size : Nat, left : Nat], result: Bool, body: (((blockRefusal fact size left) =? 0) && (not (fact =? 49)))}
+
+theorem{name: onlyABlockToldToBeItsAddressIsTaken, parameters: [fact : Nat, size : Nat, left : Nat], statement: ((breaksOnlyABlockToldToBeItsAddressIsTaken fact size left) = false), proof: linear_arithmetic{definitions: [blockRefusal, breaksOnlyABlockToldToBeItsAddressIsTaken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksATakenBlockFitsOneBlockAndTheRequest, parameters: [fact : Nat, size : Nat, left : Nat], result: Bool, body: (((blockRefusal fact size left) =? 0) && ((262144 <? size) || (left <? size)))}
+
+theorem{name: aTakenBlockFitsOneBlockAndTheRequest, parameters: [fact : Nat, size : Nat, left : Nat], statement: ((breaksATakenBlockFitsOneBlockAndTheRequest fact size left) = false), proof: linear_arithmetic{definitions: [blockRefusal, breaksATakenBlockFitsOneBlockAndTheRequest]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEachRefusalIsNamed, parameters: [], result: Bool, body: (not ((((blockRefusal 48 4 4) =? 1) && ((blockRefusal 50 4 4) =? 2)) && ((((blockRefusal 49 9 4) =? 3) && ((blockRefusal 49 262145 300000) =? 3)) && (((blockRefusal 51 4 4) =? 3) && ((blockRefusal 49 4 4) =? 0)))))}
+
+theorem{name: eachBlockRefusalIsNamed, parameters: [], statement: ((breaksEachRefusalIsNamed) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: layoutRefusal, parameters: [layout : Nat, cores : Nat], result: Nat, body: (if (not (layout =? 1)) then 1 else (if (not (cores =? 1)) then 2 else 0))}
+
+definition{name: pageRefusal, parameters: [page : Nat, least : Nat, bare : Nat, writable : Nat], result: Nat, body: (if (page <? least) then 1 else (if (bare =? 1) then 2 else (if (writable =? 2) then 3 else 0)))}
+
+definition{name: regionRefusal, parameters: [start : Nat, least : Nat], result: Nat, body: (if (start <? least) then 1 else 0)}
+
+definition{name: flag, parameters: [yes : Bool], result: Nat, body: (if yes then 1 else 2)}
+
+definition{name: mapInOrder, parameters: [regions : (List (List Nat)), least : Nat], result: Bool, body: (match regions | List.nil => true | List.cons region others => (((regionRefusal (Arm64Space::part region 0) least) =? 0) && (mapInOrder others (Arm64Space::part region 1)))), recursive_argument: regions}
+
+definition{name: regionsOf, parameters: [amount : Nat, text : Bytes, at : Nat], result: (List (List Nat)), body: (match amount | Nat.zero => (nil (List Nat)) | Nat.succ rest => (cons (cons (numberAt 8 text at 0) (cons (numberAt 8 text (at + 8) 0) (cons (numberAt 2 text (at + 16) 0) (nil Nat)))) (regionsOf rest text (at + 18)))), recursive_argument: amount}
+
+definition{name: writtenInOrder, parameters: [amount : Nat, text : Bytes, at : Nat, least : Nat, regions : (List (List Nat))], result: Bool, body: (match amount | Nat.zero => true | Nat.succ rest => (let page : Nat := (numberAt 4 text at 0); (((pageRefusal page least (flag (empty (wordsAt 32 text (at + 4)))) (flag (Arm64Space::holdsRight (Arm64Space::rightsAt regions (prim multiply page 256 : Nat)) 2))) =? 0) && (writtenInOrder rest text (at + 516) (page + 1) regions)))), recursive_argument: amount}
+
+definition{name: imageApart, parameters: [amount : Nat, text : Bytes, at : Nat, regions : (List (List Nat))], result: Bool, body: (match amount | Nat.zero => true | Nat.succ rest => ((not (Arm64Space::holdsRight (Arm64Space::rightsAt regions (prim multiply (numberAt 4 text at 0) 256 : Nat)) 2)) && (imageApart rest text (at + 516) regions))), recursive_argument: amount}
+
+definition{name: mapText, parameters: [regions : (List (List Nat))], result: Bytes, body: (match regions | List.nil => (prim utf8_encode "" : Bytes) | List.cons region others => (prim append (prim append (textWord 4 (Arm64Space::part region 0)) (prim append (textWord 4 (Arm64Space::part region 1)) (textWord 1 (Arm64Space::part region 2)) : Bytes) : Bytes) (mapText others) : Bytes)), recursive_argument: regions}
+
+definition{name: recordText, parameters: [kappa : Bytes, user : Arm64User::User], result: Bytes, body: (let cpu : Arm64::Cpu := (project user cpu); (let pages : Bytes := (textPartsKept (project (project cpu parts) cells) 0 (project cpu rights)); (prim append (prim append (prim append (prim utf8_encode "01" : Bytes) kappa : Bytes) (prim append (prim utf8_encode "01" : Bytes) (prim append (textUser user) (textWord 1 (project cpu stop)) : Bytes) : Bytes) : Bytes) (prim append (prim append (textWord 1 (prim length (project cpu rights) : Nat)) (mapText (project cpu rights)) : Bytes) (prim append (textWord 2 (prim quotient (prim length pages : Nat) 516 0 : Nat)) pages : Bytes) : Bytes) : Bytes)))}
+
+definition{name: recordRefusalText, parameters: [refusal : Nat], result: Bytes, body: (if (refusal =? 1) then (prim utf8_encode "refused: a record of another layout" : Bytes) else (if (refusal =? 2) then (prim utf8_encode "refused: a record for another number of cores" : Bytes) else (if (refusal =? 3) then (prim utf8_encode "refused: a map not in ascending order without overlap" : Bytes) else (if (refusal =? 4) then (prim utf8_encode "refused: written pages not ascending, repeated, blank or not writable" : Bytes) else (if (refusal =? 5) then (prim utf8_encode "refused: an image page where the program writes" : Bytes) else (refused))))))}
+
+structure{name: Played, type_parameters: [], parameters: [], fields: [{name: user, type: Arm64User::User}, {name: kernel, type: Kernel::Kernel}]}
+
+definition{name: callArguments, parameters: [cpu : Arm64::Cpu], result: (List Nat), body: (cons (Arm64::reg cpu 0) (cons (Arm64::reg cpu 1) (cons (Arm64::reg cpu 2) (cons (Arm64::reg cpu 3) (cons (Arm64::reg cpu 4) (cons (Arm64::reg cpu 5) (nil Nat)))))))}
+
+definition{name: answered, parameters: [cpu : Arm64::Cpu, a : Kernel::Answer], result: Arm64::Cpu, body: (Arm64::give (record Arm64::Cpu {regs := (project cpu regs), parts := (project a parts), pc := (project cpu pc), flags := (project cpu flags), stop := 0, rights := (Kernel::rightsOf (project a kernel)), space := (nil (List Nat))}) 0 (project a value))}
+
+definition{name: ranKernel, parameters: [fuel : Nat, user : Arm64User::User, k : Kernel::Kernel], result: Played, body: (match fuel | Nat.zero => (record Played {user := user, kernel := k}) | Nat.succ rest => (let cpu : Arm64::Cpu := (project user cpu); (if ((project cpu stop) =? 0) then (if (Arm64::mayRunAt cpu (project cpu pc)) then (ranKernel rest (Arm64User::userStep user (Arm64::fetchedIn (project (project cpu parts) cells) (project cpu pc))) k) else (record Played {user := (Arm64User::settle user (Arm64::halt cpu 3)), kernel := k})) else (if (((project cpu stop) =? 5) && ((project k ended) =? 256)) then (let a : Kernel::Answer := (Kernel::callAnswer (Kernel.Arm64Calls::layout) k (project cpu parts) (Kernel.Arm64Calls::callOf (Arm64::reg cpu 8)) (callArguments cpu)); (if (0 <? (prim length (project (project a kernel) wanted) : Nat)) then (record Played {user := user, kernel := (project a kernel)}) else (if ((project (project a kernel) ended) =? 256) then (ranKernel rest (Arm64User::onCpu user (answered cpu a) (project user markAt) (project user markSize)) (project a kernel)) else (record Played {user := user, kernel := (project a kernel)})))) else (record Played {user := user, kernel := k}))))), recursive_argument: fuel}
+
+definition{name: played, parameters: [fuel : Nat, leaf : Bytes, user : Arm64User::User], result: Played, body: (if ((prim length leaf : Nat) =? 0) then (record Played {user := (ran fuel user), kernel := (Kernel::kernelIn leaf)}) else (ranKernel fuel user (Kernel::kernelIn leaf)))}
+
+definition{name: playedText, parameters: [leaf : Bytes, kappa : Bytes, p : Played], result: Bytes, body: (if ((prim length leaf : Nat) =? 0) then (recordText kappa (project p user)) else (prim append (recordText kappa (project p user)) (prim append (prim append (prim append (Kernel::wordText 4 (Kernel::lengthOf (prim append (Kernel::kernelText (project p kernel)) (prim utf8_encode "" : Bytes) : Bytes))) (Kernel::kernelText (project p kernel)) : Bytes) (Kernel::wordText 4 (Kernel::lengthOf (project (project p kernel) said))) : Bytes) (project (project p kernel) said) : Bytes) : Bytes))}
+
+
+definition{name: machineAsked, parameters: [leaf : Bytes, text : Bytes], result: Bytes, body: (let count : Nat := (smaller (numberAt 2 text 1680 0) 256); (let w : Nat := (1682 + (prim multiply count 18 : Nat)); (let written : Nat := (smaller (numberAt 4 text w 0) (prim quotient (prim length text : Nat) 516 0 : Nat)); (let image : Nat := ((w + 4) + (prim multiply written 516 : Nat)); (let rest : Nat := (prim subtract (prim length text : Nat) image : Nat); (let regions : (List (List Nat)) := (regionsOf count text 1682); (let pc : Nat := (numberAt 16 text 74 0); (let flags : Nat := (numberAt 2 text 90 0); (let regs : (List Nat) := (wordsAt 32 text 92); (let vectors : (List Nat) := (wordsAt 64 text 604); (let threadWord : Nat := (numberAt 16 text 1628 0); (let modeWord : Nat := (numberAt 8 text 1644 0); (let statusWord : Nat := (numberAt 8 text 1652 0); (let markAt : Nat := (numberAt 16 text 1660 0); (let markSize : Nat := (numberAt 2 text 1676 0); (if (not ((layoutRefusal (numberAt 2 text 6 0) (numberAt 2 text 72 0)) =? 0)) then (recordRefusalText (layoutRefusal (numberAt 2 text 6 0) (numberAt 2 text 72 0))) else (if (not ((((hexAt 16 text 74) && (flags <? 16)) && ((hexAt (prim multiply 32 16 : Nat) text 92) && (hexAt (prim multiply 64 16 : Nat) text 604))) && ((((hexAt 16 text 1628) && (modeWord <? 4294967296)) && ((statusWord <? 4294967296) && ((hexAt 16 text 1660) && (markSize <=? 16)))) && (((image <=? (prim length text : Nat)) && ((prim remainder rest 516 0 : Nat) =? 0)) && ((numberAt 5 text 1 0) <? 1048576))))) then (refused) else (if (not ((Arm64Space::mapOk regions) && (mapInOrder regions 0))) then (recordRefusalText 3) else (if (not (writtenInOrder written text (w + 4) 0 regions)) then (recordRefusalText 4) else (if (not (imageApart (prim quotient rest 516 0 : Nat) text image regions)) then (recordRefusalText 5) else (match (prim slice text 8 64 : (Option Bytes)) | Option.none => (refused) | Option.some kappa => (match (pagesWide written text (w + 4) (blankWide)) | Option.none => (refused) | Option.some kept => (match (pagesWide (prim quotient rest 516 0 : Nat) text image kept) | Option.none => (refused) | Option.some parts => (playedText leaf kappa (played (numberAt 5 text 1 0) leaf (record Arm64User::User {cpu := (record Arm64::Cpu {regs := (Arm64::grouped regs), parts := (record Arm64::Memory {cells := parts, ram := (Arm64::noRam)}), pc := pc, flags := flags, stop := 0, rights := regions, space := (nil (List Nat))}), threadWord := threadWord, modeWord := modeWord, statusWord := statusWord, markAt := markAt, markSize := markSize, vectors := vectors}))))))))))))))))))))))))))}
+
+definition{name: breaksOnlyLayoutOneAndOneCoreAreTaken, parameters: [layout : Nat, cores : Nat], result: Bool, body: (((layoutRefusal layout cores) =? 0) && ((not (layout =? 1)) || (not (cores =? 1))))}
+
+theorem{name: onlyLayoutOneAndOneCoreAreTaken, parameters: [layout : Nat, cores : Nat], statement: ((breaksOnlyLayoutOneAndOneCoreAreTaken layout cores) = false), proof: linear_arithmetic{definitions: [breaksOnlyLayoutOneAndOneCoreAreTaken, layoutRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWrittenPagesAscendWritableAndNotBlank, parameters: [page : Nat, least : Nat, bare : Nat, writable : Nat], result: Bool, body: (((pageRefusal page least bare writable) =? 0) && (((page <? least) || (bare =? 1)) || (writable =? 2)))}
+
+theorem{name: writtenPagesAscendWritableAndNotBlank, parameters: [page : Nat, least : Nat, bare : Nat, writable : Nat], statement: ((breaksWrittenPagesAscendWritableAndNotBlank page least bare writable) = false), proof: linear_arithmetic{definitions: [breaksWrittenPagesAscendWritableAndNotBlank, pageRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRegionsAscendWithoutOverlap, parameters: [start : Nat, least : Nat], result: Bool, body: (((regionRefusal start least) =? 0) && (start <? least))}
+
+theorem{name: regionsAscendWithoutOverlap, parameters: [start : Nat, least : Nat], statement: ((breaksRegionsAscendWithoutOverlap start least) = false), proof: linear_arithmetic{definitions: [breaksRegionsAscendWithoutOverlap, regionRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: charAt, parameters: [t : Bytes, i : Nat], result: Nat, body: (match (prim index t i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat))}
+
+definition{name: sameFrom, parameters: [a : Bytes, b : Bytes, count : Nat], result: Bool, body: (match count | Nat.zero => true | Nat.succ rest => (((charAt a rest) =? (charAt b rest)) && (sameFrom a b rest))), recursive_argument: count}
+
+definition{name: sameText, parameters: [a : Bytes, b : Bytes], result: Bool, body: (((prim length a : Nat) =? (prim length b : Nat)) && (sameFrom a b (prim length a : Nat)))}
+
+definition{name: hexFrom, parameters: [t : Bytes, count : Nat], result: Bool, body: (match count | Nat.zero => true | Nat.succ rest => (((nibble (charAt t rest)) <? 16) && (hexFrom t rest))), recursive_argument: count}
+
+definition{name: factOf, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], result: Nat, body: (if (((not (statedLength =? 64)) || (not (computedLength =? 64))) || (not (hexes =? 1))) then 0 else (if (same =? 1) then 1 else 2))}
+
+definition{name: kappaFact, parameters: [stated : Bytes, computed : Bytes], result: Nat, body: (factOf (prim length stated : Nat) (prim length computed : Nat) (flag ((hexFrom stated 64) && (hexFrom computed 64))) (flag (sameText stated computed)))}
+
+definition{name: piece, parameters: [text : Bytes, at : Nat, amount : Nat], result: Bytes, body: (match (prim slice text at amount : (Option Bytes)) | Option.none => (prim utf8_encode "" : Bytes) | Option.some b => b)}
+
+definition{name: nextBlock, parameters: [text : Bytes, from : Nat], result: Nat, body: ((from + 70) + (prim multiply 516 (smaller (numberAt 4 text (from + 66) 0) 1024) : Nat))}
+
+definition{name: blocksEnd, parameters: [amount : Nat, text : Bytes, from : Nat], result: Nat, body: (match amount | Nat.zero => from | Nat.succ rest => (blocksEnd rest text (nextBlock text from))), recursive_argument: amount}
+
+definition{name: pagesInBlock, parameters: [amount : Nat, text : Bytes, at : Nat, index : Nat], result: Bool, body: (match amount | Nat.zero => true | Nat.succ rest => (((prim quotient (numberAt 4 text at 0) 1024 0 : Nat) =? index) && (pagesInBlock rest text (at + 516) index))), recursive_argument: amount}
+
+definition{name: blocksInside, parameters: [amount : Nat, text : Bytes, from : Nat], result: Bool, body: (match amount | Nat.zero => true | Nat.succ rest => ((pagesInBlock (smaller (numberAt 4 text (from + 66) 0) 1024) text (from + 70) (numberAt 2 text from 0)) && (blocksInside rest text (nextBlock text from)))), recursive_argument: amount}
+
+definition{name: pageTotal, parameters: [amount : Nat, text : Bytes, from : Nat], result: Nat, body: (match amount | Nat.zero => 0 | Nat.succ rest => ((smaller (numberAt 4 text (from + 66) 0) 1024) + (pageTotal rest text (nextBlock text from)))), recursive_argument: amount}
+
+definition{name: blockPages, parameters: [amount : Nat, text : Bytes, from : Nat], result: Bytes, body: (match amount | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (prim append (piece text (from + 70) (prim multiply 516 (smaller (numberAt 4 text (from + 66) 0) 1024) : Nat)) (blockPages rest text (nextBlock text from)) : Bytes)), recursive_argument: amount}
+
+definition{name: suppliedAt, parameters: [amount : Nat, text : Bytes, from : Nat, index : Nat], result: Nat, body: (match amount | Nat.zero => 0 | Nat.succ rest => (if ((numberAt 2 text from 0) =? index) then from else (suppliedAt rest text (nextBlock text from) index))), recursive_argument: amount}
+
+definition{name: zeroBlock, parameters: [], result: Bytes, body: (prim utf8_encode "86bb2b521a10612d5a1d38204fac4fa632466d1866144d8a6a7e3afc050ce7ae" : Bytes)}
+
+definition{name: recordKind, parameters: [], result: Bytes, body: (prim utf8_encode "de6fc0ccc71c4e7a72183742b86e48ac31bf2c3e4754c4f4a1a99d8efc8f6dec" : Bytes)}
+
+definition{name: memberAt, parameters: [position : Nat], result: Nat, body: (264 + (prim multiply 64 (position + 1) : Nat))}
+
+definition{name: isZeroAt, parameters: [text : Bytes, position : Nat], result: Bool, body: (sameText (piece text (memberAt position) 64) (zeroBlock))}
+
+definition{name: wholeFrom, parameters: [fuel : Nat, position : Nat, text : Bytes, from : Nat, left : Nat], result: Bool, body: (match fuel | Nat.zero => (left =? 0) | Nat.succ rest => (if (isZeroAt text position) then (wholeFrom rest (position + 1) text from left) else (((0 <? left) && ((numberAt 2 text from 0) =? position)) && (wholeFrom rest (position + 1) text (nextBlock text from) (prim subtract left 1 : Nat))))), recursive_argument: fuel}
+
+definition{name: blockFactsOk, parameters: [amount : Nat, text : Bytes, from : Nat], result: Bool, body: (match amount | Nat.zero => true | Nat.succ rest => (((kappaFact (piece text (memberAt (smaller (numberAt 2 text from 0) 64)) 64) (piece text (from + 2) 64)) =? 1) && (blockFactsOk rest text (nextBlock text from)))), recursive_argument: amount}
+
+definition{name: resumeRefusal, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Nat, body: (if (not (headFact =? 1)) then 1 else (if (not (kind =? 1)) then 2 else (if (not (factsFact =? 1)) then 3 else (if (not (shape =? 1)) then 4 else (if (not (chainFact =? 1)) then 5 else (if (not (whole =? 1)) then 6 else (if (not (blockFacts =? 1)) then 7 else (if (not (inside =? 1)) then 8 else 0))))))))}
+
+definition{name: resumeRefusalText, parameters: [code : Nat], result: Bytes, body: (if (code =? 1) then (prim utf8_encode "refused: a head that is not its address" : Bytes) else (if (code =? 2) then (prim utf8_encode "refused: a head of another kind" : Bytes) else (if (code =? 3) then (prim utf8_encode "refused: a facts leaf that is not its address" : Bytes) else (if (code =? 4) then (prim utf8_encode "refused: a machine of another layout, platform or core count" : Bytes) else (if (code =? 5) then (prim utf8_encode "refused: a head from another chain" : Bytes) else (if (code =? 6) then (prim utf8_encode "refused: a head not whole here" : Bytes) else (if (code =? 7) then (prim utf8_encode "refused: a block that is not its address" : Bytes) else (if (code =? 8) then (prim utf8_encode "refused: a page outside its block" : Bytes) else (refused)))))))))}
+
+definition{name: blockMark, parameters: [existed : Nat, same : Nat], result: Nat, body: (if ((existed =? 1) && (same =? 1)) then 1 else 2)}
+
+definition{name: memberOf, parameters: [hasPages : Nat, mark : Nat], result: Nat, body: (if (hasPages =? 1) then mark else 0)}
+
+definition{name: pagesRun, parameters: [amount : Nat, a : Bytes, at : Nat, index : Nat], result: Nat, body: (match amount | Nat.zero => 0 | Nat.succ rest => (if ((prim quotient (numberAt 4 a at 0) 1024 0 : Nat) =? index) then (1 + (pagesRun rest a (at + 516) index)) else 0)), recursive_argument: amount}
+
+definition{name: entryCount, parameters: [fuel : Nat, index : Nat, a : Bytes, at : Nat, last : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (let span2 : Nat := (pagesRun (smaller (prim quotient (prim subtract last at : Nat) 516 0 : Nat) 1024) a at index); (if (span2 =? 0) then (entryCount rest (index + 1) a at last) else (1 + (entryCount rest (index + 1) a (at + (prim multiply 516 span2 : Nat)) last))))), recursive_argument: fuel}
+
+definition{name: saveEntries, parameters: [fuel : Nat, index : Nat, a : Bytes, at : Nat, last : Nat, text : Bytes, supplied : Nat, opening : Nat], result: Bytes, body: (match fuel | Nat.zero => (prim utf8_encode "" : Bytes) | Nat.succ rest => (let span2 : Nat := (pagesRun (smaller (prim quotient (prim subtract last at : Nat) 516 0 : Nat) 1024) a at index); (if (span2 =? 0) then (saveEntries rest (index + 1) a at last text supplied opening) else (let out : Bytes := (piece a at (prim multiply 516 span2 : Nat)); (let pos : Nat := (suppliedAt supplied text opening index); (let mark : Nat := (memberOf 1 (blockMark (flag (not (pos =? 0))) (flag ((not (pos =? 0)) && (sameText out (piece text (pos + 70) (prim multiply 516 (smaller (numberAt 4 text (pos + 66) 0) 1024) : Nat))))))); (prim append (prim append (textWord 1 index) (prim append (textWord 1 mark) (if (mark =? 1) then (piece text (memberAt index) 64) else (prim append (textWord 2 span2) out : Bytes)) : Bytes) : Bytes) (saveEntries rest (index + 1) a (at + (prim multiply 516 span2 : Nat)) last text supplied opening) : Bytes))))))), recursive_argument: fuel}
+
+definition{name: savedText, parameters: [a : Bytes, text : Bytes, supplied : Nat, opening : Nat], result: Bytes, body: (if ((charAt a 0) =? 114) then a else (let mc : Nat := (smaller (numberAt 2 a 1674 0) 256); (let w : Nat := (1676 + (prim multiply 18 mc : Nat)); (let last : Nat := ((w + 4) + (prim multiply 516 (smaller (numberAt 4 a w 0) 65536) : Nat)); (prim append (prim utf8_encode "0102" : Bytes) (prim append (piece text 4492 128) (prim append (prim utf8_encode "01" : Bytes) (prim append (piece a 68 1606) (prim append (piece a 1674 (2 + (prim multiply 18 mc : Nat))) (prim append (textWord 1 (entryCount 64 0 a (w + 4) last)) (saveEntries 64 0 a (w + 4) last text supplied opening) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)))))}
+
+definition{name: lastOf, parameters: [a : Bytes], result: Nat, body: (let mc : Nat := (smaller (numberAt 2 a 1674 0) 256); (let w : Nat := (1676 + (prim multiply 18 mc : Nat)); ((w + 4) + (prim multiply 516 (smaller (numberAt 4 a w 0) 65536) : Nat))))}
+
+definition{name: tailAfter, parameters: [a : Bytes], result: Bytes, body: (if ((charAt a 0) =? 114) then (prim utf8_encode "" : Bytes) else (piece a (lastOf a) (prim subtract (prim length a : Nat) (lastOf a) : Nat)))}
+
+definition{name: headAsked, parameters: [leaf : Bytes, text : Bytes], result: Bytes, body: (let c : Nat := (smaller (numberAt 2 text 6228 0) 256); (let b : Nat := (6230 + (prim multiply 18 c : Nat)); (let k : Nat := (smaller (numberAt 2 text b 0) 64); (let code : Nat := (resumeRefusal (kappaFact (piece text 70 64) (piece text 134 64)) (flag (((kappaFact (piece text 198 64) (recordKind)) =? 1) && (((numberAt 2 text 262 0) =? 65) && (hexFrom (piece text 264 4160) 4160)))) (kappaFact (piece text 264 64) (piece text 4424 64)) (flag ((((numberAt 2 text 4488 0) =? 1) && ((numberAt 2 text 4490 0) =? 2)) && ((numberAt 2 text 4620 0) =? 1))) (kappaFact (piece text 6 64) (piece text 4492 64)) (flag (wholeFrom 64 0 text (b + 2) k)) (flag (blockFactsOk k text (b + 2))) (flag (blocksInside k text (b + 2)))); (if (code =? 0) then (let a : Bytes := (machineAsked leaf (prim append (prim utf8_encode "m" : Bytes) (prim append (piece text 1 5) (prim append (prim utf8_encode "01" : Bytes) (prim append (piece text 4556 64) (prim append (prim utf8_encode "01" : Bytes) (prim append (piece text 4622 1606) (prim append (piece text 6228 (2 + (prim multiply 18 c : Nat))) (prim append (textWord 2 (pageTotal k text (b + 2))) (prim append (blockPages k text (b + 2)) (piece text (blocksEnd k text (b + 2)) (prim subtract (prim length text : Nat) (blocksEnd k text (b + 2)) : Nat)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)); (prim append (savedText a text k (b + 2)) (tailAfter a) : Bytes)) else (resumeRefusalText code))))))}
+
+definition{name: joinAsked, parameters: [text : Bytes], result: Bytes, body: (if (((prim length text : Nat) =? 4161) && (hexFrom (piece text 1 4160) 4160)) then (prim append (recordKind) (prim append (prim utf8_encode "41" : Bytes) (piece text 1 4160) : Bytes) : Bytes) else (prim utf8_encode "refused: a head that cannot be made" : Bytes))}
+
+definition{name: breaksAHeadThatIsNotItsAddressNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Bool, body: (((resumeRefusal headFact kind factsFact shape chainFact whole blockFacts inside) =? 0) && (not (headFact =? 1)))}
+
+theorem{name: aHeadThatIsNotItsAddressNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], statement: ((breaksAHeadThatIsNotItsAddressNeverResumes headFact kind factsFact shape chainFact whole blockFacts inside) = false), proof: linear_arithmetic{definitions: [breaksAHeadThatIsNotItsAddressNeverResumes, resumeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAHeadOfAnotherKindNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Bool, body: (((resumeRefusal headFact kind factsFact shape chainFact whole blockFacts inside) =? 0) && (not (kind =? 1)))}
+
+theorem{name: aHeadOfAnotherKindNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], statement: ((breaksAHeadOfAnotherKindNeverResumes headFact kind factsFact shape chainFact whole blockFacts inside) = false), proof: linear_arithmetic{definitions: [breaksAHeadOfAnotherKindNeverResumes, resumeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAFactsLeafThatIsNotItsAddressNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Bool, body: (((resumeRefusal headFact kind factsFact shape chainFact whole blockFacts inside) =? 0) && (not (factsFact =? 1)))}
+
+theorem{name: aFactsLeafThatIsNotItsAddressNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], statement: ((breaksAFactsLeafThatIsNotItsAddressNeverResumes headFact kind factsFact shape chainFact whole blockFacts inside) = false), proof: linear_arithmetic{definitions: [breaksAFactsLeafThatIsNotItsAddressNeverResumes, resumeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAMachineOfAnotherLayoutPlatformOrCoreCountNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Bool, body: (((resumeRefusal headFact kind factsFact shape chainFact whole blockFacts inside) =? 0) && (not (shape =? 1)))}
+
+theorem{name: aMachineOfAnotherLayoutPlatformOrCoreCountNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], statement: ((breaksAMachineOfAnotherLayoutPlatformOrCoreCountNeverResumes headFact kind factsFact shape chainFact whole blockFacts inside) = false), proof: linear_arithmetic{definitions: [breaksAMachineOfAnotherLayoutPlatformOrCoreCountNeverResumes, resumeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAHeadFromAnotherChainNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Bool, body: (((resumeRefusal headFact kind factsFact shape chainFact whole blockFacts inside) =? 0) && (not (chainFact =? 1)))}
+
+theorem{name: aHeadFromAnotherChainNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], statement: ((breaksAHeadFromAnotherChainNeverResumes headFact kind factsFact shape chainFact whole blockFacts inside) = false), proof: linear_arithmetic{definitions: [breaksAHeadFromAnotherChainNeverResumes, resumeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAHeadNotWholeHereNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Bool, body: (((resumeRefusal headFact kind factsFact shape chainFact whole blockFacts inside) =? 0) && (not (whole =? 1)))}
+
+theorem{name: aHeadNotWholeHereNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], statement: ((breaksAHeadNotWholeHereNeverResumes headFact kind factsFact shape chainFact whole blockFacts inside) = false), proof: linear_arithmetic{definitions: [breaksAHeadNotWholeHereNeverResumes, resumeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksABlockThatIsNotItsAddressNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Bool, body: (((resumeRefusal headFact kind factsFact shape chainFact whole blockFacts inside) =? 0) && (not (blockFacts =? 1)))}
+
+theorem{name: aBlockThatIsNotItsAddressNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], statement: ((breaksABlockThatIsNotItsAddressNeverResumes headFact kind factsFact shape chainFact whole blockFacts inside) = false), proof: linear_arithmetic{definitions: [breaksABlockThatIsNotItsAddressNeverResumes, resumeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAPageOutsideItsBlockNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], result: Bool, body: (((resumeRefusal headFact kind factsFact shape chainFact whole blockFacts inside) =? 0) && (not (inside =? 1)))}
+
+theorem{name: aPageOutsideItsBlockNeverResumes, parameters: [headFact : Nat, kind : Nat, factsFact : Nat, shape : Nat, chainFact : Nat, whole : Nat, blockFacts : Nat, inside : Nat], statement: ((breaksAPageOutsideItsBlockNeverResumes headFact kind factsFact shape chainFact whole blockFacts inside) = false), proof: linear_arithmetic{definitions: [breaksAPageOutsideItsBlockNeverResumes, resumeRefusal]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAnUnchangedBlockIsNotWritten, parameters: [existed : Nat, same : Nat], result: Bool, body: (((existed =? 1) && (same =? 1)) && (not ((blockMark existed same) =? 1)))}
+
+theorem{name: anUnchangedBlockIsNotWritten, parameters: [existed : Nat, same : Nat], statement: ((breaksAnUnchangedBlockIsNotWritten existed same) = false), proof: linear_arithmetic{definitions: [blockMark, breaksAnUnchangedBlockIsNotWritten]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAChangedOrNewBlockIsWritten, parameters: [existed : Nat, same : Nat], result: Bool, body: ((not ((existed =? 1) && (same =? 1))) && ((blockMark existed same) =? 1))}
+
+theorem{name: aChangedOrNewBlockIsWritten, parameters: [existed : Nat, same : Nat], statement: ((breaksAChangedOrNewBlockIsWritten existed same) = false), proof: linear_arithmetic{definitions: [blockMark, breaksAChangedOrNewBlockIsWritten]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTheNthMemberIsTheNthBlock, parameters: [position : Nat], result: Bool, body: (not ((memberAt position) =? (328 + (prim multiply 64 position : Nat))))}
+
+theorem{name: theNthMemberIsTheNthBlock, parameters: [position : Nat], statement: ((breaksTheNthMemberIsTheNthBlock position) = false), proof: linear_arithmetic{definitions: [breaksTheNthMemberIsTheNthBlock, memberAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksABlockNeverWrittenIsTheZeroBlock, parameters: [hasPages : Nat, mark : Nat], result: Bool, body: ((hasPages =? 2) && (not ((memberOf hasPages mark) =? 0)))}
+
+theorem{name: aBlockNeverWrittenIsTheZeroBlock, parameters: [hasPages : Nat, mark : Nat], statement: ((breaksABlockNeverWrittenIsTheZeroBlock hasPages mark) = false), proof: linear_arithmetic{definitions: [breaksABlockNeverWrittenIsTheZeroBlock, memberOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAWrittenBlockIsNeverTheZeroBlock, parameters: [hasPages : Nat, mark : Nat], result: Bool, body: (((hasPages =? 1) && (0 <? mark)) && ((memberOf hasPages mark) =? 0))}
+
+theorem{name: aWrittenBlockIsNeverTheZeroBlock, parameters: [hasPages : Nat, mark : Nat], statement: ((breaksAWrittenBlockIsNeverTheZeroBlock hasPages mark) = false), proof: linear_arithmetic{definitions: [breaksAWrittenBlockIsNeverTheZeroBlock, memberOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAStatedAddressNot64DigitsNeverCountsAsSame, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], result: Bool, body: (((factOf statedLength computedLength hexes same) =? 1) && (not (statedLength =? 64)))}
+
+theorem{name: aStatedAddressNot64DigitsNeverCountsAsSame, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], statement: ((breaksAStatedAddressNot64DigitsNeverCountsAsSame statedLength computedLength hexes same) = false), proof: linear_arithmetic{definitions: [breaksAStatedAddressNot64DigitsNeverCountsAsSame, factOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAComputedAddressNot64DigitsNeverCountsAsSame, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], result: Bool, body: (((factOf statedLength computedLength hexes same) =? 1) && (not (computedLength =? 64)))}
+
+theorem{name: aComputedAddressNot64DigitsNeverCountsAsSame, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], statement: ((breaksAComputedAddressNot64DigitsNeverCountsAsSame statedLength computedLength hexes same) = false), proof: linear_arithmetic{definitions: [breaksAComputedAddressNot64DigitsNeverCountsAsSame, factOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAnAddressNotInHexNeverCountsAsSame, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], result: Bool, body: (((factOf statedLength computedLength hexes same) =? 1) && (not (hexes =? 1)))}
+
+theorem{name: anAddressNotInHexNeverCountsAsSame, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], statement: ((breaksAnAddressNotInHexNeverCountsAsSame statedLength computedLength hexes same) = false), proof: linear_arithmetic{definitions: [breaksAnAddressNotInHexNeverCountsAsSame, factOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTwoDifferentAddressesNeverCountAsSame, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], result: Bool, body: (((factOf statedLength computedLength hexes same) =? 1) && (not (same =? 1)))}
+
+theorem{name: twoDifferentAddressesNeverCountAsSame, parameters: [statedLength : Nat, computedLength : Nat, hexes : Nat, same : Nat], statement: ((breaksTwoDifferentAddressesNeverCountAsSame statedLength computedLength hexes same) = false), proof: linear_arithmetic{definitions: [breaksTwoDifferentAddressesNeverCountAsSame, factOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: kappasAt, parameters: [count : Nat, text : Bytes, at : Nat], result: (List Bytes), body: (match count | Nat.zero => (nil Bytes) | Nat.succ more => (match (prim slice text at 64 : (Option Bytes)) | Option.none => (nil Bytes) | Option.some k => (cons k (kappasAt more text (at + 64))))), recursive_argument: count}
+
+definition{name: handAt, parameters: [text : Bytes, at : Nat], result: Kappa.Container::Hand, body: (record Kappa.Container::Hand {place := (numberAt 4 text at 0), kappa := (match (prim slice text (at + 4) 64 : (Option Bytes)) | Option.none => (prim utf8_encode "" : Bytes) | Option.some k => k), fact := (prim subtract (ElfLayout::byteAt text (at + 68)) 48 : Nat)})}
+
+definition{name: handsAt, parameters: [count : Nat, text : Bytes, at : Nat], result: (List Kappa.Container::Hand), body: (match count | Nat.zero => (nil Kappa.Container::Hand) | Nat.succ more => (cons (handAt text at) (handsAt more text (at + 69)))), recursive_argument: count}
+
+definition{name: kappasText, parameters: [l : (List Bytes), places : (List Nat)], result: Bytes, body: (match places | List.nil => (prim utf8_encode "" : Bytes) | List.cons a more => (prim append (Kappa.Container::atPlace l a) (kappasText l more) : Bytes)), recursive_argument: places}
+
+definition{name: countIn, parameters: [request : Bytes, at : Nat], result: Nat, body: (smaller (numberAt 4 request at 0) (prim quotient (prim length request : Nat) 64 0 : Nat))}
+
+definition{name: listOf, parameters: [request : Bytes], result: (List Bytes), body: (kappasAt (countIn request 1) request 5)}
+
+definition{name: handsFrom, parameters: [request : Bytes], result: Nat, body: (5 + (prim multiply 64 (countIn request 1) : Nat))}
+
+definition{name: handsOf, parameters: [request : Bytes], result: (List Kappa.Container::Hand), body: (handsAt (countIn request (handsFrom request)) request ((handsFrom request) + 4))}
+
+definition{name: afterHands, parameters: [request : Bytes], result: Nat, body: (((handsFrom request) + 4) + (prim multiply 69 (countIn request (handsFrom request)) : Nat))}
+
+definition{name: handRefusalText, parameters: [refusal : Nat], result: Bytes, body: (if (refusal =? 22) then (prim utf8_encode "refused: a place this program does not have" : Bytes) else (if (refusal =? 2) then (prim utf8_encode "refused: a block that is not the one its place names" : Bytes) else (prim utf8_encode "refused: a block not known to be its address" : Bytes)))}
+
+definition{name: missingText, parameters: [l : (List Bytes), absent : (List Nat)], result: Bytes, body: (match absent | List.nil => (prim utf8_encode "whole" : Bytes) | List.cons a more => (prim append (prim utf8_encode "missing " : Bytes) (kappasText l absent) : Bytes))}
+
+definition{name: holdOutcome, parameters: [refusal : Nat], result: Nat, body: (if (refusal =? 0) then 0 else refusal)}
+
+definition{name: readOutcome, parameters: [whole : Nat, refusal : Nat, program : Nat], result: Nat, body: (if (not (whole =? 1)) then (if (refusal =? 0) then 30 else refusal) else (if (not (program =? 1)) then 31 else 0))}
+
+definition{name: breaksHoldNamesEveryRefusedBlock, parameters: [refusal : Nat], result: Bool, body: ((0 <? refusal) && (not ((holdOutcome refusal) =? refusal)))}
+
+theorem{name: holdNamesEveryRefusedBlock, parameters: [refusal : Nat], statement: ((breaksHoldNamesEveryRefusedBlock refusal) = false), proof: linear_arithmetic{definitions: [breaksHoldNamesEveryRefusedBlock, holdOutcome]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksHoldAnswersWhatIsMissingOnlyForAnAcceptedBlock, parameters: [refusal : Nat], result: Bool, body: (((holdOutcome refusal) =? 0) && (0 <? refusal))}
+
+theorem{name: holdAnswersWhatIsMissingOnlyForAnAcceptedBlock, parameters: [refusal : Nat], statement: ((breaksHoldAnswersWhatIsMissingOnlyForAnAcceptedBlock refusal) = false), proof: linear_arithmetic{definitions: [breaksHoldAnswersWhatIsMissingOnlyForAnAcceptedBlock, holdOutcome]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReadAnswersOnlyAWholeProgram, parameters: [whole : Nat, refusal : Nat, program : Nat], result: Bool, body: (((readOutcome whole refusal program) =? 0) && ((not (whole =? 1)) || (not (program =? 1))))}
+
+theorem{name: readAnswersOnlyAWholeProgram, parameters: [whole : Nat, refusal : Nat, program : Nat], statement: ((breaksReadAnswersOnlyAWholeProgram whole refusal program) = false), proof: linear_arithmetic{definitions: [breaksReadAnswersOnlyAWholeProgram, readOutcome]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReadRefusesAPartialProgram, parameters: [whole : Nat, refusal : Nat, program : Nat], result: Bool, body: (((not (whole =? 1)) && (refusal =? 0)) && (not ((readOutcome whole refusal program) =? 30)))}
+
+theorem{name: readRefusesAPartialProgram, parameters: [whole : Nat, refusal : Nat, program : Nat], statement: ((breaksReadRefusesAPartialProgram whole refusal program) = false), proof: linear_arithmetic{definitions: [breaksReadRefusesAPartialProgram, readOutcome]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReadNamesARefusedBlock, parameters: [whole : Nat, refusal : Nat, program : Nat], result: Bool, body: (((not (whole =? 1)) && (0 <? refusal)) && (not ((readOutcome whole refusal program) =? refusal)))}
+
+theorem{name: readNamesARefusedBlock, parameters: [whole : Nat, refusal : Nat, program : Nat], statement: ((breaksReadNamesARefusedBlock whole refusal program) = false), proof: linear_arithmetic{definitions: [breaksReadNamesARefusedBlock, readOutcome]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReadRefusesAWholeFileThatIsNotAProgram, parameters: [whole : Nat, refusal : Nat, program : Nat], result: Bool, body: (((whole =? 1) && (not (program =? 1))) && (not ((readOutcome whole refusal program) =? 31)))}
+
+theorem{name: readRefusesAWholeFileThatIsNotAProgram, parameters: [whole : Nat, refusal : Nat, program : Nat], statement: ((breaksReadRefusesAWholeFileThatIsNotAProgram whole refusal program) = false), proof: linear_arithmetic{definitions: [breaksReadRefusesAWholeFileThatIsNotAProgram, readOutcome]}, axioms: [Quot.sound, propext]}
+
+definition{name: holdAsked, parameters: [request : Bytes], result: Bytes, body: (let r : Nat := (Kappa.Container::handRefusal (listOf request) (handAt request (afterHands request))); (if ((holdOutcome r) =? 0) then (missingText (listOf request) (Kappa.Container::missing (listOf request) (cons (handAt request (afterHands request)) (handsOf request)) 8)) else (handRefusalText (holdOutcome r))))}
+
+definition{name: readAsked, parameters: [request : Bytes], result: Bytes, body: (let whole : Bool := (Kappa.Container::isWhole (listOf request) (handsOf request)); (let found : (Option ElfLayout::Layout) := (if whole then (match (prim slice request ((afterHands request) + 16) (prim subtract (prim length request : Nat) ((afterHands request) + 16) : Nat) : (Option Bytes)) | Option.none => (ctor Option.none [ElfLayout::Layout]) | Option.some head => (ElfLayout::readWithin head (numberAt 16 request (afterHands request) 0))) else (ctor Option.none [ElfLayout::Layout])); (let o : Nat := (readOutcome (if whole then 1 else 0) (Kappa.Container::handsRefusal (listOf request) (handsOf request)) (match found | Option.none => 0 | Option.some l => 1)); (if (o =? 0) then (match found | Option.none => (notAProgram) | Option.some layout => (prim append (textWord 8 (project layout entry)) (prim append (Arm64Block::text2 (prim length (project layout parts) : Nat)) (layoutPartsText (project layout parts)) : Bytes) : Bytes)) else (if (o =? 30) then (prim utf8_encode "refused: the program is not whole" : Bytes) else (if (o =? 31) then (notAProgram) else (handRefusalText o)))))))}
+
+definition{name: playAsked, parameters: [text : Bytes], result: Bytes, body: (let n : Nat := (numberAt 8 text 1 0); (if (not ((kappaFact (piece text 9 64) (piece text 73 64)) =? 1)) then (prim utf8_encode "refused: a kernel leaf that is not its address" : Bytes) else (headAsked (piece text 137 n) (piece text (137 + n) (prim subtract (prim length text : Nat) (137 + n) : Nat)))))}
+
+definition{name: systemShown, parameters: [s : Arm64System::Sys], result: Bytes, body: (let c : Arm64::Cpu := (project s cpu); (prim append (prim append (prim append (Arm64Block::text2 (project c stop)) (prim append (Arm64Block::text2 (project s el)) (Arm64Block::text2 (project s spSel)) : Bytes) : Bytes) (prim append (prim append (textWord 8 (project c pc)) (textWord 8 (project s elr)) : Bytes) (prim append (textWord 8 (project s spsr)) (textWord 8 (project s esr)) : Bytes) : Bytes) : Bytes) (prim append (prim append (Arm64Block::text2 (project s daif)) (textWord 8 (Arm64::raw c 31)) : Bytes) (prim append (prim append (textWord 8 (Arm64::reg c 0)) (textWord 8 (Arm64::reg c 1)) : Bytes) (prim append (textWord 8 (Arm64::reg c 2)) (textWord 8 (Arm64::reg c 3)) : Bytes) : Bytes) : Bytes) : Bytes))}
+
+definition{name: systemAsked, parameters: [text : Bytes], result: Bytes, body: (let fuel : Nat := (numberAt 4 text 1 0); (let el : Nat := (numberAt 2 text 5 0); (let vbar : Nat := (numberAt 16 text 7 0); (let pc : Nat := (numberAt 16 text 23 0); (let rest : Nat := (prim subtract (prim length text : Nat) 39 : Nat); (if ((((fuel <=? 4096) && (el <=? 1)) && ((hexAt 16 text 7) && (hexAt 16 text 23))) && ((39 <=? (prim length text : Nat)) && ((prim remainder rest 516 0 : Nat) =? 0))) then (match (pagesFrom (prim quotient rest 516 0 : Nat) text 39 (blank)) | Option.none => (refused) | Option.some parts => (systemShown (Arm64Mmu::mmuRun fuel (Arm64System::sysOf (record Arm64::Cpu {regs := (Arm64::grouped (zeros 32)), parts := (record Arm64::Memory {cells := parts, ram := (Arm64::noRam)}), pc := pc, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) el el 0 0 0 0 0 0 vbar 0 (nil (List Nat)) 0)))) else (refused)))))))}
+
+definition{name: walkRowsFrom, parameters: [n : Nat, text : Bytes, at : Nat], result: (List (List Nat)), body: (match n | Nat.zero => (nil (List Nat)) | Nat.succ rest => (cons (cons (numberAt 16 text at 0) (cons (numberAt 16 text (at + 16) 0) (nil Nat))) (walkRowsFrom rest text (at + 32)))), recursive_argument: n}
+
+definition{name: readsText, parameters: [xs : (List Nat)], result: Bytes, body: (match xs | List.nil => (prim utf8_encode "" : Bytes) | List.cons a rest => (prim append (readsText rest) (textWord 8 a) : Bytes)), recursive_argument: xs}
+
+definition{name: walkShown, parameters: [w : Arm64Translate::Walk, el : Nat, access : Nat], result: Bytes, body: (prim append (prim append (prim append (Arm64Block::text2 (project w state)) (Arm64Block::text2 (project w status)) : Bytes) (prim append (Arm64Block::text2 (project w level)) (textWord 8 (project w out)) : Bytes) : Bytes) (prim append (prim append (textWord 8 (if (((project w state) =? 2) && ((project w status) <? 64)) then (Arm64Translate::abortSyndrome el access (project w status)) else 0)) (Arm64Block::text2 (prim length (project w reads) : Nat)) : Bytes) (readsText (project w reads)) : Bytes) : Bytes)}
+
+definition{name: walkAsked, parameters: [text : Bytes], result: Bytes, body: (let sctlr : Nat := (numberAt 16 text 1 0); (let tcr : Nat := (numberAt 16 text 17 0); (let ttbr0 : Nat := (numberAt 16 text 33 0); (let ttbr1 : Nat := (numberAt 16 text 49 0); (let el : Nat := (numberAt 2 text 65 0); (let access : Nat := (numberAt 2 text 67 0); (let va : Nat := (numberAt 16 text 69 0); (let rest : Nat := (prim subtract (prim length text : Nat) 85 : Nat); (if (((85 <=? (prim length text : Nat)) && ((prim remainder rest 32 0 : Nat) =? 0)) && ((((hexAt 16 text 1) && (hexAt 16 text 17)) && ((hexAt 16 text 33) && (hexAt 16 text 49))) && (((el <=? 1) && (access <=? 2)) && ((hexAt 16 text 69) && (hexAt rest text 85))))) then (walkShown (Arm64Translate::translate sctlr tcr ttbr0 ttbr1 el access va (walkRowsFrom (prim quotient rest 32 0 : Nat) text 85)) el access) else (refused))))))))))}
+
+definition{name: gicRan, parameters: [k : Nat, text : Bytes, at : Nat, g : Arm64Gic::Gic, out : Bytes], result: Bytes, body: (match k | Nat.zero => (prim append out (Arm64Block::text2 (Arm64Gic::signals g)) : Bytes) | Nat.succ rest => (let kind : Nat := (numberAt 1 text at 0); (let off : Nat := (numberAt 4 text (at + 1) 0); (let v : Nat := (numberAt 8 text (at + 5) 0); (if (not (((kind <=? 4) && (off <? 8192)) && (v <? 4294967296))) then (refused) else (if ((kind <=? 1) && (4096 <=? off)) then (refused) else (if (kind =? 0) then (gicRan rest text (at + 13) (Arm64Gic::distWrite g off v) out) else (if (kind =? 1) then (gicRan rest text (at + 13) g (prim append out (textWord 4 (Arm64Gic::distRead g off)) : Bytes)) else (if (kind =? 2) then (gicRan rest text (at + 13) (Arm64Gic::cpuWrite g off v) out) else (if (kind =? 3) then (gicRan rest text (at + 13) (Arm64Gic::cpuAfterRead g off) (prim append out (textWord 4 (Arm64Gic::cpuRead g off)) : Bytes)) else (if ((Arm64Gic::isLine off) && (v <=? 1)) then (gicRan rest text (at + 13) (Arm64Gic::lineSet g off v) out) else (refused)))))))))))), recursive_argument: k}
+
+definition{name: gicAsked, parameters: [text : Bytes], result: Bytes, body: (let rest : Nat := (prim subtract (prim length text : Nat) 1 : Nat); (if ((((prim remainder rest 13 0 : Nat) =? 0) && (13 <=? rest)) && (rest <=? 832)) then (gicRan (prim quotient rest 13 0 : Nat) text 1 (Arm64Gic::gicReset) (prim utf8_encode "" : Bytes)) else (refused)))}
+
+definition{name: textsTurnedOnto, parameters: [texts : (List Bytes), onto : (List Bytes)], result: (List Bytes), body: (match texts | List.nil => onto | List.cons h rest => (textsTurnedOnto rest (cons h onto))), recursive_argument: texts}
+
+definition{name: pairsOnto, parameters: [texts : (List Bytes), held : Bytes, has : Nat, made : (List Bytes)], result: (List Bytes), body: (match texts | List.nil => (if (has =? 1) then (cons held made) else made) | List.cons h rest => (if (has =? 1) then (pairsOnto rest (prim utf8_encode "" : Bytes) 0 (cons (prim append held h : Bytes) made)) else (pairsOnto rest h 1 made))), recursive_argument: texts}
+
+definition{name: joinedPairs, parameters: [texts : (List Bytes)], result: (List Bytes), body: (textsTurnedOnto (pairsOnto texts (prim utf8_encode "" : Bytes) 0 (nil Bytes)) (nil Bytes))}
+
+definition{name: headText, parameters: [texts : (List Bytes)], result: Bytes, body: (match texts | List.nil => (prim utf8_encode "" : Bytes) | List.cons h rest => h)}
+
+definition{name: joinedBy, parameters: [rounds : Nat, texts : (List Bytes)], result: Bytes, body: (match rounds | Nat.zero => (headText texts) | Nat.succ rest => (joinedBy rest (joinedPairs texts))), recursive_argument: rounds}
+
+definition{name: itemTextsOnto, parameters: [twos : Bytes, size : Nat, row : (List Nat), made : (List Bytes)], result: (List Bytes), body: (match row | List.nil => made | List.cons h t => (itemTextsOnto twos size t (cons (wordIn twos size h) made))), recursive_argument: row}
+
+definition{name: rowRounds, parameters: [], result: Nat, body: 25}
+
+theorem{name: theRoundsHoldTheMostBytesARowCanGet, parameters: [], statement: ((((Arm64Stored::mostSteps) + 1048576) <=? (Arm64::power (rowRounds))) = true), proof: reflexivity{}, axioms: []}
+
+definition{name: longRowText, parameters: [twos : Bytes, size : Nat, row : (List Nat)], result: Bytes, body: (joinedBy (rowRounds) (textsTurnedOnto (itemTextsOnto twos size row (nil Bytes)) (nil Bytes)))}
+
+definition{name: sentText, parameters: [l : (List Nat)], result: Bytes, body: (longRowText (Arm64Block::pairs) 1 l)}
+
+definition{name: uartRan, parameters: [k : Nat, text : Bytes, at : Nat, u : Arm64Uart::Uart, out : Bytes], result: Bytes, body: (match k | Nat.zero => (prim append (prim append out (Arm64Block::text2 (Arm64Uart::irqLine u)) : Bytes) (sentText (Arm64Uart::turned (project u sent))) : Bytes) | Nat.succ rest => (let kind : Nat := (numberAt 1 text at 0); (let off : Nat := (numberAt 4 text (at + 1) 0); (let v : Nat := (numberAt 8 text (at + 5) 0); (if (not (((kind <=? 2) && (off <? 4096)) && (v <? 4294967296))) then (refused) else (if (kind =? 0) then (uartRan rest text (at + 13) (Arm64Uart::uartWrite u off v) out) else (if (kind =? 1) then (uartRan rest text (at + 13) (Arm64Uart::uartAfterRead u off) (prim append out (textWord 4 (Arm64Uart::uartRead u off)) : Bytes)) else (if ((off =? 0) && (v <? 256)) then (uartRan rest text (at + 13) (Arm64Uart::received u v) out) else (refused))))))))), recursive_argument: k}
+
+definition{name: uartAsked, parameters: [text : Bytes], result: Bytes, body: (let rest : Nat := (prim subtract (prim length text : Nat) 1 : Nat); (if ((((prim remainder rest 13 0 : Nat) =? 0) && (13 <=? rest)) && (rest <=? 832)) then (uartRan (prim quotient rest 13 0 : Nat) text 1 (Arm64Uart::uartReset) (prim utf8_encode "" : Bytes)) else (refused)))}
+
+definition{name: busRan, parameters: [k : Nat, text : Bytes, at : Nat, b : Arm64Bus::Board, out : Bytes], result: Bytes, body: (match k | Nat.zero => (prim append (prim append out (Arm64Block::text2 (Arm64Bus::signals b)) : Bytes) (sentText (Arm64Uart::turned (project (project b uart) sent))) : Bytes) | Nat.succ rest => (let kind : Nat := (numberAt 1 text at 0); (let size : Nat := (numberAt 1 text (at + 1) 0); (let pa : Nat := (numberAt 8 text (at + 2) 0); (let v : Nat := (numberAt 8 text (at + 10) 0); (if (not ((((kind <=? 3) && (size <=? 4)) && (pa <? 4294967296)) && (v <? 4294967296))) then (refused) else (if ((kind <=? 1) && (not (Arm64Bus::accepted pa size))) then (refused) else (if (kind =? 0) then (busRan rest text (at + 18) (Arm64Bus::busWrite b pa size v) out) else (if (kind =? 1) then (busRan rest text (at + 18) (Arm64Bus::busAfterRead b pa size) (prim append out (textWord 4 (Arm64Bus::busRead b pa size)) : Bytes)) else (if (kind =? 2) then (if (v <? 256) then (busRan rest text (at + 18) (Arm64Bus::byteArrived b v) out) else (refused)) else (if (v <=? 1) then (busRan rest text (at + 18) (Arm64Bus::timerSet b v) out) else (refused)))))))))))), recursive_argument: k}
+
+definition{name: busAsked, parameters: [text : Bytes], result: Bytes, body: (let rest : Nat := (prim subtract (prim length text : Nat) 1 : Nat); (if ((((prim remainder rest 18 0 : Nat) =? 0) && (18 <=? rest)) && (rest <=? 1152)) then (busRan (prim quotient rest 18 0 : Nat) text 1 (Arm64Bus::boardReset) (prim utf8_encode "" : Bytes)) else (refused)))}
+
+definition{name: boardShown, parameters: [m : Arm64Mmu::Machine], result: Bytes, body: (prim append (prim append (systemShown (project m sys)) (Arm64Block::text2 (Arm64Bus::signals (project m board))) : Bytes) (sentText (Arm64Uart::turned (project (project (project m board) uart) sent))) : Bytes)}
+
+definition{name: boardAsked, parameters: [text : Bytes], result: Bytes, body: (let fuel : Nat := (numberAt 4 text 1 0); (let el : Nat := (numberAt 2 text 5 0); (let vbar : Nat := (numberAt 16 text 7 0); (let pc : Nat := (numberAt 16 text 23 0); (let rest : Nat := (prim subtract (prim length text : Nat) 39 : Nat); (if ((((fuel <=? 4096) && (el <=? 1)) && ((hexAt 16 text 7) && (hexAt 16 text 23))) && ((39 <=? (prim length text : Nat)) && ((prim remainder rest 516 0 : Nat) =? 0))) then (match (pagesFrom (prim quotient rest 516 0 : Nat) text 39 (blank)) | Option.none => (refused) | Option.some parts => (boardShown (Arm64Mmu::busRun fuel (Arm64Mmu::machineOf (Arm64System::sysOf (record Arm64::Cpu {regs := (Arm64::grouped (zeros 32)), parts := (record Arm64::Memory {cells := parts, ram := (Arm64::noRam)}), pc := pc, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) el el 0 0 0 0 0 0 vbar 0 (nil (List Nat)) 0) (Arm64Bus::boardReset))))) else (refused)))))))}
+
+definition{name: hexOf, parameters: [bytes : (List Nat)], result: Bytes, body: (match bytes | List.nil => (prim utf8_encode "" : Bytes) | List.cons h t => (prim append (Arm64Block::text2 h) (hexOf t) : Bytes)), recursive_argument: bytes}
+
+definition{name: fdtAsked, parameters: [text : Bytes], result: Bytes, body: (let rest : Nat := (prim subtract (prim length text : Nat) 1 : Nat); (let arguments : (List Nat) := (bytesAt (prim quotient rest 2 0 : Nat) text 1); (if ((((prim remainder rest 2 0 : Nat) =? 0) && (rest <=? 512)) && (allBelow arguments 256)) then (hexOf (Arm64Fdt::boardBlob arguments)) else (refused))))}
+
+definition{name: startRefusalText, parameters: [refusal : Nat], result: Bytes, body: (if (refusal =? 1) then (prim utf8_encode "refused: not an Image, shorter than its 64-byte header" : Bytes) else (if (refusal =? 2) then (prim utf8_encode "refused: not an Image, no arm64 magic at byte 56" : Bytes) else (if (refusal =? 3) then (prim utf8_encode "refused: a big-endian Image" : Bytes) else (if (refusal =? 4) then (prim utf8_encode "refused: an Image for 16 or 64 kilobyte pages" : Bytes) else (if (refusal =? 5) then (prim utf8_encode "refused: an Image that does not state its size" : Bytes) else (if (refusal =? 6) then (prim utf8_encode "refused: an Image offset that is not a whole instruction" : Bytes) else (if (refusal =? 7) then (prim utf8_encode "refused: a file longer than the size its header states" : Bytes) else (if (refusal =? 8) then (prim utf8_encode "refused: the Image, initramfs and device tree do not fit in memory" : Bytes) else (refused)))))))))}
+
+definition{name: placesAsked, parameters: [text : Bytes], result: Bytes, body: (let rest : Nat := (prim subtract (prim length text : Nat) 145 : Nat); (if (not (((145 <=? (prim length text : Nat)) && ((prim remainder rest 2 0 : Nat) =? 0)) && (rest <=? 512))) then (refused) else (let header : (List Nat) := (bytesAt 64 text 1); (let initrd : Nat := (numberAt 16 text 129 0); (let arguments : (List Nat) := (bytesAt (prim quotient rest 2 0 : Nat) text 145); (if (not (((allBelow header 256) && (allBelow arguments 256)) && (hexAt 16 text 129))) then (refused) else (let code : Nat := (Arm64Boot::startRefusal header 64 initrd); (if (not (code =? 0)) then (startRefusalText code) else (prim append (textWord 8 (Arm64Boot::imageAt header)) (prim append (textWord 8 (Arm64Boot::initrdAt header)) (prim append (textWord 8 (Arm64Boot::initrdEnd header initrd)) (prim append (textWord 8 (Arm64Boot::dtbAt header initrd)) (hexOf (Arm64Boot::startBlob header initrd arguments)) : Bytes) : Bytes) : Bytes) : Bytes)))))))))}
+
+definition{name: startAsked, parameters: [text : Bytes], result: Bytes, body: (let fuel : Nat := (numberAt 4 text 1 0); (let n : Nat := (numberAt 2 text 5 0); (if (not ((fuel <=? 4096) && (n <? 256))) then (refused) else (let r : Nat := (numberAt 4 text (7 + (n + n)) 0); (if (not (r <=? 1024)) then (refused) else (let at : Nat := ((11 + (n + n)) + (r + r)); (let rest : Nat := (prim subtract (prim length text : Nat) at : Nat); (if (not (((at <=? (prim length text : Nat)) && ((prim remainder rest 2 0 : Nat) =? 0)) && (rest <=? 8192))) then (refused) else (let arguments : (List Nat) := (bytesAt n text 7); (let initrd : (List Nat) := (bytesAt r text (11 + (n + n))); (let image : (List Nat) := (bytesAt (prim quotient rest 2 0 : Nat) text at); (if (not (((allBelow arguments 256) && (allBelow initrd 256)) && (allBelow image 256))) then (refused) else (let code : Nat := (Arm64Boot::startRefusal image (prim length image : Nat) r); (if (not (code =? 0)) then (startRefusalText code) else (boardShown (Arm64Mmu::busRun fuel (Arm64Boot::started (blank) image initrd arguments)))))))))))))))))}
+
+definition{name: itemsText, parameters: [twos : Bytes, row : (List Nat)], result: Bytes, body: (match row | List.nil => (prim utf8_encode "" : Bytes) | List.cons h t => (prim append (wordIn twos 8 h) (itemsText twos t) : Bytes)), recursive_argument: row}
+
+definition{name: lengthsText, parameters: [twos : Bytes, rows : (List (List Nat))], result: Bytes, body: (match rows | List.nil => (prim utf8_encode "" : Bytes) | List.cons h t => (prim append (wordIn twos 4 (prim length h : Nat)) (lengthsText twos t) : Bytes)), recursive_argument: rows}
+
+definition{name: pageTexts, parameters: [twos : Bytes, pages : (List (List Nat)), part : Nat, at : Nat], result: (List Bytes), body: (match pages | List.nil => (nil Bytes) | List.cons cells rest => (if (Arm64Stored::blankCells cells) then (pageTexts twos rest part (at + 1)) else (cons (prim append (wordIn twos 2 part) (prim append (wordIn twos 2 at) (itemsText twos cells) : Bytes) : Bytes) (pageTexts twos rest part (at + 1))))), recursive_argument: pages}
+
+definition{name: partsTexts, parameters: [twos : Bytes, parts : (List (List (List Nat))), part : Nat], result: (List Bytes), body: (match parts | List.nil => (nil Bytes) | List.cons pages rest => (prim append (pageTexts twos pages part 0) (partsTexts twos rest (part + 1)) : (List Bytes))), recursive_argument: parts}
+
+definition{name: allItemsText, parameters: [twos : Bytes, rows : (List (List Nat))], result: Bytes, body: (match rows | List.nil => (prim utf8_encode "" : Bytes) | List.cons h t => (prim append (longRowText twos 8 h) (allItemsText twos t) : Bytes)), recursive_argument: rows}
+
+definition{name: rowsText, parameters: [twos : Bytes, rows : (List (List Nat))], result: Bytes, body: (prim append (wordIn twos 4 (prim length rows : Nat)) (prim append (lengthsText twos rows) (allItemsText twos rows) : Bytes) : Bytes)}
+
+definition{name: partCount, parameters: [pages : (List (List Nat))], result: Nat, body: (match pages | List.nil => 0 | List.cons cells rest => ((if (Arm64Stored::blankCells cells) then 0 else 1) + (partCount rest))), recursive_argument: pages}
+
+definition{name: partsCount, parameters: [parts : (List (List (List Nat)))], result: Nat, body: (match parts | List.nil => 0 | List.cons pages rest => ((partCount pages) + (partsCount rest))), recursive_argument: parts}
+
+definition{name: storedText, parameters: [m : Arm64Mmu::Machine], result: Bytes, body: (let low : (List (List (List Nat))) := (project (project (project (project m sys) cpu) parts) cells); (let ram : (List (List (List Nat))) := (Arm64Stored::ramParts (project (project (project (project m sys) cpu) parts) ram)); (let twos : Bytes := (Arm64Block::pairs); (prim append (rowsText twos (Arm64Stored::rowsOf m)) (prim append (wordIn twos 4 ((partsCount low) + (partsCount ram))) (joinedBy 22 (prim append (partsTexts twos low 0) (partsTexts twos ram 32) : (List Bytes))) : Bytes) : Bytes))))}
+
+definition{name: lengthsAt, parameters: [amount : Nat, text : Bytes, at : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons (numberAt 8 text at 0) (lengthsAt rest text (at + 8)))), recursive_argument: amount}
+
+definition{name: sumList, parameters: [cells : (List Nat)], result: Nat, body: (match cells | List.nil => 0 | List.cons h t => (h + (sumList t))), recursive_argument: cells}
+
+definition{name: takeOf, parameters: [flat : (List Nat), from : Nat, amount : Nat], result: (List Nat), body: (match (prim slice flat from amount : (Option (List Nat))) | Option.none => (nil Nat) | Option.some found => found)}
+
+definition{name: splitFrom, parameters: [lengths : (List Nat), flat : (List Nat), from : Nat], result: (List (List Nat)), body: (match lengths | List.nil => (nil (List Nat)) | List.cons h t => (cons (takeOf flat from h) (splitFrom t flat (from + h)))), recursive_argument: lengths}
+
+definition{name: splitBy, parameters: [lengths : (List Nat), flat : (List Nat)], result: (List (List Nat)), body: (splitFrom lengths flat 0)}
+
+definition{name: pageRowAt, parameters: [text : Bytes, at : Nat], result: (List Nat), body: (cons (numberAt 4 text at 0) (cons (numberAt 4 text (at + 4) 0) (wordsAt 32 text (at + 8))))}
+
+definition{name: pagesInto, parameters: [amount : Nat, text : Bytes, at : Nat, t : Arm64Stored::Taken], result: Arm64Stored::Taken, body: (match amount | Nat.zero => t | Nat.succ rest => (if (not ((project t code) =? 0)) then t else (let row : (List Nat) := (pageRowAt text at); (if (not (hexAt 520 text at)) then (Arm64Stored::takenOf 4 (project t parts) (project t floor)) else (pagesInto rest text (at + 520) (Arm64Stored::takePage t row)))))), recursive_argument: amount}
+
+definition{name: storedRefusalText, parameters: [refusal : Nat], result: Bytes, body: (if (refusal =? 1) then (prim utf8_encode "refused: not a whole stored state" : Bytes) else (if (refusal =? 2) then (prim utf8_encode "refused: a stored state of another layout" : Bytes) else (if (refusal =? 3) then (prim utf8_encode "refused: a stored state whose rows do not have their stated shape" : Bytes) else (if (refusal =? 4) then (prim utf8_encode "refused: a stored value out of its range" : Bytes) else (if (refusal =? 5) then (prim utf8_encode "refused: a stored page outside the memory" : Bytes) else (if (refusal =? 6) then (prim utf8_encode "refused: stored pages out of order or stated twice" : Bytes) else (if (refusal =? 7) then (prim utf8_encode "refused: a stored page that is blank" : Bytes) else (if (refusal =? 8) then (prim utf8_encode "refused: more steps than one segment may run" : Bytes) else (refused)))))))))}
+
+definition{name: rowTextsOnto, parameters: [twos : Bytes, rows : (List (List Nat)), made : (List Bytes)], result: (List Bytes), body: (match rows | List.nil => made | List.cons row rest => (rowTextsOnto twos rest (cons (prim append (wordIn twos 2 (Arm64Stored::itemAt row 0)) (prim append (wordIn twos 2 (Arm64Stored::itemAt row 1)) (itemsText twos (Arm64Stored::cellsOf row)) : Bytes) : Bytes) made))), recursive_argument: rows}
+
+definition{name: rowTexts, parameters: [twos : Bytes, rows : (List (List Nat))], result: (List Bytes), body: (textsTurnedOnto (rowTextsOnto twos rows (nil Bytes)) (nil Bytes))}
+
+definition{name: changedText, parameters: [old : Arm64::Memory, m : Arm64Mmu::Machine], result: Bytes, body: (let rows : (List (List Nat)) := (Arm64Stored::changedPages old (project (project (project m sys) cpu) parts)); (let twos : Bytes := (Arm64Block::pairs); (prim append (rowsText twos (Arm64Stored::rowsOf m)) (prim append (wordIn twos 4 (prim length rows : Nat)) (joinedBy 22 (rowTexts twos rows)) : Bytes) : Bytes)))}
+
+definition{name: segmentText, parameters: [kind : Nat, old : Arm64::Memory, m : Arm64Mmu::Machine], result: Bytes, body: (if (kind =? 1) then (changedText old m) else (storedText m))}
+
+definition{name: typedText, parameters: [keys : (List Nat), kind : Nat, old : Arm64::Memory, t : Arm64Stored::Typed], result: Bytes, body: (let left : (List Nat) := (project t left); (prim append (textWord 2 (prim subtract (prim length keys : Nat) (prim length left : Nat) : Nat)) (prim append (textWord 2 (prim length left : Nat)) (prim append (sentText left) (segmentText kind old (project (project t carried) machine)) : Bytes) : Bytes) : Bytes))}
+
+definition{name: segmentAnswer, parameters: [told : Bool, keys : (List Nat), kind : Nat, old : Arm64::Memory, steps : Nat, m : Arm64Mmu::Machine], result: Bytes, body: (if told then (typedText keys kind old (Arm64Stored::typedSegment steps keys m)) else (segmentText kind old (Arm64Stored::segment steps m)))}
+
+structure{name: Loaded, type_parameters: [], parameters: [], fields: [{name: code, type: Nat}, {name: machine, type: (Option Arm64Mmu::Machine)}]}
+
+definition{name: notLoaded, parameters: [code : Nat], result: Loaded, body: (record Loaded {code := code, machine := (ctor Option.none [Arm64Mmu::Machine])})}
+
+definition{name: stateTaken, parameters: [text : Bytes, at : Nat], result: Loaded, body: (let len : Nat := (prim length text : Nat); (let b : Nat := (at + 8); (let count : Nat := (numberAt 8 text at 0); (if (not (((b <=? len) && (count <=? 4096)) && ((b + (prim multiply count 8 : Nat)) <=? len))) then (notLoaded 1) else (let lengths : (List Nat) := (lengthsAt count text b); (if (not (allBelow lengths 1048576)) then (notLoaded 1) else (let total : Nat := (sumList lengths); (let p : Nat := ((b + (prim multiply count 8 : Nat)) + (prim multiply total 16 : Nat)); (if (not ((p + 8) <=? len)) then (notLoaded 1) else (let n : Nat := (numberAt 8 text p 0); (if (not ((n <=? 2200000) && (len =? ((p + 8) + (prim multiply n 520 : Nat))))) then (notLoaded 1) else (let flat : (List Nat) := (wordsAt total text (b + (prim multiply count 8 : Nat))); (if (not (hexAt (prim multiply total 16 : Nat) text (b + (prim multiply count 8 : Nat)))) then (notLoaded 4) else (let rows : (List (List Nat)) := (splitBy lengths flat); (let rc : Nat := (Arm64Stored::rowsRefusal rows); (if (not (rc =? 0)) then (notLoaded rc) else (let t : Arm64Stored::Taken := (pagesInto n text (p + 8) (Arm64Stored::takenFirst)); (if (not ((project t code) =? 0)) then (notLoaded (project t code)) else (record Loaded {code := 0, machine := (ctor Option.some [Arm64Mmu::Machine] (Arm64Stored::machineFrom rows (project t parts)))})))))))))))))))))))}
+
+definition{name: segmentTaken, parameters: [told : Bool, keys : (List Nat), text : Bytes, kind : Nat], result: Bytes, body: (let steps : Nat := (numberAt 8 text 1 0); (if (not (steps <=? (Arm64Stored::mostSteps))) then (storedRefusalText 8) else (let l : Loaded := (stateTaken text 9); (match (project l machine) | Option.none => (storedRefusalText (project l code)) | Option.some m => (segmentAnswer told keys kind (project (project (project m sys) cpu) parts) steps m)))))}
+
+definition{name: heldRefusal, parameters: [held : (Option Arm64Mmu::Machine), why : Bytes], result: Arm64Stored::Held, body: (record Arm64Stored::Held {machine := held, shown := (prim append (prim utf8_encode "!" : Bytes) why : Bytes)})}
+
+definition{name: heldDone, parameters: [m : Arm64Mmu::Machine, said : Bytes], result: Arm64Stored::Held, body: (record Arm64Stored::Held {machine := (ctor Option.some [Arm64Mmu::Machine] m), shown := (prim append (prim utf8_encode "." : Bytes) said : Bytes)})}
+
+definition{name: ranText, parameters: [keys : (List Nat), r : Arm64Stored::Ran], result: Bytes, body: (let left : (List Nat) := (project r left); (prim append (textWord 2 (prim subtract (prim length keys : Nat) (prim length left : Nat) : Nat)) (prim append (textWord 2 (prim length left : Nat)) (prim append (sentText left) (prim append (textWord 2 (project (project (project (project r machine) sys) cpu) stop)) (sentText (project r printed)) : Bytes) : Bytes) : Bytes) : Bytes))}
+
+definition{name: heldLoaded, parameters: [held : (Option Arm64Mmu::Machine), ask : Bytes], result: Arm64Stored::Held, body: (let l : Loaded := (stateTaken ask 1); (match (project l machine) | Option.none => (heldRefusal held (storedRefusalText (project l code))) | Option.some m => (heldDone (Arm64Stored::handedOut m) (sentText (Arm64Stored::printedBy m)))))}
+
+definition{name: heldRan, parameters: [held : (Option Arm64Mmu::Machine), ask : Bytes], result: Arm64Stored::Held, body: (let n : Nat := (numberAt 4 ask 9 0); (if (not ((n <=? 256) && (((prim length ask : Nat) =? (13 + (n + n))) && (hexAt (12 + (n + n)) ask 1)))) then (heldRefusal held (refused)) else (if (not ((numberAt 8 ask 1 0) <=? (Arm64Stored::mostSteps))) then (heldRefusal held (storedRefusalText 8)) else (match held | Option.none => (heldRefusal (ctor Option.none [Arm64Mmu::Machine]) (refused)) | Option.some m => (let keys : (List Nat) := (bytesAt n ask 13); (let r : Arm64Stored::Ran := (Arm64Stored::heldSegment (numberAt 8 ask 1 0) keys m); (heldDone (project r machine) (ranText keys r))))))))}
+
+definition{name: heldSaved, parameters: [held : (Option Arm64Mmu::Machine)], result: Arm64Stored::Held, body: (match held | Option.none => (heldRefusal (ctor Option.none [Arm64Mmu::Machine]) (refused)) | Option.some m => (heldDone m (storedText m)))}
+
+definition{name: heldAsked, parameters: [held : (Option Arm64Mmu::Machine), ask : Bytes], result: Arm64Stored::Held, body: (match (prim index ask 0 : (Option UInt8)) | Option.none => (heldRefusal held (refused)) | Option.some letter => (if ((prim to_nat letter : Nat) =? 82) then (heldRan held ask) else (if ((prim to_nat letter : Nat) =? 76) then (heldLoaded held ask) else (if (((prim to_nat letter : Nat) =? 83) && ((prim length ask : Nat) =? 1)) then (heldSaved held) else (heldRefusal held (refused))))))}
+
+definition{name: heldPlayed, parameters: [amount : Nat, held : (Option Arm64Mmu::Machine), text : Bytes, at : Nat], result: Bytes, body: (match amount | Nat.zero => (if (at =? (prim length text : Nat)) then (prim utf8_encode "" : Bytes) else (refused)) | Nat.succ rest => (let len : Nat := (numberAt 8 text at 0); (match (prim slice text (at + 8) len : (Option Bytes)) | Option.none => (refused) | Option.some ask => (let h : Arm64Stored::Held := (heldAsked held ask); (prim append (project h shown) (prim append (prim utf8_encode "|" : Bytes) (heldPlayed rest (project h machine) text ((at + 8) + len)) : Bytes) : Bytes))))), recursive_argument: amount}
+
+definition{name: heldPlayAsked, parameters: [text : Bytes], result: Bytes, body: (let n : Nat := (numberAt 2 text 1 0); (if (not ((n <=? 16) && (hexAt 2 text 1))) then (refused) else (heldPlayed n (ctor Option.none [Arm64Mmu::Machine]) text 3)))}
+
+definition{name: segmentAsked, parameters: [text : Bytes, kind : Nat], result: Bytes, body: (segmentTaken false (nil Nat) text kind)}
+
+definition{name: typedAsked, parameters: [text : Bytes], result: Bytes, body: (let len : Nat := (prim length text : Nat); (let n : Nat := (numberAt 4 text 1 0); (let at : Nat := (5 + (n + n)); (if (not ((n <=? 256) && ((at <? len) && (hexAt (4 + (n + n)) text 1)))) then (refused) else (match (prim slice text at (prim subtract len at : Nat) : (Option Bytes)) | Option.none => (refused) | Option.some inner => (match (prim index inner 0 : (Option UInt8)) | Option.none => (refused) | Option.some letter => (if ((prim to_nat letter : Nat) =? 113) then (segmentTaken true (bytesAt n text 5) inner 0) else (if ((prim to_nat letter : Nat) =? 83) then (segmentTaken true (bytesAt n text 5) inner 1) else (refused)))))))))}
+
+definition{name: startStoredAsked, parameters: [text : Bytes], result: Bytes, body: (let rest : Nat := (prim subtract (prim length text : Nat) 145 : Nat); (if (not (((145 <=? (prim length text : Nat)) && ((prim remainder rest 2 0 : Nat) =? 0)) && (rest <=? 512))) then (refused) else (let header : (List Nat) := (bytesAt 64 text 1); (let initrd : Nat := (numberAt 16 text 129 0); (let arguments : (List Nat) := (bytesAt (prim quotient rest 2 0 : Nat) text 145); (if (not (((allBelow header 256) && (allBelow arguments 256)) && (hexAt 16 text 129))) then (refused) else (let code : Nat := (Arm64Boot::startRefusal header 64 initrd); (if (not (code =? 0)) then (startRefusalText code) else (storedText (Arm64Stored::startBare header initrd arguments))))))))))}
+
+definition{name: rawAt, parameters: [text : Bytes, at : Nat, end0 : Nat], result: Nat, body: (if (at <? end0) then (match (prim index text at : (Option UInt8)) | Option.none => 0 | Option.some byte => (prim to_nat byte : Nat)) else 0)}
+
+definition{name: rawCell, parameters: [amount : Nat, text : Bytes, at : Nat, end0 : Nat], result: Nat, body: (match amount | Nat.zero => 0 | Nat.succ rest => ((rawAt text at end0) + (prim multiply 256 (rawCell rest text (at + 1) end0) : Nat))), recursive_argument: amount}
+
+definition{name: rawCells, parameters: [amount : Nat, text : Bytes, at : Nat, end0 : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons (rawCell 8 text at end0) (rawCells rest text (at + 8) end0))), recursive_argument: amount}
+
+definition{name: carried, parameters: [amount : Nat, text : Bytes, at : Nat, end0 : Nat, page : Nat, t : Arm64Stored::Taken], result: Arm64Stored::Taken, body: (match amount | Nat.zero => t | Nat.succ rest => (let cells : (List Nat) := (rawCells 32 text at end0); (carried rest text (at + 256) end0 (page + 1) (Arm64Stored::pageCarried page cells t)))), recursive_argument: amount}
+
+definition{name: carriedAt, parameters: [text : Bytes, at : Nat, size : Nat, place : Nat, t : Arm64Stored::Taken], result: Arm64Stored::Taken, body: (carried (prim quotient (size + 255) 256 0 : Nat) text at (at + size) (prim quotient (Arm64Memory::ramOffset place) 256 0 : Nat) t)}
+
+definition{name: wholeStart, parameters: [text : Bytes, header : (List Nat), at : Nat, image : Nat, initrd : Nat, arguments : (List Nat)], result: Bytes, body: (let t : Arm64Stored::Taken := (carriedAt text (at + image) initrd (Arm64Boot::initrdAt header) (carriedAt text at image (Arm64Boot::imageAt header) (Arm64Stored::takenFirst))); (if (not ((project t code) =? 0)) then (storedRefusalText (project t code)) else (storedText (Arm64Mmu::machineOf (Arm64Boot::startSys (record Arm64::Memory {cells := (project (project t parts) cells), ram := (Arm64Boot::placed (Arm64Boot::startBlob header initrd arguments) (project (project t parts) ram) (Arm64Boot::dtbAt header initrd))}) (Arm64Boot::imageAt header) (Arm64Boot::dtbAt header initrd)) (Arm64Boot::entryBoard)))))}
+
+definition{name: rawList, parameters: [amount : Nat, text : Bytes, at : Nat, end0 : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons (rawAt text at end0) (rawList rest text (at + 1) end0))), recursive_argument: amount}
+
+definition{name: wholeStartAsked, parameters: [text : Bytes], result: Bytes, body: (let len : Nat := (prim length text : Nat); (let image : Nat := (numberAt 8 text 1 0); (let initrd : Nat := (numberAt 8 text 9 0); (let said : Nat := (numberAt 2 text 17 0); (let at : Nat := (19 + said); (if (not ((hexAt 18 text 1) && (len =? ((at + image) + initrd)))) then (refused) else (let header : (List Nat) := (rawList (if (image <? 64) then image else 64) text at len); (let code : Nat := (Arm64Boot::startRefusal header image initrd); (if (not (code =? 0)) then (startRefusalText code) else (if (not ((prim remainder (Arm64Boot::imageAt header) 256 0 : Nat) =? 0)) then (prim utf8_encode "refused: an Image whose place is not on a 256-byte page" : Bytes) else (wholeStart text header at image initrd (rawList said text 19 len))))))))))))}
+
+definition{name: dispatch, parameters: [request : Bytes], result: Bytes, body: (match (prim index request 0 : (Option UInt8)) | Option.none => (refused) | Option.some byte => (if ((prim to_nat byte : Nat) =? 113) then (segmentAsked request 0) else (if ((prim to_nat byte : Nat) =? 83) then (segmentAsked request 1) else (if ((prim to_nat byte : Nat) =? 118) then (startStoredAsked request) else (if ((prim to_nat byte : Nat) =? 86) then (wholeStartAsked request) else (if ((prim to_nat byte : Nat) =? 84) then (typedAsked request) else (if ((prim to_nat byte : Nat) =? 72) then (heldPlayAsked request) else (if ((prim to_nat byte : Nat) =? 97) then (startAsked request) else (if ((prim to_nat byte : Nat) =? 103) then (placesAsked request) else (if ((prim to_nat byte : Nat) =? 102) then (fdtAsked request) else (if ((prim to_nat byte : Nat) =? 120) then (boardAsked request) else (if ((prim to_nat byte : Nat) =? 100) then (busAsked request) else (if ((prim to_nat byte : Nat) =? 105) then (gicAsked request) else (if ((prim to_nat byte : Nat) =? 111) then (uartAsked request) else (if ((prim to_nat byte : Nat) =? 116) then (walkAsked request) else (if ((prim to_nat byte : Nat) =? 121) then (systemAsked request) else (if ((prim to_nat byte : Nat) =? 117) then (userAsked request) else (if ((prim to_nat byte : Nat) =? 107) then (codeAsked request) else (if ((prim to_nat byte : Nat) =? 115) then (stepAsked request) else (if ((prim to_nat byte : Nat) =? 101) then (callAsked request) else (if ((prim to_nat byte : Nat) =? 119) then (windowAsked request) else (if ((prim to_nat byte : Nat) =? 99) then (sessionAsked request) else (if ((prim to_nat byte : Nat) =? 110) then (flagsAsked request) else (if ((prim to_nat byte : Nat) =? 108) then (layoutAsked request) else (if ((prim to_nat byte : Nat) =? 98) then (blocksAsked request) else (if ((prim to_nat byte : Nat) =? 109) then (headAsked (prim utf8_encode "" : Bytes) request) else (if ((prim to_nat byte : Nat) =? 112) then (playAsked request) else (if ((prim to_nat byte : Nat) =? 106) then (joinAsked request) else (if ((prim to_nat byte : Nat) =? 104) then (holdAsked request) else (if ((prim to_nat byte : Nat) =? 114) then (readAsked request) else (stepsAsked request)))))))))))))))))))))))))))))))}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,80 @@
+\begin{lexlean}{Arm64Memory}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Container}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: ramBase, parameters: [], result: Nat, body: 1073741824}
+
+definition{name: ramOffset, parameters: [place : Nat], result: Nat, body: (if ((ramBase) <=? place) then ((prim multiply 1073741824 (prim subtract (prim quotient place 1073741824 0 : Nat) 1 : Nat) : Nat) + (prim remainder place 1073741824 0 : Nat)) else 0)}
+
+definition{name: ramSize, parameters: [], result: Nat, body: 536870912}
+
+definition{name: lowParts, parameters: [], result: Nat, body: 32}
+
+definition{name: inRam, parameters: [place : Nat, size : Nat], result: Bool, body: ((((ramBase) <=? place) && (0 <? size)) && ((Kappa.Container::memReadRefusal (ramSize) (prim subtract ((ramOffset place) + size) 1 : Nat)) =? 0))}
+
+definition{name: nodeOf, parameters: [place : Nat], result: Nat, body: (Kappa.Container::memSlot (ramSize) (prim subtract place (ramBase) : Nat))}
+
+definition{name: blockOf, parameters: [place : Nat], result: Nat, body: (prim subtract (prim quotient place 262144 0 : Nat) 4096 : Nat)}
+
+definition{name: withinBlock, parameters: [place : Nat], result: Nat, body: (if ((ramBase) <=? place) then (prim remainder place 262144 0 : Nat) else 0)}
+
+definition{name: partOf, parameters: [place : Nat], result: Nat, body: ((lowParts) + (blockOf place))}
+
+definition{name: pageIn, parameters: [place : Nat], result: Nat, body: (prim quotient (withinBlock place) 256 0 : Nat)}
+
+definition{name: cellIn, parameters: [place : Nat], result: Nat, body: (prim quotient (prim remainder (withinBlock place) 256 0 : Nat) 8 0 : Nat)}
+
+definition{name: byteIn, parameters: [place : Nat], result: Nat, body: (prim remainder (withinBlock place) 8 0 : Nat)}
+
+definition{name: blockOfByTheEarlierCut, parameters: [place : Nat], result: Nat, body: (prim quotient (prim subtract place (ramBase) : Nat) 8192 0 : Nat)}
+
+theorem{name: theMemoryIsAnAcceptedMemoryNode, parameters: [], statement: ((Kappa.Container::memNodeRefusal (ramSize) (Kappa.Container::memBlock) (Kappa.Container::memCount (ramSize))) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: itIsTwoLevelsDeep, parameters: [], statement: ((Kappa.Container::memDepth (ramSize)) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: itsChildrenAreFourNodesOf128Mib, parameters: [], statement: ((Kappa.Container::memCount (ramSize)) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFirstByteIsBlockZeroAtOffsetZero, parameters: [], statement: (((blockOf 1073741824) + (withinBlock 1073741824)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anAddressPicksItsBlockByTheNodesCut, parameters: [], statement: ((blockOf 1074934870) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: andItsOffsetInThatBlock, parameters: [], statement: ((withinBlock 1074934870) = 144470), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBlockIsTheContainersLeafJustBelowTheBase, parameters: [], statement: ((blockOf 1073741823) = (Kappa.Container::memLeaf (prim subtract 1073741823 (ramBase) : Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theOffsetIsTheContainersOffsetJustBelowTheBase, parameters: [], statement: ((withinBlock 1073741823) = (Kappa.Container::memOffset (prim subtract 1073741823 (ramBase) : Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBlockIsTheContainersLeafAtTheLastByteOfTheFirstBlock, parameters: [], statement: ((blockOf 1074003967) = (Kappa.Container::memLeaf (prim subtract 1074003967 (ramBase) : Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theOffsetIsTheContainersOffsetAtTheLastByteOfTheFirstBlock, parameters: [], statement: ((withinBlock 1074003967) = (Kappa.Container::memOffset (prim subtract 1074003967 (ramBase) : Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBlockIsTheContainersLeafAtTheFirstByteOfTheSecondBlock, parameters: [], statement: ((blockOf 1074003968) = (Kappa.Container::memLeaf (prim subtract 1074003968 (ramBase) : Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theOffsetIsTheContainersOffsetAtTheFirstByteOfTheSecondBlock, parameters: [], statement: ((withinBlock 1074003968) = (Kappa.Container::memOffset (prim subtract 1074003968 (ramBase) : Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBlockIsTheContainersLeafAtTheLastByteOfMemory, parameters: [], statement: ((blockOf 1610612735) = (Kappa.Container::memLeaf (prim subtract 1610612735 (ramBase) : Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theOffsetIsTheContainersOffsetAtTheLastByteOfMemory, parameters: [], statement: ((withinBlock 1610612735) = (Kappa.Container::memOffset (prim subtract 1610612735 (ramBase) : Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBlockIsThatPartOfTheEnginesList, parameters: [], statement: ((partOf 1074934870) = 36), proof: reflexivity{}, axioms: []}
+
+theorem{name: thePageCellAndByteAreCutFromTheOffset, parameters: [], statement: ((cons (pageIn 1074934870) (cons (cellIn 1074934870) (cons (byteIn 1074934870) (nil Nat)))) = (cons 564 (cons 10 (cons 6 (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: anAddressPast128MibIsInTheSecondNode, parameters: [], statement: ((nodeOf 1207959552) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: theLastByteIsBlock2047, parameters: [], statement: ((blockOf 1610612735) = 2047), proof: reflexivity{}, axioms: []}
+
+theorem{name: theLastByteIsInMemory, parameters: [], statement: ((inRam 1610612735 1) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: theByteAfterItIsNot, parameters: [], statement: ((inRam 1610612736 1) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: anAccessEndingPastTheLastByteIsNot, parameters: [], statement: ((inRam 1610612735 2) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theByteBelowTheBaseIsNot, parameters: [], statement: ((inRam 1073741823 1) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theEarlierCutBy8KibPicksAnotherBlock, parameters: [], statement: (((blockOfByTheEarlierCut 1074934870) =? (blockOf 1074934870)) = false), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

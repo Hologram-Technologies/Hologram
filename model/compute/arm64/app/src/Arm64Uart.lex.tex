@@ -1,0 +1,129 @@
+\begin{lexlean}{Arm64Uart}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Uart, type_parameters: [], parameters: [], fields: [{name: cr, type: Nat}, {name: lcrh, type: Nat}, {name: ibrd, type: Nat}, {name: fbrd, type: Nat}, {name: ilpr, type: Nat}, {name: ifls, type: Nat}, {name: imsc, type: Nat}, {name: ris, type: Nat}, {name: dmacr, type: Nat}, {name: rsr, type: Nat}, {name: rx, type: (List Nat)}, {name: held, type: (List Nat)}, {name: sent, type: (List Nat)}, {name: over, type: Nat}]}
+
+definition{name: uartOf, parameters: [cr : Nat, lcrh : Nat, ibrd : Nat, fbrd : Nat, ilpr : Nat, ifls : Nat, imsc : Nat, ris : Nat, dmacr : Nat, rsr : Nat, rx : (List Nat), held : (List Nat), sent : (List Nat), over : Nat], result: Uart, body: (record Uart {cr := cr, lcrh := lcrh, ibrd := ibrd, fbrd := fbrd, ilpr := ilpr, ifls := ifls, imsc := imsc, ris := ris, dmacr := dmacr, rsr := rsr, rx := rx, held := held, sent := sent, over := over})}
+
+definition{name: uartReset, parameters: [], result: Uart, body: (uartOf 768 0 0 0 0 18 0 0 0 0 (nil Nat) (nil Nat) (nil Nat) 0)}
+
+definition{name: count, parameters: [l : (List Nat)], result: Nat, body: (match l | List.nil => 0 | List.cons h rest => (1 + (count rest))), recursive_argument: l}
+
+definition{name: joined, parameters: [l : (List Nat), x : Nat], result: (List Nat), body: (match l | List.nil => (cons x (nil Nat)) | List.cons h rest => (cons h (joined rest x))), recursive_argument: l}
+
+definition{name: turnedOnto, parameters: [l : (List Nat), onto : (List Nat)], result: (List Nat), body: (match l | List.nil => onto | List.cons h rest => (turnedOnto rest (cons h onto))), recursive_argument: l}
+
+definition{name: turned, parameters: [l : (List Nat)], result: (List Nat), body: (turnedOnto l (nil Nat))}
+
+definition{name: headOf, parameters: [l : (List Nat)], result: Nat, body: (match l | List.nil => 0 | List.cons h rest => h)}
+
+definition{name: tailOf, parameters: [l : (List Nat)], result: (List Nat), body: (match l | List.nil => (nil Nat) | List.cons h rest => rest)}
+
+definition{name: firstOnly, parameters: [l : (List Nat)], result: (List Nat), body: (match l | List.nil => (nil Nat) | List.cons h rest => (cons h (nil Nat)))}
+
+definition{name: bit, parameters: [v : Nat, m : Nat], result: Nat, body: (prim remainder (prim quotient v m 0 : Nat) 2 0 : Nat)}
+
+definition{name: bitSet, parameters: [v : Nat, m : Nat], result: Nat, body: (if ((bit v m) =? 1) then v else (v + m))}
+
+definition{name: bitClear, parameters: [v : Nat, m : Nat], result: Nat, body: (if ((bit v m) =? 1) then (prim subtract v m : Nat) else v)}
+
+definition{name: bothBits, parameters: [k : Nat, a : Nat, b : Nat], result: Nat, body: (match k | Nat.zero => 0 | Nat.succ rest => ((if (((prim remainder a 2 0 : Nat) =? 1) && ((prim remainder b 2 0 : Nat) =? 1)) then 1 else 0) + (prim multiply 2 (bothBits rest (prim quotient a 2 0 : Nat) (prim quotient b 2 0 : Nat)) : Nat))), recursive_argument: k}
+
+definition{name: clearedBits, parameters: [k : Nat, a : Nat, b : Nat], result: Nat, body: (match k | Nat.zero => 0 | Nat.succ rest => ((if (((prim remainder a 2 0 : Nat) =? 1) && ((prim remainder b 2 0 : Nat) =? 0)) then 1 else 0) + (prim multiply 2 (clearedBits rest (prim quotient a 2 0 : Nat) (prim quotient b 2 0 : Nat)) : Nat))), recursive_argument: k}
+
+definition{name: depth, parameters: [u : Uart], result: Nat, body: (if ((bit (project u lcrh) 16) =? 1) then 32 else 1)}
+
+definition{name: txOn, parameters: [cr : Nat], result: Bool, body: (((bit cr 1) =? 1) && ((bit cr 256) =? 1))}
+
+definition{name: rxOn, parameters: [cr : Nat], result: Bool, body: (((bit cr 1) =? 1) && ((bit cr 512) =? 1))}
+
+definition{name: levelOf, parameters: [sel : Nat], result: Nat, body: (if (sel =? 0) then 4 else (if (sel =? 1) then 8 else (if (sel =? 2) then 16 else (if (sel =? 3) then 24 else 28))))}
+
+definition{name: rxTrigger, parameters: [u : Uart], result: Nat, body: (if ((depth u) =? 1) then 1 else (levelOf (prim remainder (prim quotient (project u ifls) 8 0 : Nat) 8 0 : Nat)))}
+
+definition{name: txTrigger, parameters: [u : Uart], result: Nat, body: (levelOf (prim remainder (project u ifls) 8 0 : Nat))}
+
+definition{name: received, parameters: [u : Uart, byte : Nat], result: Uart, body: (if (not (rxOn (project u cr))) then u else (if ((depth u) <=? (count (project u rx))) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (bitSet (project u ris) 1024) (project u dmacr) (bitSet (project u rsr) 8) (project u rx) (project u held) (project u sent) 1) else (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (bitSet (if ((rxTrigger u) =? (1 + (count (project u rx)))) then (bitSet (project u ris) 16) else (project u ris)) 64) (project u dmacr) (project u rsr) (joined (project u rx) ((prim remainder byte 256 0 : Nat) + (prim multiply 2048 (project u over) : Nat))) (project u held) (project u sent) 0)))}
+
+definition{name: receivedMany, parameters: [k : Nat, u : Uart, byte : Nat], result: Uart, body: (match k | Nat.zero => u | Nat.succ rest => (receivedMany rest (received u byte) byte)), recursive_argument: k}
+
+definition{name: taken, parameters: [u : Uart], result: Uart, body: (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (if ((count (tailOf (project u rx))) =? 0) then (bitClear (bitClear (project u ris) 16) 64) else (if ((count (tailOf (project u rx))) <? (rxTrigger u)) then (bitClear (project u ris) 16) else (project u ris))) (project u dmacr) (project u rsr) (tailOf (project u rx)) (project u held) (project u sent) (project u over))}
+
+definition{name: notTaken, parameters: [u : Uart], result: Uart, body: u}
+
+definition{name: wrote, parameters: [u : Uart, v : Nat], result: Uart, body: (if (txOn (project u cr)) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (if ((depth u) =? 1) then (bitSet (project u ris) 32) else (project u ris)) (project u dmacr) (project u rsr) (project u rx) (project u held) (cons (prim remainder v 256 0 : Nat) (project u sent)) (project u over)) else (if ((count (project u held)) <? (depth u)) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (if (((depth u) =? 1) || ((txTrigger u) <? (1 + (count (project u held))))) then (bitClear (project u ris) 32) else (project u ris)) (project u dmacr) (project u rsr) (project u rx) (joined (project u held) (prim remainder v 256 0 : Nat)) (project u sent) (project u over)) else u))}
+
+definition{name: heldMany, parameters: [k : Nat, u : Uart, v : Nat], result: Uart, body: (match k | Nat.zero => u | Nat.succ rest => (heldMany rest (wrote u v) v)), recursive_argument: k}
+
+definition{name: controlled, parameters: [u : Uart, v : Nat], result: Uart, body: (if (txOn (prim remainder v 65536 0 : Nat)) then (uartOf (prim remainder v 65536 0 : Nat) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (if ((((depth u) =? 1) && (0 <? (count (project u held)))) || ((1 <? (depth u)) && ((txTrigger u) <? (count (project u held))))) then (bitSet (project u ris) 32) else (project u ris)) (project u dmacr) (project u rsr) (project u rx) (nil Nat) (turnedOnto (project u held) (project u sent)) (project u over)) else (uartOf (prim remainder v 65536 0 : Nat) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (project u ris) (project u dmacr) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)))}
+
+definition{name: lineControlled, parameters: [u : Uart, v : Nat], result: Uart, body: (if ((bit (prim remainder v 256 0 : Nat) 16) =? 1) then (uartOf (project u cr) (prim remainder v 256 0 : Nat) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (project u ris) (project u dmacr) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)) else (uartOf (project u cr) (prim remainder v 256 0 : Nat) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (project u ris) (project u dmacr) (project u rsr) (firstOnly (project u rx)) (nil Nat) (project u sent) (project u over)))}
+
+definition{name: flags, parameters: [u : Uart], result: Nat, body: ((7 + ((if (0 <? (count (project u held))) then 8 else 128) + (if ((count (project u rx)) =? 0) then 16 else 0))) + ((if ((depth u) <=? (count (project u held))) then 32 else 0) + (if ((depth u) <=? (count (project u rx))) then 64 else 0)))}
+
+definition{name: masked, parameters: [u : Uart], result: Nat, body: (bothBits 11 (project u ris) (project u imsc))}
+
+definition{name: irqLine, parameters: [u : Uart], result: Nat, body: (if ((masked u) =? 0) then 0 else 1)}
+
+definition{name: uartRead, parameters: [u : Uart, off : Nat], result: Nat, body: (if (off =? 0) then (headOf (project u rx)) else (if (off =? 4) then (project u rsr) else (if (off =? 24) then (flags u) else (if (off =? 32) then (project u ilpr) else (if (off =? 36) then (project u ibrd) else (if (off =? 40) then (project u fbrd) else (if (off =? 44) then (project u lcrh) else (if (off =? 48) then (project u cr) else (if (off =? 52) then (project u ifls) else (if (off =? 56) then (project u imsc) else (if (off =? 60) then (project u ris) else (if (off =? 64) then (masked u) else (if (off =? 72) then (project u dmacr) else (if (off =? 4064) then 17 else (if (off =? 4068) then 16 else (if (off =? 4072) then 52 else (if (off =? 4080) then 13 else (if (off =? 4084) then 240 else (if (off =? 4088) then 5 else (if (off =? 4092) then 177 else 0))))))))))))))))))))}
+
+definition{name: uartAfterRead, parameters: [u : Uart, off : Nat], result: Uart, body: (if (off =? 0) then (taken u) else u)}
+
+definition{name: uartWrite, parameters: [u : Uart, off : Nat, v : Nat], result: Uart, body: (if (off =? 0) then (wrote u v) else (if (off =? 4) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (project u ris) (project u dmacr) 0 (project u rx) (project u held) (project u sent) (project u over)) else (if (off =? 32) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (prim remainder v 256 0 : Nat) (project u ifls) (project u imsc) (project u ris) (project u dmacr) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)) else (if (off =? 36) then (uartOf (project u cr) (project u lcrh) (prim remainder v 65536 0 : Nat) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (project u ris) (project u dmacr) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)) else (if (off =? 40) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (prim remainder v 64 0 : Nat) (project u ilpr) (project u ifls) (project u imsc) (project u ris) (project u dmacr) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)) else (if (off =? 44) then (lineControlled u v) else (if (off =? 48) then (controlled u v) else (if (off =? 52) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (prim remainder v 64 0 : Nat) (project u imsc) (project u ris) (project u dmacr) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)) else (if (off =? 56) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (prim remainder v 2048 0 : Nat) (project u ris) (project u dmacr) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)) else (if (off =? 68) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (clearedBits 11 (project u ris) v) (project u dmacr) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)) else (if (off =? 72) then (uartOf (project u cr) (project u lcrh) (project u ibrd) (project u fbrd) (project u ilpr) (project u ifls) (project u imsc) (project u ris) (prim remainder v 8 0 : Nat) (project u rsr) (project u rx) (project u held) (project u sent) (project u over)) else u)))))))))))}
+
+definition{name: ready, parameters: [], result: Uart, body: (uartWrite (uartReset) 48 769)}
+
+definition{name: readyWithFifos, parameters: [], result: Uart, body: (uartWrite (uartWrite (uartReset) 44 16) 48 769)}
+
+definition{name: offWithFifos, parameters: [], result: Uart, body: (uartWrite (uartReset) 44 16)}
+
+theorem{name: atResetBothQueuesReadEmptyAndThePartnerReady, parameters: [], statement: ((uartRead (uartReset) 24) = 151), proof: reflexivity{}, axioms: []}
+theorem{name: atResetTheControlRegisterEnablesBothDirectionsButNotThePort, parameters: [], statement: ((uartRead (uartReset) 48) = 768), proof: reflexivity{}, axioms: []}
+theorem{name: atResetTheLevelSelectIsOneHalf, parameters: [], statement: ((uartRead (uartReset) 52) = 18), proof: reflexivity{}, axioms: []}
+theorem{name: theFirstPeripheralIdentityByteIsThePartNumber, parameters: [], statement: ((uartRead (uartReset) 4064) = 17), proof: reflexivity{}, axioms: []}
+theorem{name: theRevisionFieldNamesReleaseR1p5, parameters: [], statement: ((uartRead (uartReset) 4072) = 52), proof: reflexivity{}, axioms: []}
+theorem{name: theLastCellIdentityByteIsRead, parameters: [], statement: ((uartRead (uartReset) 4092) = 177), proof: reflexivity{}, axioms: []}
+theorem{name: aReservedPortAddressReadsZero, parameters: [], statement: ((uartRead (uartWrite (ready) 256 255) 256) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: theDivisorKeepsSixteenBits, parameters: [], statement: ((uartRead (uartWrite (uartReset) 36 131071) 36) = 65535), proof: reflexivity{}, axioms: []}
+theorem{name: aWrittenByteIsSentWhenThePortIsOn, parameters: [], statement: ((project (uartWrite (ready) 0 72) sent) = (cons 72 (nil Nat))), proof: reflexivity{}, axioms: []}
+theorem{name: twoWrittenBytesAreSentInOrder, parameters: [], statement: ((turned (project (uartWrite (uartWrite (ready) 0 72) 0 105) sent)) = (cons 72 (cons 105 (nil Nat)))), proof: reflexivity{}, axioms: []}
+theorem{name: theNewestSentByteIsHeldFirst, parameters: [], statement: ((project (uartWrite (uartWrite (ready) 0 72) 0 105) sent) = (cons 105 (cons 72 (nil Nat)))), proof: reflexivity{}, axioms: []}
+theorem{name: heldBytesAreSentInOrderAfterThoseBefore, parameters: [], statement: ((turned (project (uartWrite (uartWrite (uartWrite (uartWrite (uartWrite (uartWrite (readyWithFifos) 0 72) 0 105) 48 0) 0 33) 0 10) 48 769) sent)) = (cons 72 (cons 105 (cons 33 (cons 10 (nil Nat)))))), proof: reflexivity{}, axioms: []}
+theorem{name: onlyTheLowEightBitsAreSent, parameters: [], statement: ((project (uartWrite (ready) 0 328) sent) = (cons 72 (nil Nat))), proof: reflexivity{}, axioms: []}
+theorem{name: aByteWrittenWhileThePortIsOffIsHeld, parameters: [], statement: ((project (uartWrite (uartReset) 0 72) sent) = (nil Nat)), proof: reflexivity{}, axioms: []}
+theorem{name: aHeldByteShowsBusyAndFull, parameters: [], statement: ((uartRead (uartWrite (uartReset) 0 72) 24) = 63), proof: reflexivity{}, axioms: []}
+theorem{name: aHeldByteIsSentWhenThePortIsTurnedOn, parameters: [], statement: ((project (uartWrite (uartWrite (uartReset) 0 72) 48 769) sent) = (cons 72 (nil Nat))), proof: reflexivity{}, axioms: []}
+theorem{name: afterSendingTheFlagsReadEmptyAgain, parameters: [], statement: ((uartRead (uartWrite (uartWrite (uartReset) 0 72) 48 769) 24) = 151), proof: reflexivity{}, axioms: []}
+theorem{name: turningTheQueuesOffDiscardsAHeldByte, parameters: [], statement: ((project (uartWrite (uartWrite (uartWrite (uartReset) 0 72) 44 0) 48 769) sent) = (nil Nat)), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesThirtyTwoBytesAreHeldAndTheNextIsNot, parameters: [], statement: ((count (project (heldMany 33 (offWithFifos) 72) held)) = 32), proof: reflexivity{}, axioms: []}
+theorem{name: aReceivedByteIsRead, parameters: [], statement: ((uartRead (received (ready) 65) 0) = 65), proof: reflexivity{}, axioms: []}
+theorem{name: aReceivedByteShowsInTheFlags, parameters: [], statement: ((uartRead (received (ready) 65) 24) = 199), proof: reflexivity{}, axioms: []}
+theorem{name: readingTheByteEmptiesTheQueue, parameters: [], statement: ((uartRead (uartAfterRead (received (ready) 65) 0) 24) = 151), proof: reflexivity{}, axioms: []}
+theorem{name: aByteArrivingWhileThePortIsOffIsDropped, parameters: [], statement: ((uartRead (received (uartReset) 65) 24) = 151), proof: reflexivity{}, axioms: []}
+theorem{name: aSecondByteWithoutQueuesOverruns, parameters: [], statement: ((uartRead (received (received (ready) 65) 66) 4) = 8), proof: reflexivity{}, axioms: []}
+theorem{name: theOverrunKeepsTheFirstByte, parameters: [], statement: ((uartRead (received (received (ready) 65) 66) 0) = 65), proof: reflexivity{}, axioms: []}
+theorem{name: theNextByteAfterAnOverrunCarriesTheOverrunMark, parameters: [], statement: ((uartRead (received (uartAfterRead (received (received (ready) 65) 66) 0) 67) 0) = 2115), proof: reflexivity{}, axioms: []}
+theorem{name: theByteAfterThatIsClean, parameters: [], statement: ((uartRead (received (uartAfterRead (received (uartAfterRead (received (received (ready) 65) 66) 0) 67) 0) 68) 0) = 68), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesTwoBytesAreReadInOrder, parameters: [], statement: ((uartRead (uartAfterRead (received (received (readyWithFifos) 65) 66) 0) 0) = 66), proof: reflexivity{}, axioms: []}
+theorem{name: aReadThatDoesNotTakeTheByteIsCaught, parameters: [], statement: ((uartRead (notTaken (received (received (readyWithFifos) 65) 66)) 0) = 65), proof: reflexivity{}, axioms: []}
+theorem{name: writingTheErrorClearRegisterClearsTheOverrun, parameters: [], statement: ((uartRead (uartWrite (received (received (ready) 65) 66) 4 0) 4) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesTheThirtyThirdByteOverruns, parameters: [], statement: ((uartRead (receivedMany 33 (readyWithFifos) 65) 4) = 8), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesThirtyTwoBytesDoNotOverrun, parameters: [], statement: ((uartRead (receivedMany 32 (readyWithFifos) 65) 4) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: aReceivedByteRaisesItsRawInterrupts, parameters: [], statement: ((uartRead (received (ready) 65) 60) = 80), proof: reflexivity{}, axioms: []}
+theorem{name: aMaskedOutInterruptDoesNotReachTheLine, parameters: [], statement: ((irqLine (received (ready) 65)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: anUnmaskedReceiveInterruptReachesTheLine, parameters: [], statement: ((irqLine (received (uartWrite (ready) 56 16) 65)) = 1), proof: reflexivity{}, axioms: []}
+theorem{name: readingTheByteLowersTheLine, parameters: [], statement: ((irqLine (uartAfterRead (received (uartWrite (ready) 56 16) 65) 0)) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: theClearRegisterClearsOnlyTheBitsWritten, parameters: [], statement: ((uartRead (uartWrite (received (ready) 65) 68 64) 60) = 16), proof: reflexivity{}, axioms: []}
+theorem{name: theMaskedStatusIsTheRawStatusUnderTheMask, parameters: [], statement: ((uartRead (received (uartWrite (ready) 56 64) 65) 64) = 64), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesFifteenBytesAreBelowTheReceiveLevel, parameters: [], statement: ((uartRead (receivedMany 15 (readyWithFifos) 65) 60) = 64), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesTheSixteenthByteReachesTheReceiveLevel, parameters: [], statement: ((uartRead (receivedMany 16 (readyWithFifos) 65) 60) = 80), proof: reflexivity{}, axioms: []}
+theorem{name: withoutQueuesASentByteRaisesTheTransmitInterrupt, parameters: [], statement: ((uartRead (uartWrite (ready) 0 72) 60) = 32), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesASentByteDoesNotCrossTheTransmitLevel, parameters: [], statement: ((uartRead (uartWrite (readyWithFifos) 0 72) 60) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesSendingSeventeenHeldBytesCrossesTheTransmitLevel, parameters: [], statement: ((uartRead (uartWrite (heldMany 17 (offWithFifos) 72) 48 769) 60) = 32), proof: reflexivity{}, axioms: []}
+theorem{name: withQueuesSendingSixteenHeldBytesDoesNotCrossIt, parameters: [], statement: ((uartRead (uartWrite (heldMany 16 (offWithFifos) 72) 48 769) 60) = 0), proof: reflexivity{}, axioms: []}
+theorem{name: theOverrunRaisesItsInterrupt, parameters: [], statement: ((uartRead (received (received (ready) 65) 66) 60) = 1104), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}

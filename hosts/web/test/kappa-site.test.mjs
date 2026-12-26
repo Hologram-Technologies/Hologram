@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { ready } from "../hash.mjs";
-import { promote } from "../kappa-channel.mjs";
+import { promote, CHANNEL_REPOSITORY } from "../kappa-channel.mjs";
 import { packSite, mirrorFiles, openSite, keysFor, MIRROR_FILE } from "../kappa-site.mjs";
 await ready;
 
@@ -83,4 +83,63 @@ test("a mirror carries the loader, the blocks and, when asked, each page's own H
   assert.equal(m.has("hub.css"), false, "assets stay blocks only");
   assert.match(dec.decode(m.get("404.html")), /Opening holohub/);
   assert.equal([...m.keys()].filter((k) => k.startsWith(".kappa/blocks/")).length, new Set([...r0.blocks.keys(), ...rules.blocks.keys()]).size, "the release's blocks and the rules app's, nothing else");
+});
+
+// KN-44: the kept checkpoint is used only when its bytes are its name; otherwise it counts as absent, and the device
+// opens no version older than the last one it took whole. Each case plants one change in the device's own keep.
+const A = "https://a.example/";
+async function seenV2() {
+  const r0 = await release(0), root = r0.cid, r1 = await release(1, r0, root), r2 = await release(2, r1, root);
+  const upTo = (r, ...rs) => ({ [A]: mirrorFiles({ channel: root, tip: r.cid, blocks: new Map(rs.flatMap((x) => [...x.blocks])) }) });
+  const keep = new Map(), held = new Map();
+  const s = await openSite({ channel: root, mirrors: [A], keep, held, fetcher: fetcherFor(upTo(r2, r0, r1, r2)) });
+  assert.equal(s.seq, 2);
+  const tag = `tag:${CHANNEL_REPOSITORY}:${root}`, blob = `blob:${keep.get(tag)}`;
+  return { r0, r1, r2, root, keep, held, upTo, tag, blob };
+}
+test("KN-44: a checkpoint whose bytes are not its name counts as absent; the newest version is found again and the checkpoint is good after", async () => {
+  const { r0, r1, r2, root, keep, held, upTo, blob } = await seenV2();
+  keep.set(blob, enc.encode("other bytes"));
+  const s = await openSite({ channel: root, mirrors: [A], keep, held, fetcher: fetcherFor(upTo(r2, r0, r1, r2)) });
+  assert.equal(s.seq, 2); assert.ok(["keep", "take"].includes(s.taken));
+  const again = await openSite({ channel: root, keep, held, fetcher: fetcherFor({}) });
+  assert.equal(again.taken, "keep", "with no mirror at all the checkpoint is used again: it is good");
+});
+
+test("KN-44: with the checkpoint changed and only an older version offered, the older one is refused as not newer and the last whole one opens", async () => {
+  const { r0, r1, root, keep, held, upTo, blob } = await seenV2();
+  keep.set(blob, enc.encode("other bytes"));
+  const s = await openSite({ channel: root, mirrors: [A], keep, held, fetcher: fetcherFor(upTo(r1, r0, r1)) });
+  assert.equal(s.seq, 2); assert.equal(s.taken, "held");
+  assert.equal(dec.decode((await s.file("index.html")).bytes), "<h1>holohub v2</h1>");
+  assert.ok(s.refused.some((r) => r.why === "release.not-newer"), "the older version is refused by name");
+});
+
+test("KN-44: with the checkpoint changed and every mirror down, the last whole version opens", async () => {
+  const { root, keep, held, blob } = await seenV2();
+  keep.set(blob, enc.encode("other bytes"));
+  const s = await openSite({ channel: root, mirrors: [A], keep, held, fetcher: fetcherFor({ [A]: "down" }) });
+  assert.equal(s.seq, 2); assert.equal(s.taken, "held");
+});
+
+test("KN-44: with nothing changed the site opens as before, and the history is not walked again", async () => {
+  const { r0, r1, r2, root, keep, held, upTo } = await seenV2();
+  const asked = [], fetcher = fetcherFor(upTo(r2, r0, r1, r2));
+  const s = await openSite({ channel: root, mirrors: [A], keep, held, fetcher: (url, o) => { asked.push(url); return fetcher(url, o); } });
+  assert.equal(s.seq, 2); assert.equal(s.taken, "keep");
+  assert.ok(!asked.some((u) => u.includes(r0.cid) || u.includes(r1.cid)), "no earlier promotion is asked for");
+});
+
+test("KN-44: a checkpoint whose bytes are gone counts as absent, and the newest version opens", async () => {
+  const { r0, r1, r2, root, keep, held, upTo, blob } = await seenV2();
+  keep.delete(blob);
+  const s = await openSite({ channel: root, mirrors: [A], keep, held, fetcher: fetcherFor(upTo(r2, r0, r1, r2)) });
+  assert.equal(s.seq, 2);
+});
+
+test("KN-44: a record of the last whole version that is not a record counts as none, as on a new device", async () => {
+  const { r0, r1, r2, root, keep, held, upTo } = await seenV2();
+  keep.set(`whole:${root}`, "not a record");
+  const s = await openSite({ channel: root, mirrors: [A], keep, held, fetcher: fetcherFor(upTo(r2, r0, r1, r2)) });
+  assert.equal(s.seq, 2); assert.equal(s.taken, "take");
 });

@@ -1,0 +1,436 @@
+\begin{lexlean}{Arm64Mmu}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64}
+\importmodule{Arm64System}
+\importmodule{Arm64Float}
+\importmodule{Arm64Translate}
+\importmodule{Arm64Memory}
+\importmodule{Arm64Gic}
+\importmodule{Arm64Uart}
+\importmodule{Arm64Bus}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: physicalAddressNotBacked, parameters: [], result: Nat, body: 13}
+
+definition{name: mmuOn, parameters: [s : Arm64System::Sys], result: Bool, body: ((Arm64::field (Arm64System::lookupIn (project s store) 49280) 1 2) =? 1)}
+
+definition{name: unbacked, parameters: [w : Arm64Translate::Walk], result: Arm64Translate::Walk, body: (record Arm64Translate::Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 4, status := (physicalAddressNotBacked), out := (project w out), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := (project w reads)})}
+
+definition{name: walkRunIn, parameters: [fuel : Nat, parts : Arm64::Memory, w : Arm64Translate::Walk], result: Arm64Translate::Walk, body: (match fuel | Nat.zero => w | Nat.succ rest => (if ((project w state) =? 0) then (if (Arm64::inMemory (Arm64Translate::entryAt w) 8) then (walkRunIn rest parts (Arm64Translate::walkStep w (Arm64::loaded parts (Arm64Translate::entryAt w) 8))) else (unbacked w)) else w)), recursive_argument: fuel}
+
+definition{name: walkedAs, parameters: [s : Arm64System::Sys, level : Nat, access : Nat, va : Nat], result: Arm64Translate::Walk, body: (Arm64Translate::checked (Arm64System::lookupIn (project s store) 49280) level access (walkRunIn 4 (project (project s cpu) parts) (Arm64Translate::startWalk (Arm64System::lookupIn (project s store) 49280) (Arm64System::lookupIn (project s store) 49410) (Arm64System::lookupIn (project s store) 49408) (Arm64System::lookupIn (project s store) 49409) va)))}
+
+definition{name: walked, parameters: [s : Arm64System::Sys, access : Nat, va : Nat], result: Arm64Translate::Walk, body: (walkedAs s (project s el) access va)}
+
+definition{name: aborted, parameters: [s : Arm64System::Sys, access : Nat, va : Nat, status : Nat], result: Arm64System::Sys, body: (Arm64System::taken (Arm64System::sysOf (project s cpu) (project s el) (project s spSel) (project s bank0) (project s bank1) (project s elr) (project s spsr) (project s esr) va (project s vbar) (project s daif) (project s store) (project s count)) (Arm64Translate::abortClass (project s el) access) (status + (if (access =? 1) then 64 else 0)) (project (project s cpu) pc))}
+
+definition{name: stopped, parameters: [s : Arm64System::Sys, why : Nat], result: Arm64System::Sys, body: (Arm64System::withCpu s (Arm64::halt (project s cpu) why))}
+
+definition{name: withPages, parameters: [s : Arm64System::Sys, pages : (List (List Nat))], result: Arm64System::Sys, body: (Arm64System::withCpu s (record Arm64::Cpu {regs := (project (project s cpu) regs), parts := (project (project s cpu) parts), pc := (project (project s cpu) pc), flags := (project (project s cpu) flags), stop := (project (project s cpu) stop), rights := (project (project s cpu) rights), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) pages)}))}
+
+definition{name: unmapped, parameters: [s : Arm64System::Sys], result: Arm64System::Sys, body: (Arm64System::withCpu s (record Arm64::Cpu {regs := (project (project s cpu) regs), parts := (project (project s cpu) parts), pc := (project (project s cpu) pc), flags := (project (project s cpu) flags), stop := (project (project s cpu) stop), rights := (project (project s cpu) rights), space := (nil (List Nat))}))}
+
+definition{name: firstRow, parameters: [l : (List (List Nat))], result: (List Nat), body: (match l | List.nil => (nil Nat) | List.cons h rest => h)}
+
+definition{name: missOf, parameters: [s : Arm64System::Sys, i : Nat], result: Nat, body: (match (project (project s cpu) space) | List.nil => 0 | List.cons h rest => (Arm64::itemAt h i))}
+
+definition{name: writeMark, parameters: [need : Nat], result: Nat, body: (if ((need =? 2) || (need =? 5)) then 1 else 0)}
+
+definition{name: userMark, parameters: [need : Nat], result: Nat, body: (if ((need =? 4) || (need =? 5)) then 1 else 0)}
+
+definition{name: accessOf, parameters: [need : Nat], result: Nat, body: (if ((need =? 4) || (need =? 5)) then (prim subtract need 4 : Nat) else (prim subtract need 1 : Nat))}
+
+definition{name: levelFor, parameters: [s : Arm64System::Sys, need : Nat], result: Nat, body: (if ((need =? 4) || (need =? 5)) then 0 else (project s el))}
+
+definition{name: pageRow, parameters: [va : Nat, pa : Nat, need : Nat], result: (List Nat), body: (cons (prim quotient va 4096 0 : Nat) (cons (prim quotient pa 4096 0 : Nat) (cons 1 (cons (writeMark need) (cons 0 (cons (userMark need) (nil Nat)))))))}
+
+definition{name: tries, parameters: [fuel : Nat, s : Arm64System::Sys, code : Nat, pages : (List (List Nat))], result: Arm64System::Sys, body: (match fuel | Nat.zero => (stopped s (Arm64::pageNeeded)) | Nat.succ rest => (let t : Arm64System::Sys := (Arm64System::systemStep (withPages s pages) code); (if (not ((project (project t cpu) stop) =? (Arm64::pageNeeded))) then (unmapped t) else (let va : Nat := (missOf t 1); (let need : Nat := (missOf t 2); (let w : Arm64Translate::Walk := (walkedAs s (levelFor s need) (accessOf need) va); (if ((project w state) =? 4) then (stopped s (project w status)) else (if ((project w state) =? 2) then (aborted s (accessOf need) va (project w status)) else (if (not (Arm64::inMemory (project w out) 1)) then (stopped s (physicalAddressNotBacked)) else (tries rest s code (cons (pageRow va (project w out) need) pages))))))))))), recursive_argument: fuel}
+
+definition{name: mmuStep, parameters: [s : Arm64System::Sys], result: Arm64System::Sys, body: (if (not (mmuOn s)) then (Arm64System::systemStep s (Arm64::fetched (project (project s cpu) parts) (project (project s cpu) pc))) else (let f : Arm64Translate::Walk := (walked s 2 (project (project s cpu) pc)); (if ((project f state) =? 4) then (stopped s (project f status)) else (if ((project f state) =? 2) then (aborted s 2 (project (project s cpu) pc) (project f status)) else (if (not (Arm64::inMemory (project f out) 4)) then (stopped s (physicalAddressNotBacked)) else (tries 4 s (Arm64::fetched (project (project s cpu) parts) (project f out)) (nil (List Nat))))))))}
+
+definition{name: mmuStepIgnoringTheWalk, parameters: [s : Arm64System::Sys], result: Arm64System::Sys, body: (Arm64System::systemStep s (Arm64::fetched (project (project s cpu) parts) (project (project s cpu) pc)))}
+
+definition{name: mmuStepKeepingPages, parameters: [s : Arm64System::Sys, kept : (List (List Nat))], result: Arm64System::Sys, body: (if (not (mmuOn s)) then (mmuStep s) else (let f : Arm64Translate::Walk := (walked s 2 (project (project s cpu) pc)); (if ((project f state) =? 4) then (stopped s (project f status)) else (if ((project f state) =? 2) then (aborted s 2 (project (project s cpu) pc) (project f status)) else (if (not (Arm64::inMemory (project f out) 4)) then (stopped s (physicalAddressNotBacked)) else (tries 4 s (Arm64::fetched (project (project s cpu) parts) (project f out)) kept))))))}
+
+definition{name: mmuRun, parameters: [fuel : Nat, s : Arm64System::Sys], result: Arm64System::Sys, body: (match fuel | Nat.zero => s | Nat.succ rest => (if ((project (project s cpu) stop) =? 0) then (if ((Arm64System::irqDue s) =? 1) then (mmuRun rest (Arm64System::ticked (Arm64System::takenIrq s))) else (mmuRun rest (Arm64System::ticked (mmuStep s)))) else s)), recursive_argument: fuel}
+
+definition{name: blankPages, parameters: [n : Nat], result: (List (List Nat)), body: (match n | Nat.zero => (nil (List Nat)) | Nat.succ k => (cons (nil Nat) (blankPages k))), recursive_argument: n}
+
+definition{name: blankBlocks, parameters: [n : Nat], result: (List (List (List Nat))), body: (match n | Nat.zero => (nil (List (List Nat))) | Nat.succ k => (cons (blankPages 32) (blankBlocks k))), recursive_argument: n}
+
+definition{name: storedAll, parameters: [rows : (List (List Nat)), parts : (List (List (List Nat)))], result: (List (List (List Nat))), body: (match rows | List.nil => parts | List.cons r rest => (storedAll rest (Arm64::storedIn parts (Arm64::itemAt r 0) 8 (Arm64::itemAt r 1)))), recursive_argument: rows}
+
+definition{name: exampleMemory, parameters: [], result: (List (List (List Nat))), body: (storedAll (cons (cons 196608 (cons 200707 (nil Nat))) (cons (cons 200704 (cons 204803 (nil Nat))) (cons (cons 204800 (cons 208899 (nil Nat))) (cons (cons 208904 (cons 33795 (nil Nat))) (cons (cons 208912 (cons 214019 (nil Nat))) (cons (cons 208920 (cons 218243 (nil Nat))) (cons (cons 208936 (cons 226307 (nil Nat))) (cons (cons 208944 (cons 222211 (nil Nat))) (cons (cons 208952 (cons 209923 (nil Nat))) (cons (cons 32768 (cons 17942340923920744449 (nil Nat))) (cons (cons 32776 (cons 4181721153 (nil Nat))) (cons (cons 212992 (cons 1234605616436508552 (nil Nat))) (cons (cons 217088 (cons 21845 (nil Nat))) (cons (cons 229376 (cons 30583 (nil Nat))) (cons (cons 229368 (cons 12302652056652480512 (nil Nat))) (cons (cons 221184 (cons 287454020 (nil Nat))) (nil (List Nat)))))))))))))))))) (blankBlocks 32))}
+
+definition{name: example, parameters: [sctlr : Nat, ttbr0 : Nat, pc : Nat, x0 : Nat, x1 : Nat, x2 : Nat], result: Arm64System::Sys, body: (Arm64System::sysOf (record Arm64::Cpu {regs := (Arm64::grouped (cons x0 (cons x1 (cons x2 (Arm64::zeroCells 29))))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := pc, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 1 0 0 0 0 0 0 65536 0 (cons (cons 49280 (cons sctlr (nil Nat))) (cons (cons 49410 (cons 2148532240 (nil Nat))) (cons (cons 49408 (cons ttbr0 (nil Nat))) (cons (cons 49409 (cons 0 (nil Nat))) (nil (List Nat)))))) 0)}
+
+definition{name: afterTableWrite, parameters: [], result: (List (List (List Nat))), body: (project (project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 230403 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 7 (cons 51 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat))))}) 0 8 1 28688) parts) cells)}
+
+definition{name: exampleAfter, parameters: [], result: Arm64System::Sys, body: (Arm64System::withCpu (example 1 196608 4096 0 0 0) (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (afterTableWrite), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}))}
+
+theorem{name: withTheMmuOffAnAccessIsTheEarlierAccess, parameters: [regs : (List (List Nat)), parts : (List (List (List Nat))), ram : (List (List (List (List (List (List (List Nat))))))), pc : Nat, flags : Nat, stop : Nat, rights : (List (List Nat)), kind : Nat, size : Nat, rt : Nat, place : Nat], statement: ((Arm64::access (record Arm64::Cpu {regs := regs, parts := (record Arm64::Memory {cells := parts, ram := ram}), pc := pc, flags := flags, stop := stop, rights := rights, space := (nil (List Nat))}) kind size rt place) = (Arm64::accessAt (record Arm64::Cpu {regs := regs, parts := (record Arm64::Memory {cells := parts, ram := ram}), pc := pc, flags := flags, stop := stop, rights := rights, space := (nil (List Nat))}) kind size rt place)), proof: reflexivity{}, axioms: []}
+
+theorem{name: withTheMmuOffAnAddressIsPhysical, parameters: [], statement: ((Arm64::reg (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 8 1 212992) 1) = 1234605616436508552), proof: reflexivity{}, axioms: []}
+
+theorem{name: withTheMmuOffTheWalkIsNotRun, parameters: [], statement: ((project (walked (example 0 196608 4096 0 0 0) 2 4096) state) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFetchIsWalkedToTheCodePage, parameters: [], statement: ((project (walked (example 1 196608 4096 0 0 0) 2 4100) out) = 32772), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFetchedWordIsTheCodePagesWord, parameters: [], statement: ((Arm64::fetchedIn (exampleMemory) (project (walked (example 1 196608 4096 0 0 0) 2 4100) out)) = 4177526785), proof: reflexivity{}, axioms: []}
+
+theorem{name: theVirtualAddressAsPhysicalHoldsNoInstruction, parameters: [], statement: ((Arm64::fetchedIn (exampleMemory) 4100) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSameAddressUnderAnotherTableIsATranslationFault, parameters: [], statement: ((project (walked (example 1 200704 4096 0 0 0) 2 4096) status) = 6), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadReadsTheWalkedPhysicalAddress, parameters: [], statement: ((Arm64::reg (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 2 (cons 52 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat))))}) 1 8 1 8192) 1) = 1234605616436508552), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadThatIgnoresTheWalkIsCaught, parameters: [], statement: (((Arm64::reg (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 8 1 8192) 1) =? 1234605616436508552) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreWritesTheWalkedPhysicalAddress, parameters: [], statement: ((Arm64::loaded (project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 42 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 2 (cons 52 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat))))}) 0 8 1 8192) parts) 212992 8) = 42), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreLeavesTheVirtualAddressAlone, parameters: [], statement: ((Arm64::loaded (project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 42 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 2 (cons 52 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat))))}) 0 8 1 8192) parts) 8192 8) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anAddressNoPageNamesStopsTheStepWithTwelve, parameters: [], statement: ((project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (nil (List Nat)))}) 1 8 1 8208) stop) = 12), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStopNamesTheAddress, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (nil (List Nat)))}) 1 8 1 8208) space)) 1) = 8208), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteToAReadablePageStillNeedsItsWalk, parameters: [], statement: ((project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 42 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 3 (cons 53 (cons 1 (cons 0 (nil Nat))))) (nil (List Nat))))}) 0 8 1 12288) stop) = 12), proof: reflexivity{}, axioms: []}
+
+theorem{name: theWalkedPageRecordsItsRights, parameters: [], statement: ((pageRow 8192 212992 2) = (cons 2 (cons 52 (cons 1 (cons 1 (cons 0 (cons 0 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreToAReadOnlyPageIsAPermissionFault, parameters: [], statement: ((project (walked (example 1 196608 4096 0 0 0) 1 12288) status) = 15), proof: reflexivity{}, axioms: []}
+
+theorem{name: itsAbortGoesToTheVector, parameters: [], statement: ((project (project (aborted (example 1 196608 4096 0 0 0) 1 12288 (project (walked (example 1 196608 4096 0 0 0) 1 12288) status)) cpu) pc) = 66048), proof: reflexivity{}, axioms: []}
+
+theorem{name: itsSyndromeIsAPermissionFaultOnAWrite, parameters: [], statement: ((project (aborted (example 1 196608 4096 0 0 0) 1 12288 (project (walked (example 1 196608 4096 0 0 0) 1 12288) status)) esr) = 2516582479), proof: reflexivity{}, axioms: []}
+
+theorem{name: itsFaultAddressIsTheVirtualAddress, parameters: [], statement: ((project (aborted (example 1 196608 4096 0 0 0) 1 12288 (project (walked (example 1 196608 4096 0 0 0) 1 12288) status)) far) = 12288), proof: reflexivity{}, axioms: []}
+
+theorem{name: itsReturnAddressIsTheInstruction, parameters: [], statement: ((project (aborted (example 1 196608 4096 0 0 0) 1 12288 (project (walked (example 1 196608 4096 0 0 0) 1 12288) status)) elr) = 4096), proof: reflexivity{}, axioms: []}
+
+theorem{name: theReadOnlyPageKeepsItsWord, parameters: [], statement: ((Arm64::loaded (project (project (aborted (example 1 196608 4096 0 0 0) 1 12288 (project (walked (example 1 196608 4096 0 0 0) 1 12288) status)) cpu) parts) 217088 8) = 21845), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadFromAnUnmappedPageIsATranslationFault, parameters: [], statement: ((project (walked (example 1 196608 4096 0 0 0) 0 16384) status) = 7), proof: reflexivity{}, axioms: []}
+
+theorem{name: aFetchAbortIsAnInstructionAbort, parameters: [], statement: ((project (aborted (example 1 196608 4096 0 0 0) 2 16384 7) esr) = 2248146951), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTableOutsideMemoryStopsByName, parameters: [], statement: ((project (walked (example 1 327680 4096 0 0 0) 2 4096) status) = 13), proof: reflexivity{}, axioms: []}
+
+theorem{name: itsWalkEndsInTheStopState, parameters: [], statement: ((project (walked (example 1 327680 4096 0 0 0) 2 4096) state) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadAcrossAPageReadsBothWalkedPages, parameters: [], statement: ((Arm64::reg (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 5 (cons 55 (cons 1 (cons 1 (nil Nat))))) (cons (cons 6 (cons 54 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat)))))}) 1 8 1 24572) 1) = 1234605617868164317), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreAcrossAPageWritesItsLowHalfToTheFirst, parameters: [], statement: ((Arm64::loaded (project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 72623859790382856 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 5 (cons 55 (cons 1 (cons 1 (nil Nat))))) (cons (cons 6 (cons 54 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat)))))}) 0 8 1 24572) parts) 229368 8) = 361984550991036416), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreAcrossAPageWritesItsHighHalfToTheSecond, parameters: [], statement: ((Arm64::loaded (project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 72623859790382856 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 5 (cons 55 (cons 1 (cons 1 (nil Nat))))) (cons (cons 6 (cons 54 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat)))))}) 0 8 1 24572) parts) 221184 8) = 16909060), proof: reflexivity{}, axioms: []}
+
+theorem{name: aCrossingWithOnlyItsFirstPageStopsForTheSecond, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 5 (cons 55 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat))))}) 1 8 1 24572) space)) 1) = 24579), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWalkAfterATableWriteFindsTheNewPage, parameters: [], statement: ((project (walked (exampleAfter) 0 8192) out) = 229376), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadThroughTheNewPageReadsItsWord, parameters: [], statement: ((Arm64::reg (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (afterTableWrite), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 2 (cons 56 (cons 1 (cons 0 (nil Nat))))) (nil (List Nat))))}) 1 8 1 8192) 1) = 30583), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadThroughAPageKeptFromBeforeIsCaught, parameters: [], statement: (((Arm64::reg (Arm64::access (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (afterTableWrite), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 2 (cons 52 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat))))}) 1 8 1 8192) 1) =? 30583) = false), proof: reflexivity{}, axioms: []}
+
+structure{name: Machine, type_parameters: [], parameters: [], fields: [{name: sys, type: Arm64System::Sys}, {name: board, type: Arm64Bus::Board}]}
+
+definition{name: machineOf, parameters: [sys : Arm64System::Sys, board : Arm64Bus::Board], result: Machine, body: (record Machine {sys := sys, board := board})}
+
+definition{name: withBoardPages, parameters: [s : Arm64System::Sys, pages : (List (List Nat)), answer : (List Nat)], result: Arm64System::Sys, body: (Arm64System::withCpu s (record Arm64::Cpu {regs := (project (project s cpu) regs), parts := (project (project s cpu) parts), pc := (project (project s cpu) pc), flags := (project (project s cpu) flags), stop := (project (project s cpu) stop), rights := (project (project s cpu) rights), space := (cons (cons 1 (cons 0 (cons 0 answer))) pages)}))}
+
+definition{name: deviceRow, parameters: [va : Nat, pa : Nat, need : Nat], result: (List Nat), body: (cons (prim quotient va 4096 0 : Nat) (cons (prim quotient pa 4096 0 : Nat) (cons 1 (cons (writeMark need) (cons 1 (cons (userMark need) (nil Nat)))))))}
+
+definition{name: onADevice, parameters: [pa : Nat], result: Bool, body: ((1 <=? (Arm64Bus::regionOf pa 0)) && ((Arm64Bus::regionOf pa 0) <=? 3))}
+
+definition{name: answered, parameters: [answer : (List Nat)], result: Bool, body: (match answer | List.nil => false | List.cons h rest => true)}
+
+definition{name: served, parameters: [answer : (List Nat), pa : Nat, size : Nat], result: Bool, body: ((not (answered answer)) && (Arm64Bus::accepted pa size))}
+
+definition{name: boardAfter, parameters: [b : Arm64Bus::Board, pa : Nat, need : Nat, size : Nat, value : Nat], result: Arm64Bus::Board, body: (if (need =? 2) then (Arm64Bus::busWrite b pa size value) else (Arm64Bus::busAfterRead b pa size))}
+
+definition{name: answerOf, parameters: [b : Arm64Bus::Board, pa : Nat, need : Nat, size : Nat], result: (List Nat), body: (cons 1 (cons pa (cons (if (need =? 2) then 0 else (Arm64Bus::busRead b pa size)) (nil Nat))))}
+
+definition{name: clocked, parameters: [b : Arm64Bus::Board, ctl : Nat, cval : Nat, count : Nat], result: Arm64Bus::Board, body: (Arm64Bus::timerSet b (Arm64System::timerFires ctl cval count))}
+
+definition{name: irqNow, parameters: [daif : Nat, b : Arm64Bus::Board], result: Bool, body: (((prim remainder (prim quotient daif 2 0 : Nat) 2 0 : Nat) =? 0) && ((Arm64Bus::irqIn b) =? 1))}
+
+definition{name: walkRunOnBoard, parameters: [fuel : Nat, parts : Arm64::Memory, w : Arm64Translate::Walk], result: Arm64Translate::Walk, body: (match fuel | Nat.zero => w | Nat.succ rest => (if ((project w state) =? 0) then (if (Arm64::inMemory (Arm64Translate::entryAt w) 8) then (walkRunOnBoard rest parts (Arm64Translate::walkStep w (Arm64::loaded parts (Arm64Translate::entryAt w) 8))) else (if (Arm64Memory::inRam (Arm64Translate::entryAt w) 8) then (walkRunOnBoard rest parts (Arm64Translate::walkStep w (Arm64::ramLoaded parts (Arm64Translate::entryAt w) 8))) else (unbacked w))) else w)), recursive_argument: fuel}
+
+definition{name: walkedOnBoardAs, parameters: [s : Arm64System::Sys, level : Nat, access : Nat, va : Nat], result: Arm64Translate::Walk, body: (Arm64Translate::checked (Arm64System::lookupIn (project s store) 49280) level access (walkRunOnBoard 4 (project (project s cpu) parts) (Arm64Translate::startWalk (Arm64System::lookupIn (project s store) 49280) (Arm64System::lookupIn (project s store) 49410) (Arm64System::lookupIn (project s store) 49408) (Arm64System::lookupIn (project s store) 49409) va)))}
+
+definition{name: walkedOnBoard, parameters: [s : Arm64System::Sys, access : Nat, va : Nat], result: Arm64Translate::Walk, body: (walkedOnBoardAs s (project s el) access va)}
+
+definition{name: ramRow, parameters: [va : Nat, pa : Nat, need : Nat], result: (List Nat), body: (cons (prim quotient va 4096 0 : Nat) (cons (prim quotient pa 4096 0 : Nat) (cons 1 (cons (writeMark need) (cons 2 (cons (userMark need) (nil Nat)))))))}
+
+definition{name: busTries, parameters: [fuel : Nat, s : Arm64System::Sys, b : Arm64Bus::Board, code : Nat, pages : (List (List Nat)), answer : (List Nat)], result: Machine, body: (match fuel | Nat.zero => (machineOf (stopped s (Arm64::pageNeeded)) b) | Nat.succ rest => (let t : Arm64System::Sys := (Arm64System::systemStep (withBoardPages s pages answer) code); (if ((project (project t cpu) stop) =? (Arm64::pageNeeded)) then (let va : Nat := (missOf t 1); (let need : Nat := (missOf t 2); (let w : Arm64Translate::Walk := (walkedOnBoardAs s (levelFor s need) (accessOf need) va); (if ((project w state) =? 4) then (machineOf (stopped s (project w status)) b) else (if ((project w state) =? 2) then (machineOf (aborted s (accessOf need) va (project w status)) b) else (if (Arm64::inMemory (project w out) 1) then (busTries rest s b code (cons (pageRow va (project w out) need) pages) answer) else (if (Arm64Memory::inRam (project w out) 1) then (busTries rest s b code (cons (ramRow va (project w out) need) pages) answer) else (if (onADevice (project w out)) then (busTries rest s b code (cons (deviceRow va (project w out) need) pages) answer) else (machineOf (stopped s (physicalAddressNotBacked)) b))))))))) else (if ((project (project t cpu) stop) =? (Arm64::deviceAccess)) then (let pa : Nat := (missOf t 1); (let need : Nat := (missOf t 2); (let size : Nat := (missOf t 3); (if (not (served answer pa size)) then (machineOf (stopped s (Arm64::deviceAccess)) b) else (busTries rest s (boardAfter b pa need size (missOf t 4)) code pages (answerOf b pa need size)))))) else (machineOf (unmapped t) b))))), recursive_argument: fuel}
+
+definition{name: busStep, parameters: [s : Arm64System::Sys, b : Arm64Bus::Board], result: Machine, body: (let f : Arm64Translate::Walk := (walkedOnBoard s 2 (project (project s cpu) pc)); (if ((project f state) =? 4) then (machineOf (stopped s (project f status)) b) else (if ((project f state) =? 2) then (machineOf (aborted s 2 (project (project s cpu) pc) (project f status)) b) else (if (Arm64::inMemory (project f out) 4) then (busTries 6 s b (Arm64::fetched (project (project s cpu) parts) (project f out)) (nil (List Nat)) (nil Nat)) else (if ((Arm64Memory::inRam (project f out) 4) && ((prim remainder (project f out) 4 0 : Nat) =? 0)) then (busTries 6 s b (Arm64::ramLoaded (project (project s cpu) parts) (project f out) 4) (nil (List Nat)) (nil Nat)) else (machineOf (stopped s (physicalAddressNotBacked)) b))))))}
+
+definition{name: busRun, parameters: [fuel : Nat, m : Machine], result: Machine, body: (match fuel | Nat.zero => m | Nat.succ rest => (let s : Arm64System::Sys := (project m sys); (if ((project (project s cpu) stop) =? 0) then (let b : Arm64Bus::Board := (clocked (project m board) (Arm64System::lookupIn (project s store) 57113) (Arm64System::lookupIn (project s store) 57114) (project s count)); (if (irqNow (project s daif) b) then (busRun rest (machineOf (Arm64System::ticked (Arm64System::takenIrq s)) b)) else (let n : Machine := (busStep s b); (busRun rest (machineOf (Arm64System::ticked (project n sys)) (project n board)))))) else m))), recursive_argument: fuel}
+
+definition{name: atDevice, parameters: [answer : (List Nat), marked : Nat], result: Arm64::Cpu, body: (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (cons 72 (Arm64::zeroCells 29))))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 answer))) (cons (cons 5 (cons 36864 (cons 1 (cons 1 (cons marked (nil Nat)))))) (nil (List Nat))))})}
+
+theorem{name: aStoreToADevicePageStopsTheStep, parameters: [], statement: ((project (Arm64::access (atDevice (nil Nat) 1) 0 4 2 20480) stop) = 14), proof: reflexivity{}, axioms: []}
+
+theorem{name: theStopNamesTheAddressTheKindTheSizeAndTheValue, parameters: [], statement: ((Arm64::headOf (Arm64::access (atDevice (nil Nat) 1) 0 4 2 20480)) = (cons 1 (cons 150994944 (cons 2 (cons 4 (cons 72 (nil Nat))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadWithTheBoardsAnswerBringsItIntoTheRegister, parameters: [], statement: ((Arm64::reg (Arm64::access (atDevice (cons 1 (cons 150994968 (cons 151 (nil Nat)))) 1) 1 4 0 20504) 0) = 151), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreWithTheBoardsAnswerGoesOn, parameters: [], statement: ((project (Arm64::access (atDevice (cons 1 (cons 150994944 (cons 0 (nil Nat)))) 1) 0 4 2 20480) stop) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anAnswerForAnotherAddressIsNotUsed, parameters: [], statement: ((project (Arm64::access (atDevice (cons 1 (cons 150994944 (cons 9 (nil Nat)))) 1) 1 4 0 20504) stop) = 14), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPageNotMarkedAsADeviceIsTheEarlierAccess, parameters: [], statement: ((project (Arm64::access (atDevice (nil Nat) 0) 0 4 2 20480) stop) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: aDevicePageIsMarkedInItsRow, parameters: [], statement: ((deviceRow 20480 150994944 2) = (cons 5 (cons 36864 (cons 1 (cons 1 (cons 1 (cons 0 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSerialPortIsOnADevice, parameters: [], statement: ((onADevice 150994944) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: pastTheSerialPortIsOnNone, parameters: [], statement: ((onADevice 150999040) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBoardTakesAStoreOnce, parameters: [], statement: ((project (project (boardAfter (Arm64Bus::wired) 150994944 2 4 72) uart) sent) = (cons 72 (nil Nat))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBoardAnswersALoadWithItsValue, parameters: [], statement: ((answerOf (Arm64Bus::wired) 150994968 1 4) = (cons 1 (cons 150994968 (cons 151 (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadOfTheAcknowledgeRegisterNamesTheLine, parameters: [], statement: ((answerOf (Arm64Bus::byteArrived (Arm64Bus::wired) 65) 134283276 1 4) = (cons 1 (cons 134283276 (cons 33 (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheBoardSeesTheAcknowledge, parameters: [], statement: ((Arm64Bus::irqIn (boardAfter (Arm64Bus::byteArrived (Arm64Bus::wired) 65) 134283276 1 4 0)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: anEightByteAccessIsNotServed, parameters: [], statement: ((served (nil Nat) 150994944 8) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSecondDeviceAccessInOneInstructionIsNotServed, parameters: [], statement: ((served (cons 1 (cons 150994944 (cons 0 (nil Nat)))) 150994968 4) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: aRaisedLineIsAnInterruptWhileUnmasked, parameters: [], statement: ((irqNow 0 (Arm64Bus::byteArrived (Arm64Bus::wired) 65)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: aRaisedLineWaitsWhileMasked, parameters: [], statement: ((irqNow 2 (Arm64Bus::byteArrived (Arm64Bus::wired) 65)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: withNoLineRaisedThereIsNoInterrupt, parameters: [], statement: ((irqNow 0 (Arm64Bus::wired)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theTimerAtItsDeadlineRaisesTheInput, parameters: [], statement: ((irqNow 0 (clocked (Arm64Bus::wired) 1 20 20)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: theTimerBeforeItsDeadlineDoesNot, parameters: [], statement: ((irqNow 0 (clocked (Arm64Bus::wired) 1 20 19)) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: aBoardThatIgnoresTheControllerIsCaught, parameters: [], statement: ((irqNow 0 (clocked (Arm64Bus::boardReset) 1 20 20)) = false), proof: reflexivity{}, axioms: []}
+
+definition{name: atRam, parameters: [marked : Nat], result: Arm64::Cpu, body: (record Arm64::Cpu {regs := (Arm64::grouped (cons 0 (cons 0 (cons 72 (Arm64::zeroCells 29))))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::ramStoredIn (Arm64::noRam) 1074934872 8 4660)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) (cons (cons 5 (cons 262435 (cons 1 (cons 1 (cons marked (nil Nat)))))) (nil (List Nat))))})}
+
+theorem{name: aRamPageIsMarkedInItsRow, parameters: [], statement: ((ramRow 20480 1074934872 2) = (cons 5 (cons 262435 (cons 1 (cons 1 (cons 2 (cons 0 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+definition{name: atPages, parameters: [x0 : Nat, x1 : Nat, rows : (List (List Nat))], result: Arm64::Cpu, body: (record Arm64::Cpu {regs := (Arm64::grouped (cons x0 (cons x1 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (exampleMemory), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (cons (cons 1 (cons 0 (cons 0 (nil Nat)))) rows)})}
+
+definition{name: kernelOnly, parameters: [], result: (List (List Nat)), body: (cons (pageRow 8192 212992 2) (nil (List Nat)))}
+
+definition{name: userWritten, parameters: [], result: (List (List Nat)), body: (cons (pageRow 8192 212992 5) (nil (List Nat)))}
+
+definition{name: userRead, parameters: [], result: (List (List Nat)), body: (cons (pageRow 8192 212992 4) (nil (List Nat)))}
+
+definition{name: withUserPage, parameters: [x0 : Nat, x1 : Nat], result: Arm64System::Sys, body: (Arm64System::withCpu (example 1 196608 4096 x0 x1 0) (record Arm64::Cpu {regs := (Arm64::grouped (cons x0 (cons x1 (Arm64::zeroCells 30)))), parts := (record Arm64::Memory {cells := (Arm64::storedIn (exampleMemory) 208960 8 230467), ram := (Arm64::noRam)}), pc := 4096, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}))}
+
+theorem{name: aPageWalkedForAnUnprivilegedWriteIsMarkedSo, parameters: [], statement: ((pageRow 8192 212992 5) = (cons 2 (cons 52 (cons 1 (cons 1 (cons 0 (cons 1 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPageWalkedForAnUnprivilegedReadIsMarkedSoAndNotWritable, parameters: [], statement: ((pageRow 8192 212992 4) = (cons 2 (cons 52 (cons 1 (cons 0 (cons 0 (cons 1 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aRamPageWalkedForAnUnprivilegedWriteIsMarkedSo, parameters: [], statement: ((ramRow 20480 1074934872 5) = (cons 5 (cons 262435 (cons 1 (cons 1 (cons 2 (cons 1 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aDevicePageWalkedForAnUnprivilegedReadIsMarkedSo, parameters: [], statement: ((deviceRow 20480 150994944 4) = (cons 5 (cons 36864 (cons 1 (cons 0 (cons 1 (cons 1 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aKernelOnlyRowDoesNotMeetAnUnprivilegedWrite, parameters: [], statement: ((Arm64::pageIn (kernelOnly) 2 5) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: norAnUnprivilegedRead, parameters: [], statement: ((Arm64::pageIn (kernelOnly) 2 4) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: itStillMeetsTheKernelsOwnWrite, parameters: [], statement: ((Arm64::pageIn (kernelOnly) 2 2) = 53), proof: reflexivity{}, axioms: []}
+
+theorem{name: aRowWalkedForAnUnprivilegedWriteMeetsIt, parameters: [], statement: ((Arm64::pageIn (userWritten) 2 5) = 53), proof: reflexivity{}, axioms: []}
+
+theorem{name: andMeetsTheKernelsOwnWriteToo, parameters: [], statement: ((Arm64::pageIn (userWritten) 2 2) = 53), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheKernelsOwnReadToo, parameters: [], statement: ((Arm64::pageIn (userWritten) 2 1) = 53), proof: reflexivity{}, axioms: []}
+
+theorem{name: aRowWalkedForAnUnprivilegedReadMeetsIt, parameters: [], statement: ((Arm64::pageIn (userRead) 2 4) = 53), proof: reflexivity{}, axioms: []}
+
+theorem{name: butNotAnUnprivilegedWrite, parameters: [], statement: ((Arm64::pageIn (userRead) 2 5) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aRowFromBeforeTheMarkIsAKernelOnlyRow, parameters: [], statement: ((Arm64::pageIn (cons (cons 2 (cons 52 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat))) 2 5) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: andStillMeetsTheKernelsOwnWrite, parameters: [], statement: ((Arm64::pageIn (cons (cons 2 (cons 52 (cons 1 (cons 1 (nil Nat))))) (nil (List Nat))) 2 2) = 53), proof: reflexivity{}, axioms: []}
+
+theorem{name: sttrAsksForTheWriteAsAUser, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 4160751617) space)) 2) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: sttrOfAWordAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 3087009793) space)) 2) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: sttrhAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 2013267969) space)) 2) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: sttrbAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 939526145) space)) 2) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: ldtrAsksForTheReadAsAUser, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 4164945921) space)) 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: ldtrOfAWordAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 3091204097) space)) 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: ldtrhAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 2017462273) space)) 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: ldtrbAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 943720449) space)) 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: ldtrswAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 3095398401) space)) 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: ldtrshAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 2021656577) space)) 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: ldtrsbAsksTheSame, parameters: [], statement: ((Arm64::itemAt (firstRow (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 947914753) space)) 2) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: theAskStopsTheStepForItsPage, parameters: [], statement: ((project (Arm64::memory (atPages 8192 42 (kernelOnly)) 4160751617) stop) = (Arm64::pageNeeded)), proof: reflexivity{}, axioms: []}
+
+theorem{name: thePlainStoreThroughTheSameRowIsNotStopped, parameters: [], statement: ((project (Arm64::memory (atPages 8192 42 (kernelOnly)) 4160749569) stop) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theThreeUnallocatedUnprivilegedWordsAreUndefinedByArm, parameters: [], statement: ((cons (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 3099592705) stop) (cons (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 4169140225) stop) (cons (project (Arm64::memory (atPages 8192 42 (kernelOnly)) 4173334529) stop) (nil Nat)))) = (cons 17 (cons 17 (cons 17 (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: throughARowWalkedForItSttrWritesTheWalkedAddress, parameters: [], statement: ((Arm64::loaded (project (Arm64::memory (atPages 8192 42 (userWritten)) 4160751617) parts) 212992 8) = 42), proof: reflexivity{}, axioms: []}
+
+theorem{name: andGoesOnToTheNextInstruction, parameters: [], statement: ((project (Arm64::memory (atPages 8192 42 (userWritten)) 4160751617) pc) = 4100), proof: reflexivity{}, axioms: []}
+
+theorem{name: throughARowWalkedForItLdtrReadsTheWalkedAddress, parameters: [], statement: ((Arm64::reg (Arm64::memory (atPages 8192 42 (userRead)) 4164945921) 1) = 1234605616436508552), proof: reflexivity{}, axioms: []}
+
+theorem{name: withTheMmuOffAnUnprivilegedAccessIsThePlainOne, parameters: [regs : (List (List Nat)), parts : (List (List (List Nat))), ram : (List (List (List (List (List (List (List Nat))))))), pc : Nat, flags : Nat, stop : Nat, rights : (List (List Nat)), kind : Nat, size : Nat, rt : Nat, place : Nat], statement: ((Arm64::userAccess (record Arm64::Cpu {regs := regs, parts := (record Arm64::Memory {cells := parts, ram := ram}), pc := pc, flags := flags, stop := stop, rights := rights, space := (nil (List Nat))}) kind size rt place) = (Arm64::accessAt (record Arm64::Cpu {regs := regs, parts := (record Arm64::Memory {cells := parts, ram := ram}), pc := pc, flags := flags, stop := stop, rights := rights, space := (nil (List Nat))}) kind size rt place)), proof: reflexivity{}, axioms: []}
+
+theorem{name: anUnprivilegedNeedIsWalkedAtLevelZeroInEveryState, parameters: [s : Arm64System::Sys], statement: ((cons (levelFor s 4) (cons (levelFor s 5) (nil Nat))) = (cons 0 (cons 0 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: everyOtherNeedIsWalkedAtTheStatesOwnLevel, parameters: [s : Arm64System::Sys], statement: ((cons (levelFor s 1) (cons (levelFor s 2) (cons (levelFor s 3) (nil Nat)))) = (cons (project s el) (cons (project s el) (cons (project s el) (nil Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theAccessOfEachNeed, parameters: [], statement: ((cons (accessOf 1) (cons (accessOf 2) (cons (accessOf 3) (cons (accessOf 4) (cons (accessOf 5) (nil Nat)))))) = (cons 0 (cons 1 (cons 2 (cons 0 (cons 1 (nil Nat))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aKernelOnlyPageRefusesAWriteWalkedAtLevelZero, parameters: [], statement: ((project (walkedAs (example 1 196608 4096 0 0 0) 0 1 8192) status) = 15), proof: reflexivity{}, axioms: []}
+
+theorem{name: andARead, parameters: [], statement: ((project (walkedAs (example 1 196608 4096 0 0 0) 0 0 8192) status) = 15), proof: reflexivity{}, axioms: []}
+
+theorem{name: theKernelsOwnWriteThereIsWalkedToThePage, parameters: [], statement: ((project (walkedAs (example 1 196608 4096 0 0 0) 1 1 8192) out) = 212992), proof: reflexivity{}, axioms: []}
+
+theorem{name: aUserPageAllowsTheWriteWalkedAtLevelZero, parameters: [], statement: ((project (walkedAs (withUserPage 0 0) 0 1 32768) out) = 229376), proof: reflexivity{}, axioms: []}
+
+theorem{name: anUnprivilegedStoreToAKernelOnlyPageIsADataAbortFromTheKernelsOwnLevel, parameters: [], statement: ((project (tries 4 (example 1 196608 4096 8192 42 0) 4160751617 (nil (List Nat))) esr) = 2516582479), proof: reflexivity{}, axioms: []}
+
+theorem{name: thatAbortGoesToTheKernelsOwnVector, parameters: [], statement: ((project (project (tries 4 (example 1 196608 4096 8192 42 0) 4160751617 (nil (List Nat))) cpu) pc) = 66048), proof: reflexivity{}, axioms: []}
+
+theorem{name: itLeavesTheLevelAsItWas, parameters: [], statement: ((project (tries 4 (example 1 196608 4096 8192 42 0) 4160751617 (nil (List Nat))) el) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: itsFaultAddressIsTheAddressAsked, parameters: [], statement: ((project (tries 4 (example 1 196608 4096 8192 42 0) 4160751617 (nil (List Nat))) far) = 8192), proof: reflexivity{}, axioms: []}
+
+theorem{name: itsReturnAddressIsTheUnprivilegedStore, parameters: [], statement: ((project (tries 4 (example 1 196608 4096 8192 42 0) 4160751617 (nil (List Nat))) elr) = 4096), proof: reflexivity{}, axioms: []}
+
+theorem{name: theKernelOnlyPageKeepsItsWord, parameters: [], statement: ((Arm64::loaded (project (project (tries 4 (example 1 196608 4096 8192 42 0) 4160751617 (nil (List Nat))) cpu) parts) 212992 8) = 1234605616436508552), proof: reflexivity{}, axioms: []}
+
+theorem{name: anUnprivilegedLoadFromItIsTheSameAbortWithoutTheWriteBit, parameters: [], statement: ((project (tries 4 (example 1 196608 4096 8192 42 0) 4164945921 (nil (List Nat))) esr) = 2516582415), proof: reflexivity{}, axioms: []}
+
+theorem{name: thePlainStoreToThatPageWrites, parameters: [], statement: ((Arm64::loaded (project (project (tries 4 (example 1 196608 4096 8192 42 0) 4160749569 (nil (List Nat))) cpu) parts) 212992 8) = 42), proof: reflexivity{}, axioms: []}
+
+theorem{name: anUnprivilegedStoreToAUserPageWrites, parameters: [], statement: ((Arm64::loaded (project (project (tries 4 (withUserPage 32768 42) 4160751617 (nil (List Nat))) cpu) parts) 229376 8) = 42), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheStepGoesOn, parameters: [], statement: ((project (project (tries 4 (withUserPage 32768 42) 4160751617 (nil (List Nat))) cpu) pc) = 4100), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLoadThroughARamPageReadsTheNode, parameters: [], statement: ((Arm64::reg (Arm64::access (atRam 2) 1 8 0 21592) 0) = 4660), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreThroughARamPageWritesTheNode, parameters: [], statement: ((Arm64::ramLoaded (project (Arm64::access (atRam 2) 0 8 2 21600) parts) 1074934880 8) = 72), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreThroughARamPageLeavesTheLowMemoryAsItWas, parameters: [], statement: ((Arm64::loaded (project (Arm64::access (atRam 2) 0 8 2 21600) parts) 212992 8) = 1234605616436508552), proof: reflexivity{}, axioms: []}
+
+theorem{name: aRamPageNotMarkedIsTheEarlierAccess, parameters: [], statement: ((project (Arm64::access (atRam 0) 1 8 0 21592) stop) = 3), proof: reflexivity{}, axioms: []}
+
+
+structure{name: Kept, type_parameters: [], parameters: [], fields: [{name: context, type: (List Nat)}, {name: rows, type: (List (List Nat))}, {name: runs, type: (List (List Nat))}, {name: tables, type: (List Nat)}, {name: held, type: Nat}, {name: fresh, type: Bool}, {name: sure, type: Bool}]}
+
+structure{name: Carried, type_parameters: [], parameters: [], fields: [{name: machine, type: Machine}, {name: kept, type: Kept}]}
+
+definition{name: keptLimit, parameters: [], result: Nat, body: 32}
+
+definition{name: contextOf, parameters: [s : Arm64System::Sys], result: (List Nat), body: (cons (project s el) (cons (Arm64System::lookupIn (project s store) 49280) (cons (Arm64System::lookupIn (project s store) 49410) (cons (Arm64System::lookupIn (project s store) 49408) (cons (Arm64System::lookupIn (project s store) 49409) (nil Nat))))))}
+
+definition{name: sameItems, parameters: [a : (List Nat), b : (List Nat)], result: Bool, body: (match a | List.nil => (match b | List.nil => true | List.cons y ys => false) | List.cons x xs => (match b | List.nil => false | List.cons y ys => ((x =? y) && (sameItems xs ys)))), recursive_argument: a}
+
+definition{name: noneKept, parameters: [context : (List Nat), sure : Bool], result: Kept, body: (record Kept {context := context, rows := (nil (List Nat)), runs := (nil (List Nat)), tables := (nil Nat), held := 0, fresh := false, sure := sure})}
+
+definition{name: withSure, parameters: [k : Kept, sure : Bool], result: Kept, body: (record Kept {context := (project k context), rows := (project k rows), runs := (project k runs), tables := (project k tables), held := (project k held), fresh := (project k fresh), sure := sure})}
+
+definition{name: beforeWord, parameters: [k : Kept, code : Nat], result: Kept, body: (if ((Arm64::field code 4194304 1024) =? 852) then (withSure k false) else k)}
+
+definition{name: lookedUp, parameters: [s : Arm64System::Sys, k : Kept], result: Kept, body: (let now : (List Nat) := (contextOf s); (if ((sameItems now (project k context)) && ((project k held) <=? (keptLimit))) then (withSure k true) else (noneKept now true)))}
+
+definition{name: keptFor, parameters: [s : Arm64System::Sys, k : Kept], result: Kept, body: (if ((project k sure) && (((project s el) =? (Arm64::itemAt (project k context) 0)) && ((project k held) <=? (keptLimit)))) then k else (lookedUp s k))}
+
+definition{name: has, parameters: [l : (List Nat), x : Nat], result: Bool, body: (match l | List.nil => false | List.cons a rest => ((a =? x) || (has rest x))), recursive_argument: l}
+
+definition{name: tablePages, parameters: [reads : (List Nat), onto : (List Nat)], result: (List Nat), body: (match reads | List.nil => onto | List.cons a rest => (tablePages rest (cons (prim quotient a 4096 0 : Nat) onto))), recursive_argument: reads}
+
+definition{name: runAt, parameters: [runs : (List (List Nat)), vp : Nat], result: Nat, body: (match runs | List.nil => 0 | List.cons e rest => (if ((Arm64::itemAt e 0) =? vp) then (let found : Nat := ((Arm64::itemAt e 1) + 1); found) else (runAt rest vp))), recursive_argument: runs}
+
+definition{name: writesInto, parameters: [rows : (List (List Nat)), tables : (List Nat)], result: Bool, body: (match rows | List.nil => false | List.cons e rest => ((((Arm64::itemAt e 3) =? 1) && (has tables (Arm64::itemAt e 1))) || (writesInto rest tables))), recursive_argument: rows}
+
+definition{name: withRow, parameters: [k : Kept, row : (List Nat), reads : (List Nat)], result: Kept, body: (record Kept {context := (project k context), rows := (cons row (project k rows)), runs := (project k runs), tables := (tablePages reads (project k tables)), held := ((project k held) + 1), fresh := true, sure := (project k sure)})}
+
+definition{name: withRun, parameters: [k : Kept, vp : Nat, pp : Nat, reads : (List Nat)], result: Kept, body: (record Kept {context := (project k context), rows := (project k rows), runs := (cons (cons vp (cons pp (nil Nat))) (project k runs)), tables := (tablePages reads (project k tables)), held := ((project k held) + 1), fresh := true, sure := (project k sure)})}
+
+definition{name: settled, parameters: [k : Kept], result: Kept, body: (if (project k fresh) then (if (writesInto (project k rows) (project k tables)) then (noneKept (project k context) (project k sure)) else (record Kept {context := (project k context), rows := (project k rows), runs := (project k runs), tables := (project k tables), held := (project k held), fresh := false, sure := (project k sure)})) else k)}
+
+definition{name: carriedFrom, parameters: [m : Machine], result: Carried, body: (record Carried {machine := m, kept := (noneKept (nil Nat) false)})}
+
+definition{name: keptTries, parameters: [fuel : Nat, s : Arm64System::Sys, b : Arm64Bus::Board, code : Nat, k : Kept, answer : (List Nat)], result: Carried, body: (match fuel | Nat.zero => (record Carried {machine := (machineOf (stopped s (Arm64::pageNeeded)) b), kept := (settled k)}) | Nat.succ rest => (let t : Arm64System::Sys := (Arm64System::systemStep (withBoardPages s (project k rows) answer) code); (if ((project (project t cpu) stop) =? (Arm64::pageNeeded)) then (let va : Nat := (missOf t 1); (let need : Nat := (missOf t 2); (let w : Arm64Translate::Walk := (walkedOnBoardAs s (levelFor s need) (accessOf need) va); (if ((project w state) =? 4) then (record Carried {machine := (machineOf (stopped s (project w status)) b), kept := (settled k)}) else (if ((project w state) =? 2) then (record Carried {machine := (machineOf (aborted s (accessOf need) va (project w status)) b), kept := (settled k)}) else (if (Arm64::inMemory (project w out) 1) then (keptTries rest s b code (withRow k (pageRow va (project w out) need) (project w reads)) answer) else (if (Arm64Memory::inRam (project w out) 1) then (keptTries rest s b code (withRow k (ramRow va (project w out) need) (project w reads)) answer) else (if (onADevice (project w out)) then (keptTries rest s b code (withRow k (deviceRow va (project w out) need) (project w reads)) answer) else (record Carried {machine := (machineOf (stopped s (physicalAddressNotBacked)) b), kept := (settled k)}))))))))) else (if ((project (project t cpu) stop) =? (Arm64::deviceAccess)) then (let pa : Nat := (missOf t 1); (let need : Nat := (missOf t 2); (let size : Nat := (missOf t 3); (if (not (served answer pa size)) then (record Carried {machine := (machineOf (stopped s (Arm64::deviceAccess)) b), kept := (settled k)}) else (keptTries rest s (boardAfter b pa need size (missOf t 4)) code k (answerOf b pa need size)))))) else (record Carried {machine := (machineOf (unmapped t) b), kept := (settled k)}))))), recursive_argument: fuel}
+
+definition{name: keptFetch, parameters: [s : Arm64System::Sys, b : Arm64Bus::Board, k : Kept, out : Nat], result: Carried, body: (if (Arm64::inMemory out 4) then (let code : Nat := (Arm64::fetched (project (project s cpu) parts) out); (keptTries 6 s b code (beforeWord k code) (nil Nat))) else (if ((Arm64Memory::inRam out 4) && ((prim remainder out 4 0 : Nat) =? 0)) then (let code : Nat := (Arm64::ramLoaded (project (project s cpu) parts) out 4); (keptTries 6 s b code (beforeWord k code) (nil Nat))) else (record Carried {machine := (machineOf (stopped s (physicalAddressNotBacked)) b), kept := (settled k)})))}
+
+definition{name: keptStep, parameters: [s : Arm64System::Sys, b : Arm64Bus::Board, before : Kept], result: Carried, body: (let k : Kept := (keptFor s before); (let hit : Nat := (runAt (project k runs) (prim quotient (project (project s cpu) pc) 4096 0 : Nat)); (if (not (hit =? 0)) then (keptFetch s b k ((prim multiply (prim subtract hit 1 : Nat) 4096 : Nat) + (prim remainder (project (project s cpu) pc) 4096 0 : Nat))) else (let f : Arm64Translate::Walk := (walkedOnBoard s 2 (project (project s cpu) pc)); (if ((project f state) =? 4) then (record Carried {machine := (machineOf (stopped s (project f status)) b), kept := k}) else (if ((project f state) =? 2) then (record Carried {machine := (machineOf (aborted s 2 (project (project s cpu) pc) (project f status)) b), kept := k}) else (keptFetch s b (withRun k (prim quotient (project (project s cpu) pc) 4096 0 : Nat) (prim quotient (project f out) 4096 0 : Nat) (project f reads)) (project f out))))))))}
+
+definition{name: keptRun, parameters: [fuel : Nat, c : Carried], result: Carried, body: (match fuel | Nat.zero => c | Nat.succ rest => (let s : Arm64System::Sys := (project (project c machine) sys); (if ((project (project s cpu) stop) =? 0) then (let b : Arm64Bus::Board := (clocked (project (project c machine) board) (Arm64System::lookupIn (project s store) 57113) (Arm64System::lookupIn (project s store) 57114) (project s count)); (if (irqNow (project s daif) b) then (keptRun rest (record Carried {machine := (machineOf (Arm64System::ticked (Arm64System::takenIrq s)) b), kept := (project c kept)})) else (let n : Carried := (keptStep s b (project c kept)); (keptRun rest (record Carried {machine := (machineOf (Arm64System::ticked (project (project n machine) sys)) (project (project n machine) board)), kept := (project n kept)}))))) else c))), recursive_argument: fuel}
+
+theorem{name: keepingTranslationsGivesTheSameMachineAfterOneStep, parameters: [], statement: ((project (keptRun 1 (carriedFrom (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired)))) machine) = (busRun 1 (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: keepingTranslationsGivesTheSameMachineAfterTwoSteps, parameters: [], statement: ((project (keptRun 2 (carriedFrom (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired)))) machine) = (busRun 2 (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: keepingTranslationsGivesTheSameMachineAfterFourSteps, parameters: [], statement: ((project (keptRun 4 (carriedFrom (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired)))) machine) = (busRun 4 (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: keepingTranslationsGivesTheSameMachineAfterEightSteps, parameters: [], statement: ((project (keptRun 8 (carriedFrom (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired)))) machine) = (busRun 8 (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWordOfTheSystemClassTakesTheMarkAway, parameters: [], statement: ((cons (project (beforeWord (noneKept (nil Nat) true) 3575128064) sure) (cons (project (beforeWord (noneKept (nil Nat) true) 3573751839) sure) (cons (project (beforeWord (noneKept (nil Nat) true) 2432697344) sure) (nil Bool)))) = (cons false (cons false (cons true (nil Bool))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: withoutTheMarkTheRegistersAreLookedUp, parameters: [], statement: ((keptFor (example 1 196608 4096 0 0 0) (noneKept (cons 1 (nil Nat)) false)) = (noneKept (contextOf (example 1 196608 4096 0 0 0)) true)), proof: reflexivity{}, axioms: []}
+
+theorem{name: anotherLevelIsLookedUpDespiteTheMark, parameters: [], statement: ((keptFor (example 1 196608 4096 0 0 0) (noneKept (cons 0 (nil Nat)) true)) = (noneKept (contextOf (example 1 196608 4096 0 0 0)) true)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aMarkLeftAfterARegisterWriteWouldKeepTheOldContext, parameters: [], statement: ((sameItems (project (keptFor (example 1 196608 4096 0 0 0) (noneKept (cons 1 (nil Nat)) true)) context) (contextOf (example 1 196608 4096 0 0 0))) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theMarkIsKeptAsItIsWhenAStepSettles, parameters: [], statement: ((cons (project (settled (withRow (noneKept (nil Nat) false) (cons 1 (cons 1 (cons 1 (cons 1 (nil Nat))))) (cons 4096 (nil Nat)))) sure) (cons (project (settled (withRow (noneKept (nil Nat) false) (cons 1 (cons 2 (cons 1 (cons 1 (nil Nat))))) (cons 4096 (nil Nat)))) sure) (nil Bool))) = (cons false (cons false (nil Bool)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: everyRunStartsWithoutTheMark, parameters: [m : Machine], statement: ((project (project (carriedFrom m) kept) sure) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFirstStepLooksTheRegistersUp, parameters: [], statement: ((keptFor (example 1 196608 4096 0 0 0) (project (carriedFrom (machineOf (example 1 196608 4096 0 0 0) (Arm64Bus::wired))) kept)) = (noneKept (contextOf (example 1 196608 4096 0 0 0)) true)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSystemWordThatAddsAPageGetsNoMarkBack, parameters: [], statement: ((cons (project (settled (withRow (beforeWord (noneKept (nil Nat) true) 3575128064) (cons 1 (cons 1 (cons 1 (cons 1 (nil Nat))))) (cons 4096 (nil Nat)))) sure) (cons (project (settled (withRow (beforeWord (noneKept (nil Nat) true) 3575128064) (cons 1 (cons 2 (cons 1 (cons 1 (nil Nat))))) (cons 4096 (nil Nat)))) sure) (nil Bool))) = (cons false (cons false (nil Bool)))), proof: reflexivity{}, axioms: []}
+
+definition{name: afterTableRegisterWrite, parameters: [], result: Carried, body: (keptTries 6 (example 1 196608 4096 8192 0 0) (Arm64Bus::wired) 3575128064 (beforeWord (noneKept (contextOf (example 1 196608 4096 8192 0 0)) true) 3575128064) (nil Nat))}
+
+theorem{name: theStepAfterATableRegisterWriteUsesTheNewRegister, parameters: [], statement: ((project (keptFor (project (project (afterTableRegisterWrite) machine) sys) (project (afterTableRegisterWrite) kept)) context) = (cons 1 (cons 1 (cons 2148532240 (cons 8192 (cons 0 (nil Nat))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: lookingAndFindingTheSameKeepsEveryPage, parameters: [], statement: ((keptFor (example 1 196608 4096 0 0 0) (withRow (noneKept (contextOf (example 1 196608 4096 0 0 0)) false) (cons 1 (cons 2 (cons 1 (cons 1 (nil Nat))))) (cons 4096 (nil Nat)))) = (withRow (noneKept (contextOf (example 1 196608 4096 0 0 0)) true) (cons 1 (cons 2 (cons 1 (cons 1 (nil Nat))))) (cons 4096 (nil Nat)))), proof: reflexivity{}, axioms: []}
+
+theorem{name: andAfterTheTableWriteToo, parameters: [], statement: ((project (keptRun 4 (carriedFrom (machineOf (exampleAfter) (Arm64Bus::wired)))) machine) = (busRun 4 (machineOf (exampleAfter) (Arm64Bus::wired)))), proof: reflexivity{}, axioms: []}
+definition{name: floatExample, parameters: [x0 : Nat], result: Arm64System::Sys, body: (Arm64System::withStore (example 1 196608 4096 x0 0 0) (cons (cons 49282 (cons 3145728 (nil Nat))) (project (example 1 196608 4096 x0 0 0) store)))}
+
+theorem{name: aMappedVectorLoadTakesBothHalvesThroughTheTables, parameters: [], statement: ((Arm64Float::half (Arm64System::vectorsOf (project (tries 4 (floatExample 4096) 1035993088 (nil (List Nat))) store)) 0) = 17942340923920744449), proof: reflexivity{}, axioms: []}
+
+theorem{name: andItsHighHalfFromTheNextEightBytes, parameters: [], statement: ((Arm64Float::half (Arm64System::vectorsOf (project (tries 4 (floatExample 4096) 1035993088 (nil (List Nat))) store)) 1) = 4181721153), proof: reflexivity{}, axioms: []}
+
+theorem{name: andGivesTheBorrowedRegisterBack, parameters: [], statement: ((Arm64::raw (project (tries 4 (floatExample 4096) 1035993088 (nil (List Nat))) cpu) 0) = 4096), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorLoadAcrossAPageEdgeFaultsAtItsSecondHalf, parameters: [], statement: ((project (tries 4 (floatExample 16376) 1035993088 (nil (List Nat))) far) = 16384), proof: reflexivity{}, axioms: []}
+
+theorem{name: andLeavesTheBorrowedRegister, parameters: [], statement: ((Arm64::raw (project (tries 4 (floatExample 16376) 1035993088 (nil (List Nat))) cpu) 0) = 16376), proof: reflexivity{}, axioms: []}
+
+theorem{name: andSetsNoVectorRegister, parameters: [], statement: ((Arm64System::rowOf (project (tries 4 (floatExample 16376) 1035993088 (nil (List Nat))) store) (Arm64System::vectorKey)) = (nil Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorStoreAcrossAPageEdgeFaultsAtItsSecondHalf, parameters: [], statement: ((project (tries 4 (floatExample 12280) 1031798784 (nil (List Nat))) far) = 12288), proof: reflexivity{}, axioms: []}
+
+theorem{name: andLeavesTheBorrowedRegisterToo, parameters: [], statement: ((Arm64::raw (project (tries 4 (floatExample 12280) 1031798784 (nil (List Nat))) cpu) 0) = 12280), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorStoreOnOnePageWritesItsLowHalf, parameters: [], statement: ((Arm64::loaded (project (project (tries 4 (Arm64System::withStore (floatExample 8192) (cons (cons 65537 (cons 5 (cons 6 (nil Nat)))) (project (floatExample 8192) store))) 1031798784 (nil (List Nat))) cpu) parts) 212992 8) = 5), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorStoreThatFaultsOnItsSecondHalfKeepsNoFirstHalf, parameters: [], statement: ((Arm64::loaded (project (project (tries 4 (Arm64System::withStore (floatExample 12280) (cons (cons 65537 (cons 5 (cons 6 (nil Nat)))) (project (floatExample 12280) store))) 1031798784 (nil (List Nat))) cpu) parts) 217080 8) = 0), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

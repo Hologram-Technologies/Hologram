@@ -48,3 +48,11 @@ test("every module the published pages and public modules reach is published", (
   assert.ok(published("voice-tts-worker.mjs"), "the voice's worker is published");
   for (const path of importsOf("voice-tts-worker.mjs")) assert.ok(published(path), `${path}, which the voice's worker imports, is published`);
 });
+
+// The worker that runs a project's own programs (node-host.mjs) is not published: no page of the site can start one.
+// It stays in the checkout, where tests and a local server still use it.
+test("the site publishes no worker that runs a project's own programs", () => {
+  const worker = "node-worker.bundle.mjs";
+  assert.equal(published(worker), false, `${worker} is copied into the site`);
+  assert.equal(readFileSync(join(shell, "precache.mjs"), "utf8").includes(`"${worker}"`), false, `precache.mjs keeps ${worker}`);
+});
