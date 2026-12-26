@@ -10,7 +10,7 @@ const STRETCH = 16384, QUIET = 16;
 const utf8 = new TextEncoder(), text = new TextDecoder(), hex = (n, digits) => n.toString(16).padStart(digits, "0");
 let engine, pieces = [], rung = () => {}, phase = "refused";
 const hop = new MessageChannel(), turn = () => new Promise((ok) => { hop.port1.onmessage = ok; hop.port2.postMessage(0); }); // one channel for the whole run
-const file = async (path, name) => { const b = new Uint8Array(await (await fetch(`files/${path}`)).arrayBuffer()); if (toHex(blake3(b)) !== name) throw new Error(path); return b; };
+const file = async (path, name) => { const b = new Uint8Array(await (await fetch(`files/${path}`, { cache: "no-cache" })).arrayBuffer()); if (toHex(blake3(b)) !== name) throw new Error(path); return b; };
 function ask(...parts) { // the ask in, the answer out; the engine says no with anything but "."
   let at = engine.request_room(parts.reduce((k, b) => k + b.length, 0)); const m = new Uint8Array(engine.memory.buffer);
   for (const b of parts) { m.set(b, at); at += b.length; }
