@@ -234,7 +234,7 @@ jobs:
             grep -E "^(agent_ready_s|first_frame_s|desktop_settled_s|idle_guest_resident_bytes|key_to_frame_ms_median|typing_guest_fps|app\||snapshot|sleep_bytes_written|hv_)" "mem$mem.txt"
             snap=$(sed -n 's/^snapshot //p' "mem$mem.txt")
             [ -n "$snap" ] || { echo "::error::no sleep at $mem MiB"; tail -n 30 "mem$mem.log"; exit 1; }
-            sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 1500 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap"               --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/mem$mem-wake"               --app 'grep MemTotal /proc/meminfo; sha256sum /dev/shm/held | cut -c1-64'               > "mem$mem-wake.txt" 2> "mem$mem-wake.log" || echo "hv_screen_exit $?" >> "mem$mem-wake.txt"
+            sudo env HV_SECCOMP=kill HV_PREFETCH=all timeout 1500 "$RUNNER_TEMP/bin/hv" screen --store "$RUNNER_TEMP/store" --snapshot "$snap"               --disk disk.img --screen "$SCREEN" --png "$RUNNER_TEMP/ubuntu/mem$mem-wake"               --measure 2 --app 'grep MemTotal /proc/meminfo; sha256sum /dev/shm/held | cut -c1-64'               > "mem$mem-wake.txt" 2> "mem$mem-wake.log" || echo "hv_screen_exit $?" >> "mem$mem-wake.txt"
             grep -E "^(agent_ready_s|first_frame_s|desktop_settled_s|app\||hv_)" "mem$mem-wake.txt"
             seen=$(sed -n 's/^app| MemTotal: *\([0-9]*\) kB.*/\1/p' "mem$mem.txt" | head -n 1)
             woke=$(sed -n 's/^app| MemTotal: *\([0-9]*\) kB.*/\1/p' "mem$mem-wake.txt" | head -n 1)
