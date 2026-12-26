@@ -1,0 +1,25 @@
+# SPDX-License-Identifier: Apache-2.0
+# Written by hand. Builds the exported engine as one WebAssembly file for the Linux page, with the shell in src/lib.rs.
+# The engine itself is LexLean's export of the model in model/compute/arm64 with the root Arm64Run.heldAsked, copied
+# unchanged into the folder named below, which git ignores. From this folder:
+#   cargo build --release --locked --target wasm32-unknown-unknown
+# The file it makes is page_engine.wasm; the page takes it as linux/files/linux-engine.wasm.
+[package]
+name = "page_engine"
+version = "0.0.0"
+edition = "2021"
+license = "Apache-2.0"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+engine = { package = "held_asked", path = "../../../model/compute/arm64/app/.lexlean/held_asked" }
+
+[profile.release]
+opt-level = 3
+lto = true
+panic = "abort"
+
+[workspace]

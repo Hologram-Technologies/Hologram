@@ -1,0 +1,177 @@
+# The engine of the Linux page, built from the ARM64 machine's checked model alone, on two machines; the run passes only when
+# both give the same bytes. It publishes nothing: the program is kept as an artifact of the run.
+# Fetched, each checked by a hash written here: LexLean 0.4.6, Lean 4.32.2, Rust 1.97.1 (four parts). prism-code comes from npm
+# at the version hosts/web/toolchain/listing.json pins.
+name: linux-engine
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - "model/compute/arm64/**"
+      - "model/network/hub/app/src/Kappa/**"
+      - "model/network/hub/app/src/Foundation/**"
+      - "model/network/hub/app/language/**"
+      - "tools/engine-harness/linux-engine-wasm/**"
+      - "tools/engine-harness/tools/float-free.mjs"
+      - "tools/place.mjs"
+      - "hosts/web/toolchain/listing.json"
+      - ".github/actions/integer-only-model/**"
+      - ".github/workflows/linux-engine.yml"
+permissions:
+  contents: read
+concurrency:
+  group: linux-engine-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  program:
+    strategy:
+      fail-fast: false
+      matrix:
+        machine: [1, 2]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PRISM_TELEMETRY: "0" # nothing leaves CI
+      ROOT: Arm64Run.heldAsked
+      CRATE: held_asked
+      MODEL: model/compute/arm64
+      WRAPPER: tools/engine-harness/linux-engine-wasm
+    steps:
+      - name: The machine
+        run: |
+          nproc
+          free -m
+          df -h "$RUNNER_TEMP"
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The tools, each by its hash
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP"
+          get() { curl -fsSL --retry 5 --retry-all-errors --retry-delay 5 -o "$2" "$1"; echo "$3  $2" | sha256sum -c; }
+          get https://github.com/UOR-Foundation/lexlean/releases/download/v0.4.6/lexlean-0.4.6-binaries.tar.gz lexlean.tar.gz 1d95d6c135ff3a992e036cb4fa9919bd556113c52f3c9e2fb1014fa6f1d18c16
+          get https://github.com/leanprover/lean4/releases/download/v4.32.2/lean-4.32.2-linux.tar.zst lean.tar.zst 5f2069e6f5db73780f374ccb49ce8ea649aa20a0cebf0116816744c999ce72aa
+          dist=https://static.rust-lang.org/dist/2026-07-16
+          get $dist/rustc-1.97.1-x86_64-unknown-linux-gnu.tar.xz rustc.tar.xz 9819d0a32d56bd339585319c80260e332779f5541fd66838ab7e016d6c814819
+          get $dist/cargo-1.97.1-x86_64-unknown-linux-gnu.tar.xz cargo.tar.xz e1be5f5ff7f7f80ca506fb65770b759edbdc6d303781ed71c5de8ec8a8394779
+          get $dist/rust-std-1.97.1-x86_64-unknown-linux-gnu.tar.xz std-host.tar.xz 1c1e704ae80126b7de34f72ea2825f7fd01736dec20732faed47374b95282fba
+          get $dist/rust-std-1.97.1-wasm32-unknown-unknown.tar.xz std-wasm.tar.xz fa0edb6e9f34faae5735554d62d50875eded839dc707d0f1c01467a918d8453b
+          mkdir lexlean lean-unpacked rust-parts rust
+          tar -xzf lexlean.tar.gz -C lexlean
+          tar --zstd -xf lean.tar.zst -C lean-unpacked
+          mkdir -p elan/toolchains
+          mv lean-unpacked/lean-4.32.2-linux "elan/toolchains/leanprover--lean4---v4.32.2"
+          for part in rustc cargo std-host std-wasm; do
+            tar -xJf "$part.tar.xz" -C rust-parts
+            for inner in rust-parts/*/; do "$inner/install.sh" --prefix="$RUNNER_TEMP/rust" --disable-ldconfig > /dev/null; done
+            rm -r rust-parts/* "$part.tar.xz"
+          done
+          bin="$(find "$RUNNER_TEMP/lexlean" -path '*x86_64-unknown-linux-gnu/lexlean' -type f)"
+          test -n "$bin"
+          chmod +x "$bin"
+          rm lexlean.tar.gz lean.tar.zst
+          { echo "LEXLEAN=$bin"; echo "ELAN_HOME=$RUNNER_TEMP/elan"; } >> "$GITHUB_ENV"
+          "$RUNNER_TEMP/rust/bin/rustc" --version
+      - name: The model is checked, every theorem by Lean's kernel
+        run: |
+          set -euo pipefail
+          node tools/place.mjs
+          version="$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")"
+          npm install --no-save --prefix "$RUNNER_TEMP/pc" "prism-code@$version"
+          pc="$RUNNER_TEMP/pc/node_modules/prism-code"
+          node -p '"prism-code " + process.argv[2] + ", npm integrity: " + JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")).packages["node_modules/prism-code"].integrity' "$RUNNER_TEMP/pc/node_modules/.package-lock.json" "$version"
+          (cd "$MODEL" && node "$pc/bin/prism-code.mjs" check --json) > "$RUNNER_TEMP/check.json" || { head -c 4000 "$RUNNER_TEMP/check.json"; exit 1; }
+          node -e 'const r = JSON.parse(require("fs").readFileSync(process.argv[1], "utf8")), s = r.summary; console.log(s); if (!r.ok || !s.theoremsDeclared || s.theoremsVerified !== s.theoremsDeclared) process.exit(1)' "$RUNNER_TEMP/check.json"
+      - name: The export copy is the checked model, its theorems left out and the marks added; nothing else differs
+        run: |
+          set -euo pipefail
+          node "$WRAPPER/export-copy.mjs" test "$MODEL/app" "$ROOT" "$CRATE"
+          node "$WRAPPER/export-copy.mjs" make "$MODEL/app" "$RUNNER_TEMP/work" "$ROOT" "$CRATE"
+          node "$WRAPPER/export-copy.mjs" check "$MODEL/app" "$RUNNER_TEMP/work" "$ROOT" "$CRATE"
+          cd "$RUNNER_TEMP/work"
+          "$LEXLEAN" lock
+          "$LEXLEAN" check --all
+      - name: The export
+        run: |
+          set -euo pipefail
+          cd "$RUNNER_TEMP/work"
+          ( while sleep 1; do free -m | awk '/^Mem:/{print $3}'; done ) > "$RUNNER_TEMP/memory.txt" & watch=$!
+          code=0
+          "$LEXLEAN" --diagnostic-format json production build --request request.json > "$RUNNER_TEMP/result.json" 2> "$RUNNER_TEMP/errors.txt" || code=$?
+          kill "$watch"
+          echo "exit $code; highest memory used on the whole machine, MB: $(sort -n "$RUNNER_TEMP/memory.txt" | tail -1)"
+          if [ "$code" != 0 ]; then head -c 3000 "$RUNNER_TEMP/result.json"; head -c 3000 "$RUNNER_TEMP/errors.txt"; exit "$code"; fi
+          made="$(find .lexlean/production -mindepth 1 -maxdepth 1 -type d)"
+          test "$(echo "$made" | wc -l)" = 1
+          mkdir -p "$GITHUB_WORKSPACE/$MODEL/app/.lexlean"
+          cp -r "$made/packages/rust-std/$CRATE" "$GITHUB_WORKSPACE/$MODEL/app/.lexlean/$CRATE"
+      - name: The program, from the export and its wrapper alone
+        env:
+          CARGO_NET_OFFLINE: 'true'
+        run: |
+          set -euo pipefail
+          export PATH="$RUNNER_TEMP/rust/bin:$PATH" RUSTC="$RUNNER_TEMP/rust/bin/rustc"
+          export RUSTFLAGS="--remap-path-prefix=$GITHUB_WORKSPACE=/engine --remap-path-prefix=$RUNNER_TEMP/rust=/rust"
+          cd "$WRAPPER"
+          "$RUNNER_TEMP/rust/bin/cargo" build --release --locked --target wasm32-unknown-unknown --target-dir "$RUNNER_TEMP/target"
+      - name: The export is the one named, no folder in the program; the names
+        run: |
+          set -euo pipefail
+          out="$RUNNER_TEMP/kept"; mkdir -p "$out"
+          cp "$RUNNER_TEMP/target/wasm32-unknown-unknown/release/page_engine.wasm" "$out/linux-engine.wasm"
+          rust="$MODEL/app/.lexlean/$CRATE/src/lib.rs"
+          cp "$rust" "$out/lib.rs"
+          (cd "$out" && sha256sum lib.rs linux-engine.wasm | tee names.txt)
+          want=d83c4121a3ef3e7a12e979d0872c57e200bf6a4099164bafa3a7e54c1a82c8fe
+          got="$(sha256sum "$out/lib.rs" | cut -d' ' -f1)"
+          if [ "$got" != "$want" ]; then echo "REFUSED: the export is not the one named here ($want)"; exit 1; fi
+          echo "the export is the one named here"
+          folders='[A-Z]:[\\/][A-Za-z0-9_.][A-Za-z0-9_.\\/-]{2,}|/home/|/Users/'
+          for planted in 'C:\work' 'D:/work' '/home/runner/work' '/Users/someone'; do
+            printf 'a\0%s\0b' "$planted" | grep -aqiE "$folders" || { echo "the search misses $planted"; exit 1; }
+          done
+          if grep -aoiE "$folders" "$out/linux-engine.wasm" | sort | uniq -c; then echo "REFUSED: a folder of the machine that built it stands in the program"; exit 1; fi
+          echo "no folder of the machine that built it stands in the program"
+          node --input-type=module - "$out" <<'NAMES' | tee -a "$out/names.txt"
+          import { readFileSync } from 'node:fs'; import { pathToFileURL } from 'node:url';
+          const { blake3, toHex, ready } = await import(pathToFileURL(`${process.cwd()}/hosts/web/hash.mjs`)), out = process.argv[2];
+          await ready; const name = (f) => toHex(blake3(new Uint8Array(readFileSync(`${out}/${f}`))));
+          for (const f of ['lib.rs', 'linux-engine.wasm']) console.log(`BLAKE3 ${name(f)}  ${f}`);
+          NAMES
+          rm "$out/lib.rs"
+      - uses: ./.github/actions/integer-only-model
+      - name: The model says whether the program is free of floating point
+        run: |
+          set -euo pipefail
+          mkdir "$RUNNER_TEMP/gate"; cp "$RUNNER_TEMP/kept/linux-engine.wasm" "$RUNNER_TEMP/gate/"
+          gate() { node tools/engine-harness/tools/float-free.mjs "$RUNNER_TEMP/integer-only.holo" "$RUNNER_TEMP/int-tree" "$1"; }
+          # First, that it can refuse: a module that imports one float must be refused, by name and by exit code.
+          printf '\0asm\1\0\0\0\2\10\1\1a\1b\3\175\0' > "$RUNNER_TEMP/gate/planted.wasm"
+          if said=$(gate "$RUNNER_TEMP/gate/planted.wasm"); then echo "a planted float passed: $said"; exit 1; fi
+          [ "$(echo "$said" | sed '1s/ [0-9a-f]*$//;1q')" = "refused 1.125.1 $RUNNER_TEMP/gate/planted.wasm" ] || { echo "a planted float was answered: $said"; exit 1; }
+          gate "$RUNNER_TEMP/gate/linux-engine.wasm"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: linux-engine-${{ matrix.machine }}
+          path: ${{ runner.temp }}/kept
+          retention-days: 14
+          if-no-files-found: error
+  same:
+    needs: program
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          path: both
+      - name: Both machines gave the same bytes
+        run: |
+          set -euo pipefail
+          cat both/linux-engine-1/names.txt
+          cmp both/linux-engine-1/linux-engine.wasm both/linux-engine-2/linux-engine.wasm
+          cmp both/linux-engine-1/names.txt both/linux-engine-2/names.txt
+          echo "equal on two machines"
