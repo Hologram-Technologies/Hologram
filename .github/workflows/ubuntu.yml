@@ -33,7 +33,7 @@ permissions:
 env:
   # hologram-compute's commit: main with memory above 4 GiB (hologram-compute PR 224). The app still pins the older
   # eba76f8c until its own pin moves; this workflow goes first so the larger sizes are booted before anything ships.
-  HV_COMMIT: ba4de9b75aa6d632704f307fb0ad1fe8a62a8760
+  HV_COMMIT: cdb2fcd1186129fb61c56d40663b5f5ab2bf0a0a
   SCREEN: ${{ inputs.screen || '1920x1080' }}
   MEM_MIB: ${{ inputs.mem_mib || '3072' }}
   CPUS: ${{ inputs.cpus || '4' }}
