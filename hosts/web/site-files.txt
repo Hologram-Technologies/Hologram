@@ -89,6 +89,7 @@ kernels
 lean-kernel
 library.json
 link.mjs
+linux
 linux-agent.mjs
 linux-entry.mjs
 linux-last-frame.mjs
@@ -105,6 +106,7 @@ machine-ca.mjs
 machine-command.mjs
 machine-devices.mjs
 machine-display.mjs
+machine-driver.mjs
 machine-link.mjs
 machine-native-display.mjs
 machine-net.mjs
