@@ -159,6 +159,15 @@ jobs:
         run: |
           set -o pipefail
           npm run collect | tee -a "$GITHUB_STEP_SUMMARY"
+      # The WASI suite's cases and tools as shell-test.yml last kept them from main; read here, never written. build.mjs holds
+      # each file to suite.json's pin, and one that does not match is fetched and built again, never used.
+      - name: The WASI suite's cases and tools, as last kept
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: |
+            hosts/web/fixtures/wasi-suite/cases
+            hosts/web/fixtures/wasi-suite/tools
+          key: wasi-suite-${{ hashFiles('hosts/web/fixtures/wasi-suite/suite.json') }}
       - name: The shell's kernels, open path, host and compatibility
         working-directory: hosts/web
         env:
