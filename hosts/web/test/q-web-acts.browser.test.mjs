@@ -162,7 +162,8 @@ for (const name of (process.env.BROWSERS ?? "chromium").split(",")) {
       await page.waitForFunction(() => document.querySelector(".aside-web h2")?.textContent === "A page of the web", null, { timeout: 30_000 });
       const chat = page.frameLocator("#chat");
       const say = async (words) => { await chat.locator("textarea").fill(words); await chat.locator("textarea").press("Enter"); };
-      const answered = async (n) => { for (let i = 0; i < 300 && (await chat.locator(".thread").textContent()).split("Read it.").length - 1 < n; i += 1) await page.waitForTimeout(100); };
+      const count = async () => (await chat.locator(".thread").textContent()).split("Read it.").length - 1;
+      const answered = async (n) => { for (let i = 0; i < 300 && (await count()) < n; i += 1) await page.waitForTimeout(100); assert.ok((await count()) >= n, `no answer to message ${n} in 30 s`); };
       await say("section 1"); await answered(1);
       await say("section 2"); await answered(2);
       const asked = prompts.length;
