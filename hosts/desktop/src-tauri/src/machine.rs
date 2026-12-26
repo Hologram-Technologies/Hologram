@@ -11,6 +11,10 @@
 // machine, this plugin (hologram-hv keeps one record of the tiles shown per display): `machine_look` hands the page the
 // changed tiles as bytes, and a new viewer asks for the whole screen first.
 //
+// Each machine also has a name, the κ of its birth object (32 random bytes in the store), and its disk is saved in its
+// own folder under that name: on the guest's sync and before a sleep. A cold start, after the PC restarts too, opens at
+// the last save; a wake is checked against it. A guest that never syncs loses its unsaved writes if the app is killed.
+//
 // Where hologram-hv has no engine yet (anything but Linux on x86-64 today; Windows through WHP is hologram-compute
 // PR 202), every call is refused as `machine.failed` with that reason, never answered by a stand-in.
 
@@ -51,6 +55,11 @@ pub struct Record {
     /// When the host last started, as it was at the sleep (see `host_boot`).
     #[serde(default)]
     pub host_boot: Option<String>,
+    /// The machine's name: the κ of its birth object, 32 bytes from the system's random source kept in the store. A
+    /// record made before names is named once, on its first open; its identity dates from then. Its disk is saved
+    /// in its own folder under this name (`disk_dir`).
+    #[serde(default)]
+    pub name: Option<String>,
 }
 
 /// When this host last started: Linux's boot id, or on Windows the start's time in seconds since 1970 (now less the
@@ -160,6 +169,11 @@ fn folder<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, Failure> {
     Ok(dir)
 }
 
+/// A machine's own disk folder, in the app's data folder (`machines`, never the cache), under its name.
+pub fn disk_folder(machines: &std::path::Path, name: &str) -> PathBuf {
+    machines.join("disks").join(name.replace(':', "-"))
+}
+
 fn load_records<R: Runtime>(app: &AppHandle<R>, machines: &Machines) -> Result<(), Failure> {
     let mut records = machines.records.lock().unwrap();
     if records.is_empty() {
@@ -230,6 +244,17 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     };
     let snapshot = wake_from(&record, text(body, "snapshot"), BACKEND, host_boot().as_deref())?;
     let dir = folder(app)?;
+    let name = match record.name {
+        Some(name) => name,
+        None => {
+            let name = engine::born(&dir.join("store"))?;
+            if let Some(r) = machines.records.lock().unwrap().get_mut(&id) {
+                r.name = Some(name.clone());
+            }
+            save_records(app, &machines)?;
+            name
+        }
+    };
     // A base the release publishes is opened as the one this app's import made of it (machine_prepare).
     #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
     let opened = crate::machine_base::local_of(&dir, &record.base).unwrap_or_else(|| record.base.clone());
@@ -242,6 +267,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     let made = engine::Handle::new(Settings {
         store: dir.join("store"),
         scratch: app.path().app_cache_dir().map(|d| d.join("machines")).unwrap_or_else(|_| std::env::temp_dir()),
+        disk_dir: disk_folder(&dir, &name),
         base: opened,
         snapshot,
         memory_mib: number(body, "memory").unwrap_or(2048),
@@ -560,6 +586,9 @@ pub async fn machine_unforward<R: Runtime>(app: AppHandle<R>, webview: Webview<R
 pub struct Settings {
     pub store: PathBuf,
     pub scratch: PathBuf,
+    /// The machine's own disk folder: its last saved disk (the mark), saved on the guest's sync and before a sleep.
+    /// hologram-hv opens a cold start at that save and checks a wake against it.
+    pub disk_dir: PathBuf,
     pub base: String,
     pub snapshot: Option<String>,
     pub memory_mib: u64,
@@ -624,6 +653,17 @@ mod engine {
         }
     }
 
+    /// A new machine's name: 32 bytes from the system's random source (never a clock, a count or a process id), put in
+    /// the store and named by the BLAKE3 of the whole bytes.
+    pub fn born(store: &std::path::Path) -> Result<String, Failure> {
+        let mut bytes = [0u8; 32];
+        getrandom::fill(&mut bytes).map_err(|e| fail("machine.failed", format!("no random source: {e}")))?;
+        let digest = *blake3::hash(&bytes).as_bytes();
+        let pack = hologram_hv::pack::PackStore::open(store).map_err(|e| fail("machine.failed", format!("{}: {e}", store.display())))?;
+        pack.put_hashed(&digest, &bytes).map_err(|e| fail("machine.failed", format!("birth object: {e:?}")))?;
+        Ok(format!("blake3:{}", blake3::Hash::from(digest).to_hex()))
+    }
+
     pub struct Handle(NativeMachine);
 
     /// Whether the guest has finished a frame (hologram-hv's screen, waited on).
@@ -641,7 +681,7 @@ mod engine {
                 return Err(fail("machine.failed", ABSENT));
             }
             let base = hv::load_base(&s.store, &label(&s.base)?).map_err(failed)?;
-            let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, display: s.display, allow: s.allow, ..Config::default() };
+            let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, disk_dir: Some(s.disk_dir), display: s.display, allow: s.allow, ..Config::default() };
             Ok(Self(match s.snapshot {
                 Some(snap) => NativeMachine::from_snapshot(cfg, base, label(&snap)?),
                 None => NativeMachine::new(cfg, base),
@@ -789,6 +829,10 @@ mod engine {
         ("none", Some(WHY))
     }
 
+    pub fn born(_: &std::path::Path) -> Result<String, Failure> {
+        Err(fail("machine.failed", WHY))
+    }
+
     pub enum Handle {}
 
     pub struct Frames;
@@ -914,7 +958,17 @@ mod tests {
     use super::*;
 
     fn record(snapshot: Option<&str>, backend: Option<&str>) -> Record {
-        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None }
+        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None, name: None }
+    }
+
+    #[test]
+    fn each_machine_has_its_own_lasting_disk_folder() {
+        let data = std::path::Path::new("data").join("machines");
+        let cache = std::path::Path::new("cache").join("machines");
+        let (a, b) = (disk_folder(&data, &format!("blake3:{}", "a".repeat(64))), disk_folder(&data, &format!("blake3:{}", "b".repeat(64))));
+        assert_ne!(a, b);
+        assert!(a.starts_with(data.join("disks")) && !a.starts_with(&cache));
+        assert_eq!(a.file_name().and_then(|n| n.to_str()), Some(format!("blake3-{}", "a".repeat(64)).as_str()));
     }
 
     #[test]
