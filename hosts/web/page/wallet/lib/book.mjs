@@ -11,7 +11,9 @@ const keyOf = () => { const a = account(); return a ? `${a.prism}/book` : null; 
 const clean = (b) => ({ people: Array.isArray(b?.people) ? b.people : [], sent: Array.isArray(b?.sent) ? b.sent : [] });
 
 /** { people: [{ name, addresses: [{ network, address }] }], sent: [{ asset, units, to, network, when, id }] }, newest sent first. */
-export async function read() { const k = keyOf(); if (!k) return clean(null); try { return clean(await tx("readonly", (s) => s.get(k))); } catch { return clean(null); } }
+export async function read() { try { return await kept(); } catch { return clean(null); } }
+// What a change starts from. A read that fails is an error here, never an empty book: the change would save the empty one.
+const kept = async () => clean(await tx("readonly", (s) => s.get(keyOf())));
 const write = async (b) => { const k = keyOf(); if (!k) return; await tx("readwrite", (s) => s.put(b, k)); };
 
 /** Is this address already saved, on this network? */
@@ -19,17 +21,17 @@ export const knows = (book, network, address) => book.people.some((p) => p.addre
 
 /** Saves an address under a name. The same name twice is one person with two addresses. */
 export async function keep(name, network, address) {
-  const b = await read(), n = String(name).trim().slice(0, 40); if (!n || knows(b, network, address)) return b;
+  const b = await kept(), n = String(name).trim().slice(0, 40); if (!n || knows(b, network, address)) return b;
   const same = b.people.find((p) => p.name.toLowerCase() === n.toLowerCase());
   if (same) same.addresses.push({ network, address }); else b.people.push({ name: n, addresses: [{ network, address }] });
   await write(b); return b;
 }
 
 /** Forgets a person: their name and every address saved under it. What was sent to them stays in Activity. */
-export async function forget(name) { const b = await read(), n = String(name).trim().toLowerCase(); b.people = b.people.filter((p) => p.name.toLowerCase() !== n); await write(b); return b; }
+export async function forget(name) { const b = await kept(), n = String(name).trim().toLowerCase(); b.people = b.people.filter((p) => p.name.toLowerCase() !== n); await write(b); return b; }
 
 /** Notes one transfer this device handed to a network. */
 export async function sent(entry) {
-  const b = await read(); b.sent.unshift({ way: entry.way === "in" ? "in" : "out", asset: String(entry.asset), units: String(entry.units), to: String(entry.to), network: String(entry.network), when: Date.now(), id: String(entry.id ?? "") });
+  const b = await kept(); b.sent.unshift({ way: entry.way === "in" ? "in" : "out", asset: String(entry.asset), units: String(entry.units), to: String(entry.to), network: String(entry.network), when: Date.now(), id: String(entry.id ?? "") });
   b.sent.length = Math.min(b.sent.length, MOST); await write(b); return b;
 }

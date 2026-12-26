@@ -194,6 +194,7 @@ const drawSend = () => drawn("form", model.sendform({ to: form.to, chosen: place
 // ---- the host's side of the model's requests (kinds 22 quote, 23 sign). Today a stand-in: it quotes from the sample
 // shelf and signs nothing. The built signer takes this function's place and nothing else changes.
 const addressOf = (text) => kappa(new TextEncoder().encode(text));
+// The answer to a transfer is handed back as { id }, so it belongs to that approval alone; the model keeps the last one's name.
 const refused = (error) => { model.send(84, 0, vault.codeOf(error)); model.send(81); };
 async function answer(w) {
   if (host) {   // a real wallet: the signer writes the record and the sentence; the person's touch releases the secret for that record only
@@ -201,7 +202,7 @@ async function answer(w) {
       try { const q = await host.quote({ asset: request.asset, net: request.way.h.net, from: request.way.h.address, to: request.way.address, units: request.units, act: request.act ?? null });
         request.quoted = q; model.send(85, 0n, q.digest); model.send(86, 0, q.words); model.send(80); } catch (error) { request.quoted = null; refused(error); }
     } else if (w.kind === 23) {
-      try { const sent = await host.send(request?.quoted, w.a); model.send(80, 0, String(sent)); } catch (error) { refused(error); }
+      try { const id = await host.send(request?.quoted, w.a); model.send(80, 0, id); return { id }; } catch (error) { refused(error); }
     } else if (w.kind === 20) {
       try { await host.setup(); model.send(80); } catch (error) { refused(error); }
     } else if (w.kind === 25) {
@@ -223,7 +224,7 @@ async function answer(w) {
     model.send(84, 0, shelf.sample ? "wallet.sample" : "wallet.nosigner"); model.send(81);   // no signer yet: a refusal, said the model's way
   } else { model.send(84, 0, "host.unknown"); model.send(81); }
 }
-const SAID = { "wallet.cancelled": "Cancelled. Nothing was sent.", "wallet.changed": "This changed after you checked it. Nothing was sent.", "wallet.fee": "Not enough to cover the network fee.",
+const SAID = { "wallet.unknown": "We can't tell whether this was sent. Wait a few minutes and check your balance before sending again.", "wallet.cancelled": "Cancelled. Nothing was sent.", "wallet.changed": "This changed after you checked it. Nothing was sent.", "wallet.fee": "Not enough to cover the network fee.",
   "wallet.signin": "Sign in to Hologram first.", "wallet.noprf": "This device's passkey can't lock a wallet.", "wallet.nodevice": "This browser can't lock a wallet with your fingerprint or face.",
   "wallet.address": "That doesn't look like an address.", "wallet.words": "Those aren't valid recovery words. Check the spelling and the order.", "wallet.exists": "This device already has your wallet.", "wallet.token": "This token isn't one the wallet knows. Nothing was sent.", "wallet.message": "That message can't be signed.", "wallet.borrow": "Aave won't lend that much right now. Nothing was sent.", "wallet.bridge": "The bridge would deliver less than it should. Nothing was sent.", "wallet.bridgefee": "The bridge is charging more than this wallet allows. Nothing was sent.", "wallet.mainnet": "This wallet only uses test networks for now.", "network.down": "The network can't be reached right now. Nothing was sent.", "network.busy": "The network is busy. Try again in a moment. Nothing was sent.",
   "network.other": "The network answered as a different one. Nothing was sent.", "network.refused": "The network refused this. Nothing was sent.", "wallet.sample": "Sample: nothing was sent. Set up your wallet to send." };
@@ -251,15 +252,16 @@ const drawSheet = () => { const s = model.state; drawn("sheet", model.sheet(shee
 async function approve() {
   if (sheet.busy) return;
   sheet.busy = 1; sheet.said = host ? "Waiting for your fingerprint or face…" : ""; drawSheet();
-  for (const w of model.send(104)) await answer(w);
+  let sent; for (const w of model.send(104)) sent = await answer(w);
   const s = model.state;
-  sheet.busy = 0; sheet.said = s.done ? "Sent." : sayWhy(s.why); drawSheet();
-  if (s.done && host && request) {
+  sheet.busy = 0; sheet.said = sent ? "Sent." : sayWhy(s.why); drawSheet();
+  if (sent && host && request) {
     const { asset, units, way } = request;
-    try { mine = await book.sent({ way: request.act === "takeback" || request.act === "borrow" ? "in" : "out", asset: asset.id, units, to: request.act ? way.name : way.address, network: way.h.network, id: s.done }); } catch { /* the transfer is sent whether or not it could be noted */ }
+    try { mine = await book.sent({ way: request.act === "takeback" || request.act === "borrow" ? "in" : "out", asset: asset.id, units, to: request.act ? way.name : way.address, network: way.h.network, id: sent.id }); } catch { /* the transfer is sent whether or not it could be noted */ }
     keep = { show: way.name ? 0 : 1, name: "", said: "", network: way.h.network, address: way.address }; drawKeep();
-    refresh(); if (request.act && request.act !== "bridge") readEarn();
+    if (request.act && request.act !== "bridge") readEarn();
   }
+  refresh();   // also when it is not known whether it was sent: the person is told to look at the balance
 }
 // After a transfer to an address the person has not named, they may name it. Whether Save can be pressed is the model's rule (`savable`).
 let keep = { show: 0, name: "", said: "" };

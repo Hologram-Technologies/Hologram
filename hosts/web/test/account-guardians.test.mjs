@@ -14,13 +14,14 @@ globalThis.indexedDB = {
     opened.result = {
       close() {},
       transaction() {
-        const tx = { oncomplete: null, onerror: null };
+        const tx = { oncomplete: null, onerror: null, error: null };
+        // A key in db.unreadable fails to read, as a browser's store can: the transaction ends in an error.
         tx.objectStore = () => ({
-          get: (key) => ({ result: db.get(key) }),
+          get: (key) => { if (db.unreadable?.has(key)) tx.error = new Error(`could not read ${key}`); return { result: tx.error ? undefined : db.get(key) }; },
           put: (value, key) => { db.set(key, structuredClone(value)); return { result: key }; },
           delete: (key) => { db.delete(key); return { result: undefined }; },
         });
-        queueMicrotask(() => tx.oncomplete?.());
+        queueMicrotask(() => (tx.error ? tx.onerror?.() : tx.oncomplete?.()));
         return tx;
       },
     };
@@ -113,4 +114,38 @@ test("your details are kept sealed to the id, and a field cleared is gone", asyn
   assert.ok(!stored.includes(name) && !stored.includes(email), "the stored record is sealed, not plain");
   await on(a, () => account.saveDetails({ email: "" }, { network }));
   assert.deepEqual(await on(a, () => account.details({ network })), { name });
+});
+
+test("a Prism ID this browser cannot read is refused, and the one kept still stands", async () => {
+  const network = { Prism, bus: Prism.createMemoryBus() };
+  const a = new Map();
+  const mine = await newId(a);
+  const kept = structuredClone(a.get("self"));
+  a.unreadable = new Set(["self"]);
+  for (let i = 0; i < 3; i += 1) await assert.rejects(on(a, () => account.details({ network })), (error) => error.code === "account.unreadable");
+  assert.deepEqual(a.get("self"), kept, "nothing was saved over it");
+  a.unreadable.clear();
+  assert.deepEqual(await on(a, () => account.details({ network })), {});
+  assert.equal(a.get("self").prism, mine.prism);
+  // A browser that keeps nothing yet answers as before: no ID here, which is not a failed read.
+  await assert.rejects(on(new Map(), () => account.details({ network })), (error) => error.code === "account.none");
+});
+
+test("details this browser cannot read are refused, not saved over", async () => {
+  const network = { Prism, bus: Prism.createMemoryBus() };
+  const a = new Map();
+  await newId(a);
+  const name = "Grace Brewster Murray Hopper of the Harvard Mark I", email = "grace.hopper.mark.one@example.com";
+  await on(a, () => account.saveDetails({ name, email }, { network }));
+  const kept = structuredClone(a.get("details"));
+  a.unreadable = new Set(["details"]);
+  await assert.rejects(on(a, () => account.details({ network })));
+  await assert.rejects(on(a, () => account.saveDetails({ name: "", email: "" }, { network })));
+  assert.deepEqual(a.get("details"), kept, "the record kept is the same bytes");
+  a.unreadable.clear();
+  assert.deepEqual(await on(a, () => account.details({ network })), { name, email });
+  // With no details kept yet, the screen still starts empty.
+  const b = new Map();
+  await newId(b);
+  assert.deepEqual(await on(b, () => account.details({ network })), {});
 });
