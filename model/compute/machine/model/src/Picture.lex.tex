@@ -1,0 +1,135 @@
+\begin{lexlean}{Picture}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{hv.titles@1.0.0}
+\title{Native machine policy}
+\begin{semanticmodule}
+definition{
+  name: picAcross,
+  parameters: [size : Nat],
+  result: Nat,
+  body: (prim quotient (size + 63) 64 0 : Nat),
+  executable: true,
+  production: {effects: [overflow], targets: [rust-core]}
+}
+
+definition{name: pieceExact, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: pieceCoded, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{
+  name: picCoded,
+  parameters: [changed : Nat, finished : Nat, coder : Nat, decoder : Nat, many : Nat, some : Nat],
+  result: Nat,
+  body: (if ((coder =? 1) && ((decoder =? 1) && ((some <? changed) && ((many <? changed) || (finished =? 0))))) then (pieceCoded) else (pieceExact)),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: picRoom,
+  parameters: [most : Nat],
+  result: Nat,
+  body: (if (most =? 0) then 1 else most),
+  executable: true
+}
+
+definition{
+  name: picExactNow,
+  parameters: [coded : Nat, quiet : Nat, wait : Nat, taken : Nat, most : Nat],
+  result: Nat,
+  body: (if ((coded =? 1) && ((not (quiet <? wait)) && (taken <? (picRoom most)))) then 1 else 0),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: picKnown,
+  parameters: [exact : Nat, whole : Nat],
+  result: Nat,
+  body: (if ((exact =? 1) && (whole =? 1)) then 1 else 0),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{name: wordSame, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: wordSwitch, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: wordShown, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{name: wordAsSent, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{name: wordSent, parameters: [], result: Nat, body: 4, executable: true}
+
+definition{name: wordCoded, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{name: wordWait, parameters: [], result: Nat, body: 7, executable: true}
+
+definition{
+  name: picWord,
+  parameters: [unchanged : Nat, due : Nat, named : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  result: Nat,
+  body: (if ((unchanged =? 1) && (due =? 0)) then (wordSame) else (if ((named =? 1) && (other =? 1)) then (wordSwitch) else (if ((coded =? 1) && ((due =? 0) && (unchanged =? 0))) then (wordCoded) else (if (not (named =? 1)) then (wordWait) else (if (shown =? 1) then (wordShown) else (if (sent =? 1) then (wordAsSent) else (wordSent))))))),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: picNext,
+  parameters: [newest : Nat, last : Nat, onTheWay : Nat, most : Nat],
+  result: Nat,
+  body: (if ((last <? newest) && (onTheWay <? (picRoom most))) then 1 else 0),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: picDrop,
+  parameters: [newer : Nat, allSent : Nat, droppedBefore : Nat],
+  result: Nat,
+  body: (if ((newer =? 1) && ((allSent =? 0) && (droppedBefore =? 0))) then 1 else 0),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{name: pieceTake, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: pieceWait, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: pieceRefuse, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{
+  name: picTake,
+  parameters: [listed : Nat, whole : Nat, matches : Nat, base : Nat],
+  result: Nat,
+  body: (if (not (listed =? 1)) then (pieceRefuse) else (if (not (whole =? 1)) then (pieceWait) else (if ((matches =? 1) && (base =? 1)) then (pieceTake) else (pieceRefuse)))),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{
+  name: picAskAgain,
+  parameters: [refusedInARow : Nat],
+  result: Nat,
+  body: (if (refusedInARow =? 1) then 1 else 0),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+
+definition{name: pointerNothing, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{name: pointerNumbers, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{name: pointerPicture, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{
+  name: picPointer,
+  parameters: [sameName : Nat, sameNumbers : Nat, move : Nat, lastMove : Nat],
+  result: Nat,
+  body: (if (move <? lastMove) then (pointerNothing) else (if (not (sameName =? 1)) then (pointerPicture) else (if ((sameNumbers =? 1) || (move =? lastMove)) then (pointerNothing) else (pointerNumbers)))),
+  executable: true,
+  production: {effects: [], targets: [rust-core]}
+}
+\end{semanticmodule}
+\end{lexlean}

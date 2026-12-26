@@ -1,6 +1,9 @@
 # The machine's policy model (model/compute/machine/model): Lean's kernel checks every theorem, every production
-# root is projected to certified Rust, and each provenance record the build writes is held to the record
-# hologram-compute has for that root at 6bb317ce, fetched here by that commit; no digest of a projection is stored.
+# root is projected to certified Rust. For the twelve rules hologram-compute has a record of at 6bb317ce, the record
+# the build writes is held to that one, fetched here by that commit; no digest of a projection is stored.
+# A record's `sources` is one identity for the whole model, so it moves with any file here: it is left out of that
+# comparison, and every record built in one run must carry the same one.
+# Rules with no engine record to compare with are checked and projected too, and named in NO_RECORD below.
 # The actions, the runner, elan and LexLean are each pinned here, the two archives by a SHA-256 written below.
 # compute.yml still has the unpinned forms until its own change aligns it.
 name: machine model
@@ -64,7 +67,7 @@ jobs:
           git fetch -q --depth 1 --no-tags https://github.com/Hologram-Technologies/hologram-compute "$REV"
           test "$(git rev-parse FETCH_HEAD)" = "$REV"
           git checkout -q FETCH_HEAD -- crates/hologram-hv-policy/provenance
-      - name: Each generated provenance record is the upstream record, and each projected file is the bytes it names
+      - name: Each generated provenance record is the upstream record but for its sources, and each projected file is the bytes it names
         run: |
           node --input-type=module -e '
           import { readFileSync, readdirSync, statSync } from "node:fs";
@@ -74,7 +77,7 @@ jobs:
           const walk = (d) => readdirSync(d).flatMap((n) => { const p = join(d, n); return statSync(p).isDirectory() ? walk(p) : [p]; });
           const built = walk("model/compute/machine/model/.lexlean/production");
           const once = (name, file) => { const at = built.filter((p) => p.endsWith("/" + name + "/" + file)); if (at.length !== 1) console.log("NOT FOUND ONCE " + name + " " + file + " (" + at.length + ")"); return at.length === 1 ? at[0] : null; };
-          const text = (p) => JSON.stringify(JSON.parse(readFileSync(p, "utf8")));
+          const text = (p) => { const { sources, ...rest } = JSON.parse(readFileSync(p, "utf8")); return JSON.stringify(rest); };
           let failed = 0, held = 0;
           const names = readdirSync(upstream).filter((n) => n !== "result.json").map((n) => n.replace(/\.json$/, "")).sort();
           for (const name of names) {
@@ -90,4 +93,58 @@ jobs:
           }
           console.log(names.length + " roots, " + held + " held, " + failed + " not");
           if (failed || names.length !== 12 || held !== 36) process.exit(1);
+          '
+      # A theorem that no rule reaches must still be checked. Both numbers are written here, so a theorem or a record
+      # that goes missing fails the run.
+      - name: Every source file, theorem and exported rule is counted, and rules with no engine record to compare with are named
+        env:
+          THEOREMS: 64
+          RECORDS: 22
+          NO_RECORD: >-
+            pic_across pic_ask_again pic_coded pic_drop pic_exact_now pic_known pic_next pic_pointer pic_take pic_word
+        run: |
+          node --input-type=module -e '
+          import { readFileSync, readdirSync, existsSync } from "node:fs";
+          import { join } from "node:path";
+          const model = "model/compute/machine/model", upstream = join(process.env.RUNNER_TEMP, "upstream/crates/hologram-hv-policy/provenance");
+          let failed = 0;
+          const must = (ok, line) => { if (!ok) { console.log("FAILED " + line); failed++; } };
+          const same = (a, b) => JSON.stringify([...a].sort()) === JSON.stringify([...b].sort());
+          const files = readdirSync(join(model, "src")).filter((n) => n.endsWith(".lex.tex"));
+          const entrypoints = [...readFileSync(join(model, "lexlean.toml"), "utf8").match(/^entrypoints = \[(.*)\]/m)[1].matchAll(/"src\/([^"]+)"/g)].map((m) => m[1]);
+          must(same(files, entrypoints), "the source files are not the entrypoints");
+          const checks = readdirSync(join(model, ".lexlean/verified")).map((n) => join(model, ".lexlean/verified", n, "attestation.json")).filter((p) => existsSync(p));
+          must(checks.length === 1, "one finished check expected, found " + checks.length);
+          const checked = JSON.parse(readFileSync(checks[0], "utf8"));
+          must(checked.status === "verified", "the check says " + checked.status);
+          const accepted = new Set(checked.declarations.filter((d) => d.result === "ok").map((d) => d.name));
+          let theorems = 0, taken = 0;
+          const rules = [];
+          for (const file of files) {
+            const text = readFileSync(join(model, "src", file), "utf8"), module = "HvPolicy." + file.replace(".lex.tex", "") + ".";
+            const declared = text.split(/^theorem\{/m).slice(1).map((part) => part.match(/^\s*name: (\w+)/)?.[1]);
+            theorems += declared.length;
+            for (const name of declared) if (accepted.has(module + name)) taken++; else must(false, "not accepted " + module + name);
+            for (const part of text.split(/^definition\{/m).slice(1)) if (/production: \{/.test(part.split(/^theorem\{/m)[0])) rules.push(module + part.match(/^\s*name: (\w+)/)[1]);
+          }
+          console.log(theorems + " theorems declared, " + taken + " accepted");
+          must(theorems === Number(process.env.THEOREMS) && theorems === taken, process.env.THEOREMS + " theorems expected");
+          const roots = JSON.parse(readFileSync(join(model, "production/request.json"), "utf8")).roots;
+          console.log(rules.length + " rules marked for export, " + roots.length + " in the request");
+          must(same(rules, roots.map((r) => r.root)), "the marked rules are not the requested ones");
+          const engine = readdirSync(upstream).filter((n) => n !== "result.json").map((n) => n.replace(/\.json$/, ""));
+          const alone = roots.map((r) => r.package.name).filter((n) => !engine.includes(n));
+          console.log(alone.length + " rules with no engine record to compare with: " + alone.sort().join(" "));
+          must(same(alone, process.env.NO_RECORD.split(/\s+/).filter(Boolean)), "the rules with no engine record to compare with are not the named ones");
+          const built = readdirSync(join(model, ".lexlean/production"), { recursive: true }).map((p) => p.replaceAll("\\", "/"));
+          const records = built.filter((p) => p.endsWith("/provenance.json")).map((p) => JSON.parse(readFileSync(join(model, ".lexlean/production", p), "utf8")));
+          console.log(records.length + " records built");
+          must(records.length === Number(process.env.RECORDS) && roots.length === records.length, process.env.RECORDS + " records expected");
+          must(new Set(records.map((r) => JSON.stringify(r.sources))).size === 1 && records.every((r) => r.sources), "the records do not carry one equal sources");
+          for (const root of roots) {
+            const at = built.filter((p) => p.endsWith("/" + root.package.name + "/provenance.json"));
+            must(at.length === 1, root.package.name + " has " + at.length + " records");
+            if (at.length === 1) must(same(Object.keys(JSON.parse(readFileSync(join(model, ".lexlean/production", at[0]), "utf8")).files), ["Cargo.toml", "src/lib.rs"]), root.package.name + " names other files");
+          }
+          if (failed) process.exit(1);
           '
