@@ -3,7 +3,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFileSync } from "node:fs";
-import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeAsked, IMAGES, MACHINE, manifestHere, progressWords, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry, STILL_WORDS } from "../linux-entry.mjs";
+import { deviceHere, doorPlan, entryPlan, imageFor, imageHere, imageOf, machinesHeld, UBUNTU_ROOM_GIB, sizeAsked, IMAGES, MACHINE, manifestHere, progressWords, reachOf, refusalWords, scaleFor, screenSize, screenWords, startLinuxEntry, STILL_WORDS } from "../linux-entry.mjs";
+
+// Ubuntu's names, as its record carries them (ubuntu-base.json's reach); Alpine's record carries none.
+const UBUNTU_RECORD = JSON.parse(readFileSync(new URL("../machine/ubuntu-base.json", import.meta.url), "utf8"));
+const UBUNTU = ["archive.ubuntu.com", "security.ubuntu.com", "api.snapcraft.io", "dashboard.snapcraft.io", "login.ubuntu.com", "snapcraftcontent.com"];
+const listOf = (file) => (file === IMAGES.ubuntu.manifest ? { reach: UBUNTU_RECORD.reach } : {});
 
 test("in the app coming in leads to Linux; in a browser, or after choosing Hologram's desktop, it does not", () => {
   assert.equal(entryPlan({ bridge: {}, later: false }), "linux");
@@ -59,7 +64,40 @@ test("Alpine is the image unless Ubuntu was chosen, and each is its own machine"
   assert.equal(imageOf("constructor"), "alpine");
   assert.equal(IMAGES.alpine.id, MACHINE);
   assert.notEqual(IMAGES.ubuntu.id, IMAGES.alpine.id);
-  assert.deepEqual(IMAGES.alpine.allow, []);
+  assert.equal(IMAGES.alpine.allow, undefined);
+  assert.equal(IMAGES.ubuntu.allow, undefined, "an image's names are its record's, not kept here");
+});
+
+test("an image's names are those its record's list hands over (SPC-32, SPC-33): anything missing or not of the one form gives none, and the ask never rejects", async () => {
+  assert.deepEqual(await reachOf(UBUNTU_RECORD), UBUNTU);
+  const alpine = JSON.parse(readFileSync(new URL("../machine/native-base.json", import.meta.url), "utf8"));
+  assert.deepEqual(await reachOf(alpine), []);
+  const list = (hosts) => ({ reach: { schema: "prism/capabilities/1", sets: { default: { "allow-outbound-hosts": hosts } } } });
+  const whole = (d) => [`*://${d}:80`, `*://${d}:443`, `*://*.${d}:80`, `*://*.${d}:443`];
+  // SPC-33: a name is handed over only with all four of its entries; each of the 16 sums of them, in every order of one.
+  const four = whole("a.example");
+  for (let sum = 0; sum < 16; sum += 1) {
+    const some = four.filter((_, bit) => sum & (1 << bit));
+    assert.deepEqual(await reachOf(list([...some, ...whole("b.example")])), sum === 15 ? ["a.example", "b.example"] : ["b.example"], `sum ${sum}`);
+  }
+  // A lone apex, a lone wildcard and one web port give no name; the same entry twice changes nothing.
+  assert.deepEqual(await reachOf(list(["*://a.example:80", "*://a.example:443"])), []);
+  assert.deepEqual(await reachOf(list(["*://*.a.example:80", "*://*.a.example:443"])), []);
+  assert.deepEqual(await reachOf(list(["*://a.example:443", "*://*.a.example:443"])), []);
+  assert.deepEqual(await reachOf(list([...four, ...four])), ["a.example"]);
+  // One entry not of the one form gives no name at all, for every name in the list.
+  const malformed = ["*://A.example:443", "*://a.example:443 ", "*://a.example:4430", "*://a.example:8080", "*://a.ex ample:443", "*://a.example.:443", "*://.a.example:443", "*://a..example:443", "https://a.example:443", "a.example", "*://a.example", "*://**.a.example:443", "*://a_b.example:443", "*://a.example:443/"];
+  for (const bad of malformed) assert.deepEqual(await reachOf(list([...four, ...whole("b.example"), bad])), [], bad);
+  // Anything missing or of the wrong shape gives none, and the read never rejects.
+  for (const bad of [null, undefined, {}, { reach: "x" }, { reach: {} }, { reach: { sets: {} } }, { reach: { sets: { default: {} } } }, list("*://a.example:443"), list([443]), list([{ host: "a.example" }]), list([["a.example"]]), list([...four, null])]) {
+    await assert.doesNotReject(reachOf(bad));
+    assert.deepEqual(await reachOf(bad), [], JSON.stringify(bad));
+  }
+  // The image's workflow asks this same function of the same record, and reads the list no other way.
+  const flow = readFileSync(new URL("../../../.github/workflows/ubuntu.yml", import.meta.url), "utf8");
+  assert.ok(flow.includes("hosts/web/linux-entry.mjs") && flow.includes("reachOf"));
+  assert.ok(!flow.includes("allow-outbound-hosts") && !flow.includes("sub("), "ubuntu.yml keeps no reading of its own");
+  for (const name of UBUNTU) assert.ok(!flow.includes(name), `ubuntu.yml names ${name} itself`);
 });
 
 test("Ubuntu's manifest names the published image, in the shape the app's parser reads", () => {
@@ -102,7 +140,7 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 1280, height: 720 }) };
     const starts = [], ran = [], slept = [], asked = [];
     const start = async (bridge, options) => { starts.push(options); return { display: {}, run: async (command) => { ran.push([options.id, command]); }, stop: async () => { slept.push(options.id); } }; };
-    const manifest = async (get, file) => ({ base: "blake3:ab", file });
+    const manifest = async (get, file) => ({ base: "blake3:ab", file, ...listOf(file) });
     const size = async () => { asked.push("size"); return { name: "medium", processors: 4, memoryMiB: 3072 }; };
     const screens = [];
     const entry = startLinuxEntry({ layer, bridge: { screen: async (ask) => { screens.push(ask); } }, manifest, start, attach: () => ({ stop() {} }), size, image: "alpine" });
@@ -121,7 +159,7 @@ test("Ubuntu starts as its own machine with its manifest, hosts, size and scale;
     assert.equal(entry.state.phase, "linux");
     assert.equal(starts[1].id, "ubuntu");
     assert.equal(starts[1].manifest.file, "./machine/ubuntu-base.json");
-    assert.deepEqual(starts[1].allow, [...IMAGES.ubuntu.allow]);
+    assert.deepEqual(starts[1].allow, UBUNTU);
     assert.deepEqual([starts[1].memory, starts[1].vcpus], [3072, 4]);
     // Alpine keeps the engine's own size; only Ubuntu's is asked.
     assert.deepEqual([starts[0].memory, starts[0].vcpus], [undefined, undefined]);
@@ -605,14 +643,14 @@ test("Ubuntu goes online only after the person's yes: no answer, no, and a damag
     const layer = { ...node(), hidden: true, getBoundingClientRect: () => ({ width: 800, height: 600 }) };
     const starts = [];
     const start = async (_bridge, options) => { starts.push(options.allow); return { display: {}, stop() {}, run() {} }; };
-    const entry = startLinuxEntry({ layer, bridge: { async screen() {} }, manifest: async () => ({ base: "x" }), start, attach: () => ({ stop() {} }), image });
+    const entry = startLinuxEntry({ layer, bridge: { async screen() {} }, manifest: async (_get, file) => ({ base: "x", ...listOf(file) }), start, attach: () => ({ stop() {} }), image });
     const entered = entry.enter();
     await settle();
     const asked = buttons(layer);
     if (starts.length === 0 && press !== null) { asked[press].onclick(); await entered; }
     return { allow: starts[0], asked: asked.length, entry };
   };
-  const all = [...IMAGES.ubuntu.allow];
+  const all = [...UBUNTU];
   try {
     // No answer kept: nothing starts until the person says, so nothing is handed over.
     assert.deepEqual(await run(shelf(), "ubuntu").then(({ allow, asked }) => ({ allow, asked })), { allow: undefined, asked: 2 });

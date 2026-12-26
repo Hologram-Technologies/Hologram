@@ -193,3 +193,24 @@ Feature: kappa-space
     And prism-code check has Lean's kernel prove Kappa.Space.SPC_31_a_machine_with_names_is_asked
     And prism-code check has Lean's kernel prove Kappa.Space.SPC_31_a_yes_gives_a_machine_with_no_names_nothing
     Then prism-code build replays the hub vectors
+
+  @SPC-32 @build
+  Scenario: A machine's names are the list its image's record carries
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_record_with_its_list_gives_its_names
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_record_without_a_well_formed_list_gives_no_name
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_counted_yes_gives_the_records_names
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_32_a_counted_yes_gives_nothing_without_a_list
+    Then prism-code build replays the hub vectors
+
+  @SPC-33 @build
+  Scenario: A name is handed over only when its entries together mean what the machine grants for a name
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Space.SPC_33_all_four_facts_hand_the_name_over
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_33_without_the_name_on_80_nothing_is_handed_over
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_33_without_the_name_on_443_nothing_is_handed_over
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_33_without_the_wildcard_on_80_nothing_is_handed_over
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_33_without_the_wildcard_on_443_nothing_is_handed_over
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_33_no_facts_hand_nothing_over
+    And prism-code check has Lean's kernel prove Kappa.Space.SPC_33_a_handed_over_name_is_one_the_record_lists
+    Then prism-code build replays the hub vectors

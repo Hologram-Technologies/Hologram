@@ -23,16 +23,15 @@ const IMAGE_AUTO = "holo.linux-image-auto"; // the image decided for this device
 /**
  * The Linux images a person can choose, Alpine first and the one used when nothing is chosen. Each is its own machine
  * (`id`), so one's sleep is never woken as the other; `manifest` is the release's record of its published image,
- * `allow` the names its guest may reach, `scale` whether the image draws larger on a dense display by its own
+ * `scale` whether the image draws larger on a dense display by its own
  * `holo-scale` (Ubuntu's Plasma; KWin does the scaling), and `sized` whether its processors and memory are the fleet
- * kernel's choice for this device (Alpine keeps the engine's own size, as its sleeping machines have).
+ * kernel's choice for this device (Alpine keeps the engine's own size, as its sleeping machines have). The names an
+ * image's guest may reach are its record's own (reachOf), not kept here.
  */
 export const IMAGES = Object.freeze({
-  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: "./machine/native-base.json", allow: Object.freeze([]), scale: false, sized: false }),
+  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: "./machine/native-base.json", scale: false, sized: false }),
   ubuntu: Object.freeze({
     id: "ubuntu", name: "Ubuntu", manifest: "./machine/ubuntu-base.json", scale: true, sized: true,
-    // What apt and snap need, each host by name (shell/machine/ubuntu, measured in its workflow).
-    allow: Object.freeze(["archive.ubuntu.com", "security.ubuntu.com", "api.snapcraft.io", "dashboard.snapcraft.io", "login.ubuntu.com", "snapcraftcontent.com"]),
   }),
 });
 
@@ -77,6 +76,34 @@ export function machinesHeld(listed) {
   return machines && typeof machines === "object" ? Object.keys(machines) : undefined;
 }
 
+/** `ask`'s answer, or `none` when it throws or rejects: never a rejection. */
+const quiet = async (ask, none) => { try { return await ask(); } catch { return none; } };
+
+// The one form of an entry the reach rule reads (Kappa.Space SPC-33): any scheme, an optional wildcard "*.", a name of
+// letters, digits, "-" and "." only, and a web port. A list with any other entry gives no name at all.
+const ENTRY = /^\*:\/\/(\*\.)?([a-z0-9-]+(?:\.[a-z0-9-]+)*):(80|443)$/;
+// What one entry tells the rule about its name: the name itself on 80 or 443, or its wildcard on 80 or 443 (a wildcard
+// that is not there reads as undefined).
+const FACT = Object.freeze({ "undefined:80": 1, "undefined:443": 2, "*.:80": 4, "*.:443": 8 });
+// The one sum the rule hands a name over at (Kappa.Space.grantOf): all four. Every other sum gives none.
+const GRANTED = 15;
+
+/**
+ * The names an image's guest may reach: those of its record's `reach` (Prism's capability list, prism/capabilities/1,
+ * sets.default's allow-outbound-hosts) whose entries together hand the name over (SPC-33), in the list's order. An entry
+ * is read only whole, by ENTRY, and never taken apart further; a missing record, a record with no list, or any entry
+ * not of that form gives none (SPC-32). This never rejects. Ubuntu's list is its record's (ubuntu-base.json), which its
+ * workflow (ubuntu.yml) reads through this same function.
+ */
+export const reachOf = (record) => quiet(async () => {
+  const facts = new Map();
+  for (const entry of record.reach.sets.default["allow-outbound-hosts"]) {
+    const [, wild, name, port] = ENTRY.exec(entry);
+    facts.set(name, facts.get(name) | FACT[`${wild}:${port}`]);
+  }
+  return [...facts].flatMap(([name, sum]) => ({ true: [name], false: [] })[sum === GRANTED]);
+}, []);
+
 /**
  * The image for this device, decided once and kept (`store` is localStorage's shape): the person's choice when there
  * is one, else what was decided before, else imageFor's answer from the app's facts, kept so it never changes by
@@ -88,7 +115,6 @@ export async function imageHere(bridge, sizeOf, store) {
   const read = (key) => { try { const v = store?.getItem(key); return typeof v === "string" && Object.hasOwn(IMAGES, v) ? v : null; } catch { return null; } };
   const before = read(IMAGE) ?? read(IMAGE_AUTO);
   if (before) return before;
-  const quiet = async (ask) => { try { return await ask(); } catch { return undefined; } };
   const [listed, device, size] = await Promise.all([quiet(() => bridge?.list?.()), quiet(() => bridge?.device?.()), quiet(() => sizeOf?.(bridge))]);
   const held = machinesHeld(listed);
   // The machines held could not be read: nothing is decided, since one may be sleeping here.
@@ -362,10 +388,10 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     refuse(screenWords(error));
   };
 
-  // An image with names to reach gets them only on the person's yes, asked before it starts: the app holds a machine to
-  // the names it was started with. "Not now" gives none, and the next start asks again.
-  const namesFor = async (image) => {
-    if (!image.allow.length || updates()) return [...image.allow];
+  // An image with names to reach (`names`, its record's, reachOf) gets them only on the person's yes, asked before it
+  // starts: the app holds a machine to the names it was started with. "Not now" gives none, and the next start asks again.
+  const namesFor = async (image, names) => {
+    if (!names.length || updates()) return names;
     const yes = await new Promise((said) => {
       const row = el("div", { className: "linux-row" });
       row.append(el("button", { type: "button", textContent: "Allow updates", onclick: () => said(true) }), el("button", { type: "button", textContent: "Not now", onclick: () => said(false) }));
@@ -374,7 +400,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     keepUpdates(yes);
     waiting("Starting Linux");
     try { onImage?.(state.image); } catch { /* the menu's mark only */ }
-    return yes ? [...image.allow] : [];
+    return yes ? names : [];
   };
 
   const enter = async () => {
@@ -387,9 +413,15 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     try {
       const [width, height] = size();
       if (!decided) { state.image = await imageHere(bridge, sizeOf, sizes()); decided = true; try { onImage?.(state.image); } catch { /* the menu's mark only */ } }
-      if (state.phase !== "waking") return;
+      // The record is read before the person is asked, since it carries the names to ask about; the check after it
+      // stops here when the page was left while it was read.
       const image = IMAGES[state.image];
-      const allow = await namesFor(image);
+      const record = await manifest(undefined, image.manifest);
+      if (state.phase !== "waking") return;
+      // Only Alpine may start with no record here (the app holds its own): any other image started without its record
+      // would come up as whatever the app has, under the wrong name.
+      if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
+      const allow = await namesFor(image, await reachOf(record));
       if (state.phase !== "waking") return;
       await keeping; // a frame still being kept from the last leave is kept first, so this start neither misses nor drops it
       if (await showStill(image.id, [width, height])) waiting(STILL_WORDS);
@@ -398,10 +430,6 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       const onProgress = (progress) => { if (state.phase === "waking" && !still) waiting(progressWords(progress), share(progress)); };
       // The machine's size is asked before every start; it sizes a cold start only (a sleep wakes with its own).
       const sized = sizeOf && image.sized ? await sizeAsked(() => sizeOf(bridge)) : null;
-      // Only Alpine may start with no record here (the app holds its own): any other image started without its record
-      // would come up as whatever the app has, under the wrong name.
-      const record = await manifest(undefined, image.manifest);
-      if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
       machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow, memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       // A machine that was already running keeps the screen it had: it is asked for this page's, so a screen sized
