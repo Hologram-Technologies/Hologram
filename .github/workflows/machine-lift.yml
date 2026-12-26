@@ -1,0 +1,69 @@
+# A measurement, started by hand only: UORust 0.4.0 (UOR-Foundation/Lifters) reads hologram-compute's Cargo
+# workspace at one pinned commit and writes its lift register, frontier.toml: per function, lifted to a LexLean
+# definition, or refused and why. The register and the projection are kept as a run artifact for 30 days.
+# Nothing is committed, nothing here gates a pull request, and a stopped run is a result.
+# A lifted definition is a candidate. This job runs no Lean, so it proves nothing and its counts are not theorem counts.
+# The runner and the action are pinned here, the UORust archive by a SHA-256 written below.
+name: machine lift
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+
+jobs:
+  lift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - name: UORust 0.4.0, the archive held to its SHA-256
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/UOR-Foundation/Lifters/releases/download/v0.4.0/uorust-x86_64-unknown-linux-gnu.tar.gz
+          echo "36d1114be163e759b33ee52829c7341c6e8f565132a7e7bebd7c12348aca0bf8  uorust-x86_64-unknown-linux-gnu.tar.gz" | sha256sum -c -
+          mkdir uorust && tar xzf uorust-x86_64-unknown-linux-gnu.tar.gz -C uorust
+          bin="$(find uorust -type f -name uorust)"
+          test "$(printf '%s\n' "$bin" | wc -l)" = 1
+          chmod +x "$bin" && dirname "$(realpath "$bin")" >> "$GITHUB_PATH"
+          "$bin" --version
+      - name: hologram-compute at the pinned commit, with the crates its lock file names
+        env:
+          REV: 6bb317ce0e87179b2b302d17bce27f4efaf21ee9
+        run: |
+          git init -q "$RUNNER_TEMP/workspace" && cd "$RUNNER_TEMP/workspace"
+          git fetch -q --depth 1 --no-tags https://github.com/Hologram-Technologies/hologram-compute "$REV"
+          test "$(git rev-parse FETCH_HEAD)" = "$REV"
+          git checkout -q --detach FETCH_HEAD
+          cargo --version
+          # UORust reads Cargo's metadata offline, so the locked dependencies are fetched first. Nothing is built.
+          cargo fetch --locked
+      - name: Project the workspace and write the lift register
+        run: |
+          mkdir "$RUNNER_TEMP/lift"
+          uorust project "$RUNNER_TEMP/workspace" --name hologram-compute \
+            --out "$RUNNER_TEMP/lift/projection" --register "$RUNNER_TEMP/lift/frontier.toml" \
+            2>&1 | tee "$RUNNER_TEMP/lift/run.log"
+      - name: What the register says, as UORust wrote it
+        if: always()
+        run: |
+          f="$RUNNER_TEMP/lift/frontier.toml"
+          if test -f "$f"; then
+            grep -A1 '^# Honesty report' "$f" || echo "no summary line in the register"
+            for c in hologram-hv hologram-hv-policy hologram-emulator hologram-space hologram-types hologram-compute hologram-ops; do
+              echo "$c: $(grep -c "crates/$c/" "$f" || true) lines of the register name its files"
+            done
+          else
+            echo "no register was written; the log above is the result"
+          fi
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: machine-lift
+          path: ${{ runner.temp }}/lift
+          if-no-files-found: warn
+          retention-days: 30
