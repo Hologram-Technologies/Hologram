@@ -694,6 +694,31 @@ jobs:
           rm -f site/plymouth/build.mjs
           open="./space.html#app=${address}&holo=${SITE}/app.holo"
           printf '<!doctype html><meta charset="utf-8"><title>Holospace kernel</title><meta http-equiv="refresh" content="0; url=%s"><a href="%s">Open the Holospace kernel (%s)</a>\n' "$open" "$open" "$address" > site/kernel.html
+      # The Linux page (hosts/web/linux/) asks for five files from its own origin and refuses any other bytes. They are a
+      # release's files, never in the tree: on a deploy run they are fetched here from the public release whose tag is
+      # the root's first 12 digits, and each is held to the name the page itself carries. Any fault fails the run by name.
+      - name: The Linux page's release files
+        run: |
+          if [ "${{ needs.release.outputs.deploy }}" != "true" ]; then echo "nothing fetched: this run publishes nothing"; exit 0; fi
+          root=$(grep -oE '^const RELEASE = "[0-9a-f]{64}";$' hosts/web/linux/worker.mjs | grep -oE '[0-9a-f]{64}' || true)
+          [ "$(printf '%s\n' "$root" | grep -c .)" = 1 ] || { echo "::error::worker.mjs must name exactly one release root"; exit 1; }
+          base="https://github.com/${GITHUB_REPOSITORY}/releases/download/linux-${root:0:12}"
+          echo "fetching from the release tagged linux-${root:0:12}"
+          mkdir -p site/linux/files && cd site/linux/files
+          curl -fsSL --retry 3 -o release.json "$base/release.json" || { echo "::error::release.json: not fetched"; exit 1; }
+          node --input-type=module -e '
+            const { readFileSync } = await import("node:fs"), { blake3, toHex, ready } = await import(process.argv[2]); await ready;
+            const name = (f) => toHex(blake3(new Uint8Array(readFileSync(f)))), want = ["LICENCE-TEXTS-linux.txt", "LICENCES-linux.txt", "linux-engine.wasm", "linux-saved.gz"];
+            if (name("release.json") !== process.argv[1]) throw new Error("release.json: not the root worker.mjs names");
+            const files = JSON.parse(readFileSync("release.json", "utf8")).files, paths = files.map((f) => f.path).sort();
+            if (paths.join() !== want.join()) throw new Error(`release.json lists ${paths.join(", ")}, not the four files`);
+            for (const f of files) console.log(`${f.path} ${f.size} ${f.blake3}`);' "$root" "file://$GITHUB_WORKSPACE/hosts/web/hash.mjs" > want.txt
+          while read -r path size b3; do
+            curl -fsSL --retry 3 -o "$path" "$base/$path" || { echo "::error::$path: not fetched"; exit 1; }
+            [ "$(stat -c %s "$path")" = "$size" ] || { echo "::error::$path: $(stat -c %s "$path") bytes, not $size"; exit 1; }
+            node --input-type=module -e 'const { readFileSync } = await import("node:fs"), { blake3, toHex, ready } = await import(process.argv[3]); await ready; if (toHex(blake3(new Uint8Array(readFileSync(process.argv[1])))) !== process.argv[2]) { console.log(`::error::${process.argv[1]}: not the bytes release.json names`); process.exit(1); }' "$path" "$b3" "file://$GITHUB_WORKSPACE/hosts/web/hash.mjs"
+          done < want.txt
+          rm want.txt && ls -l
       # Every app the site serves that is built from Hologram's model carries its model and the record of its proofs,
       # and both hold: prism-code verify proves it again from the holo alone (reproved) and reads its sources again
       # (sources). No remembered verdict is used: kappa/kernel-path is deleted first. The fixtures are test data, some
