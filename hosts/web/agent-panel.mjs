@@ -64,7 +64,7 @@ const nameOf = (text) => String(text ?? "").toLowerCase().replace(/[^a-z0-9-]+/g
  * holospace's κ the settings are for. `fetchTools(server)` is how a remote server is reached (remoteMcp over the
  * vault by default). Gives { settings(), refresh() }.
  */
-export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null, surface = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null, pairs = null }) {
+export async function agentPanel({ root, secrets, store, space, connect = (server) => remoteMcp({ vault: secrets, server }), bridge = null, surface = SURFACES.AiSettingsSurface, plugins = null, kit = null, catalogue = null, addSkill = null, pairs = null, dropped = null }) {
   let settings = (await readSettings(store, space)) ?? structuredClone(EMPTY);
   // The screen and its forms are Hologram's interface model (ui/app/src/AiSettingsSurface.lex.tex, projected into
   // ui-surfaces.mjs): words, sections in Cursor's order (Agents, Models, Customize, as the installed app showed them on
@@ -111,6 +111,14 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   // runs, and a skill that runs here is added in one click (pinned, held to its blob, kept as the extend word answers).
   const skillResults = el("ul", { id: "agent-skill-results" });
   const skillList = el("ul", { id: "agent-skills" });
+  // Q's skills from before that could not be carried over (q-skills.mjs dropped): one quiet line while there are any.
+  // It asks nothing; Dismiss is the person's to press or not.
+  const droppedPart = el("div", { id: "agent-skills-dropped" });
+  const paintDropped = async () => {
+    const lines = (await dropped?.list().catch(() => [])) ?? [];
+    droppedPart.replaceChildren(...(lines.length ? [el("p", { text: `${lines.length} of your skills from before could not be carried over:` }), el("ul", {}, ...lines.map((line) => el("li", { text: line }))),
+      el("button", { type: "button", text: "Dismiss", on: { click: async () => { await dropped.dismiss(); await paintDropped(); } } })] : []));
+  };
   const paintSkills = () => skillList.replaceChildren(...(settings.skills ?? []).map((k) => el("li", {}, el("span", { text: `${k.name}: ${k.description ?? ""} (${k.repo} at ${k.commit.slice(0, 7)})` }),
     el("button", { type: "button", text: "Remove", "data-skill": k.name, on: { click: () => save({ ...settings, skills: (settings.skills ?? []).filter((x) => x.name !== k.name) }, `${k.name} removed: Q no longer reads it.`) } }))));
   const pluginFile = el("input", { type: "file", accept: ".holo", id: "agent-plugin-file", hidden: true, on: { change: async () => { const f = pluginFile.files?.[0]; pluginFile.value = ""; if (f) await installPlugin(new Uint8Array(await f.arrayBuffer()), f.name); } } });
@@ -305,6 +313,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
     ipfsNow.textContent = settings.publish?.ipfs ? `share publishes to the IPFS node at ${settings.publish.ipfs}.` : settings.publish?.github ? `share publishes to github:${settings.publish.github}.` : "share hands the holo over as a file: nowhere to publish is named.";
     set("agent-self-improve", settings.selfImprove ? "on" : "off");
     paintSkills();
+    paintDropped();
     paintPhrases();
     set("agent-privacy", settings.privacy); set("agent-allowed", settings.allowed); set("agent-budget", String(settings.budget.perDay));
     set("agent-run-mode", settings.runMode ?? "ask"); set("agent-allowlist", (settings.allowlist ?? []).join(" "));
@@ -367,7 +376,7 @@ export async function agentPanel({ root, secrets, store, space, connect = (serve
   ] : [];
 
   // What the model places and this module draws into: the regions of the screen.
-  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList, phrasePart], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "skill-results": [skillResults], "skill-list": [skillList], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
+  const mounts = { bridge: bridgeSection, "key-list": [keyList], "model-list": [modelList, phrasePart], "model-suggest": [modelSuggest], "mcp-list": [mcpList], "plugin-list": [pluginList, pluginFile], "skill-results": [skillResults], "skill-list": [skillList, droppedPart], "web-list": [webList], "ipfs-now": [ipfsNow], status: [status] };
   const put = (elements) => {
     const drawn = renderSurface(root, elements, { onAction: (line) => requests[line]?.() });
     for (const [id, nodes] of Object.entries(mounts)) {

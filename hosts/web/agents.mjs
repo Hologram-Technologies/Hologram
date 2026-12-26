@@ -36,7 +36,7 @@ function namesFrame() {
 }
 import { namesHands, withWebTools } from "./agent-web-tools.mjs";
 import { phraseBook , fixedWords } from "./agent-phrases.mjs";
-import { openSkills, skillSettings, withSkills } from "./q-skills.mjs";
+import { dismissDropped, droppedSkills, openSkills, skillSettings, withSkills } from "./q-skills.mjs";
 import { labelOf as skillLabelOf } from "./store.mjs";
 import { openPairs } from "./agent-pairs.mjs";
 import { finder } from "./agents-find.mjs";
@@ -965,7 +965,7 @@ $("customize").addEventListener("click", async () => {
   settingsOpened ??= (async () => {
     const h = await library();
     const { agentPanel } = await import("./agent-panel.mjs");
-    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, pairs: pairsOf(h), plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), addSkill: (name) => addSkillNamed(h, name) });
+    return agentPanel({ root: $("settings-root"), secrets: state.vault.secrets, store: h.store, space: HOME, pairs: pairsOf(h), plugins: await pluginsOf(h), kit: () => fetch(new URL("./plugins/surface-kit.holo", import.meta.url)).then((r) => r.arrayBuffer()), catalogue: catalogueOf(), dropped: { list: () => droppedSkills(h.store), dismiss: () => dismissDropped(h.store) }, addSkill: (name) => addSkillNamed(h, name) });
   })().catch((error) => { settingsOpened = null; say(`The settings could not open: ${error?.message ?? error}`); });
   // The screen as the person's own Hologram has it now, where they have kept a change to its model (followSelf).
   followSelf("none").catch(() => {});

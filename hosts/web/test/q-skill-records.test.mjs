@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
-import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, actClass, SKILL_SCHEMA, lexleanOf, recordOfLexlean } from "../q-skills.mjs";
+import { skillFromRuns, expand, shapeOf, recordFromAsk, openSkills, withSkills, silentOk, callAsks, needsConfirm, leastCaller, said, actClass, SKILL_SCHEMA, lexleanOf, recordOfLexlean, getText } from "../q-skills.mjs";
 import { agentSession } from "../agent-session.mjs";
 
 const TOOLS = new Set(["web.open", "web.read", "web.part", "web.follow", "machine.run", "machine.look"]);
@@ -184,7 +184,7 @@ test("skill.save is the person's to allow, and a read-only caller cannot save", 
   assert.equal(first.result.skill, "docs <1> -> web.follow words=<1>");
   const [second] = await t.call([ask], { allowed: "write", consent: new Set(["s1"]) });
   assert.equal(second.answer, "ok");
-  assert.equal(recordOfLexlean(new TextDecoder().decode(await store.getBlob(second.result.kept)), TOOLS).from, "agent", "kept as its canonical LexLean text");
+  assert.equal(recordOfLexlean(await getText(store, second.result.kept), TOOLS).from, "agent", "kept as its canonical LexLean text");
   const [ro] = await t.call([{ ...ask, id: "s2" }], { allowed: "read", consent: new Set(["s2"]) });
   assert.equal(ro.answer, "refuse");
   const [bad] = await t.call([{ id: "s3", name: "skill.save", input: { words: "x <a>", calls: [{ tool: "evil.tool", input: {} }] } }], { allowed: "write", consent: new Set(["s3"]) });
@@ -238,7 +238,7 @@ test("skill.run names the skills when several fit, and runs none; core's declare
   assert.equal((await say("skill.save", { words: "prism vectors", calls: [{ tool: "prism.vectors", input: {} }] })).answer, "ok");
 });
 
-test("a skill is one canonical LexLean module: written, read back the same, its label the BLAKE3 of the text; any other text is refused", async () => {
+test("a skill is one canonical LexLean module: written, read back the same, kept as one object; any other text is refused", async () => {
   const r = recordFromAsk({ words: "docs <t> now", calls: [{ tool: "web.open", input: { url: "<t>" } }, { tool: "web.part", input: { part: 0, also: 'a "q" b', flag: true } }] }, { from: "agent", tainted: true, tools: TOOLS });
   const text = lexleanOf(r);
   assert.match(text, /^\\begin\{lexlean\}\{Skill\}/);
@@ -247,7 +247,7 @@ test("a skill is one canonical LexLean module: written, read back the same, its 
   assert.throws(() => recordOfLexlean(text.replace("web.open", "evil.tool"), TOOLS), (e) => e.code === "skill.tool");
   const store = storeNow(), s = openSkills({ store, tools: () => TOOLS });
   const label = await s.save(r);
-  assert.equal(new TextDecoder().decode(await store.getBlob(label)), text);
+  assert.equal(await getText(store, label), text);
   assert.deepEqual((await s.match("docs zig now")).calls[0], { name: "web.open", input: { url: "zig" } });
 });
 
@@ -338,23 +338,4 @@ test("seeds, aliases, nearest words and choices: every tool is a skill at once, 
   assert.match(none.result.nearest[0].said, /machine look/);
   // search the list by words
   assert.match((await say("skill.list", { words: "theme" })).result.skills[0].said, /^theme set/);
-});
-
-test("a skill and the published index are κ-addressed block chains: put, pulled back by CID, checked", async () => {
-  const { putSkill, getSkill, publicationBlocks, skillsFromIndex } = await import("../q-skills.mjs");
-  const { labelOfCid } = await import("../kappa-cid.mjs");
-  const store = storeNow();
-  const r = recordFromAsk({ words: "docs <t>", calls: [{ tool: "web.open", input: { url: "<t>" } }] }, { from: "person", tools: TOOLS });
-  const cid = await putSkill(store, r);
-  assert.equal(labelOfCid(cid).codec, "dag-cbor");
-  assert.deepEqual(await getSkill(store, cid, TOOLS), shapeOf(r, TOOLS));
-  const s = openSkills({ store, tools: () => TOOLS });
-  await s.save(r);
-  await s.save(recordFromAsk({ words: "home page", calls: [{ tool: "web.open", input: { url: "https://my.bank.example/" } }] }, { from: "person", tools: TOOLS }));
-  const pub = await publicationBlocks(s, store);
-  assert.equal(pub.skills.length, 1, "only the publishable one");
-  const back = await skillsFromIndex(store, pub.root, TOOLS);
-  assert.equal(back[0].cid, cid);
-  assert.equal(said(back[0].record), "docs <1> -> web.open url=<1>");
-  assert.equal((await publicationBlocks(s, store)).root, pub.root, "the same skills give the same index CID");
 });
