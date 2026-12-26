@@ -1,0 +1,178 @@
+\begin{lexlean}{Arm64Translate}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64}
+\importmodule{Arm64System}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: translationSettingNotModelled, parameters: [], result: Nat, body: 11}
+
+definition{name: translationFault, parameters: [level : Nat], result: Nat, body: (4 + level)}
+
+definition{name: accessFlagFault, parameters: [level : Nat], result: Nat, body: (8 + level)}
+
+definition{name: permissionFault, parameters: [level : Nat], result: Nat, body: (12 + level)}
+
+structure{name: Walk, type_parameters: [], parameters: [], fields: [{name: level, type: Nat}, {name: table, type: Nat}, {name: entries, type: Nat}, {name: va, type: Nat}, {name: state, type: Nat}, {name: status, type: Nat}, {name: out, type: Nat}, {name: apt, type: Nat}, {name: uxnt, type: Nat}, {name: pxnt, type: Nat}, {name: ap, type: Nat}, {name: uxn, type: Nat}, {name: pxn, type: Nat}, {name: reads, type: (List Nat)}]}
+
+definition{name: levelSize, parameters: [level : Nat], result: Nat, body: (if (level =? 0) then 549755813888 else (if (level =? 1) then 1073741824 else (if (level =? 2) then 2097152 else 4096)))}
+
+definition{name: entryAt, parameters: [w : Walk], result: Nat, body: ((project w table) + (prim multiply 8 (Arm64::field (project w va) (levelSize (project w level)) (project w entries)) : Nat))}
+
+definition{name: tableOf, parameters: [desc : Nat], result: Nat, body: (prim subtract (prim remainder desc 281474976710656 0 : Nat) (prim remainder desc 4096 0 : Nat) : Nat)}
+
+definition{name: outOf, parameters: [desc : Nat, level : Nat, va : Nat], result: Nat, body: ((prim subtract (prim remainder desc 281474976710656 0 : Nat) (prim remainder desc (levelSize level) 0 : Nat) : Nat) + (prim remainder va (levelSize level) 0 : Nat))}
+
+definition{name: orBits, parameters: [a : Nat, b : Nat], result: Nat, body: ((if (((prim remainder a 2 0 : Nat) =? 1) || ((prim remainder b 2 0 : Nat) =? 1)) then 1 else 0) + (if (((prim quotient a 2 0 : Nat) =? 1) || ((prim quotient b 2 0 : Nat) =? 1)) then 2 else 0))}
+
+definition{name: orBit, parameters: [a : Nat, b : Nat], result: Nat, body: (if ((a =? 1) || (b =? 1)) then 1 else 0)}
+
+definition{name: walkStep, parameters: [w : Walk, desc : Nat], result: Walk, body: (let r : (List Nat) := (cons (entryAt w) (project w reads)); (if (not ((project w state) =? 0)) then w else (if ((Arm64::field desc 1 2) =? 0) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (translationFault (project w level)), out := (project w out), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := r}) else (if (((project w level) <? 3) && ((Arm64::field desc 2 2) =? 1)) then (record Walk {level := ((project w level) + 1), table := (tableOf desc), entries := 512, va := (project w va), state := (project w state), status := (project w status), out := (project w out), apt := (orBits (project w apt) (Arm64::field desc 2305843009213693952 4)), uxnt := (orBit (project w uxnt) (Arm64::field desc 1152921504606846976 2)), pxnt := (orBit (project w pxnt) (Arm64::field desc 576460752303423488 2)), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := r}) else (if (((project w level) =? 0) || (((project w level) =? 3) && ((Arm64::field desc 2 2) =? 0))) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (translationFault (project w level)), out := (project w out), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := r}) else (if ((Arm64::field desc 1024 2) =? 0) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (accessFlagFault (project w level)), out := (project w out), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := r}) else (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 1, status := (project w status), out := (outOf desc (project w level) (project w va)), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (Arm64::field desc 64 4), uxn := (Arm64::field desc 18014398509481984 2), pxn := (Arm64::field desc 9007199254740992 2), reads := r})))))))}
+
+definition{name: walkStepSkippingALevel, parameters: [w : Walk, desc : Nat], result: Walk, body: (let r : (List Nat) := (cons (entryAt w) (project w reads)); (if (not ((project w state) =? 0)) then w else (if ((Arm64::field desc 1 2) =? 0) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (translationFault (project w level)), out := (project w out), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := r}) else (if (((project w level) <? 3) && ((Arm64::field desc 2 2) =? 1)) then (record Walk {level := ((project w level) + 2), table := (tableOf desc), entries := 512, va := (project w va), state := (project w state), status := (project w status), out := (project w out), apt := (orBits (project w apt) (Arm64::field desc 2305843009213693952 4)), uxnt := (orBit (project w uxnt) (Arm64::field desc 1152921504606846976 2)), pxnt := (orBit (project w pxnt) (Arm64::field desc 576460752303423488 2)), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := r}) else (if (((project w level) =? 0) || (((project w level) =? 3) && ((Arm64::field desc 2 2) =? 0))) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (translationFault (project w level)), out := (project w out), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := r}) else (if ((Arm64::field desc 1024 2) =? 0) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (accessFlagFault (project w level)), out := (project w out), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := r}) else (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 1, status := (project w status), out := (outOf desc (project w level) (project w va)), apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (Arm64::field desc 64 4), uxn := (Arm64::field desc 18014398509481984 2), pxn := (Arm64::field desc 9007199254740992 2), reads := r})))))))}
+
+definition{name: startLevel, parameters: [bits : Nat], result: Nat, body: (if (39 <? bits) then 0 else (if (30 <? bits) then 1 else 2))}
+
+definition{name: levelShift, parameters: [level : Nat], result: Nat, body: (if (level =? 0) then 39 else (if (level =? 1) then 30 else (if (level =? 2) then 21 else 12)))}
+
+definition{name: startWalk, parameters: [sctlr : Nat, tcr : Nat, ttbr0 : Nat, ttbr1 : Nat, va : Nat], result: Walk, body: (let top : Nat := (prim quotient va 281474976710656 0 : Nat); (let half : Nat := (if (top =? 0) then 0 else (if (top =? 65535) then 1 else 2)); (let txsz : Nat := (if (half =? 0) then (Arm64::field tcr 1 64) else (Arm64::field tcr 65536 64)); (let epd : Nat := (if (half =? 0) then (Arm64::field tcr 128 2) else (Arm64::field tcr 8388608 2)); (let fourK : Bool := (if (half =? 0) then ((Arm64::field tcr 16384 4) =? 0) else ((Arm64::field tcr 1073741824 4) =? 2)); (let ttbr : Nat := (if (half =? 0) then ttbr0 else ttbr1); (if ((Arm64::field sctlr 1 2) =? 0) then (record Walk {level := 0, table := 0, entries := 512, va := va, state := 3, status := 0, out := va, apt := 0, uxnt := 0, pxnt := 0, ap := 0, uxn := 0, pxn := 0, reads := (nil Nat)}) else (if (half =? 2) then (record Walk {level := 0, table := 0, entries := 512, va := va, state := 2, status := (translationFault 0), out := 0, apt := 0, uxnt := 0, pxnt := 0, ap := 0, uxn := 0, pxn := 0, reads := (nil Nat)}) else (if (not fourK) then (record Walk {level := 0, table := 0, entries := 512, va := va, state := 4, status := (translationSettingNotModelled), out := 0, apt := 0, uxnt := 0, pxnt := 0, ap := 0, uxn := 0, pxn := 0, reads := (nil Nat)}) else (if ((txsz <? 16) || (39 <? txsz)) then (record Walk {level := 0, table := 0, entries := 512, va := va, state := 4, status := (translationSettingNotModelled), out := 0, apt := 0, uxnt := 0, pxnt := 0, ap := 0, uxn := 0, pxn := 0, reads := (nil Nat)}) else (let bits : Nat := (prim subtract 64 txsz : Nat); (let inRange : Bool := (if (half =? 0) then (va <? (Arm64::power bits)) else ((prim subtract (Arm64::all) va : Nat) <? (Arm64::power bits))); (if ((epd =? 1) || (not inRange)) then (record Walk {level := 0, table := 0, entries := 512, va := va, state := 2, status := (translationFault 0), out := 0, apt := 0, uxnt := 0, pxnt := 0, ap := 0, uxn := 0, pxn := 0, reads := (nil Nat)}) else (let startAt : Nat := (startLevel bits); (record Walk {level := startAt, table := (prim subtract (prim remainder ttbr 281474976710656 0 : Nat) (prim remainder ttbr 2 0 : Nat) : Nat), entries := (Arm64::power (prim subtract bits (levelShift startAt) : Nat)), va := va, state := 0, status := 0, out := 0, apt := 0, uxnt := 0, pxnt := 0, ap := 0, uxn := 0, pxn := 0, reads := (nil Nat)})))))))))))))))}
+
+definition{name: walkRun, parameters: [fuel : Nat, rows : (List (List Nat)), w : Walk], result: Walk, body: (match fuel | Nat.zero => w | Nat.succ rest => (if ((project w state) =? 0) then (walkRun rest rows (walkStep w (Arm64System::lookupIn rows (entryAt w)))) else w)), recursive_argument: fuel}
+
+definition{name: walkRunSkippingALevel, parameters: [fuel : Nat, rows : (List (List Nat)), w : Walk], result: Walk, body: (match fuel | Nat.zero => w | Nat.succ rest => (if ((project w state) =? 0) then (walkRunSkippingALevel rest rows (walkStepSkippingALevel w (Arm64System::lookupIn rows (entryAt w)))) else w)), recursive_argument: fuel}
+
+definition{name: permits, parameters: [el : Nat, access : Nat, ap : Nat, apt : Nat, uxn : Nat, pxn : Nat, uxnt : Nat, pxnt : Nat, wxn : Nat], result: Nat, body: (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let user : Bool := ((ap1 =? 1) && (at0 =? 0)); (let rd : Bool := ((el =? 1) || user); (let wr : Bool := ((rd && (ap2 =? 0)) && (at1 =? 0)); (let elZeroWritable : Bool := ((user && (ap2 =? 0)) && (at1 =? 0)); (let ex : Bool := (if (el =? 0) then ((uxn =? 0) && (uxnt =? 0)) else (((pxn =? 0) && (pxnt =? 0)) && (not elZeroWritable))); (let ok : Bool := (if (access =? 0) then rd else (if (access =? 1) then wr else (ex && (not ((wxn =? 1) && wr))))); (if ok then 1 else 0)))))))))))}
+
+definition{name: permitsIgnoringTheLevel, parameters: [el : Nat, access : Nat, ap : Nat, apt : Nat, uxn : Nat, pxn : Nat, uxnt : Nat, pxnt : Nat, wxn : Nat], result: Nat, body: (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let user : Bool := ((ap1 =? 1) && (at0 =? 0)); (let rd : Bool := ((1 =? 1) || user); (let wr : Bool := ((rd && (ap2 =? 0)) && (at1 =? 0)); (let elZeroWritable : Bool := ((user && (ap2 =? 0)) && (at1 =? 0)); (let ex : Bool := (if (1 =? 0) then ((uxn =? 0) && (uxnt =? 0)) else (((pxn =? 0) && (pxnt =? 0)) && (not elZeroWritable))); (let ok : Bool := (if (access =? 0) then rd else (if (access =? 1) then wr else (ex && (not ((wxn =? 1) && wr))))); (if ok then 1 else 0)))))))))))}
+
+definition{name: translate, parameters: [sctlr : Nat, tcr : Nat, ttbr0 : Nat, ttbr1 : Nat, el : Nat, access : Nat, va : Nat, rows : (List (List Nat))], result: Walk, body: (let w : Walk := (walkRun 4 rows (startWalk sctlr tcr ttbr0 ttbr1 va)); (if (((project w state) =? 1) && ((permits el access (project w ap) (project w apt) (project w uxn) (project w pxn) (project w uxnt) (project w pxnt) (Arm64::field sctlr 524288 2)) =? 0)) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (permissionFault (project w level)), out := 0, apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := (project w reads)}) else w))}
+
+definition{name: translateSkippingALevel, parameters: [sctlr : Nat, tcr : Nat, ttbr0 : Nat, ttbr1 : Nat, el : Nat, access : Nat, va : Nat, rows : (List (List Nat))], result: Walk, body: (let w : Walk := (walkRunSkippingALevel 4 rows (startWalk sctlr tcr ttbr0 ttbr1 va)); (if (((project w state) =? 1) && ((permits el access (project w ap) (project w apt) (project w uxn) (project w pxn) (project w uxnt) (project w pxnt) (Arm64::field sctlr 524288 2)) =? 0)) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (permissionFault (project w level)), out := 0, apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := (project w reads)}) else w))}
+
+definition{name: translateIgnoringTheLevel, parameters: [sctlr : Nat, tcr : Nat, ttbr0 : Nat, ttbr1 : Nat, el : Nat, access : Nat, va : Nat, rows : (List (List Nat))], result: Walk, body: (let w : Walk := (walkRun 4 rows (startWalk sctlr tcr ttbr0 ttbr1 va)); (if (((project w state) =? 1) && ((permitsIgnoringTheLevel el access (project w ap) (project w apt) (project w uxn) (project w pxn) (project w uxnt) (project w pxnt) (Arm64::field sctlr 524288 2)) =? 0)) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (permissionFault (project w level)), out := 0, apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := (project w reads)}) else w))}
+
+definition{name: checked, parameters: [sctlr : Nat, el : Nat, access : Nat, w : Walk], result: Walk, body: (if (((project w state) =? 1) && ((permits el access (project w ap) (project w apt) (project w uxn) (project w pxn) (project w uxnt) (project w pxnt) (Arm64::field sctlr 524288 2)) =? 0)) then (record Walk {level := (project w level), table := (project w table), entries := (project w entries), va := (project w va), state := 2, status := (permissionFault (project w level)), out := 0, apt := (project w apt), uxnt := (project w uxnt), pxnt := (project w pxnt), ap := (project w ap), uxn := (project w uxn), pxn := (project w pxn), reads := (project w reads)}) else w)}
+
+definition{name: abortClass, parameters: [el : Nat, access : Nat], result: Nat, body: ((if (access =? 2) then 32 else 36) + el)}
+
+definition{name: abortSyndrome, parameters: [el : Nat, access : Nat, status : Nat], result: Nat, body: (Arm64System::esrOf (abortClass el access) (status + (if (access =? 1) then 64 else 0)))}
+
+definition{name: holdsElZeroNeverTouchesDataWithoutUserAccess, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permits el access ap apt uxn pxn uxnt pxnt wxn); (if ((el =? 0) && ((access <? 2) && ((ap1 =? 0) || (at0 =? 1)))) then (p =? 0) else true)))))))))))))))}
+
+definition{name: allHoldsElZeroNeverTouchesDataWithoutUserAccess, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsElZeroNeverTouchesDataWithoutUserAccess k) then (allHoldsElZeroNeverTouchesDataWithoutUserAccess k) else 0)), recursive_argument: n}
+
+definition{name: holdsNothingWritesAReadOnlyPage, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permits el access ap apt uxn pxn uxnt pxnt wxn); (if ((access =? 1) && ((ap2 =? 1) || (at1 =? 1))) then (p =? 0) else true)))))))))))))))}
+
+definition{name: allHoldsNothingWritesAReadOnlyPage, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsNothingWritesAReadOnlyPage k) then (allHoldsNothingWritesAReadOnlyPage k) else 0)), recursive_argument: n}
+
+definition{name: holdsElOneAlwaysReads, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permits el access ap apt uxn pxn uxnt pxnt wxn); (if ((el =? 1) && (access =? 0)) then (p =? 1) else true)))))))))))))))}
+
+definition{name: allHoldsElOneAlwaysReads, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsElOneAlwaysReads k) then (allHoldsElOneAlwaysReads k) else 0)), recursive_argument: n}
+
+definition{name: holdsElZeroNeverRunsUserNeverExecute, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permits el access ap apt uxn pxn uxnt pxnt wxn); (if ((el =? 0) && ((access =? 2) && ((uxn =? 1) || (uxnt =? 1)))) then (p =? 0) else true)))))))))))))))}
+
+definition{name: allHoldsElZeroNeverRunsUserNeverExecute, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsElZeroNeverRunsUserNeverExecute k) then (allHoldsElZeroNeverRunsUserNeverExecute k) else 0)), recursive_argument: n}
+
+definition{name: holdsElOneNeverRunsPrivilegedNeverExecute, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permits el access ap apt uxn pxn uxnt pxnt wxn); (if ((el =? 1) && ((access =? 2) && ((pxn =? 1) || (pxnt =? 1)))) then (p =? 0) else true)))))))))))))))}
+
+definition{name: allHoldsElOneNeverRunsPrivilegedNeverExecute, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsElOneNeverRunsPrivilegedNeverExecute k) then (allHoldsElOneNeverRunsPrivilegedNeverExecute k) else 0)), recursive_argument: n}
+
+definition{name: holdsElOneNeverRunsWhatElZeroMayWrite, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permits el access ap apt uxn pxn uxnt pxnt wxn); (if ((el =? 1) && ((access =? 2) && ((ap =? 1) && (apt =? 0)))) then (p =? 0) else true)))))))))))))))}
+
+definition{name: allHoldsElOneNeverRunsWhatElZeroMayWrite, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsElOneNeverRunsWhatElZeroMayWrite k) then (allHoldsElOneNeverRunsWhatElZeroMayWrite k) else 0)), recursive_argument: n}
+
+definition{name: holdsWritableIsNeverRunUnderWxn, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permits el access ap apt uxn pxn uxnt pxnt wxn); (if ((wxn =? 1) && ((access =? 2) && ((((el =? 1) || ((ap1 =? 1) && (at0 =? 0))) && (ap2 =? 0)) && (at1 =? 0)))) then (p =? 0) else true)))))))))))))))}
+
+definition{name: allHoldsWritableIsNeverRunUnderWxn, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsWritableIsNeverRunUnderWxn k) then (allHoldsWritableIsNeverRunUnderWxn k) else 0)), recursive_argument: n}
+
+definition{name: holdsEveryOtherCaseIsPermitted, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permits el access ap apt uxn pxn uxnt pxnt wxn); (if (((el =? 0) && ((access <? 2) && ((ap1 =? 0) || (at0 =? 1)))) || (((access =? 1) && ((ap2 =? 1) || (at1 =? 1))) || (((el =? 0) && ((access =? 2) && ((uxn =? 1) || (uxnt =? 1)))) || (((el =? 1) && ((access =? 2) && ((pxn =? 1) || (pxnt =? 1)))) || (((el =? 1) && ((access =? 2) && ((ap =? 1) && (apt =? 0)))) || ((wxn =? 1) && ((access =? 2) && ((((el =? 1) || ((ap1 =? 1) && (at0 =? 0))) && (ap2 =? 0)) && (at1 =? 0))))))))) then true else (p =? 1))))))))))))))))}
+
+definition{name: allHoldsEveryOtherCaseIsPermitted, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsEveryOtherCaseIsPermitted k) then (allHoldsEveryOtherCaseIsPermitted k) else 0)), recursive_argument: n}
+
+definition{name: holdsElZeroNeverTouchesDataWithoutUserAccessIgnoringTheLevel, parameters: [c : Nat], result: Bool, body: (let el : Nat := (Arm64::field c 1 2); (let access : Nat := (Arm64::field c 2 3); (let ap : Nat := (Arm64::field c 6 4); (let apt : Nat := (Arm64::field c 24 4); (let uxn : Nat := (Arm64::field c 96 2); (let pxn : Nat := (Arm64::field c 192 2); (let uxnt : Nat := (Arm64::field c 384 2); (let pxnt : Nat := (Arm64::field c 768 2); (let wxn : Nat := (Arm64::field c 1536 2); (let ap1 : Nat := (prim remainder ap 2 0 : Nat); (let ap2 : Nat := (prim quotient ap 2 0 : Nat); (let at0 : Nat := (prim remainder apt 2 0 : Nat); (let at1 : Nat := (prim quotient apt 2 0 : Nat); (let p : Nat := (permitsIgnoringTheLevel el access ap apt uxn pxn uxnt pxnt wxn); (if ((el =? 0) && ((access <? 2) && ((ap1 =? 0) || (at0 =? 1)))) then (p =? 0) else true)))))))))))))))}
+
+definition{name: allHoldsElZeroNeverTouchesDataWithoutUserAccessIgnoringTheLevel, parameters: [n : Nat], result: Nat, body: (match n | Nat.zero => 1 | Nat.succ k => (if (holdsElZeroNeverTouchesDataWithoutUserAccessIgnoringTheLevel k) then (allHoldsElZeroNeverTouchesDataWithoutUserAccessIgnoringTheLevel k) else 0)), recursive_argument: n}
+
+definition{name: exampleTables, parameters: [], result: (List (List Nat)), body: (cons (cons 4096 (cons 8195 (nil Nat))) (cons (cons 8192 (cons 12291 (nil Nat))) (cons (cons 8200 (cons 1073742913 (nil Nat))) (cons (cons 12288 (cons 16387 (nil Nat))) (cons (cons 12296 (cons 2147484801 (nil Nat))) (cons (cons 16392 (cons 18014398509519875 (nil Nat))) (cons (cons 16400 (cons 40963 (nil Nat))) (nil (List Nat)))))))))}
+
+theorem{name: elZeroNeverTouchesDataWithoutUserAccess, parameters: [], statement: ((allHoldsElZeroNeverTouchesDataWithoutUserAccess 3072) = 1), proof: decide{}, axioms: []}
+
+theorem{name: nothingWritesAReadOnlyPage, parameters: [], statement: ((allHoldsNothingWritesAReadOnlyPage 3072) = 1), proof: decide{}, axioms: []}
+
+theorem{name: elOneAlwaysReads, parameters: [], statement: ((allHoldsElOneAlwaysReads 3072) = 1), proof: decide{}, axioms: []}
+
+theorem{name: elZeroNeverRunsUserNeverExecute, parameters: [], statement: ((allHoldsElZeroNeverRunsUserNeverExecute 3072) = 1), proof: decide{}, axioms: []}
+
+theorem{name: elOneNeverRunsPrivilegedNeverExecute, parameters: [], statement: ((allHoldsElOneNeverRunsPrivilegedNeverExecute 3072) = 1), proof: decide{}, axioms: []}
+
+theorem{name: elOneNeverRunsWhatElZeroMayWrite, parameters: [], statement: ((allHoldsElOneNeverRunsWhatElZeroMayWrite 3072) = 1), proof: decide{}, axioms: []}
+
+theorem{name: writableIsNeverRunUnderWxn, parameters: [], statement: ((allHoldsWritableIsNeverRunUnderWxn 3072) = 1), proof: decide{}, axioms: []}
+
+theorem{name: everyOtherCaseIsPermitted, parameters: [], statement: ((allHoldsEveryOtherCaseIsPermitted 3072) = 1), proof: decide{}, axioms: []}
+
+theorem{name: aCheckThatIgnoresTheLevelIsCaught, parameters: [], statement: ((allHoldsElZeroNeverTouchesDataWithoutUserAccessIgnoringTheLevel 3072) = 0), proof: decide{}, axioms: []}
+
+theorem{name: aPageMapsItsAddress, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 0 4660 (exampleTables)) out) = 37428), proof: decide{}, axioms: []}
+
+theorem{name: theWalkReadsOnlyTheEntriesItsLevelsName, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 0 4660 (exampleTables)) reads) = (cons 16392 (cons 12288 (cons 8192 (cons 4096 (nil Nat)))))), proof: decide{}, axioms: []}
+
+theorem{name: aLevelOneBlockMapsItsAddress, parameters: [], statement: ((project (translate 1 2148532240 4096 0 0 1 1073746484 (exampleTables)) out) = 1073746484), proof: decide{}, axioms: []}
+
+theorem{name: aLevelTwoBlockMapsItsAddress, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 0 2097168 (exampleTables)) out) = 2147483664), proof: decide{}, axioms: []}
+
+theorem{name: theUpperHalfWalksFromTtbrOne, parameters: [], statement: ((project (translate 1 2148532240 0 4096 1 0 18446462598732845620 (exampleTables)) out) = 37428), proof: decide{}, axioms: []}
+
+theorem{name: aThirtyNineBitSpaceStartsAtLevelOne, parameters: [], statement: ((project (translate 1 2148532249 8192 0 1 0 4660 (exampleTables)) reads) = (cons 16392 (cons 12288 (cons 8192 (nil Nat))))), proof: decide{}, axioms: []}
+
+theorem{name: withTheMmuOffAnAddressIsItself, parameters: [], statement: ((project (translate 0 2148532240 4096 0 0 1 1193046 (exampleTables)) out) = 1193046), proof: decide{}, axioms: []}
+
+theorem{name: anInvalidPageIsATranslationFaultAtLevelThree, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 0 0 (exampleTables)) status) = 7), proof: decide{}, axioms: []}
+
+theorem{name: anInvalidTopEntryIsATranslationFaultAtLevelZero, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 0 549755813888 (exampleTables)) status) = 4), proof: decide{}, axioms: []}
+
+theorem{name: anAddressInNeitherHalfIsATranslationFaultAtLevelZero, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 0 281474976710656 (exampleTables)) status) = 4), proof: decide{}, axioms: []}
+
+theorem{name: aDisabledHalfIsATranslationFaultAtLevelZero, parameters: [], statement: ((project (translate 1 2148532368 4096 0 1 0 4660 (exampleTables)) status) = 4), proof: decide{}, axioms: []}
+
+theorem{name: aPageWithoutItsAccessFlagIsAnAccessFlagFault, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 0 8192 (exampleTables)) status) = 11), proof: decide{}, axioms: []}
+
+theorem{name: aSixtyFourKGranuleBelowIsAStopNotAFault, parameters: [], statement: ((project (translate 1 2148548624 4096 0 1 0 4660 (exampleTables)) state) = 4), proof: decide{}, axioms: []}
+
+theorem{name: aSixteenKGranuleBelowIsAStopNotAFault, parameters: [], statement: ((project (translate 1 2148565008 4096 0 1 0 4660 (exampleTables)) state) = 4), proof: decide{}, axioms: []}
+
+theorem{name: aSixteenKGranuleAboveIsAStopNotAFault, parameters: [], statement: ((project (translate 1 1074790416 0 4096 1 0 18446462598732845620 (exampleTables)) state) = 4), proof: decide{}, axioms: []}
+
+theorem{name: aSixtyFourKGranuleAboveIsAStopNotAFault, parameters: [], statement: ((project (translate 1 3222274064 0 4096 1 0 18446462598732845620 (exampleTables)) state) = 4), proof: decide{}, axioms: []}
+
+theorem{name: aTxszOfFifteenIsAStopNotAFault, parameters: [], statement: ((project (translate 1 2148532239 4096 0 1 0 4660 (exampleTables)) state) = 4), proof: decide{}, axioms: []}
+
+theorem{name: aTxszOfFortyIsAStopNotAFault, parameters: [], statement: ((project (translate 1 2148532264 4096 0 1 0 4660 (exampleTables)) state) = 4), proof: decide{}, axioms: []}
+
+theorem{name: anUnmodelledTranslationSettingStopsWithElevenByName, parameters: [], statement: ((project (translate 1 2148548624 4096 0 1 0 4660 (exampleTables)) status) = 11), proof: decide{}, axioms: []}
+
+theorem{name: elZeroReadingAPrivilegedPageIsAPermissionFault, parameters: [], statement: ((project (translate 1 2148532240 4096 0 0 0 4660 (exampleTables)) status) = 15), proof: decide{}, axioms: []}
+
+theorem{name: elOneWritingAReadOnlyBlockIsAPermissionFault, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 1 2097168 (exampleTables)) status) = 14), proof: decide{}, axioms: []}
+
+theorem{name: elOneRunningAUserWritableBlockIsAPermissionFault, parameters: [], statement: ((project (translate 1 2148532240 4096 0 1 2 1073746484 (exampleTables)) status) = 13), proof: decide{}, axioms: []}
+
+theorem{name: aWalkThatSkipsALevelIsCaught, parameters: [], statement: (((project (translateSkippingALevel 1 2148532240 4096 0 1 0 4660 (exampleTables)) out) =? 37428) = false), proof: decide{}, axioms: []}
+
+theorem{name: aWalkThatIgnoresTheLevelLetsElZeroRead, parameters: [], statement: ((project (translateIgnoringTheLevel 1 2148532240 4096 0 0 0 4660 (exampleTables)) status) = 0), proof: decide{}, axioms: []}
+
+theorem{name: aDataAbortFromElZeroIsClassThirtySix, parameters: [], statement: ((abortClass 0 0) = 36), proof: reflexivity{}, axioms: []}
+
+theorem{name: aDataAbortAtElOneIsClassThirtySeven, parameters: [], statement: ((abortClass 1 1) = 37), proof: reflexivity{}, axioms: []}
+
+theorem{name: anInstructionAbortFromElZeroIsClassThirtyTwo, parameters: [], statement: ((abortClass 0 2) = 32), proof: reflexivity{}, axioms: []}
+
+theorem{name: anInstructionAbortAtElOneIsClassThirtyThree, parameters: [], statement: ((abortClass 1 2) = 33), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWriteAbortCarriesWriteNotRead, parameters: [], statement: ((abortSyndrome 0 1 15) = 2449473615), proof: reflexivity{}, axioms: []}
+
+theorem{name: aReadAbortCarriesItsStatusAlone, parameters: [], statement: ((abortSyndrome 1 0 7) = 2516582407), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,6 @@
+name = "PrismArm64step"
+version = "0.1.0"
+defaultTargets = ["PrismArm64step"]
+
+[[lean_lib]]
+name = "PrismArm64step"

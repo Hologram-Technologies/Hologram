@@ -8,16 +8,18 @@ import { cpSync, readFileSync, rmSync } from "node:fs";
 
 const git = (...args) => execFileSync("git", args, { cwd: new URL("..", import.meta.url) }).toString().trim().split("\n");
 process.chdir(git("rev-parse", "--show-toplevel")[0]);
-const ONE = "model/network/hub/app", PAGE = "model/foundation/ui-kit/app", WORDS = "language/prism.arch";
+const ONE = "model/network/hub/app", PAGE = "model/foundation/ui-kit/app", WORDS = "language/prism.arch", MACHINE = "model/compute/arm64/app";
 
 // Not the projects the shell publishes from git (hosts/web/self-source.mjs): those keep their own copies until they can be left out there;
 // nor foundation/integer-only.
 const words = ["foundation/brand/app", "foundation/entry/app", "foundation/home/app", "foundation/legal/app", "foundation/onboarding/app",
-  "foundation/skill/app", "foundation/strings/app", "network/browser/app", "network/hub/site/app", "storage/content-store"].map((to) => `model/${to}`);
+  "foundation/skill/app", "foundation/strings/app", "network/browser/app", "network/hub/site/app", "storage/content-store", "compute/arm64/app"].map((to) => `model/${to}`);
 const rows = [
   ...words.map((to) => [WORDS, to]),
   ...["src/Hub", "src/Foundation", "lakefile.toml", "lake-manifest.json", "lean-toolchain", "prismpm.toml"].map((f) => [f, "model/network/hub/site/app"]),
   ...["Kappa/Release", "Kappa/Storage", "Kappa/Channel", "Kappa/Unreadable", "Kappa/StorageRoute", "Foundation/View/Text/V1/Model"].map((m) => [`src/${m}.lex.tex`, "model/storage/content-store"]),
+  ["src/Kappa/Container.lex.tex", MACHINE], ["src/Kappa/Made.lex.tex", MACHINE], ["src/Kappa/Object.lex.tex", MACHINE],
+  ["src/Foundation/Text.lex.tex", MACHINE], ["src/Foundation/Bytes.lex.tex", MACHINE], ["src/Foundation/View/Text/V1/Model.lex.tex", MACHINE],
   ["src/Home", "model/foundation/home/app"], ["src/Skill", "model/foundation/skill/app"], ["src/SurfaceKit", "model/foundation/ui-kit/app"],
   ...["foundation/home", "foundation/onboarding", "foundation/skill", "foundation/strings", "network/browser"].map((to) => ["view/app.js", `model/${to}/app`, PAGE]),
   ...["home", "onboarding", "skill", "strings"].map((to) => ["view/index.html", `model/foundation/${to}/app`, PAGE]),

@@ -1,0 +1,86 @@
+\begin{lexlean}{ElfLayout}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64Space}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Part, type_parameters: [], parameters: [], fields: [{name: kind, type: Nat}, {name: flags, type: Nat}, {name: offset, type: Nat}, {name: place, type: Nat}, {name: fileSize, type: Nat}, {name: size, type: Nat}]}
+
+structure{name: Layout, type_parameters: [], parameters: [], fields: [{name: entry, type: Nat}, {name: parts, type: (List Part)}]}
+
+definition{name: byteAt, parameters: [file : Bytes, at : Nat], result: Nat, body: (match (prim index file at : (Option UInt8)) | Option.none => 0 | Option.some byte => (prim to_nat byte : Nat))}
+
+definition{name: little, parameters: [amount : Nat, file : Bytes, at : Nat], result: Nat, body: (match amount | Nat.zero => 0 | Nat.succ rest => ((byteAt file at) + (prim multiply 256 (little rest file (at + 1)) : Nat))), recursive_argument: amount}
+
+definition{name: mostParts, parameters: [], result: Nat, body: 16}
+
+definition{name: headOk, parameters: [m0 : Nat, m1 : Nat, m2 : Nat, m3 : Nat, wide : Nat, order : Nat, kind : Nat, machine : Nat, entrySize : Nat, count : Nat, tableAt : Nat, length : Nat], result: Bool, body: (((((m0 =? 127) && (m1 =? 69)) && ((m2 =? 76) && (m3 =? 70))) && (((wide =? 2) && (order =? 1)) && ((kind =? 2) && (machine =? 183)))) && (((entrySize =? 56) && (1 <=? count)) && ((count <=? (mostParts)) && ((tableAt + (prim multiply count 56 : Nat)) <=? length))))}
+
+definition{name: fileHeadOk, parameters: [file : Bytes], result: Bool, body: ((64 <=? (prim length file : Nat)) && (headOk (byteAt file 0) (byteAt file 1) (byteAt file 2) (byteAt file 3) (byteAt file 4) (byteAt file 5) (little 2 file 16) (little 2 file 18) (little 2 file 54) (little 2 file 56) (little 8 file 32) (prim length file : Nat)))}
+
+definition{name: rightsOf, parameters: [flags : Nat], result: Nat, body: (((prim remainder (prim quotient flags 4 0 : Nat) 2 0 : Nat) + (prim multiply 2 (prim remainder (prim quotient flags 2 0 : Nat) 2 0 : Nat) : Nat)) + (prim multiply 4 (prim remainder flags 2 0 : Nat) : Nat))}
+
+definition{name: partOk, parameters: [flags : Nat, rights : Nat, offset : Nat, place : Nat, fileSize : Nat, size : Nat, length : Nat], result: Bool, body: ((((flags <? 8) && (Arm64Space::admits rights)) && ((fileSize <=? size) && (1 <=? size))) && ((((offset + fileSize) <=? length) && ((Arm64Space::lowest) <=? place)) && ((place + size) <=? (Arm64Space::spaceEnd))))}
+
+definition{name: partAt, parameters: [file : Bytes, at : Nat], result: Part, body: (record Part {kind := (little 4 file at), flags := (little 4 file (at + 4)), offset := (little 8 file (at + 8)), place := (little 8 file (at + 16)), fileSize := (little 8 file (at + 32)), size := (little 8 file (at + 40))})}
+
+definition{name: partsAt, parameters: [count : Nat, file : Bytes, at : Nat], result: (List Part), body: (match count | Nat.zero => (nil Part) | Nat.succ rest => (let p : Part := (partAt file at); (if ((project p kind) =? 1) then (cons p (partsAt rest file (at + 56))) else (partsAt rest file (at + 56))))), recursive_argument: count}
+
+definition{name: allPartsOk, parameters: [parts : (List Part), length : Nat], result: Bool, body: (match parts | List.nil => true | List.cons p rest => ((partOk (project p flags) (rightsOf (project p flags)) (project p offset) (project p place) (project p fileSize) (project p size) length) && (allPartsOk rest length))), recursive_argument: parts}
+
+definition{name: pageDown, parameters: [a : Nat], result: Nat, body: (prim multiply (prim quotient a 4096 0 : Nat) 4096 : Nat)}
+
+definition{name: pageUp, parameters: [a : Nat], result: Nat, body: (pageDown (a + 4095))}
+
+definition{name: apart, parameters: [startA : Nat, endA : Nat, startB : Nat, endB : Nat], result: Bool, body: ((endA <=? startB) || (endB <=? startA))}
+
+definition{name: apartFromAll, parameters: [p : Part, others : (List Part)], result: Bool, body: (match others | List.nil => true | List.cons q rest => ((apart (pageDown (project p place)) (pageUp ((project p place) + (project p size))) (pageDown (project q place)) (pageUp ((project q place) + (project q size)))) && (apartFromAll p rest))), recursive_argument: others}
+
+definition{name: allApart, parameters: [parts : (List Part)], result: Bool, body: (match parts | List.nil => true | List.cons p rest => ((apartFromAll p rest) && (allApart rest))), recursive_argument: parts}
+
+definition{name: entryIn, parameters: [entry : Nat, flags : Nat, place : Nat, fileSize : Nat], result: Bool, body: ((((prim remainder flags 2 0 : Nat) =? 1) && ((prim remainder entry 4 0 : Nat) =? 0)) && ((place <=? entry) && ((entry + 4) <=? (place + fileSize))))}
+
+definition{name: entryInAny, parameters: [entry : Nat, parts : (List Part)], result: Bool, body: (match parts | List.nil => false | List.cons p rest => ((entryIn entry (project p flags) (project p place) (project p fileSize)) || (entryInAny entry rest))), recursive_argument: parts}
+
+definition{name: regionsOf, parameters: [parts : (List Part)], result: (List (List Nat)), body: (match parts | List.nil => (nil (List Nat)) | List.cons p rest => (cons (cons (pageDown (project p place)) (cons (pageUp ((project p place) + (project p size))) (cons (rightsOf (project p flags)) (nil Nat)))) (regionsOf rest))), recursive_argument: parts}
+
+definition{name: headWithin, parameters: [file : Bytes, length : Nat], result: Bool, body: (((64 <=? (prim length file : Nat)) && (headOk (byteAt file 0) (byteAt file 1) (byteAt file 2) (byteAt file 3) (byteAt file 4) (byteAt file 5) (little 2 file 16) (little 2 file 18) (little 2 file 54) (little 2 file 56) (little 8 file 32) length)) && (((little 8 file 32) + (prim multiply (little 2 file 56) 56 : Nat)) <=? (prim length file : Nat)))}
+
+definition{name: readWithin, parameters: [file : Bytes, length : Nat], result: (Option Layout), body: (if (not (headWithin file length)) then (ctor Option.none [Layout]) else (let parts : (List Part) := (partsAt (little 2 file 56) file (little 8 file 32)); (let entry : Nat := (little 8 file 24); (if (((allPartsOk parts length) && (allApart parts)) && ((entryInAny entry parts) && (Arm64Space::mapOk (regionsOf parts)))) then (ctor Option.some [Layout] (record Layout {entry := entry, parts := parts})) else (ctor Option.none [Layout])))))}
+
+definition{name: read, parameters: [file : Bytes], result: (Option Layout), body: (readWithin file (prim length file : Nat))}
+
+definition{name: breaksOtherProcessorIsRefused, parameters: [m0 : Nat, m1 : Nat, m2 : Nat, m3 : Nat, wide : Nat, order : Nat, kind : Nat, machine : Nat, entrySize : Nat, count : Nat, tableAt : Nat, length : Nat], result: Bool, body: ((headOk m0 m1 m2 m3 wide order kind machine entrySize count tableAt length) && (not ((((machine =? 183) && (wide =? 2)) && ((order =? 1) && (kind =? 2))) && (((m0 =? 127) && (m1 =? 69)) && ((m2 =? 76) && (m3 =? 70))))))}
+
+theorem{name: otherProcessorIsRefused, parameters: [m0 : Nat, m1 : Nat, m2 : Nat, m3 : Nat, wide : Nat, order : Nat, kind : Nat, machine : Nat, entrySize : Nat, count : Nat, tableAt : Nat, length : Nat], statement: ((breaksOtherProcessorIsRefused m0 m1 m2 m3 wide order kind machine entrySize count tableAt length) = false), proof: linear_arithmetic{definitions: [breaksOtherProcessorIsRefused, headOk, mostParts]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTableLiesInsideTheFile, parameters: [m0 : Nat, m1 : Nat, m2 : Nat, m3 : Nat, wide : Nat, order : Nat, kind : Nat, machine : Nat, entrySize : Nat, count : Nat, tableAt : Nat, length : Nat], result: Bool, body: ((headOk m0 m1 m2 m3 wide order kind machine entrySize count tableAt length) && (not ((((1 <=? count) && (count <=? 16)) && ((tableAt + (prim multiply count 56 : Nat)) <=? length)) && (entrySize =? 56))))}
+
+theorem{name: tableLiesInsideTheFile, parameters: [m0 : Nat, m1 : Nat, m2 : Nat, m3 : Nat, wide : Nat, order : Nat, kind : Nat, machine : Nat, entrySize : Nat, count : Nat, tableAt : Nat, length : Nat], statement: ((breaksTableLiesInsideTheFile m0 m1 m2 m3 wide order kind machine entrySize count tableAt length) = false), proof: linear_arithmetic{definitions: [breaksTableLiesInsideTheFile, headOk, mostParts]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRightsAreTheListedBits, parameters: [], result: Bool, body: (not (((((rightsOf 0) =? 0) && ((rightsOf 1) =? 4)) && (((rightsOf 2) =? 2) && ((rightsOf 3) =? 6))) && ((((rightsOf 4) =? 1) && ((rightsOf 5) =? 5)) && (((rightsOf 6) =? 3) && ((rightsOf 7) =? 7)))))}
+
+theorem{name: rightsAreTheListedBits, parameters: [], statement: ((breaksRightsAreTheListedBits) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWritableAndRunnableIsRefused, parameters: [flags : Nat, rights : Nat, offset : Nat, place : Nat, fileSize : Nat, size : Nat, length : Nat], result: Bool, body: ((partOk flags rights offset place fileSize size length) && (6 <=? rights))}
+
+theorem{name: writableAndRunnableIsRefused, parameters: [flags : Nat, rights : Nat, offset : Nat, place : Nat, fileSize : Nat, size : Nat, length : Nat], statement: ((breaksWritableAndRunnableIsRefused flags rights offset place fileSize size length) = false), proof: linear_arithmetic{definitions: [Arm64Space::admits, breaksWritableAndRunnableIsRefused, partOk]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPartLiesInsideFileAndSpace, parameters: [flags : Nat, rights : Nat, offset : Nat, place : Nat, fileSize : Nat, size : Nat, length : Nat], result: Bool, body: ((partOk flags rights offset place fileSize size length) && (not (((((offset + fileSize) <=? length) && (fileSize <=? size)) && (flags <? 8)) && ((65536 <=? place) && (((place + size) <=? 16777216) && (place <? (place + size)))))))}
+
+theorem{name: partLiesInsideFileAndSpace, parameters: [flags : Nat, rights : Nat, offset : Nat, place : Nat, fileSize : Nat, size : Nat, length : Nat], statement: ((breaksPartLiesInsideFileAndSpace flags rights offset place fileSize size length) = false), proof: linear_arithmetic{definitions: [Arm64Space::lowest, Arm64Space::spaceEnd, breaksPartLiesInsideFileAndSpace, partOk]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksApartPartsShareNoPlace, parameters: [startA : Nat, endA : Nat, startB : Nat, endB : Nat, at : Nat], result: Bool, body: ((apart startA endA startB endB) && (((startA <=? at) && (at <? endA)) && ((startB <=? at) && (at <? endB))))}
+
+theorem{name: apartPartsShareNoPlace, parameters: [startA : Nat, endA : Nat, startB : Nat, endB : Nat, at : Nat], statement: ((breaksApartPartsShareNoPlace startA endA startB endB at) = false), proof: linear_arithmetic{definitions: [apart, breaksApartPartsShareNoPlace]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPartsOneAfterAnotherAreApart, parameters: [startA : Nat, endA : Nat, startB : Nat, endB : Nat], result: Bool, body: (((endA <=? startB) || (endB <=? startA)) && (not (apart startA endA startB endB)))}
+
+theorem{name: partsOneAfterAnotherAreApart, parameters: [startA : Nat, endA : Nat, startB : Nat, endB : Nat], statement: ((breaksPartsOneAfterAnotherAreApart startA endA startB endB) = false), proof: linear_arithmetic{definitions: [apart, breaksPartsOneAfterAnotherAreApart]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEntryIsRunnableCodeInTheFile, parameters: [entry : Nat, flags : Nat, place : Nat, fileSize : Nat], result: Bool, body: ((entryIn entry flags place fileSize) && (not ((((place <=? entry) && (entry <? (place + fileSize))) && ((prim remainder flags 2 0 : Nat) =? 1)) && ((prim remainder entry 4 0 : Nat) =? 0))))}
+
+theorem{name: entryIsRunnableCodeInTheFile, parameters: [entry : Nat, flags : Nat, place : Nat, fileSize : Nat], statement: ((breaksEntryIsRunnableCodeInTheFile entry flags place fileSize) = false), proof: linear_arithmetic{definitions: [breaksEntryIsRunnableCodeInTheFile, entryIn]}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}

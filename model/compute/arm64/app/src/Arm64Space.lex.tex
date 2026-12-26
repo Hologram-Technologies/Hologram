@@ -1,0 +1,80 @@
+\begin{lexlean}{Arm64Space}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: lowest, parameters: [], result: Nat, body: 65536}
+
+definition{name: spaceEnd, parameters: [], result: Nat, body: 16777216}
+
+definition{name: admits, parameters: [rights : Nat], result: Bool, body: (rights <? 6)}
+
+definition{name: holdsRight, parameters: [rights : Nat, need : Nat], result: Bool, body: ((prim remainder (prim quotient rights need 0 : Nat) 2 0 : Nat) =? 1)}
+
+definition{name: regionOk, parameters: [start : Nat, finish : Nat, rights : Nat], result: Bool, body: (((lowest) <=? start) && ((start <? finish) && ((finish <=? (spaceEnd)) && (((prim remainder start 4096 0 : Nat) =? 0) && (((prim remainder finish 4096 0 : Nat) =? 0) && (admits rights))))))}
+
+definition{name: within, parameters: [start : Nat, finish : Nat, at : Nat], result: Bool, body: ((start <=? at) && (at <? finish))}
+
+definition{name: changed, parameters: [old : Nat, asked : Nat], result: Nat, body: (if (admits asked) then asked else old)}
+
+definition{name: part, parameters: [region : (List Nat), i : Nat], result: Nat, body: (match (prim index region i : (Option Nat)) | Option.none => 0 | Option.some found => found)}
+
+definition{name: rightsAt, parameters: [regions : (List (List Nat)), at : Nat], result: Nat, body: (match regions | List.nil => 0 | List.cons region others => (if (within (part region 0) (part region 1) at) then (part region 2) else (rightsAt others at))), recursive_argument: regions}
+
+definition{name: mapOk, parameters: [regions : (List (List Nat))], result: Bool, body: (match regions | List.nil => (0 =? 0) | List.cons region others => ((regionOk (part region 0) (part region 1) (part region 2)) && (mapOk others))), recursive_argument: regions}
+
+definition{name: allowed, parameters: [regions : (List (List Nat)), need : Nat, place : Nat, size : Nat], result: Bool, body: ((0 <? size) && ((holdsRight (rightsAt regions place) need) && (holdsRight (rightsAt regions (prim subtract (place + size) 1 : Nat)) need)))}
+
+definition{name: breaksNoByteWritableAndRunnable, parameters: [rights : Nat], result: Bool, body: ((admits rights) && ((holdsRight rights 2) && (holdsRight rights 4)))}
+
+theorem{name: noByteWritableAndRunnable, parameters: [rights : Nat], statement: ((breaksNoByteWritableAndRunnable rights) = false), proof: linear_arithmetic{definitions: [admits, breaksNoByteWritableAndRunnable, holdsRight]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRegionKeepsTheRule, parameters: [start : Nat, finish : Nat, rights : Nat], result: Bool, body: ((regionOk start finish rights) && ((holdsRight rights 2) && (holdsRight rights 4)))}
+
+theorem{name: regionKeepsTheRule, parameters: [start : Nat, finish : Nat, rights : Nat], statement: ((breaksRegionKeepsTheRule start finish rights) = false), proof: linear_arithmetic{definitions: [admits, breaksRegionKeepsTheRule, holdsRight, regionOk]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRegionStaysInsideTheSpace, parameters: [start : Nat, finish : Nat, rights : Nat], result: Bool, body: ((regionOk start finish rights) && ((start <? 65536) || ((16777216 <? finish) || (finish <=? start))))}
+
+theorem{name: regionStaysInsideTheSpace, parameters: [start : Nat, finish : Nat, rights : Nat], statement: ((breaksRegionStaysInsideTheSpace start finish rights) = false), proof: linear_arithmetic{definitions: [breaksRegionStaysInsideTheSpace, lowest, regionOk, spaceEnd]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRegionIsWholePages, parameters: [start : Nat, finish : Nat, rights : Nat], result: Bool, body: ((regionOk start finish rights) && (not (((prim remainder start 4096 0 : Nat) =? 0) && ((prim remainder finish 4096 0 : Nat) =? 0))))}
+
+theorem{name: regionIsWholePages, parameters: [start : Nat, finish : Nat, rights : Nat], statement: ((breaksRegionIsWholePages start finish rights) = false), proof: linear_arithmetic{definitions: [breaksRegionIsWholePages, regionOk]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksChangeKeepsTheRule, parameters: [old : Nat, asked : Nat], result: Bool, body: ((admits old) && (not (admits (changed old asked))))}
+
+theorem{name: changeKeepsTheRule, parameters: [old : Nat, asked : Nat], statement: ((breaksChangeKeepsTheRule old asked) = false), proof: linear_arithmetic{definitions: [admits, breaksChangeKeepsTheRule, changed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksRefusedChangeChangesNothing, parameters: [old : Nat, asked : Nat], result: Bool, body: ((not (admits asked)) && (not ((changed old asked) =? old)))}
+
+theorem{name: refusedChangeChangesNothing, parameters: [old : Nat, asked : Nat], statement: ((breaksRefusedChangeChangesNothing old asked) = false), proof: linear_arithmetic{definitions: [admits, breaksRefusedChangeChangesNothing, changed]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNoRightsAllowNothing, parameters: [rights : Nat], result: Bool, body: ((rights =? 0) && ((holdsRight rights 1) || ((holdsRight rights 2) || (holdsRight rights 4))))}
+
+theorem{name: noRightsAllowNothing, parameters: [rights : Nat], statement: ((breaksNoRightsAllowNothing rights) = false), proof: linear_arithmetic{definitions: [breaksNoRightsAllowNothing, holdsRight]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWithinIsInside, parameters: [start : Nat, finish : Nat, at : Nat], result: Bool, body: ((within start finish at) && ((at <? start) || (finish <=? at)))}
+
+theorem{name: withinIsInside, parameters: [start : Nat, finish : Nat, at : Nat], statement: ((breaksWithinIsInside start finish at) = false), proof: linear_arithmetic{definitions: [breaksWithinIsInside, within]}, axioms: [Quot.sound, propext]}
+definition{name: breaksEachRightIsItsOwnBit, parameters: [], result: Bool, body: (not ((not (holdsRight 0 1)) && ((not (holdsRight 0 2)) && ((not (holdsRight 0 4)) && ((holdsRight 1 1) && ((not (holdsRight 1 2)) && ((not (holdsRight 1 4)) && ((not (holdsRight 2 1)) && ((holdsRight 2 2) && ((not (holdsRight 2 4)) && ((holdsRight 3 1) && ((holdsRight 3 2) && ((not (holdsRight 3 4)) && ((not (holdsRight 4 1)) && ((not (holdsRight 4 2)) && ((holdsRight 4 4) && ((holdsRight 5 1) && ((not (holdsRight 5 2)) && (holdsRight 5 4)))))))))))))))))))}
+
+theorem{name: eachRightIsItsOwnBit, parameters: [], statement: ((breaksEachRightIsItsOwnBit) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSpaceEdgesAreExact, parameters: [], result: Bool, body: (not (((lowest) =? 65536) && ((spaceEnd) =? 16777216)))}
+
+theorem{name: spaceEdgesAreExact, parameters: [], statement: ((breaksSpaceEdgesAreExact) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksGoodRegionIsAdmitted, parameters: [start : Nat, finish : Nat, rights : Nat], result: Bool, body: ((65536 <=? start) && ((start <? finish) && ((finish <=? 16777216) && (((prim remainder start 4096 0 : Nat) =? 0) && (((prim remainder finish 4096 0 : Nat) =? 0) && ((rights <? 6) && (not (regionOk start finish rights))))))))}
+
+theorem{name: goodRegionIsAdmitted, parameters: [start : Nat, finish : Nat, rights : Nat], statement: ((breaksGoodRegionIsAdmitted start finish rights) = false), proof: linear_arithmetic{definitions: [admits, breaksGoodRegionIsAdmitted, lowest, regionOk, spaceEnd]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksInsideIsWithin, parameters: [start : Nat, finish : Nat, at : Nat], result: Bool, body: ((start <=? at) && ((at <? finish) && (not (within start finish at))))}
+
+theorem{name: insideIsWithin, parameters: [start : Nat, finish : Nat, at : Nat], statement: ((breaksInsideIsWithin start finish at) = false), proof: linear_arithmetic{definitions: [breaksInsideIsWithin, within]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAdmittedChangeIsTaken, parameters: [old : Nat, asked : Nat], result: Bool, body: ((admits asked) && (not ((changed old asked) =? asked)))}
+
+theorem{name: admittedChangeIsTaken, parameters: [old : Nat, asked : Nat], statement: ((breaksAdmittedChangeIsTaken old asked) = false), proof: linear_arithmetic{definitions: [admits, breaksAdmittedChangeIsTaken, changed]}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}

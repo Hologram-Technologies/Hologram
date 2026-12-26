@@ -1,0 +1,154 @@
+\begin{lexlean}{Arm64Proofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64}
+\importmodule{Arm64Block}
+\importmodule{Arm64Run}
+\importmodule{Arm64Session}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: signedKey, parameters: [h : Nat, a : Nat], result: Nat, body: (if (a <? h) then (a + h) else (prim subtract a h : Nat))}
+
+definition{name: breaksAddFits, parameters: [h : Nat, a : Nat, b : Nat, k : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && ((k <=? 1) && (not ((Arm64::adds (prim subtract (h + h) 1 : Nat) a b k) <? (h + h))))))}
+
+theorem{name: addFits, parameters: [h : Nat, a : Nat, b : Nat, k : Nat], statement: ((breaksAddFits h a b k) = false), proof: linear_arithmetic{definitions: [Arm64::adds, breaksAddFits]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSubtractIsExact, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (not ((((Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1) + b) =? a) || (((Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1) + b) =? (a + (h + h)))))))}
+
+theorem{name: subtractIsExact, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksSubtractIsExact h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, breaksSubtractIsExact]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEqualTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (not (((Arm64::zeroFlag (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 1) || (not (a =? b))))))}
+
+theorem{name: equalTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksEqualTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::zeroFlag, breaksEqualTaken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksDifferentNotTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((Arm64::zeroFlag (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 1) && (not (a =? b)))))}
+
+theorem{name: differentNotTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksDifferentNotTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::zeroFlag, breaksDifferentNotTaken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLowerTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && ((a <? b) && ((Arm64::carryFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1) =? 1))))}
+
+theorem{name: lowerTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksLowerTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::carryFlag, Arm64::inverse, breaksLowerTaken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNotLowerNotTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && ((b <=? a) && ((Arm64::carryFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1) =? 0))))}
+
+theorem{name: notLowerNotTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksNotLowerNotTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::carryFlag, Arm64::inverse, breaksNotLowerNotTaken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignedLessTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((signedKey h a) <? (signedKey h b)) && ((Arm64::top (prim subtract (h + h) 1 : Nat) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? (Arm64::overflowFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1))))))}
+
+theorem{name: signedLessTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksSignedLessTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::overflowFlag, Arm64::top, breaksSignedLessTaken, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignedNotLessNotTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((signedKey h b) <=? (signedKey h a)) && (not ((Arm64::top (prim subtract (h + h) 1 : Nat) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? (Arm64::overflowFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)))))))}
+
+theorem{name: signedNotLessNotTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksSignedNotLessNotTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::overflowFlag, Arm64::top, breaksSignedNotLessNotTaken, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWrittenIsNeverRun, parameters: [place : Nat, size : Nat, at : Nat], result: Bool, body: ((Arm64::writable place size) && ((place <=? at) && ((at <? (place + size)) && (Arm64::mayRun at))))}
+
+theorem{name: writtenIsNeverRun, parameters: [place : Nat, size : Nat, at : Nat], statement: ((breaksWrittenIsNeverRun place size at) = false), proof: linear_arithmetic{definitions: [Arm64::mayRun, Arm64::memoryEnd, Arm64::writable, Arm64::writeFrom, breaksWrittenIsNeverRun]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWritesStayInside, parameters: [place : Nat, size : Nat], result: Bool, body: ((Arm64::writable place size) && (not ((place + size) <=? 262144)))}
+
+theorem{name: writesStayInside, parameters: [place : Nat, size : Nat], statement: ((breaksWritesStayInside place size) = false), proof: linear_arithmetic{definitions: [Arm64::memoryEnd, Arm64::writable, Arm64::writeFrom, breaksWritesStayInside]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReadsStayInside, parameters: [place : Nat, size : Nat], result: Bool, body: ((Arm64::inMemory place size) && (not ((place + size) <=? 262144)))}
+
+theorem{name: readsStayInside, parameters: [place : Nat, size : Nat], statement: ((breaksReadsStayInside place size) = false), proof: linear_arithmetic{definitions: [Arm64::inMemory, Arm64::memoryEnd, breaksReadsStayInside]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLowestAddressesRefused, parameters: [place : Nat, size : Nat], result: Bool, body: ((place <? 256) && ((Arm64::inMemory place size) || ((Arm64::writable place size) || (Arm64::mayRun place))))}
+
+theorem{name: lowestAddressesRefused, parameters: [place : Nat, size : Nat], statement: ((breaksLowestAddressesRefused place size) = false), proof: linear_arithmetic{definitions: [Arm64::inMemory, Arm64::mayRun, Arm64::memoryEnd, Arm64::writable, Arm64::writeFrom, breaksLowestAddressesRefused]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAddMatchesStep, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (not ((Arm64Block::wasmAdd h a b) =? (Arm64::adds (prim subtract (h + h) 1 : Nat) a b 0)))))}
+
+theorem{name: addMatchesStep, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksAddMatchesStep h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64Block::wasmAdd, breaksAddMatchesStep]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSubtractMatchesStep, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (not ((Arm64Block::wasmSub h a b) =? (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)))))}
+
+theorem{name: subtractMatchesStep, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksSubtractMatchesStep h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64Block::wasmSub, breaksSubtractMatchesStep]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksHigherTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && ((b <? a) && (not (((Arm64::carryFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1) =? 1) && ((Arm64::zeroFlag (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 0))))))}
+
+theorem{name: higherTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksHigherTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::carryFlag, Arm64::inverse, Arm64::zeroFlag, breaksHigherTaken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNotHigherNotTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && ((a <=? b) && (((Arm64::carryFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1) =? 1) && ((Arm64::zeroFlag (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 0)))))}
+
+theorem{name: notHigherNotTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksNotHigherNotTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::carryFlag, Arm64::inverse, Arm64::zeroFlag, breaksNotHigherNotTaken]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignedGreaterTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((signedKey h b) <? (signedKey h a)) && (not (((Arm64::zeroFlag (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 0) && ((Arm64::top (prim subtract (h + h) 1 : Nat) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? (Arm64::overflowFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1))))))))}
+
+theorem{name: signedGreaterTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksSignedGreaterTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::overflowFlag, Arm64::top, Arm64::zeroFlag, breaksSignedGreaterTaken, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignedNotGreaterNotTaken, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((signedKey h a) <=? (signedKey h b)) && (((Arm64::zeroFlag (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 0) && ((Arm64::top (prim subtract (h + h) 1 : Nat) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? (Arm64::overflowFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)))))))}
+
+theorem{name: signedNotGreaterNotTaken, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksSignedNotGreaterNotTaken h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::overflowFlag, Arm64::top, Arm64::zeroFlag, breaksSignedNotGreaterNotTaken, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFlagsComeBack, parameters: [below : Nat], result: Bool, body: (match below | Nat.zero => false | Nat.succ f => ((not ((Arm64::packed (prim quotient f 8 0 : Nat) (prim remainder (prim quotient f 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient f 2 0 : Nat) 2 0 : Nat) (prim remainder f 2 0 : Nat)) =? f)) || (breaksFlagsComeBack f))), recursive_argument: below}
+
+theorem{name: flagsComeBack, parameters: [], statement: ((breaksFlagsComeBack 16) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSleepsOnlyWhenWaiting, parameters: [state : Nat, event : Nat, value : Nat], result: Bool, body: (((Arm64Session::action state event value) =? 4) && (not (state =? 2)))}
+
+theorem{name: sleepsOnlyWhenWaiting, parameters: [state : Nat, event : Nat, value : Nat], statement: ((breaksSleepsOnlyWhenWaiting state event value) = false), proof: linear_arithmetic{definitions: [Arm64Session::action, breaksSleepsOnlyWhenWaiting]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNewEngineOnlyWhenWaiting, parameters: [state : Nat, event : Nat, value : Nat], result: Bool, body: (((Arm64Session::action state event value) =? 5) && (not (state =? 2)))}
+
+theorem{name: newEngineOnlyWhenWaiting, parameters: [state : Nat, event : Nat, value : Nat], statement: ((breaksNewEngineOnlyWhenWaiting state event value) = false), proof: linear_arithmetic{definitions: [Arm64Session::action, breaksNewEngineOnlyWhenWaiting]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEndedStaysEnded, parameters: [state : Nat, event : Nat, value : Nat], result: Bool, body: ((5 <=? state) && (not (((Arm64Session::nextState state event value) =? state) && ((Arm64Session::action state event value) =? 0))))}
+
+theorem{name: endedStaysEnded, parameters: [state : Nat, event : Nat, value : Nat], statement: ((breaksEndedStaysEnded state event value) = false), proof: linear_arithmetic{definitions: [Arm64Session::action, Arm64Session::nextState, breaksEndedStaysEnded]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStopEndsTheCommand, parameters: [value : Nat], result: Bool, body: ((Arm64Session::nextState 3 3 value) =? 1)}
+
+theorem{name: stopEndsTheCommand, parameters: [value : Nat], statement: ((breaksStopEndsTheCommand value) = false), proof: linear_arithmetic{definitions: [Arm64Session::nextState, breaksStopEndsTheCommand]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFailedSleepStaysAwake, parameters: [value : Nat], result: Bool, body: (not ((Arm64Session::nextState 4 7 value) =? 2))}
+
+theorem{name: failedSleepStaysAwake, parameters: [value : Nat], statement: ((breaksFailedSleepStaysAwake value) = false), proof: linear_arithmetic{definitions: [Arm64Session::nextState, breaksFailedSleepStaysAwake]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTurnStaysInBounds, parameters: [steps : Nat, ms : Nat], result: Bool, body: ((1000 <=? steps) && ((steps <=? 256000000) && (not ((1000 <=? (Arm64Session::nextSteps steps ms)) && ((Arm64Session::nextSteps steps ms) <=? 256000000)))))}
+
+theorem{name: turnStaysInBounds, parameters: [steps : Nat, ms : Nat], statement: ((breaksTurnStaysInBounds steps ms) = false), proof: linear_arithmetic{definitions: [Arm64Session::nextSteps, breaksTurnStaysInBounds]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSaysOnlyWhatMayBeRead, parameters: [which : Nat, a : Nat, place : Nat, size : Nat, waits : Nat], result: Bool, body: (((Arm64Run::callAction which a place size waits) =? 1) && (not ((Arm64::inMemory place (Arm64Run::callValue which a place size waits)) && ((Arm64Run::callValue which a place size waits) <=? 4096))))}
+
+theorem{name: saysOnlyWhatMayBeRead, parameters: [which : Nat, a : Nat, place : Nat, size : Nat, waits : Nat], statement: ((breaksSaysOnlyWhatMayBeRead which a place size waits) = false), proof: linear_arithmetic{definitions: [Arm64::inMemory, Arm64::memoryEnd, Arm64::writable, Arm64::writeFrom, Arm64Run::callAction, Arm64Run::callValue, Arm64Run::smaller, breaksSaysOnlyWhatMayBeRead]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTakesOnlyWhereItMayWrite, parameters: [which : Nat, a : Nat, place : Nat, size : Nat, waits : Nat], result: Bool, body: (((Arm64Run::callAction which a place size waits) =? 2) && (not ((Arm64::writable place (Arm64Run::callValue which a place size waits)) && (((Arm64Run::callValue which a place size waits) <=? 4096) && ((Arm64Run::callValue which a place size waits) <=? waits)))))}
+
+theorem{name: takesOnlyWhereItMayWrite, parameters: [which : Nat, a : Nat, place : Nat, size : Nat, waits : Nat], statement: ((breaksTakesOnlyWhereItMayWrite which a place size waits) = false), proof: linear_arithmetic{definitions: [Arm64::inMemory, Arm64::memoryEnd, Arm64::writable, Arm64::writeFrom, Arm64Run::callAction, Arm64Run::callValue, Arm64Run::smaller, breaksTakesOnlyWhereItMayWrite]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOverflowFlagSetWhenTheSignedDifferenceOverflows, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((((signedKey h b) + h) <=? (signedKey h a)) || ((((signedKey h a) + h) + 1) <=? (signedKey h b))) && ((Arm64::overflowFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 0))))}
+
+theorem{name: overflowFlagSetWhenTheSignedDifferenceOverflows, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksOverflowFlagSetWhenTheSignedDifferenceOverflows h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::overflowFlag, Arm64::top, breaksOverflowFlagSetWhenTheSignedDifferenceOverflows, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOverflowFlagClearWhenItDoesNot, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && ((not ((((signedKey h b) + h) <=? (signedKey h a)) || ((((signedKey h a) + h) + 1) <=? (signedKey h b)))) && ((Arm64::overflowFlag (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 1))))}
+
+theorem{name: overflowFlagClearWhenItDoesNot, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksOverflowFlagClearWhenItDoesNot h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::overflowFlag, Arm64::top, breaksOverflowFlagClearWhenItDoesNot, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: manualConditionTable, parameters: [], result: (List Nat), body: (cons 61680 (cons 3855 (cons 52428 (cons 13107 (cons 65280 (cons 255 (cons 43690 (cons 21845 (cons 3084 (cons 62451 (cons 43605 (cons 21930 (cons 2565 (cons 62970 (cons 65535 (nil Nat))))))))))))))))}
+
+definition{name: maskOf, parameters: [condition : Nat, flags : Nat], result: Nat, body: (match flags | Nat.zero => 0 | Nat.succ f => ((prim multiply (maskOf condition f) 1 : Nat) + (if (Arm64::holdsOf (prim quotient f 8 0 : Nat) (prim remainder (prim quotient f 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient f 2 0 : Nat) 2 0 : Nat) (prim remainder f 2 0 : Nat) condition) then (Arm64::power f) else 0))), recursive_argument: flags}
+
+definition{name: tableFaults, parameters: [table : (List Nat), condition : Nat], result: Nat, body: (match table | List.nil => 0 | List.cons m rest => ((if ((maskOf condition 16) =? m) then 0 else 1) + (tableFaults rest (condition + 1)))), recursive_argument: table}
+
+theorem{name: conditionTableIsTheManuals, parameters: [], statement: ((tableFaults (manualConditionTable) 0) = 0), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNegativeFlagSetWhenAtLeastBButHalfAbove, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((b <=? a) && ((b + h) <=? a)) && ((Arm64::top (prim subtract (h + h) 1 : Nat) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 0))))}
+
+theorem{name: negativeFlagSetWhenAtLeastBButHalfAbove, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksNegativeFlagSetWhenAtLeastBButHalfAbove h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::top, breaksNegativeFlagSetWhenAtLeastBButHalfAbove]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNegativeFlagClearWhenAtLeastBButLessThanHalfAbove, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((b <=? a) && (a <? (b + h))) && ((Arm64::top (prim subtract (h + h) 1 : Nat) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 1))))}
+
+theorem{name: negativeFlagClearWhenAtLeastBButLessThanHalfAbove, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksNegativeFlagClearWhenAtLeastBButLessThanHalfAbove h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::top, breaksNegativeFlagClearWhenAtLeastBButLessThanHalfAbove]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNegativeFlagSetWhenBelowBByAtMostHalf, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((a <? b) && (b <=? (a + h))) && ((Arm64::top (prim subtract (h + h) 1 : Nat) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 0))))}
+
+theorem{name: negativeFlagSetWhenBelowBByAtMostHalf, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksNegativeFlagSetWhenBelowBByAtMostHalf h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::top, breaksNegativeFlagSetWhenBelowBByAtMostHalf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNegativeFlagClearWhenBelowBByMoreThanHalf, parameters: [h : Nat, a : Nat, b : Nat], result: Bool, body: ((a <? (h + h)) && ((b <? (h + h)) && (((a <? b) && ((a + h) <? b)) && ((Arm64::top (prim subtract (h + h) 1 : Nat) (Arm64::adds (prim subtract (h + h) 1 : Nat) a (Arm64::inverse (prim subtract (h + h) 1 : Nat) b) 1)) =? 1))))}
+
+theorem{name: negativeFlagClearWhenBelowBByMoreThanHalf, parameters: [h : Nat, a : Nat, b : Nat], statement: ((breaksNegativeFlagClearWhenBelowBByMoreThanHalf h a b) = false), proof: linear_arithmetic{definitions: [Arm64::adds, Arm64::inverse, Arm64::top, breaksNegativeFlagClearWhenBelowBByMoreThanHalf]}, axioms: [Quot.sound, propext]}
+
+\end{semanticmodule}
+\end{lexlean}
