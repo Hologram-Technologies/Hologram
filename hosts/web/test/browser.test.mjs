@@ -1095,14 +1095,19 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   test(`${name}: a tree edited through the provider is read in the machine, and the reverse, and survives a suspend and a reload`, async () => {
     const browser = await playwright[name].launch();
     try {
-      const page = await browser.newPage();
+      // No service worker, so the terminal's module comes from the network and can be held back (below).
+      const page = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
       const errors = [];
       page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
+      // The terminal is slow to come: Linux is not said to be ready (timings) until its prompt is on the screen, so a
+      // line typed then is never typed before the prompt.
+      await page.route("**/terminal.mjs", async (route) => { await new Promise((done) => setTimeout(done, 3000)); await route.continue(); });
       await page.click("#linux-open");
       await page.waitForFunction(() => window.holospace.linux.timings !== null, null, long);
+      assert.ok((await page.evaluate(() => window.holospace.linux.screen)).includes("holospace:/workspace# "), "the prompt is on the screen when Linux is said to be ready");
       const type = async (line) => { await page.fill("#term-in", line); await page.press("#term-in", "Enter"); };
       const screenHas = (text) => page.waitForFunction((t) => window.holospace.linux.screen.includes(t), text, long);
       // The provider, driven as a workbench drives it: bytes in, bytes out, refusals by code.
