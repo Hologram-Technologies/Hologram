@@ -2511,3 +2511,20 @@ approved = "owner, 2026-12-22, Fuse session: yes (the machine model's production
 [[allowance.file]]
 file = "model/compute/machine/model/production/request.json"
 kappa = "blake3:16bda7b74012ae8cd3809c5832e5dc991fb01d5d76d1033e74bdde23c16f8f21"
+
+# The Linux page, gethologram.ai/linux/: its three hand-written host files, landing in the page's own pull request after this.
+[[allowance]]
+name = "linux-page"
+source = "named"
+rev = "a5a3e6c710dbff60fd150f30cbf672b04efa8eec"
+prefix = ""
+approved = "owner, 2026-12-26, DevOps session: Yes, allow and push (the Linux page's three files by name: linux/index.html 0, linux/page.mjs 4, linux/worker.mjs 13; 17 decisions by meaning)"
+[[allowance.file]]
+file = "hosts/web/linux/index.html"
+kappa = "blake3:b17389c3eb4d527d360bb8a1520861cc3452231ab5eb5df3526900acf3cb7f0c"
+[[allowance.file]]
+file = "hosts/web/linux/page.mjs"
+kappa = "blake3:ed33d57da1fe6e4c8d73c776ad486f9cc9536a5a7c37b9b88bcf849035520952"
+[[allowance.file]]
+file = "hosts/web/linux/worker.mjs"
+kappa = "blake3:24688f41202423cccf81a344d07083e11e518ce6cb3c2d6c055da314ab81f21d"
