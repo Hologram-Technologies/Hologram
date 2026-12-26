@@ -1,7 +1,7 @@
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="model/foundation/brand/generated/Hologram_Banner_White.svg">
-  <img alt="Hologram" src="model/foundation/brand/generated/Hologram_Banner_Black.svg" width="655">
+  <img alt="Hologram" src="model/foundation/brand/generated/Hologram_Banner_Black.svg" width="100%">
 </picture>
 </p>
 
