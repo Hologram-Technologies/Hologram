@@ -1,0 +1,57 @@
+# The repository's governance documents are committed, real text: the files Qortara's starter placed and the ones the
+# owner keeps beside them. The step then deletes GOVERNANCE.md in a copy of the tree and fails unless that copy is
+# refused, so the check is shown able to fail. It proves the files are there, not that anyone follows them. The step
+# is prism-code's own (UOR-Foundation/prismpm, conformance-gate.yml), with Hologram's file names.
+name: governance
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: governance-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  documents:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Check committed governance documents and rejection control
+        shell: bash
+        run: |
+          set -euo pipefail
+          export GIT_NO_REPLACE_OBJECTS=1
+          head=$(git rev-parse HEAD)
+          check_docs() {
+            local tree=$1 file entry metadata path mode kind oid size text_size
+            for file in AGENTS.md CLAUDE.md GOVERNANCE.md SECURITY.md ARCHITECTURE_INDEX.md docs/README.md VERIFICATION.md LICENSE; do
+              entry=$(git ls-tree "$tree" -- "$file") || return 1
+              IFS=$'\t' read -r metadata path <<< "$entry"
+              read -r mode kind oid <<< "$metadata"
+              [[ "$path" = "$file" && "$kind" = blob && ( "$mode" = 100644 || "$mode" = 100755 ) ]] || { echo "Missing or invalid committed document: $file" >&2; return 1; }
+              size=$(git cat-file -s "$oid") || return 1
+              (( size > 0 )) || return 1
+              text_size=$(git cat-file blob "$oid" | LC_ALL=C tr -d '\000' | wc -c) || return 1
+              (( text_size == size )) || return 1
+              git cat-file blob "$oid" | iconv -f UTF-8 -t UTF-8 >/dev/null || return 1
+              git cat-file blob "$oid" | LC_ALL=C grep -a '[^[:space:]]' >/dev/null || return 1
+            done
+          }
+          check_docs "$head"
+          echo "8 governance documents present at $head"
+          temp=$(mktemp -d)
+          trap 'rm -rf "$temp"' EXIT
+          GIT_INDEX_FILE="$temp/index" git read-tree "$head"
+          GIT_INDEX_FILE="$temp/index" git update-index --force-remove GOVERNANCE.md
+          defect=$(GIT_INDEX_FILE="$temp/index" git write-tree)
+          if check_docs "$defect"; then echo "Governance deletion was not rejected" >&2; exit 1; fi
+          echo "Missing GOVERNANCE.md rejected"
