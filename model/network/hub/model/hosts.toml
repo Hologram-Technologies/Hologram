@@ -2516,7 +2516,7 @@ kappa = "blake3:16bda7b74012ae8cd3809c5832e5dc991fb01d5d76d1033e74bdde23c16f8f21
 [[allowance]]
 name = "linux-page"
 source = "named"
-rev = "919ad2baf810243d24cdab24490f6fe607a459f1"
+rev = "8914b01717475cc8eb73840332b5f6745aabe3dc"
 prefix = ""
 approved = "owner, 2026-12-26, DevOps session: Yes, allow and push, twice: the three files, then the two changed ones at their new bytes, the policy first in the page and the release files always asked of the site (linux/index.html 0, linux/page.mjs 4, linux/worker.mjs 13; 17 decisions by meaning)"
 [[allowance.file]]
@@ -2524,7 +2524,7 @@ file = "hosts/web/linux/index.html"
 kappa = "blake3:07c01edf09eefd03d163a6ae00031811e1afd4ef9dcdb2ce12afec862fd07a36"
 [[allowance.file]]
 file = "hosts/web/linux/page.mjs"
-kappa = "blake3:ed33d57da1fe6e4c8d73c776ad486f9cc9536a5a7c37b9b88bcf849035520952"
+kappa = "blake3:9a84ebd4a132e87efd87e8938f1fc465202dfb70f73f94f565458a8842c0d969"
 [[allowance.file]]
 file = "hosts/web/linux/worker.mjs"
 kappa = "blake3:64454d5b9d9f6c7a1f097177857dfbaaf055f72f3f7d564be517189799836985"
