@@ -1,0 +1,424 @@
+\begin{lexlean}{Arm64}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64Space}
+\importmodule{Arm64Memory}
+\title{Text application model}
+\begin{semanticmodule}
+structure{name: Memory, type_parameters: [], parameters: [], fields: [{name: cells, type: (List (List (List Nat)))}, {name: ram, type: (List (List (List (List (List (List (List Nat)))))))}]}
+
+definition{name: word, parameters: [], result: Nat, body: 18446744073709551616}
+
+definition{name: all, parameters: [], result: Nat, body: 18446744073709551615}
+
+definition{name: under, parameters: [m : Nat, a : Nat], result: Nat, body: (if (a <=? m) then a else (let r : Nat := (prim remainder a (m + 1) 0 : Nat); (if (r <=? m) then r else m)))}
+
+definition{name: field, parameters: [code : Nat, low0 : Nat, size : Nat], result: Nat, body: (prim remainder (prim quotient code low0 0 : Nat) size 0 : Nat)}
+
+definition{name: adds, parameters: [m : Nat, a : Nat, b : Nat, k : Nat], result: Nat, body: (let M : Nat := m; (if (k =? 0) then (if ((prim subtract M a : Nat) <? b) then (prim subtract (prim subtract b (prim subtract M a : Nat) : Nat) 1 : Nat) else (prim subtract M (prim subtract (prim subtract M a : Nat) b : Nat) : Nat)) else (if (b <? (prim subtract M a : Nat)) then (prim subtract M (prim subtract (prim subtract (prim subtract M a : Nat) b : Nat) 1 : Nat) : Nat) else (prim subtract b (prim subtract M a : Nat) : Nat))))}
+
+definition{name: inverse, parameters: [m : Nat, a : Nat], result: Nat, body: (prim subtract m a : Nat)}
+
+definition{name: top, parameters: [m : Nat, a : Nat], result: Nat, body: (if (a <? (prim subtract m a : Nat)) then 0 else 1)}
+
+definition{name: zeroFlag, parameters: [a : Nat], result: Nat, body: (if (a =? 0) then 1 else 0)}
+
+definition{name: carryFlag, parameters: [m : Nat, a : Nat, b : Nat, k : Nat], result: Nat, body: (let M : Nat := m; (if (k =? 0) then (if ((prim subtract M a : Nat) <? b) then 1 else 0) else (if (b <? (prim subtract M a : Nat)) then 0 else 1)))}
+
+definition{name: overflowFlag, parameters: [m : Nat, a : Nat, b : Nat, r : Nat], result: Nat, body: (if ((top m a) =? (top m b)) then (if ((top m r) =? (top m a)) then 0 else 1) else 0)}
+
+definition{name: packed, parameters: [n : Nat, z : Nat, c : Nat, v : Nat], result: Nat, body: ((((prim multiply n 8 : Nat) + (prim multiply z 4 : Nat)) + (prim multiply c 2 : Nat)) + v)}
+
+definition{name: flagsOf, parameters: [m : Nat, a : Nat, b : Nat, k : Nat, r : Nat], result: Nat, body: (packed (top m r) (zeroFlag r) (carryFlag m a b k) (overflowFlag m a b r))}
+
+definition{name: holdsOf, parameters: [n : Nat, z : Nat, c : Nat, v : Nat, condition : Nat], result: Bool, body: (if (condition =? 0) then (z =? 1) else (if (condition =? 1) then (z =? 0) else (if (condition =? 2) then (c =? 1) else (if (condition =? 3) then (c =? 0) else (if (condition =? 4) then (n =? 1) else (if (condition =? 5) then (n =? 0) else (if (condition =? 6) then (v =? 1) else (if (condition =? 7) then (v =? 0) else (if (condition =? 8) then ((c =? 1) && (z =? 0)) else (if (condition =? 9) then (not ((c =? 1) && (z =? 0))) else (if (condition =? 10) then (n =? v) else (if (condition =? 11) then (not (n =? v)) else (if (condition =? 12) then ((z =? 0) && (n =? v)) else (if (condition =? 13) then (not ((z =? 0) && (n =? v))) else true))))))))))))))}
+
+definition{name: holds, parameters: [flags : Nat, condition : Nat], result: Bool, body: (holdsOf (prim quotient flags 8 0 : Nat) (prim remainder (prim quotient flags 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient flags 2 0 : Nat) 2 0 : Nat) (prim remainder flags 2 0 : Nat) condition)}
+
+definition{name: power, parameters: [s : Nat], result: Nat, body: (let most : Nat := (prim quotient s 8 0 : Nat); (let least : Nat := (prim remainder s 8 0 : Nat); (if (64 <=? s) then 0 else (prim multiply (if (most <? 4) then (if (most <? 2) then (if (most <? 1) then 1 else 256) else (if (most <? 3) then 65536 else 16777216)) else (if (most <? 6) then (if (most <? 5) then 4294967296 else 1099511627776) else (if (most <? 7) then 281474976710656 else 72057594037927936))) (if (least <? 4) then (if (least <? 2) then (if (least <? 1) then 1 else 2) else (if (least <? 3) then 4 else 8)) else (if (least <? 6) then (if (least <? 5) then 16 else 32) else (if (least <? 7) then 64 else 128))) : Nat))))}
+
+definition{name: power2, parameters: [e : Nat], result: Nat, body: (if (e =? 64) then (word) else (power e))}
+
+definition{name: andTable, parameters: [], result: Bytes, body: 0x00000000000000000000000000000000000100010001000100010001000100010000020200000202000002020000020200010203000102030001020300010203000000000404040400000000040404040001000104050405000100010405040500000202040406060000020204040606000102030405060700010203040506070000000000000000080808080808080800010001000100010809080908090809000002020000020208080a0a08080a0a000102030001020308090a0b08090a0b0000000004040404080808080c0c0c0c0001000104050405080908090c0d0c0d000002020404060608080a0a0c0c0e0e000102030405060708090a0b0c0d0e0f}
+
+definition{name: and4, parameters: [i : Nat], result: Nat, body: (match (prim index (andTable) i : (Option UInt8)) | Option.none => 0 | Option.some byte => (prim to_nat byte : Nat))}
+
+definition{name: andFrom, parameters: [fuel : Nat, a : Nat, b : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (if ((a =? 0) || (b =? 0)) then 0 else ((and4 ((prim multiply (prim remainder a 16 0 : Nat) 16 : Nat) + (prim remainder b 16 0 : Nat))) + (prim multiply (andFrom rest (prim quotient a 16 0 : Nat) (prim quotient b 16 0 : Nat)) 16 : Nat)))), recursive_argument: fuel}
+
+definition{name: bitsAnd, parameters: [a : Nat, b : Nat], result: Nat, body: (andFrom 16 a b)}
+
+definition{name: bitsOr, parameters: [a : Nat, b : Nat], result: Nat, body: (a + (prim subtract b (bitsAnd a b) : Nat))}
+
+definition{name: bitsXor, parameters: [a : Nat, b : Nat], result: Nat, body: (let both : Nat := (bitsAnd a b); ((prim subtract a both : Nat) + (prim subtract b both : Nat)))}
+
+definition{name: maskBits, parameters: [n : Nat], result: Nat, body: (if (64 <=? n) then (all) else (prim subtract (power n) 1 : Nat))}
+
+definition{name: lowBits, parameters: [n : Nat, a : Nat], result: Nat, body: (if (64 <=? n) then a else (prim remainder a (power n) 0 : Nat))}
+
+definition{name: signed, parameters: [m : Nat, p : Nat, a : Nat], result: Nat, body: (if ((a <? (prim subtract p a : Nat)) || (p <=? a)) then a else ((prim subtract m (prim subtract p a : Nat) : Nat) + 1))}
+
+definition{name: shiftLeft, parameters: [m : Nat, a : Nat, s : Nat], result: Nat, body: (if (s =? 0) then (under m a) else (prim multiply (prim remainder a ((prim quotient m (power s) 0 : Nat) + 1) 0 : Nat) (power s) : Nat))}
+
+definition{name: shiftRight, parameters: [a : Nat, s : Nat], result: Nat, body: (prim quotient a (power s) 0 : Nat)}
+
+definition{name: shiftSigned, parameters: [m : Nat, a : Nat, s : Nat], result: Nat, body: (if ((top m a) =? 0) then (shiftRight a s) else (inverse m (shiftRight (inverse m a) s)))}
+
+definition{name: rotate, parameters: [m : Nat, a : Nat, s : Nat], result: Nat, body: (let p : Nat := (power s); (if (s =? 0) then a else ((prim quotient a p 0 : Nat) + (prim multiply (prim remainder a p 0 : Nat) ((prim quotient m p 0 : Nat) + 1) : Nat))))}
+
+definition{name: shiftBy, parameters: [m : Nat, kind : Nat, a : Nat, s : Nat], result: Nat, body: (if (s =? 0) then a else (if (kind =? 0) then (shiftLeft m a s) else (if (kind =? 1) then (shiftRight a s) else (if (kind =? 2) then (shiftSigned m a s) else (rotate m a s)))))}
+
+definition{name: pageOf, parameters: [parts : (List (List (List Nat))), page : Nat], result: (List Nat), body: (match (prim index parts (prim quotient page 32 0 : Nat) : (Option (List (List Nat)))) | Option.none => (nil Nat) | Option.some found => (match (prim index found (prim remainder page 32 0 : Nat) : (Option (List Nat))) | Option.none => (nil Nat) | Option.some cells => cells))}
+
+definition{name: wordAt, parameters: [parts : (List (List (List Nat))), at : Nat], result: Nat, body: (match (prim index (pageOf parts (prim quotient at 32 0 : Nat)) (prim remainder at 32 0 : Nat) : (Option Nat)) | Option.none => 0 | Option.some found => found)}
+
+definition{name: setWord, parameters: [cells : (List Nat), at : Nat, value : Nat], result: (List Nat), body: (match (prim slice cells 0 at : (Option (List Nat))) | Option.none => cells | Option.some before => (match (prim slice cells (at + 1) (prim subtract (prim subtract (prim length cells : Nat) at : Nat) 1 : Nat) : (Option (List Nat))) | Option.none => cells | Option.some behind => (prim append before (cons value behind) : (List Nat))))}
+
+definition{name: setPage, parameters: [cells : (List (List Nat)), at : Nat, value : (List Nat)], result: (List (List Nat)), body: (match (prim slice cells 0 at : (Option (List (List Nat)))) | Option.none => cells | Option.some before => (match (prim slice cells (at + 1) (prim subtract (prim subtract (prim length cells : Nat) at : Nat) 1 : Nat) : (Option (List (List Nat)))) | Option.none => cells | Option.some behind => (prim append before (cons value behind) : (List (List Nat)))))}
+
+definition{name: setPart, parameters: [cells : (List (List (List Nat))), at : Nat, value : (List (List Nat))], result: (List (List (List Nat))), body: (match (prim slice cells 0 at : (Option (List (List (List Nat))))) | Option.none => cells | Option.some before => (match (prim slice cells (at + 1) (prim subtract (prim subtract (prim length cells : Nat) at : Nat) 1 : Nat) : (Option (List (List (List Nat))))) | Option.none => cells | Option.some behind => (prim append before (cons value behind) : (List (List (List Nat))))))}
+
+definition{name: setPageAt, parameters: [parts : (List (List (List Nat))), page : Nat, cells : (List Nat)], result: (List (List (List Nat))), body: (match (prim index parts (prim quotient page 32 0 : Nat) : (Option (List (List Nat)))) | Option.none => parts | Option.some found => (setPart parts (prim quotient page 32 0 : Nat) (setPage found (prim remainder page 32 0 : Nat) cells)))}
+
+definition{name: zeroCells, parameters: [amount : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (cons 0 (zeroCells rest))), recursive_argument: amount}
+
+definition{name: filled, parameters: [cells : (List Nat)], result: (List Nat), body: (match cells | List.nil => (zeroCells 32) | List.cons head rest => cells)}
+
+definition{name: setWordAt, parameters: [parts : (List (List (List Nat))), at : Nat, value : Nat], result: (List (List (List Nat))), body: (setPageAt parts (prim quotient at 32 0 : Nat) (setWord (filled (pageOf parts (prim quotient at 32 0 : Nat))) (prim remainder at 32 0 : Nat) value))}
+
+definition{name: loadedIn, parameters: [parts : (List (List (List Nat))), place : Nat, size : Nat], result: Nat, body: (let off : Nat := (prim remainder place 8 0 : Nat); (let lower : Nat := (shiftRight (wordAt parts (prim quotient place 8 0 : Nat)) (prim multiply off 8 : Nat)); (if ((size =? 8) && (off =? 0)) then lower else (if (size =? 8) then (lower + (prim multiply (prim remainder (wordAt parts ((prim quotient place 8 0 : Nat) + 1)) (power (prim multiply off 8 : Nat)) 0 : Nat) (power (prim multiply (prim subtract 8 off : Nat) 8 : Nat)) : Nat)) else (if ((off + size) <=? 8) then (prim remainder lower (power (prim multiply size 8 : Nat)) 0 : Nat) else (lower + (prim multiply (prim remainder (wordAt parts ((prim quotient place 8 0 : Nat) + 1)) (power (prim multiply (prim subtract (off + size) 8 : Nat) 8 : Nat)) 0 : Nat) (power (prim multiply (prim subtract 8 off : Nat) 8 : Nat)) : Nat)))))))}
+
+definition{name: loaded, parameters: [m : Memory, place : Nat, size : Nat], result: Nat, body: (loadedIn (project m cells) place size)}
+
+definition{name: merged, parameters: [old : Nat, off : Nat, size : Nat, value : Nat], result: Nat, body: (let p : Nat := (power (prim multiply off 8 : Nat)); (if (size =? 8) then value else ((prim subtract old (prim multiply (prim remainder (prim quotient old p 0 : Nat) (power (prim multiply size 8 : Nat)) 0 : Nat) p : Nat) : Nat) + (prim multiply value p : Nat))))}
+
+definition{name: storedIn, parameters: [parts : (List (List (List Nat))), place : Nat, size : Nat, value : Nat], result: (List (List (List Nat))), body: (let at : Nat := (prim quotient place 8 0 : Nat); (let off : Nat := (prim remainder place 8 0 : Nat); (if ((off + size) <=? 8) then (setWordAt parts at (merged (wordAt parts at) off size value)) else (let here : Nat := (prim subtract 8 off : Nat); (setWordAt (setWordAt parts at (merged (wordAt parts at) off here (prim remainder value (power (prim multiply here 8 : Nat)) 0 : Nat))) (at + 1) (merged (wordAt parts (at + 1)) 0 (prim subtract size here : Nat) (prim quotient value (power (prim multiply here 8 : Nat)) 0 : Nat)))))))}
+
+definition{name: stored, parameters: [m : Memory, place : Nat, size : Nat, value : Nat], result: Memory, body: (record Memory {cells := (storedIn (project m cells) place size value), ram := (project m ram)})}
+
+definition{name: memoryEnd, parameters: [], result: Nat, body: 262144}
+
+definition{name: writeFrom, parameters: [], result: Nat, body: 131072}
+
+definition{name: inMemory, parameters: [place : Nat, size : Nat], result: Bool, body: ((256 <=? place) && ((size <=? (memoryEnd)) && (place <=? (prim subtract (memoryEnd) size : Nat))))}
+
+definition{name: writable, parameters: [place : Nat, size : Nat], result: Bool, body: (((writeFrom) <=? place) && ((size <=? (memoryEnd)) && (place <=? (prim subtract (memoryEnd) size : Nat))))}
+
+definition{name: mayRun, parameters: [pc : Nat], result: Bool, body: ((256 <=? pc) && ((pc <? (writeFrom)) && ((prim remainder pc 4 0 : Nat) =? 0)))}
+
+definition{name: fetchedIn, parameters: [parts : (List (List (List Nat))), pc : Nat], result: Nat, body: (let w : Nat := (wordAt parts (prim quotient pc 8 0 : Nat)); (if ((prim remainder pc 8 0 : Nat) =? 0) then (prim remainder w 4294967296 0 : Nat) else (prim quotient w 4294967296 0 : Nat)))}
+
+definition{name: fetched, parameters: [m : Memory, pc : Nat], result: Nat, body: (fetchedIn (project m cells) pc)}
+
+definition{name: noRam, parameters: [], result: (List (List (List (List (List (List (List Nat))))))), body: (nil (List (List (List (List (List (List Nat)))))))}
+
+definition{name: at1, parameters: [node : (List (List Nat)), i : Nat], result: (List Nat), body: (match (prim index node i : (Option (List Nat))) | Option.none => (nil Nat) | Option.some found => found)}
+
+definition{name: at2, parameters: [node : (List (List (List Nat))), i : Nat], result: (List (List Nat)), body: (match (prim index node i : (Option (List (List Nat)))) | Option.none => (nil (List Nat)) | Option.some found => found)}
+
+definition{name: at3, parameters: [node : (List (List (List (List Nat)))), i : Nat], result: (List (List (List Nat))), body: (match (prim index node i : (Option (List (List (List Nat))))) | Option.none => (nil (List (List Nat))) | Option.some found => found)}
+
+definition{name: at4, parameters: [node : (List (List (List (List (List Nat))))), i : Nat], result: (List (List (List (List Nat)))), body: (match (prim index node i : (Option (List (List (List (List Nat)))))) | Option.none => (nil (List (List (List Nat)))) | Option.some found => found)}
+
+definition{name: at5, parameters: [node : (List (List (List (List (List (List Nat)))))), i : Nat], result: (List (List (List (List (List Nat))))), body: (match (prim index node i : (Option (List (List (List (List (List Nat))))))) | Option.none => (nil (List (List (List (List Nat))))) | Option.some found => found)}
+
+definition{name: at6, parameters: [node : (List (List (List (List (List (List (List Nat))))))), i : Nat], result: (List (List (List (List (List (List Nat)))))), body: (match (prim index node i : (Option (List (List (List (List (List (List Nat)))))))) | Option.none => (nil (List (List (List (List (List Nat)))))) | Option.some found => found)}
+
+definition{name: putWord, parameters: [amount : Nat, node : (List Nat), back : Nat, value : Nat], result: (List Nat), body: (match amount | Nat.zero => (nil Nat) | Nat.succ rest => (match node | List.nil => (cons (if (rest =? back) then value else 0) (putWord rest (nil Nat) back value)) | List.cons h t => (cons (if (rest =? back) then value else h) (putWord rest t back value)))), recursive_argument: amount}
+
+definition{name: put1, parameters: [amount : Nat, node : (List (List Nat)), back : Nat, value : (List Nat)], result: (List (List Nat)), body: (match amount | Nat.zero => (nil (List Nat)) | Nat.succ rest => (match node | List.nil => (cons (if (rest =? back) then value else (nil Nat)) (put1 rest (nil (List Nat)) back value)) | List.cons h t => (cons (if (rest =? back) then value else h) (put1 rest t back value)))), recursive_argument: amount}
+
+definition{name: put2, parameters: [amount : Nat, node : (List (List (List Nat))), back : Nat, value : (List (List Nat))], result: (List (List (List Nat))), body: (match amount | Nat.zero => (nil (List (List Nat))) | Nat.succ rest => (match node | List.nil => (cons (if (rest =? back) then value else (nil (List Nat))) (put2 rest (nil (List (List Nat))) back value)) | List.cons h t => (cons (if (rest =? back) then value else h) (put2 rest t back value)))), recursive_argument: amount}
+
+definition{name: put3, parameters: [amount : Nat, node : (List (List (List (List Nat)))), back : Nat, value : (List (List (List Nat)))], result: (List (List (List (List Nat)))), body: (match amount | Nat.zero => (nil (List (List (List Nat)))) | Nat.succ rest => (match node | List.nil => (cons (if (rest =? back) then value else (nil (List (List Nat)))) (put3 rest (nil (List (List (List Nat)))) back value)) | List.cons h t => (cons (if (rest =? back) then value else h) (put3 rest t back value)))), recursive_argument: amount}
+
+definition{name: put4, parameters: [amount : Nat, node : (List (List (List (List (List Nat))))), back : Nat, value : (List (List (List (List Nat))))], result: (List (List (List (List (List Nat))))), body: (match amount | Nat.zero => (nil (List (List (List (List Nat))))) | Nat.succ rest => (match node | List.nil => (cons (if (rest =? back) then value else (nil (List (List (List Nat))))) (put4 rest (nil (List (List (List (List Nat))))) back value)) | List.cons h t => (cons (if (rest =? back) then value else h) (put4 rest t back value)))), recursive_argument: amount}
+
+definition{name: put5, parameters: [amount : Nat, node : (List (List (List (List (List (List Nat)))))), back : Nat, value : (List (List (List (List (List Nat)))))], result: (List (List (List (List (List (List Nat)))))), body: (match amount | Nat.zero => (nil (List (List (List (List (List Nat)))))) | Nat.succ rest => (match node | List.nil => (cons (if (rest =? back) then value else (nil (List (List (List (List Nat)))))) (put5 rest (nil (List (List (List (List (List Nat)))))) back value)) | List.cons h t => (cons (if (rest =? back) then value else h) (put5 rest t back value)))), recursive_argument: amount}
+
+definition{name: put6, parameters: [amount : Nat, node : (List (List (List (List (List (List (List Nat))))))), back : Nat, value : (List (List (List (List (List (List Nat))))))], result: (List (List (List (List (List (List (List Nat))))))), body: (match amount | Nat.zero => (nil (List (List (List (List (List (List Nat))))))) | Nat.succ rest => (match node | List.nil => (cons (if (rest =? back) then value else (nil (List (List (List (List (List Nat))))))) (put6 rest (nil (List (List (List (List (List (List Nat))))))) back value)) | List.cons h t => (cons (if (rest =? back) then value else h) (put6 rest t back value)))), recursive_argument: amount}
+
+definition{name: ramPageAt, parameters: [tree : (List (List (List (List (List (List (List Nat))))))), block : Nat, page : Nat], result: (List Nat), body: (at1 (at2 (at3 (at4 (at5 (at6 tree (prim quotient block 256 0 : Nat)) (prim remainder (prim quotient block 16 0 : Nat) 16 0 : Nat)) (prim remainder block 16 0 : Nat)) (prim quotient page 256 0 : Nat)) (prim remainder (prim quotient page 16 0 : Nat) 16 0 : Nat)) (prim remainder page 16 0 : Nat))}
+
+definition{name: ramPutPage, parameters: [tree : (List (List (List (List (List (List (List Nat))))))), block : Nat, page : Nat, value : (List Nat)], result: (List (List (List (List (List (List (List Nat))))))), body: (if ((2048 <=? block) || (1024 <=? page)) then tree else (let a : Nat := (prim quotient block 256 0 : Nat); (let b : Nat := (prim remainder (prim quotient block 16 0 : Nat) 16 0 : Nat); (let c : Nat := (prim remainder block 16 0 : Nat); (let d : Nat := (prim quotient page 256 0 : Nat); (let e : Nat := (prim remainder (prim quotient page 16 0 : Nat) 16 0 : Nat); (let f : Nat := (prim remainder page 16 0 : Nat); (let n5 : (List (List (List (List (List (List Nat)))))) := (at6 tree a); (let n4 : (List (List (List (List (List Nat))))) := (at5 n5 b); (let n3 : (List (List (List (List Nat)))) := (at4 n4 c); (let n2 : (List (List (List Nat))) := (at3 n3 d); (let n1 : (List (List Nat)) := (at2 n2 e); (put6 8 tree (prim subtract 7 a : Nat) (put5 16 n5 (prim subtract 15 b : Nat) (put4 16 n4 (prim subtract 15 c : Nat) (put3 4 n3 (prim subtract 3 d : Nat) (put2 16 n2 (prim subtract 15 e : Nat) (put1 16 n1 (prim subtract 15 f : Nat) value))))))))))))))))))}
+
+definition{name: ramPage, parameters: [parts : (List (List (List (List (List (List (List Nat))))))), place : Nat], result: (List Nat), body: (ramPageAt parts (Arm64Memory::blockOf place) (Arm64Memory::pageIn place))}
+
+definition{name: ramWord, parameters: [parts : (List (List (List (List (List (List (List Nat))))))), place : Nat], result: Nat, body: (match (prim index (ramPage parts place) (Arm64Memory::cellIn place) : (Option Nat)) | Option.none => 0 | Option.some found => found)}
+
+definition{name: ramBytes, parameters: [amount : Nat, parts : (List (List (List (List (List (List (List Nat))))))), place : Nat], result: Nat, body: (match amount | Nat.zero => 0 | Nat.succ rest => ((prim remainder (prim quotient (ramWord parts place) (power (prim multiply (Arm64Memory::byteIn place) 8 : Nat)) 0 : Nat) 256 0 : Nat) + (prim multiply 256 (ramBytes rest parts (place + 1)) : Nat))), recursive_argument: amount}
+
+definition{name: ramLoadedIn, parameters: [parts : (List (List (List (List (List (List (List Nat))))))), place : Nat, size : Nat], result: Nat, body: (if (((Arm64Memory::byteIn place) + size) <=? 8) then (if (size =? 8) then (ramWord parts place) else (prim remainder (prim quotient (ramWord parts place) (power (prim multiply (Arm64Memory::byteIn place) 8 : Nat)) 0 : Nat) (power (prim multiply size 8 : Nat)) 0 : Nat)) else (ramBytes size parts place))}
+
+definition{name: ramLoaded, parameters: [m : Memory, place : Nat, size : Nat], result: Nat, body: (ramLoadedIn (project m ram) place size)}
+
+definition{name: ramSetWord, parameters: [parts : (List (List (List (List (List (List (List Nat))))))), place : Nat, value : Nat], result: (List (List (List (List (List (List (List Nat))))))), body: (ramPutPage parts (Arm64Memory::blockOf place) (Arm64Memory::pageIn place) (putWord 32 (ramPage parts place) (prim subtract 31 (Arm64Memory::cellIn place) : Nat) value))}
+
+definition{name: ramSetBytes, parameters: [amount : Nat, parts : (List (List (List (List (List (List (List Nat))))))), place : Nat, value : Nat], result: (List (List (List (List (List (List (List Nat))))))), body: (match amount | Nat.zero => parts | Nat.succ rest => (ramSetBytes rest (ramSetWord parts place (merged (ramWord parts place) (Arm64Memory::byteIn place) 1 (prim remainder value 256 0 : Nat))) (place + 1) (prim quotient value 256 0 : Nat))), recursive_argument: amount}
+
+definition{name: ramStoredIn, parameters: [parts : (List (List (List (List (List (List (List Nat))))))), place : Nat, size : Nat, value : Nat], result: (List (List (List (List (List (List (List Nat))))))), body: (if (((Arm64Memory::byteIn place) + size) <=? 8) then (ramSetWord parts place (merged (ramWord parts place) (Arm64Memory::byteIn place) size (if (size =? 8) then value else (prim remainder value (power (prim multiply size 8 : Nat)) 0 : Nat)))) else (ramSetBytes size parts place value))}
+
+definition{name: ramStored, parameters: [m : Memory, place : Nat, size : Nat, value : Nat], result: Memory, body: (record Memory {cells := (project m cells), ram := (ramStoredIn (project m ram) place size value)})}
+
+theorem{name: anUnwrittenRamByteReadsZero, parameters: [], statement: ((ramLoadedIn (noRam) 1074934870 4) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWordStoredInRamIsReadBack, parameters: [], statement: ((ramLoadedIn (ramStoredIn (noRam) 1074934872 8 81985529216486895) 1074934872 8) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+theorem{name: theBlockWrittenIsTheOneTheNodesCutPicks, parameters: [], statement: ((ramPageAt (ramStoredIn (noRam) 1074934872 8 1) 4 564) = (putWord 32 (nil Nat) 20 1)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreAcrossTwoCellsIsReadBack, parameters: [], statement: ((ramLoadedIn (ramStoredIn (noRam) 1074934870 4 3721182122) 1074934870 4) = 3721182122), proof: reflexivity{}, axioms: []}
+
+theorem{name: andItsLowBytesEndTheFirstCell, parameters: [], statement: ((ramLoadedIn (ramStoredIn (noRam) 1074934870 4 3721182122) 1074934864 8) = 13522620831133335552), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreAcrossTwoBlocksIsReadBack, parameters: [], statement: ((ramLoadedIn (ramStoredIn (noRam) 1074003966 4 3721182122) 1074003966 4) = 3721182122), proof: reflexivity{}, axioms: []}
+
+theorem{name: andItsHighBytesStartTheNextBlock, parameters: [], statement: ((ramLoadedIn (ramStoredIn (noRam) 1074003966 4 3721182122) 1074003968 2) = 56780), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreInOneBlockLeavesTheNextAsItWas, parameters: [], statement: ((ramLoadedIn (ramStoredIn (noRam) 1074934872 8 81985529216486895) 1075197016 8) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSecondStoreKeepsTheFirst, parameters: [], statement: ((ramLoadedIn (ramStoredIn (ramStoredIn (noRam) 1074934872 8 81985529216486895) 1074934880 8 7) 1074934872 8) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+definition{name: storedAndRead, parameters: [place : Nat], result: Nat, body: (ramLoadedIn (ramStoredIn (noRam) place 8 81985529216486895) place 8)}
+
+definition{name: keptBesideAStoreAt, parameters: [other : Nat], result: Nat, body: (ramLoadedIn (ramStoredIn (ramStoredIn (noRam) 1074934872 8 81985529216486895) other 8 7) 1074934872 8)}
+
+theorem{name: theFirstWordOfMemoryIsReadBack, parameters: [], statement: ((storedAndRead 1073741824) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+theorem{name: theLastWordOfMemoryIsReadBack, parameters: [], statement: ((storedAndRead 1610612728) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWordAcrossTwoPagesIsReadBack, parameters: [], statement: ((storedAndRead 1073742076) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWordAcrossTwoNodesOfPagesIsReadBack, parameters: [], statement: ((storedAndRead 1073745916) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWordAcrossTwoQuartersOfABlockIsReadBack, parameters: [], statement: ((storedAndRead 1073807356) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWordAcrossTwoNodesOfBlocksIsReadBack, parameters: [], statement: ((storedAndRead 1077936124) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWordAcrossTwoEighthsOfMemoryIsReadBack, parameters: [], statement: ((storedAndRead 1140850684) = 81985529216486895), proof: reflexivity{}, axioms: []}
+
+theorem{name: aStoreBesideItAtEveryLevelLeavesAWordAsItWas, parameters: [], statement: ((cons (keptBesideAStoreAt 1074935128) (cons (keptBesideAStoreAt 1074938968) (cons (keptBesideAStoreAt 1075000408) (cons (keptBesideAStoreAt 1075197016) (cons (keptBesideAStoreAt 1079129176) (cons (keptBesideAStoreAt 1142043736) (nil Nat))))))) = (cons 81985529216486895 (cons 81985529216486895 (cons 81985529216486895 (cons 81985529216486895 (cons 81985529216486895 (cons 81985529216486895 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPageOfABlockPastTheLastIsNotPlaced, parameters: [], statement: ((ramPutPage (noRam) 2048 0 (cons 7 (nil Nat))) = (noRam)), proof: reflexivity{}, axioms: []}
+
+structure{name: Cpu, type_parameters: [], parameters: [], fields: [{name: regs, type: (List (List Nat))}, {name: parts, type: Memory}, {name: pc, type: Nat}, {name: flags, type: Nat}, {name: stop, type: Nat}, {name: rights, type: (List (List Nat))}, {name: space, type: (List (List Nat))}]}
+
+definition{name: halt, parameters: [cpu : Cpu, why : Nat], result: Cpu, body: (record Cpu {regs := (project cpu regs), parts := (project cpu parts), pc := (project cpu pc), flags := (project cpu flags), stop := why, rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: go, parameters: [cpu : Cpu, to : Nat], result: Cpu, body: (record Cpu {regs := (project cpu regs), parts := (project cpu parts), pc := to, flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: regAt, parameters: [groups : (List (List Nat)), i : Nat], result: Nat, body: (match (prim index groups (prim quotient i 8 0 : Nat) : (Option (List Nat))) | Option.none => 0 | Option.some group => (match (prim index group (prim remainder i 8 0 : Nat) : (Option Nat)) | Option.none => 0 | Option.some found => found))}
+
+definition{name: setGroup, parameters: [cells : (List Nat), at : Nat, value : Nat], result: (List Nat), body: (match (prim slice cells 0 at : (Option (List Nat))) | Option.none => cells | Option.some before => (match (prim slice cells (at + 1) (prim subtract 7 at : Nat) : (Option (List Nat))) | Option.none => cells | Option.some behind => (prim append before (cons value behind) : (List Nat))))}
+
+definition{name: setRegs, parameters: [groups : (List (List Nat)), i : Nat, value : Nat], result: (List (List Nat)), body: (let g : Nat := (prim quotient i 8 0 : Nat); (match (prim index groups g : (Option (List Nat))) | Option.none => groups | Option.some group => (match (prim slice groups 0 g : (Option (List (List Nat)))) | Option.none => groups | Option.some before => (match (prim slice groups (g + 1) (prim subtract 3 g : Nat) : (Option (List (List Nat)))) | Option.none => groups | Option.some behind => (prim append before (cons (setGroup group (prim remainder i 8 0 : Nat) value) behind) : (List (List Nat)))))))}
+
+definition{name: chunks, parameters: [fuel : Nat, cells : (List Nat)], result: (List (List Nat)), body: (match fuel | Nat.zero => (nil (List Nat)) | Nat.succ rest => (match (prim slice cells 0 8 : (Option (List Nat))) | Option.none => (if ((prim length cells : Nat) =? 0) then (nil (List Nat)) else (cons cells (nil (List Nat)))) | Option.some head => (match (prim slice cells 8 (prim subtract (prim length cells : Nat) 8 : Nat) : (Option (List Nat))) | Option.none => (cons head (nil (List Nat))) | Option.some behind => (cons head (chunks rest behind))))), recursive_argument: fuel}
+
+definition{name: grouped, parameters: [cells : (List Nat)], result: (List (List Nat)), body: (chunks (prim length cells : Nat) cells)}
+
+definition{name: flat, parameters: [groups : (List (List Nat))], result: (List Nat), body: (match groups | List.nil => (nil Nat) | List.cons group rest => (prim append group (flat rest) : (List Nat))), recursive_argument: groups}
+
+definition{name: raw, parameters: [cpu : Cpu, i : Nat], result: Nat, body: (regAt (project cpu regs) i)}
+
+definition{name: reg, parameters: [cpu : Cpu, i : Nat], result: Nat, body: (if (i =? 31) then 0 else (raw cpu i))}
+
+definition{name: low, parameters: [m : Nat, a : Nat], result: Nat, body: (if (a <? m) then a else (prim remainder a m 0 : Nat))}
+
+definition{name: setRaw, parameters: [cpu : Cpu, i : Nat, value : Nat], result: Cpu, body: (record Cpu {regs := (setRegs (project cpu regs) i value), parts := (project cpu parts), pc := (project cpu pc), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: setReg, parameters: [cpu : Cpu, i : Nat, value : Nat], result: Cpu, body: (if (i =? 31) then cpu else (setRaw cpu i value))}
+
+definition{name: nextCounter, parameters: [pc : Nat], result: Nat, body: (adds (all) (under (all) pc) 4 0)}
+
+definition{name: next, parameters: [cpu : Cpu], result: Cpu, body: (record Cpu {regs := (project cpu regs), parts := (project cpu parts), pc := (nextCounter (project cpu pc)), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: give, parameters: [cpu : Cpu, i : Nat, value : Nat], result: Cpu, body: (record Cpu {regs := (if (i =? 31) then (project cpu regs) else (setRegs (project cpu regs) i value)), parts := (project cpu parts), pc := (nextCounter (project cpu pc)), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: giveFlags, parameters: [cpu : Cpu, i : Nat, value : Nat, flags : Nat], result: Cpu, body: (record Cpu {regs := (if (i =? 31) then (project cpu regs) else (setRegs (project cpu regs) i value)), parts := (project cpu parts), pc := (nextCounter (project cpu pc)), flags := flags, stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: unknown, parameters: [cpu : Cpu], result: Cpu, body: (halt cpu 2)}
+
+definition{name: undefinedByArm, parameters: [cpu : Cpu], result: Cpu, body: (halt cpu 17)}
+
+definition{name: branch, parameters: [cpu : Cpu, size : Nat, offset : Nat], result: Cpu, body: (go cpu (adds (all) (project cpu pc) (signed (all) (prim multiply size 4 : Nat) (prim multiply offset 4 : Nat)) 0))}
+
+definition{name: widthOf, parameters: [sf : Nat], result: Nat, body: (if (sf =? 1) then (all) else 4294967295)}
+
+definition{name: sum, parameters: [cpu : Cpu, m : Nat, kind : Nat, rd : Nat, a : Nat, b : Nat, k : Nat, spTo : Nat], result: Cpu, body: (let r : Nat := (adds m a b k); (if ((prim remainder kind 2 0 : Nat) =? 1) then (giveFlags cpu rd r (flagsOf m a b k r)) else (if (spTo =? 1) then (next (setRaw cpu rd r)) else (give cpu rd r))))}
+
+definition{name: sumOf, parameters: [cpu : Cpu, m : Nat, kind : Nat, rd : Nat, a : Nat, b : Nat, spTo : Nat], result: Cpu, body: (if (kind <? 2) then (sum cpu m kind rd a b 0 spTo) else (sum cpu m kind rd a (inverse m b) 1 spTo))}
+
+definition{name: maskOf, parameters: [m : Nat, e : Nat, r : Nat, s : Nat], result: Nat, body: (if ((s + 1) <? e) then (let em : Nat := (if (e =? 64) then (all) else (prim subtract (power e) 1 : Nat)); (under m (prim multiply (prim quotient (all) em 0 : Nat) (rotate em (prim subtract (power (s + 1)) 1 : Nat) r) : Nat))) else 0)}
+
+definition{name: mask, parameters: [m : Nat, n : Nat, r : Nat, s : Nat], result: Nat, body: (if (n =? 1) then (if (m =? (all)) then (maskOf m 64 r s) else 0) else (if (s <? 32) then (maskOf m 32 (prim remainder r 32 0 : Nat) s) else (if (s <? 48) then (maskOf m 16 (prim remainder r 16 0 : Nat) (prim subtract s 32 : Nat)) else (if (s <? 56) then (maskOf m 8 (prim remainder r 8 0 : Nat) (prim subtract s 48 : Nat)) else (if (s <? 60) then (maskOf m 4 (prim remainder r 4 0 : Nat) (prim subtract s 56 : Nat)) else (if (s <? 62) then (maskOf m 2 (prim remainder r 2 0 : Nat) (prim subtract s 60 : Nat)) else 0))))))}
+
+definition{name: logical, parameters: [cpu : Cpu, opc : Nat, rd : Nat, a : Nat, b : Nat, m : Nat, spTo : Nat], result: Cpu, body: (if (opc =? 3) then (let r : Nat := (bitsAnd a b); (giveFlags cpu rd r (packed (top m r) (zeroFlag r) 0 0))) else (let r : Nat := (if (opc =? 0) then (bitsAnd a b) else (if (opc =? 1) then (if (a =? 0) then b else (bitsOr a b)) else (bitsXor a b))); (if (spTo =? 1) then (next (setRaw cpu rd r)) else (give cpu rd r))))}
+
+definition{name: placed, parameters: [m : Nat, kind : Nat, old : Nat, a : Nat, at : Nat, size : Nat], result: Nat, body: (if (kind =? 2) then (prim multiply a (power at) : Nat) else (if (kind =? 0) then (if (64 <=? (at + size)) then (prim multiply a (power at) : Nat) else (signed m (power (at + size)) (prim multiply a (power at) : Nat))) else ((prim subtract old (prim multiply (lowBits size (prim quotient old (power at) 0 : Nat)) (power at) : Nat) : Nat) + (prim multiply a (power at) : Nat))))}
+
+definition{name: bitfield, parameters: [cpu : Cpu, m : Nat, width : Nat, kind : Nat, rd : Nat, a : Nat, r : Nat, s : Nat], result: Cpu, body: (if ((kind =? 3) || ((width <=? r) || (width <=? s))) then (unknown cpu) else (give cpu rd (if (r <=? s) then (placed m kind (under m (reg cpu rd)) (lowBits (prim subtract (s + 1) r : Nat) (shiftRight a r)) 0 (prim subtract (s + 1) r : Nat)) else (placed m kind (under m (reg cpu rd)) (lowBits (s + 1) a) (prim subtract width r : Nat) (s + 1)))))}
+
+definition{name: pageOffset, parameters: [cpu : Cpu, code : Nat], result: Nat, body: (let p : Nat := ((prim multiply (field code 32 524288) 4 : Nat) + (field code 536870912 4)); (if ((field code 2147483648 2) =? 1) then (adds (all) (prim subtract (project cpu pc) (prim remainder (project cpu pc) 4096 0 : Nat) : Nat) (signed (all) 8589934592 (prim multiply p 4096 : Nat)) 0) else (adds (all) (project cpu pc) (signed (all) 2097152 p) 0)))}
+
+definition{name: movedWide, parameters: [cpu : Cpu, code : Nat, m : Nat], result: Cpu, body: (let p : Nat := (power (prim multiply (field code 2097152 4) 16 : Nat)); (if (((field code 2147483648 2) =? 0) && (2 <=? (field code 2097152 4))) then (unknown cpu) else (if ((field code 536870912 4) =? 2) then (give cpu (field code 1 32) (prim multiply (field code 32 65536) p : Nat)) else (if ((field code 536870912 4) =? 0) then (give cpu (field code 1 32) (inverse m (prim multiply (field code 32 65536) p : Nat))) else (if ((field code 536870912 4) =? 3) then (let old : Nat := (under m (reg cpu (field code 1 32))); (give cpu (field code 1 32) ((prim subtract old (prim multiply (field old p 65536) p : Nat) : Nat) + (prim multiply (field code 32 65536) p : Nat)))) else (unknown cpu))))))}
+
+definition{name: immediates, parameters: [cpu : Cpu, code : Nat, m : Nat], result: Cpu, body: (if ((field code 16777216 4) =? 0) then (give cpu (field code 1 32) (pageOffset cpu code)) else (if ((field code 8388608 8) =? 2) then (sumOf cpu m (field code 536870912 4) (field code 1 32) (under m (raw cpu (field code 32 32))) (prim multiply (field code 1024 4096) (if ((field code 4194304 2) =? 1) then 4096 else 1) : Nat) 1) else (if ((field code 8388608 8) =? 4) then (let b : Nat := (mask m (field code 4194304 2) (field code 65536 64) (field code 1024 64)); (if (b =? 0) then (unknown cpu) else (logical cpu (field code 536870912 4) (field code 1 32) (under m (reg cpu (field code 32 32))) b m 1))) else (if ((field code 8388608 8) =? 5) then (movedWide cpu code m) else (if (((field code 8388608 8) =? 6) && ((field code 4194304 2) =? (field code 2147483648 2))) then (bitfield cpu m (if (m =? (all)) then 64 else 32) (field code 536870912 4) (field code 1 32) (under m (reg cpu (field code 32 32))) (field code 65536 64) (field code 1024 64)) else (if (((field code 8388608 8) =? 7) && (((field code 536870912 4) =? 0) && (((field code 4194304 2) =? (field code 2147483648 2)) && (((field code 2097152 2) =? 0) && ((field code 1024 64) <? (if (m =? (all)) then 64 else 32)))))) then (give cpu (field code 1 32) (if ((field code 1024 64) =? 0) then (under m (reg cpu (field code 65536 32))) else ((shiftRight (under m (reg cpu (field code 65536 32))) (field code 1024 64)) + (shiftLeft m (under m (reg cpu (field code 32 32))) (prim subtract (if (m =? (all)) then 64 else 32) (field code 1024 64) : Nat))))) else (unknown cpu)))))))}
+
+definition{name: taken, parameters: [cpu : Cpu, yes : Bool, size : Nat, offset : Nat], result: Cpu, body: (if yes then (branch cpu size offset) else (next cpu))}
+
+definition{name: isBreakpoint, parameters: [code : Nat], result: Bool, body: (((field code 2097152 2048) =? 1697) && ((field code 1 32) =? 0))}
+
+definition{name: branches, parameters: [cpu : Cpu, code : Nat, m : Nat], result: Cpu, body: (if ((field code 67108864 32) =? 5) then (branch (if ((field code 2147483648 2) =? 1) then (setReg cpu 30 (nextCounter (project cpu pc))) else cpu) 67108864 (field code 1 67108864)) else (if ((field code 16777216 128) =? 52) then (taken cpu ((under m (reg cpu (field code 1 32))) =? 0) 524288 (field code 32 524288)) else (if ((field code 16777216 128) =? 53) then (taken cpu (not ((under m (reg cpu (field code 1 32))) =? 0)) 524288 (field code 32 524288)) else (if ((field code 33554432 64) =? 27) then (taken cpu ((prim remainder (shiftRight (reg cpu (field code 1 32)) ((prim multiply (field code 2147483648 2) 32 : Nat) + (field code 524288 32))) 2 0 : Nat) =? (field code 16777216 2)) 16384 (field code 32 16384)) else (if (((field code 16777216 256) =? 84) && ((field code 16 2) =? 0)) then (taken cpu (holds (project cpu flags) (field code 1 16)) 524288 (field code 32 524288)) else (if (((field code 33554432 128) =? 107) && (((field code 1024 2048) =? 1984) && (((field code 1 32) =? 0) && ((field code 2097152 16) <? 3)))) then (go (if ((field code 2097152 16) =? 1) then (setReg cpu 30 (nextCounter (project cpu pc))) else cpu) (reg cpu (field code 32 32))) else (if (((field code 2097152 2048) =? 1696) && ((field code 1 32) =? 1)) then (halt cpu 5) else (if (isBreakpoint code) then (halt cpu 6) else (if (((field code 4096 1048576) =? 872498) && ((field code 1 32) =? 31)) then (next cpu) else (if (((field code 4096 1048576) =? 872499) && ((4 <=? (field code 32 8)) && (((field code 32 8) <? 7) && ((field code 1 32) =? 31)))) then (next cpu) else (unknown cpu)))))))))))}
+
+definition{name: mayRead, parameters: [cpu : Cpu, place : Nat, size : Nat], result: Bool, body: (match (project cpu rights) | List.nil => (inMemory place size) | List.cons head rest => (Arm64Space::allowed (project cpu rights) 1 place size))}
+
+definition{name: mayWrite, parameters: [cpu : Cpu, place : Nat, size : Nat], result: Bool, body: (match (project cpu rights) | List.nil => (writable place size) | List.cons head rest => (Arm64Space::allowed (project cpu rights) 2 place size))}
+
+definition{name: mayRunAt, parameters: [cpu : Cpu, pc : Nat], result: Bool, body: (match (project cpu rights) | List.nil => (mayRun pc) | List.cons head rest => (((prim remainder pc 4 0 : Nat) =? 0) && (Arm64Space::allowed (project cpu rights) 4 pc 4)))}
+
+definition{name: itemAt, parameters: [row : (List Nat), i : Nat], result: Nat, body: (match row | List.nil => 0 | List.cons h t => (if (i =? 0) then h else (itemAt t (prim subtract i 1 : Nat)))), recursive_argument: row}
+
+definition{name: pageIn, parameters: [l : (List (List Nat)), vp : Nat, need : Nat], result: Nat, body: (match l | List.nil => 0 | List.cons e rest => (if ((itemAt e 0) =? vp) then (if ((((need =? 1) && ((itemAt e 2) =? 1)) || ((need =? 2) && ((itemAt e 3) =? 1))) || ((((need =? 4) && ((itemAt e 2) =? 1)) || ((need =? 5) && ((itemAt e 3) =? 1))) && ((itemAt e 5) =? 1))) then (let found : Nat := ((itemAt e 1) + 1); found) else 0) else (pageIn rest vp need))), recursive_argument: l}
+
+definition{name: mapped, parameters: [cpu : Cpu], result: Bool, body: (match (project cpu space) | List.nil => false | List.cons h rest => ((itemAt h 0) =? 1))}
+
+definition{name: pagesOf, parameters: [cpu : Cpu], result: (List (List Nat)), body: (match (project cpu space) | List.nil => (nil (List Nat)) | List.cons h rest => rest)}
+
+definition{name: physicalOf, parameters: [cpu : Cpu, va : Nat, need : Nat], result: Nat, body: (let p : Nat := (pageIn (pagesOf cpu) (prim quotient va 4096 0 : Nat) need); (if (p =? 0) then 0 else (((prim multiply (prim subtract p 1 : Nat) 4096 : Nat) + (prim remainder va 4096 0 : Nat)) + 1)))}
+
+definition{name: pageNeeded, parameters: [], result: Nat, body: 12}
+
+definition{name: missed, parameters: [cpu : Cpu, va : Nat, need : Nat], result: Cpu, body: (record Cpu {regs := (project cpu regs), parts := (project cpu parts), pc := (project cpu pc), flags := (project cpu flags), stop := (pageNeeded), rights := (project cpu rights), space := (cons (cons 1 (cons va (cons need (nil Nat)))) (pagesOf cpu))})}
+
+definition{name: deviceAccess, parameters: [], result: Nat, body: 14}
+
+definition{name: deviceIn, parameters: [l : (List (List Nat)), vp : Nat], result: Nat, body: (match l | List.nil => 0 | List.cons e rest => (if ((itemAt e 0) =? vp) then (itemAt e 4) else (deviceIn rest vp))), recursive_argument: l}
+
+definition{name: headOf, parameters: [cpu : Cpu], result: (List Nat), body: (match (project cpu space) | List.nil => (nil Nat) | List.cons h rest => h)}
+
+definition{name: deviceAsked, parameters: [cpu : Cpu, pa : Nat, need : Nat, size : Nat, value : Nat], result: Cpu, body: (record Cpu {regs := (project cpu regs), parts := (project cpu parts), pc := (project cpu pc), flags := (project cpu flags), stop := (deviceAccess), rights := (project cpu rights), space := (cons (cons 1 (cons pa (cons need (cons size (cons value (nil Nat)))))) (pagesOf cpu))})}
+
+definition{name: spreadLoaded, parameters: [n : Nat, cpu : Cpu, va : Nat], result: Nat, body: (match n | Nat.zero => 0 | Nat.succ k => ((loaded (project cpu parts) (prim subtract (physicalOf cpu va 1) 1 : Nat) 1) + (prim multiply 256 (spreadLoaded k cpu (va + 1)) : Nat))), recursive_argument: n}
+
+definition{name: spreadStored, parameters: [n : Nat, cpu : Cpu, parts : Memory, va : Nat, value : Nat], result: Memory, body: (match n | Nat.zero => parts | Nat.succ k => (spreadStored k cpu (stored parts (prim subtract (physicalOf cpu va 2) 1 : Nat) 1 (prim remainder value 256 0 : Nat)) (va + 1) (prim quotient value 256 0 : Nat))), recursive_argument: n}
+
+definition{name: loadedValue, parameters: [kind : Nat, size : Nat, value : Nat], result: Nat, body: (let p : Nat := (power (prim multiply size 8 : Nat)); (let v : Nat := (if (8 <=? size) then (under (all) value) else (low p value)); (under (all) (if ((kind =? 1) || (8 <=? size)) then v else (signed (if (kind =? 2) then (all) else 4294967295) p v)))))}
+
+definition{name: valueLoaded, parameters: [cpu : Cpu, kind : Nat, size : Nat, rt : Nat, value : Nat], result: Cpu, body: (setReg cpu rt (loadedValue kind size value))}
+
+definition{name: valueStored, parameters: [cpu : Cpu, size : Nat, rt : Nat], result: Nat, body: (if (size =? 8) then (reg cpu rt) else (prim remainder (reg cpu rt) (power (prim multiply size 8 : Nat)) 0 : Nat))}
+
+definition{name: deviceAt, parameters: [cpu : Cpu, kind : Nat, size : Nat, rt : Nat, pa : Nat], result: Cpu, body: (let h : (List Nat) := (headOf cpu); (if (((itemAt h 3) =? 1) && ((itemAt h 4) =? pa)) then (if (kind =? 0) then cpu else (valueLoaded cpu kind size rt (itemAt h 5))) else (deviceAsked cpu pa (if (kind =? 0) then 2 else 1) size (if (kind =? 0) then (valueStored cpu size rt) else 0))))}
+
+definition{name: accessAt, parameters: [cpu : Cpu, kind : Nat, size : Nat, rt : Nat, place : Nat], result: Cpu, body: (if (kind =? 0) then (if (mayWrite cpu place size) then (record Cpu {regs := (project cpu regs), parts := (stored (project cpu parts) place size (if (size =? 8) then (reg cpu rt) else (prim remainder (reg cpu rt) (power (prim multiply size 8 : Nat)) 0 : Nat))), pc := (project cpu pc), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)}) else (halt cpu 3)) else (if (mayRead cpu place size) then (let value : Nat := (loaded (project cpu parts) place size); (setReg cpu rt (if (kind =? 1) then value else (signed (if (kind =? 2) then (all) else 4294967295) (power (prim multiply size 8 : Nat)) value)))) else (halt cpu 3)))}
+
+definition{name: ramAt, parameters: [cpu : Cpu, kind : Nat, size : Nat, rt : Nat, place : Nat, p : Nat, q : Nat], result: Cpu, body: (let inFirst : Nat := (prim subtract 4096 (prim remainder place 4096 0 : Nat) : Nat); (if (size <=? inFirst) then (if (kind =? 0) then (record Cpu {regs := (project cpu regs), parts := (ramStored (project cpu parts) (prim subtract p 1 : Nat) size (valueStored cpu size rt)), pc := (project cpu pc), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)}) else (valueLoaded cpu kind size rt (ramLoaded (project cpu parts) (prim subtract p 1 : Nat) size))) else (if (not ((deviceIn (pagesOf cpu) (prim quotient (place + (prim subtract size 1 : Nat)) 4096 0 : Nat)) =? 2)) then (halt cpu 13) else (let later : Nat := (prim subtract size inFirst : Nat); (let behind : Nat := (prim subtract q later : Nat); (if (kind =? 0) then (record Cpu {regs := (project cpu regs), parts := (ramStored (ramStored (project cpu parts) (prim subtract p 1 : Nat) inFirst (prim remainder (valueStored cpu size rt) (power (prim multiply inFirst 8 : Nat)) 0 : Nat)) behind later (prim quotient (valueStored cpu size rt) (power (prim multiply inFirst 8 : Nat)) 0 : Nat)), pc := (project cpu pc), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)}) else (valueLoaded cpu kind size rt ((ramLoaded (project cpu parts) (prim subtract p 1 : Nat) inFirst) + (prim multiply (ramLoaded (project cpu parts) behind later) (power (prim multiply inFirst 8 : Nat)) : Nat)))))))))}
+
+definition{name: mappedAs, parameters: [cpu : Cpu, user : Nat, kind : Nat, size : Nat, rt : Nat, place : Nat], result: Cpu, body: (let need : Nat := ((if (kind =? 0) then 2 else 1) + (prim multiply user 3 : Nat)); (let last : Nat := (place + (prim subtract size 1 : Nat)); (let p : Nat := (physicalOf cpu place need); (let q : Nat := (physicalOf cpu last need); (if (p =? 0) then (missed cpu place need) else (if (q =? 0) then (missed cpu last need) else (if ((deviceIn (pagesOf cpu) (prim quotient place 4096 0 : Nat)) =? 1) then (deviceAt cpu kind size rt (prim subtract p 1 : Nat)) else (if ((deviceIn (pagesOf cpu) (prim quotient place 4096 0 : Nat)) =? 2) then (ramAt cpu kind size rt place p q) else (let inFirst : Nat := (prim subtract 4096 (prim remainder place 4096 0 : Nat) : Nat); (if (size <=? inFirst) then (accessAt cpu kind size rt (prim subtract p 1 : Nat)) else (let ok : Bool := (if (kind =? 0) then ((mayWrite cpu (prim subtract p 1 : Nat) inFirst) && (mayWrite cpu (prim subtract q (prim subtract size inFirst : Nat) : Nat) (prim subtract size inFirst : Nat))) else ((mayRead cpu (prim subtract p 1 : Nat) inFirst) && (mayRead cpu (prim subtract q (prim subtract size inFirst : Nat) : Nat) (prim subtract size inFirst : Nat)))); (if (not ok) then (halt cpu 3) else (if (kind =? 0) then (record Cpu {regs := (project cpu regs), parts := (spreadStored size cpu (project cpu parts) place (valueStored cpu size rt)), pc := (project cpu pc), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)}) else (valueLoaded cpu kind size rt (spreadLoaded size cpu place)))))))))))))))}
+
+definition{name: mappedAccess, parameters: [cpu : Cpu, kind : Nat, size : Nat, rt : Nat, place : Nat], result: Cpu, body: (mappedAs cpu 0 kind size rt place)}
+
+definition{name: access, parameters: [cpu : Cpu, kind : Nat, size : Nat, rt : Nat, place : Nat], result: Cpu, body: (if (mapped cpu) then (mappedAccess cpu kind size rt place) else (accessAt cpu kind size rt place))}
+
+definition{name: userAccess, parameters: [cpu : Cpu, kind : Nat, size : Nat, rt : Nat, place : Nat], result: Cpu, body: (if (mapped cpu) then (mappedAs cpu 1 kind size rt place) else (accessAt cpu kind size rt place))}
+
+definition{name: after, parameters: [cpu : Cpu, done : Cpu, keep : Bool, rn : Nat, back : Nat], result: Cpu, body: (if ((project done stop) =? 0) then (next (if keep then (setRaw done rn back) else done)) else (record Cpu {regs := (project cpu regs), parts := (project cpu parts), pc := (project cpu pc), flags := (project cpu flags), stop := (project done stop), rights := (project cpu rights), space := (project done space)}))}
+
+definition{name: pair, parameters: [cpu : Cpu, kind : Nat, size : Nat, rt : Nat, rt2 : Nat, place : Nat], result: Cpu, body: (let once : Cpu := (access cpu kind size rt place); (if ((project once stop) =? 0) then (access once kind size rt2 (adds (all) place size 0)) else once))}
+
+definition{name: extended, parameters: [option : Nat, a : Nat], result: Nat, body: (if ((prim remainder option 4 0 : Nat) =? 3) then a else (let p : Nat := (power (power ((prim remainder option 4 0 : Nat) + 3))); (if (option <? 4) then (low p a) else (signed (all) p (low p a)))))}
+
+definition{name: single, parameters: [cpu : Cpu, code : Nat, place : Nat, keep : Bool, back : Nat], result: Cpu, body: (if (((field code 1073741824 4) =? 3) && ((field code 4194304 4) =? 2)) then (if keep then (unknown cpu) else (next cpu)) else (if ((2 <=? (field code 1073741824 4)) && ((field code 4194304 4) =? 3)) then (undefinedByArm cpu) else (after cpu (access cpu (field code 4194304 4) (power (field code 1073741824 4)) (field code 1 32) place) keep (field code 32 32) back)))}
+
+definition{name: besides, parameters: [code : Nat], result: Nat, body: (if ((field code 134217728 8) =? 5) then (let size : Nat := (if ((field code 1073741824 4) =? 2) then 8 else 4); (signed (all) (prim multiply 128 size : Nat) (prim multiply (field code 32768 128) size : Nat))) else (signed (all) 512 (field code 4096 512)))}
+
+definition{name: singleUser, parameters: [cpu : Cpu, code : Nat, place : Nat], result: Cpu, body: (if (((2 <=? (field code 1073741824 4)) && ((field code 4194304 4) =? 3)) || (((field code 1073741824 4) =? 3) && ((field code 4194304 4) =? 2))) then (undefinedByArm cpu) else (after cpu (userAccess cpu (field code 4194304 4) (power (field code 1073741824 4)) (field code 1 32) place) false 0 0))}
+
+definition{name: placeOf, parameters: [cpu : Cpu, code : Nat], result: Nat, body: (let base : Nat := (raw cpu (field code 32 32)); (if ((field code 134217728 8) =? 5) then (if ((field code 8388608 4) =? 1) then base else (adds (all) base (besides code) 0)) else (if ((field code 134217728 8) =? 3) then (adds (all) (project cpu pc) (signed (all) 2097152 (prim multiply (field code 32 524288) 4 : Nat)) 0) else (if ((field code 16777216 4) =? 1) then (adds (all) base (prim multiply (field code 1024 4096) (power (field code 1073741824 4)) : Nat) 0) else (if ((field code 2097152 2) =? 1) then (adds (all) base (shiftLeft (all) (extended (field code 8192 8) (reg cpu (field code 65536 32))) (if ((field code 4096 2) =? 1) then (field code 1073741824 4) else 0)) 0) else (if ((field code 1024 4) =? 1) then base else (adds (all) base (besides code) 0)))))))}
+
+definition{name: exclusiveKnown, parameters: [code : Nat], result: Bool, body: (if (((field code 2097152 2) =? 1) && ((field code 8388608 2) =? 1)) then false else (not (((field code 2097152 2) =? 1) && ((field code 1073741824 4) <? 2))))}
+
+definition{name: exclusive, parameters: [cpu : Cpu, code : Nat], result: Cpu, body: (if (not (exclusiveKnown code)) then (undefinedByArm cpu) else (let size : Nat := (power (field code 1073741824 4)); (let kind : Nat := (field code 4194304 2); (let place : Nat := (raw cpu (field code 32 32)); (let done : Cpu := (after cpu (if ((field code 2097152 2) =? 1) then (pair cpu kind size (field code 1 32) (field code 1024 32) place) else (access cpu kind size (field code 1 32) place)) false 0 0); (if (((project done stop) =? 0) && ((kind =? 0) && ((field code 8388608 2) =? 0))) then (setReg done (field code 65536 32) 0) else done))))))}
+
+definition{name: memory, parameters: [cpu : Cpu, code : Nat], result: Cpu, body: (let place : Nat := (placeOf cpu code); (if ((field code 67108864 2) =? 1) then (undefinedByArm cpu) else (if (((field code 134217728 8) =? 1) && ((field code 16777216 4) =? 0)) then (if ((field code 8388608 2) =? 1) then (exclusive cpu code) else (unknown cpu)) else (if (((field code 134217728 8) =? 5) && (((field code 33554432 2) =? 0) && ((field code 1073741824 4) <? 3))) then (if (((field code 1073741824 4) =? 1) && ((field code 4194304 2) =? 0)) then (undefinedByArm cpu) else (after cpu (pair cpu (if ((field code 1073741824 4) =? 1) then 2 else (field code 4194304 2)) (if ((field code 1073741824 4) =? 2) then 8 else 4) (field code 1 32) (field code 1024 32) place) ((field code 8388608 2) =? 1) (field code 32 32) (adds (all) (raw cpu (field code 32 32)) (besides code) 0))) else (if (((field code 134217728 8) =? 3) && (((field code 16777216 4) =? 0) && ((field code 1073741824 4) <? 3))) then (after cpu (access cpu (if ((field code 1073741824 4) =? 2) then 2 else 1) (if ((field code 1073741824 4) =? 1) then 8 else 4) (field code 1 32) place) false 0 0) else (if (((field code 134217728 8) =? 7) && ((field code 16777216 4) =? 1)) then (single cpu code place false 0) else (if (((field code 134217728 8) =? 7) && (((field code 16777216 4) =? 0) && (((field code 2097152 2) =? 1) && (((field code 1024 4) =? 2) && ((field code 16384 2) =? 1))))) then (single cpu code place false 0) else (if (((field code 134217728 8) =? 7) && (((field code 16777216 4) =? 0) && (((field code 2097152 2) =? 0) && (not ((field code 1024 4) =? 2))))) then (single cpu code place (not ((field code 1024 4) =? 0)) (adds (all) (raw cpu (field code 32 32)) (besides code) 0)) else (if (((field code 134217728 8) =? 7) && (((field code 16777216 4) =? 0) && (((field code 2097152 2) =? 0) && ((field code 1024 4) =? 2)))) then (singleUser cpu code place) else (unknown cpu))))))))))}
+
+definition{name: powerOf, parameters: [unit : Nat, amount : Nat], result: Nat, body: (match amount | Nat.zero => 1 | Nat.succ rest => (prim multiply unit (powerOf unit rest) : Nat)), recursive_argument: amount}
+
+definition{name: reversed, parameters: [amount : Nat, a : Nat, unit : Nat], result: Nat, body: (match amount | Nat.zero => 0 | Nat.succ rest => ((prim multiply (prim remainder a unit 0 : Nat) (powerOf unit rest) : Nat) + (reversed rest (prim quotient a unit 0 : Nat) unit))), recursive_argument: amount}
+
+definition{name: digits, parameters: [fuel : Nat, a : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (if (a =? 0) then 0 else ((digits rest (prim quotient a 2 0 : Nat)) + 1))), recursive_argument: fuel}
+
+definition{name: one, parameters: [cpu : Cpu, m : Nat, width : Nat, op : Nat, rd : Nat, a : Nat], result: Cpu, body: (if (op =? 0) then (give cpu rd (reversed width a 2)) else (if (op =? 1) then (give cpu rd (reversed (prim quotient width 16 0 : Nat) (reversed (prim quotient width 8 0 : Nat) a 256) 65536)) else (if ((op =? 2) && (width =? 64)) then (give cpu rd (reversed 2 (reversed 8 a 256) 4294967296)) else (if ((op =? 2) || ((op =? 3) && (width =? 64))) then (give cpu rd (reversed (prim quotient width 8 0 : Nat) a 256)) else (if (op =? 4) then (give cpu rd (prim subtract width (digits width a) : Nat)) else (if (op =? 5) then (give cpu rd (prim subtract (prim subtract width 1 : Nat) (digits width (if ((top m a) =? 0) then a else (inverse m a))) : Nat)) else (unknown cpu)))))))}
+
+definition{name: magnitude, parameters: [m : Nat, a : Nat], result: Nat, body: (if ((top m a) =? 0) then a else ((prim subtract m a : Nat) + 1))}
+
+definition{name: divided, parameters: [m : Nat, a : Nat, b : Nat], result: Nat, body: (let q : Nat := (prim quotient (magnitude m a) (magnitude m b) 0 : Nat); (if (((top m a) =? (top m b)) || (q =? 0)) then (under m q) else ((prim subtract m q : Nat) + 1)))}
+
+definition{name: timesLow, parameters: [a : Nat, b : Nat], result: Nat, body: (let al : Nat := (prim remainder a 4294967296 0 : Nat); (let ah : Nat := (prim quotient a 4294967296 0 : Nat); (let bl : Nat := (prim remainder b 4294967296 0 : Nat); (let bh : Nat := (prim quotient b 4294967296 0 : Nat); (adds (all) (prim multiply al bl : Nat) (prim multiply 4294967296 (prim remainder ((prim remainder (prim multiply ah bl : Nat) 4294967296 0 : Nat) + (prim remainder (prim multiply al bh : Nat) 4294967296 0 : Nat)) 4294967296 0 : Nat) : Nat) 0)))))}
+
+definition{name: timesHigh, parameters: [a : Nat, b : Nat], result: Nat, body: (let t : Nat := ((prim multiply (prim quotient a 4294967296 0 : Nat) (prim remainder b 4294967296 0 : Nat) : Nat) + (prim quotient (prim multiply (prim remainder a 4294967296 0 : Nat) (prim remainder b 4294967296 0 : Nat) : Nat) 4294967296 0 : Nat)); ((prim multiply (prim quotient a 4294967296 0 : Nat) (prim quotient b 4294967296 0 : Nat) : Nat) + ((prim quotient t 4294967296 0 : Nat) + (prim quotient ((prim multiply (prim remainder a 4294967296 0 : Nat) (prim quotient b 4294967296 0 : Nat) : Nat) + (prim remainder t 4294967296 0 : Nat)) 4294967296 0 : Nat))))}
+
+definition{name: highSigned, parameters: [a : Nat, b : Nat], result: Nat, body: (let p : Nat := (magnitude (all) a); (let q : Nat := (magnitude (all) b); (if ((top (all) a) =? (top (all) b)) then (timesHigh p q) else (if ((p =? 0) || (q =? 0)) then 0 else (if ((timesLow p q) =? 0) then ((prim subtract (all) (timesHigh p q) : Nat) + 1) else (prim subtract (all) (timesHigh p q) : Nat))))))}
+
+definition{name: three, parameters: [cpu : Cpu, code : Nat, m : Nat], result: Cpu, body: (let a : Nat := (under m (reg cpu (field code 1024 32))); (if ((field code 2097152 8) =? 0) then (let p : Nat := (under m (timesLow (under m (reg cpu (field code 32 32))) (under m (reg cpu (field code 65536 32))))); (give cpu (field code 1 32) (if ((field code 32768 2) =? 0) then (adds m a p 0) else (adds m a (inverse m p) 1)))) else (if ((field code 2147483648 2) =? 0) then (unknown cpu) else (if (((field code 2097152 8) =? 6) && ((field code 32768 2) =? 0)) then (give cpu (field code 1 32) (timesHigh (under m (reg cpu (field code 32 32))) (under m (reg cpu (field code 65536 32))))) else (if (((field code 2097152 8) =? 2) && ((field code 32768 2) =? 0)) then (give cpu (field code 1 32) (highSigned (under m (reg cpu (field code 32 32))) (under m (reg cpu (field code 65536 32))))) else (if (((field code 2097152 8) =? 5) || ((field code 2097152 8) =? 1)) then (let p : Nat := (timesLow (if ((field code 2097152 8) =? 5) then (low 4294967296 (under m (reg cpu (field code 32 32)))) else (signed (all) 4294967296 (low 4294967296 (under m (reg cpu (field code 32 32)))))) (if ((field code 2097152 8) =? 5) then (low 4294967296 (under m (reg cpu (field code 65536 32)))) else (signed (all) 4294967296 (low 4294967296 (under m (reg cpu (field code 65536 32))))))); (give cpu (field code 1 32) (if ((field code 32768 2) =? 0) then (adds m a p 0) else (adds m a (inverse m p) 1)))) else (unknown cpu)))))))}
+
+definition{name: two, parameters: [cpu : Cpu, code : Nat, m : Nat], result: Cpu, body: (let a : Nat := (under m (reg cpu (field code 32 32))); (let b : Nat := (under m (reg cpu (field code 65536 32))); (if ((field code 1024 64) =? 2) then (give cpu (field code 1 32) (prim quotient a b 0 : Nat)) else (if ((field code 1024 64) =? 3) then (give cpu (field code 1 32) (if (b =? 0) then 0 else (divided m a b))) else (if ((field code 4096 16) =? 2) then (give cpu (field code 1 32) (shiftBy m (field code 1024 4) a (prim remainder b (if (m =? (all)) then 64 else 32) 0 : Nat))) else (unknown cpu))))))}
+
+definition{name: registers, parameters: [cpu : Cpu, code : Nat, m : Nat], result: Cpu, body: (if ((field code 16777216 32) =? 10) then (if (((field code 2147483648 2) =? 0) && ((field code 32768 2) =? 1)) then (unknown cpu) else (let b : Nat := (shiftBy m (field code 4194304 4) (under m (reg cpu (field code 65536 32))) (field code 1024 64)); (logical cpu (field code 536870912 4) (field code 1 32) (under m (reg cpu (field code 32 32))) (if ((field code 2097152 2) =? 1) then (inverse m b) else b) m 0))) else (if (((field code 16777216 32) =? 11) && ((field code 2097152 2) =? 0)) then (if (((field code 4194304 4) =? 3) || (((field code 2147483648 2) =? 0) && ((field code 32768 2) =? 1))) then (unknown cpu) else (sumOf cpu m (field code 536870912 4) (field code 1 32) (under m (reg cpu (field code 32 32))) (shiftBy m (field code 4194304 4) (under m (reg cpu (field code 65536 32))) (field code 1024 64)) 0)) else (if (((field code 16777216 32) =? 11) && (((field code 4194304 4) =? 0) && ((field code 1024 8) <? 5))) then (sumOf cpu m (field code 536870912 4) (field code 1 32) (under m (raw cpu (field code 32 32))) (under m (shiftLeft (all) (extended (field code 8192 8) (reg cpu (field code 65536 32))) (field code 1024 8))) 1) else (if ((field code 16777216 32) =? 27) then (if ((field code 536870912 4) =? 0) then (three cpu code m) else (unknown cpu)) else (if (((field code 2097152 256) =? 208) && ((field code 1024 64) =? 0)) then (sum cpu m (field code 536870912 4) (field code 1 32) (under m (reg cpu (field code 32 32))) (if ((field code 1073741824 2) =? 1) then (inverse m (under m (reg cpu (field code 65536 32)))) else (under m (reg cpu (field code 65536 32)))) (prim remainder (prim quotient (project cpu flags) 2 0 : Nat) 2 0 : Nat) 0) else (if (((field code 2097152 256) =? 210) && (((field code 536870912 2) =? 1) && (((field code 1024 2) =? 0) && ((field code 16 2) =? 0)))) then (let b : Nat := (if ((field code 2048 2) =? 1) then (field code 65536 32) else (under m (reg cpu (field code 65536 32)))); (let c : Nat := (if ((field code 1073741824 2) =? 1) then (inverse m b) else b); (record Cpu {regs := (project cpu regs), parts := (project cpu parts), pc := (nextCounter (project cpu pc)), flags := (if (holds (project cpu flags) (field code 4096 16)) then (flagsOf m (under m (reg cpu (field code 32 32))) c (field code 1073741824 2) (adds m (under m (reg cpu (field code 32 32))) c (field code 1073741824 2))) else (field code 1 16)), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)}))) else (if (((field code 2097152 256) =? 212) && (((field code 536870912 2) =? 0) && ((field code 2048 2) =? 0))) then (give cpu (field code 1 32) (if (holds (project cpu flags) (field code 4096 16)) then (under m (reg cpu (field code 32 32))) else (if ((field code 1073741824 2) =? 0) then (under m ((under m (reg cpu (field code 65536 32))) + (field code 1024 2))) else (adds m (inverse m (under m (reg cpu (field code 65536 32)))) (field code 1024 2) 0)))) else (if ((field code 2097152 1024) =? 214) then (two cpu code m) else (if (((field code 2097152 1024) =? 726) && ((field code 65536 32) =? 0)) then (one cpu m (if (m =? (all)) then 64 else 32) (field code 1024 64) (field code 1 32) (under m (reg cpu (field code 32 32)))) else (unknown cpu))))))))))}
+
+definition{name: step, parameters: [cpu : Cpu, code : Nat], result: Cpu, body: (let m : Nat := (widthOf (field code 2147483648 2)); (let g : Nat := (field code 33554432 16); (if ((g =? 8) || (g =? 9)) then (immediates cpu code m) else (if ((g =? 10) || (g =? 11)) then (branches cpu code m) else (if ((g =? 5) || (g =? 13)) then (registers cpu code m) else (if ((g =? 4) || ((g =? 6) || ((g =? 12) || (g =? 14)))) then (memory cpu code) else (undefinedByArm cpu)))))))}
+
+definition{name: breaksBreakpointIsItsOwnStop, parameters: [], result: Bool, body: (not ((isBreakpoint 3558866944) && ((isBreakpoint 3558898944) && ((not (isBreakpoint 3556769793)) && ((not (isBreakpoint 3558866945)) && (not (isBreakpoint 3560964096)))))))}
+
+theorem{name: breakpointIsItsOwnStop, parameters: [], statement: ((breaksBreakpointIsItsOwnStop) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: theSingleExclusiveFormsAreKnown, parameters: [], statement: ((exclusiveKnown 2287992417) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: thePairFormOfTwoWordsIsKnown, parameters: [], statement: ((exclusiveKnown 3363768321) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPairOfBytesIsNotAnInstruction, parameters: [], statement: ((exclusiveKnown 136346624) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: compareAndSwapIsNotKnown, parameters: [], statement: ((exclusiveKnown 2292284418) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: withNoSystemRecordTheMarkFormsStayUndefined, parameters: [], statement: ((project (step (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 2287959041) stop) = 2), proof: reflexivity{}, axioms: []}
+definition{name: breaksBelowTheTopTheNextCounterIsFourMore, parameters: [pc : Nat], result: Bool, body: (((pc + 4) <=? 18446744073709551615) && (not ((nextCounter pc) =? (pc + 4))))}
+
+theorem{name: theCounterAfterTheLastWordIsZero, parameters: [], statement: ((nextCounter 18446744073709551612) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: belowTheTopTheNextCounterIsFourMore, parameters: [pc : Nat], statement: ((breaksBelowTheTopTheNextCounterIsFourMore pc) = false), proof: linear_arithmetic{definitions: [adds, all, breaksBelowTheTopTheNextCounterIsFourMore, nextCounter, under]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksALoadedValueStaysBelowTheWord, parameters: [kind : Nat, size : Nat, value : Nat], result: Bool, body: (not ((loadedValue kind size value) <=? 18446744073709551615))}
+
+theorem{name: aLoadedValueStaysBelowTheWord, parameters: [kind : Nat, size : Nat, value : Nat], statement: ((breaksALoadedValueStaysBelowTheWord kind size value) = false), proof: linear_arithmetic{definitions: [all, breaksALoadedValueStaysBelowTheWord, loadedValue, low, under]}, axioms: [Quot.sound, propext]}
+
+theorem{name: theTopBitIsTheHalfTest, parameters: [m : Nat, a : Nat], statement: ((top m a) = (if ((a + a) <? m) then 0 else 1)), proof: linear_arithmetic{definitions: [top]}, axioms: [Quot.sound, propext]}
+
+theorem{name: aPlainInstructionAtTheLastWordWrapsTheCounter, parameters: [], statement: ((project (next (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 18446744073709551612, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))})) pc) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: soDoesOneThatGivesAValue, parameters: [], statement: ((project (give (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 18446744073709551612, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 7) pc) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: andOneThatGivesAValueAndFlags, parameters: [], statement: ((project (giveFlags (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 18446744073709551612, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 1 7 4) pc) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: aSetRegisterReadsBack, parameters: [], result: Bool, body: (((((((((raw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 0 700) 0) =? 700) && ((raw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 707) 7) =? 707)) && ((raw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 8 708) 8) =? 708)) && ((raw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 15 715) 15) =? 715)) && ((raw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 16 716) 16) =? 716)) && ((raw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 23 723) 23) =? 723)) && ((raw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 24 724) 24) =? 724)) && ((raw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 30 730) 30) =? 730))}
+
+theorem{name: aRegisterSetIsReadBack, parameters: [], statement: ((aSetRegisterReadsBack) = true), proof: reflexivity{}, axioms: []}
+
+definition{name: aSetLeavesTheRest, parameters: [], result: Bool, body: (((((((((((((((raw (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 7) =? 11) && ((raw (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 8) =? 22)) && ((raw (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 6) =? 0)) && ((raw (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 9) =? 0)) && ((raw (setRaw (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 30 5) 24) =? 0)) && ((raw (setRaw (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 30 5) 7) =? 11)) && ((raw (setRaw (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 12 5) 11) =? 0)) && ((raw (setRaw (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 12 5) 13) =? 0)) && ((reg (setReg (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 31 9) 31) =? 0)) && ((raw (setReg (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 31 9) 31) =? 0)) && ((raw (setReg (setRaw (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 7 11) 8 22) 31 9) 30) =? 0)) && ((project (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 30 5) pc) =? 4096)) && ((project (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 30 5) flags) =? 9)) && ((project (setRaw (record Cpu {regs := (grouped (zeroCells 32)), parts := (record Memory {cells := (nil (List (List Nat))), ram := (noRam)}), pc := 4096, flags := 9, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))}) 30 5) stop) =? 0))}
+
+theorem{name: aRegisterSetLeavesAnotherAsItWas, parameters: [], statement: ((aSetLeavesTheRest) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: flatOfGroupedIsTheList, parameters: [], statement: ((flat (grouped (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (cons 6 (cons 7 (cons 8 (cons 9 (zeroCells 23)))))))))))) = (cons 1 (cons 2 (cons 3 (cons 4 (cons 5 (cons 6 (cons 7 (cons 8 (cons 9 (zeroCells 23))))))))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: andOfThirtyTwoZerosToo, parameters: [], statement: ((flat (grouped (zeroCells 32))) = (zeroCells 32)), proof: reflexivity{}, axioms: []}
+definition{name: breaksAReducedValueIsAtMostTheWordMask, parameters: [a : Nat], result: Bool, body: (not ((under 18446744073709551615 a) <=? 18446744073709551615))}
+
+theorem{name: aReducedValueIsAtMostTheWordMask, parameters: [a : Nat], statement: ((breaksAReducedValueIsAtMostTheWordMask a) = false), proof: linear_arithmetic{definitions: [breaksAReducedValueIsAtMostTheWordMask, under]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAReducedValueIsAtMostTheHalfWordMask, parameters: [a : Nat], result: Bool, body: (not ((under 4294967295 a) <=? 4294967295))}
+
+theorem{name: aReducedValueIsAtMostTheHalfWordMask, parameters: [a : Nat], statement: ((breaksAReducedValueIsAtMostTheHalfWordMask a) = false), proof: linear_arithmetic{definitions: [breaksAReducedValueIsAtMostTheHalfWordMask, under]}, axioms: [Quot.sound, propext]}
+
+theorem{name: justAboveTheMaskAValueReducesToItsRemainder, parameters: [], statement: ((cons (under 18446744073709551615 18446744073709551616) (cons (under 18446744073709551615 18446744073709551617) (cons (under 18446744073709551615 36893488147419103231) (cons (under 4294967295 4294967296) (cons (under 4294967295 4294967297) (cons (under 4294967295 8589934591) (nil Nat))))))) = (cons 0 (cons 1 (cons 18446744073709551615 (cons 0 (cons 1 (cons 4294967295 (nil Nat)))))))), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

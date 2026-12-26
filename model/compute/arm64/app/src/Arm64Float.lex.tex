@@ -1,0 +1,848 @@
+\begin{lexlean}{Arm64Float}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: singleBytes, parameters: [size : Nat, opc : Nat], result: Nat, body: (if (opc <? 2) then (if (size =? 0) then 1 else (if (size =? 1) then 2 else (if (size =? 2) then 4 else 8))) else (if (size =? 0) then 16 else 0))}
+
+definition{name: pairBytes, parameters: [opc : Nat], result: Nat, body: (if (opc =? 0) then 4 else (if (opc =? 1) then 8 else (if (opc =? 2) then 16 else 0)))}
+
+definition{name: shiftOf, parameters: [bytes : Nat], result: Nat, body: (if (bytes =? 2) then 1 else (if (bytes =? 4) then 2 else (if (bytes =? 8) then 3 else (if (bytes =? 16) then 4 else 0))))}
+
+definition{name: singleForm, parameters: [mode : Nat, wide : Nat, index : Nat, option : Nat], result: Nat, body: (if (mode =? 1) then 1 else (if (mode =? 0) then (if (wide =? 0) then (if (index =? 0) then 2 else (if (index =? 1) then 3 else (if (index =? 3) then 4 else 0))) else (if ((index =? 2) && (option =? 1)) then 5 else 0)) else 0))}
+
+definition{name: moveKind, parameters: [sf : Nat, kind : Nat, rmode : Nat, opcode : Nat], result: Nat, body: (if ((sf =? 1) && ((kind =? 1) && (rmode =? 0))) then (if (opcode =? 6) then 1 else (if (opcode =? 7) then 2 else 0)) else (if ((sf =? 0) && ((kind =? 0) && (rmode =? 0))) then (if (opcode =? 6) then 3 else (if (opcode =? 7) then 4 else 0)) else (if ((sf =? 1) && ((kind =? 2) && (rmode =? 1))) then (if (opcode =? 6) then 5 else (if (opcode =? 7) then 6 else 0)) else 0)))}
+
+definition{name: slot, parameters: [r : Nat], result: Nat, body: (r + r)}
+
+structure{name: Vec, type_parameters: [], parameters: [], fields: [{name: cpu, type: Arm64::Cpu}, {name: vectors, type: (List Nat)}, {name: raised, type: Nat}]}
+
+definition{name: vecWith, parameters: [cpu : Arm64::Cpu, vectors : (List Nat)], result: Vec, body: (record Vec {cpu := cpu, vectors := vectors, raised := 0})}
+
+definition{name: raising, parameters: [vec : Vec, flags : Nat], result: Vec, body: (record Vec {cpu := (project vec cpu), vectors := (project vec vectors), raised := (Arm64::bitsOr (project vec raised) flags)})}
+
+definition{name: half, parameters: [vectors : (List Nat), i : Nat], result: Nat, body: (match (prim index vectors i : (Option Nat)) | Option.none => 0 | Option.some found => found)}
+
+definition{name: setHalves, parameters: [vectors : (List Nat), r : Nat, lower : Nat, upper : Nat], result: (List Nat), body: (Arm64::setWord (Arm64::setWord vectors (slot r) lower) ((slot r) + 1) upper)}
+
+definition{name: kept, parameters: [bytes : Nat, value : Nat], result: Nat, body: (if (bytes =? 8) then value else (Arm64::low (Arm64::power (prim multiply bytes 8 : Nat)) value))}
+
+definition{name: cpuParts, parameters: [cpu : Arm64::Cpu, parts : Arm64::Memory], result: Arm64::Cpu, body: (record Arm64::Cpu {regs := (project cpu regs), parts := parts, pc := (project cpu pc), flags := (project cpu flags), stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: moved, parameters: [vec : Vec, isLoad : Nat, bytes : Nat, rt : Nat, place : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let saved : Nat := (Arm64::raw cpu 0); (let size : Nat := (if (bytes =? 16) then 8 else bytes); (if (bytes =? 0) then (vecWith (Arm64::unknown cpu) v) else (if (isLoad =? 1) then (let lowDone : Arm64::Cpu := (Arm64::access cpu 1 size 0 place); (if (not ((project lowDone stop) =? 0)) then (vecWith lowDone v) else (if (bytes =? 16) then (let highDone : Arm64::Cpu := (Arm64::access lowDone 1 8 0 (Arm64::adds (Arm64::all) place 8 0)); (if (not ((project highDone stop) =? 0)) then (vecWith highDone v) else (vecWith (Arm64::setRaw highDone 0 saved) (setHalves v rt (Arm64::raw lowDone 0) (Arm64::raw highDone 0))))) else (vecWith (Arm64::setRaw lowDone 0 saved) (setHalves v rt (Arm64::raw lowDone 0) 0))))) else (let lowDone : Arm64::Cpu := (Arm64::access (Arm64::setRaw cpu 0 (half v (slot rt))) 0 size 0 place); (if (not ((project lowDone stop) =? 0)) then (vecWith lowDone v) else (if (bytes =? 16) then (let highDone : Arm64::Cpu := (Arm64::access (Arm64::setRaw lowDone 0 (half v ((slot rt) + 1))) 0 8 0 (Arm64::adds (Arm64::all) place 8 0)); (if (not ((project highDone stop) =? 0)) then (vecWith highDone v) else (vecWith (Arm64::setRaw highDone 0 saved) v))) else (vecWith (Arm64::setRaw lowDone 0 saved) v))))))))))}
+
+definition{name: finish, parameters: [vec : Vec, done : Vec, keep : Nat, rn : Nat, back : Nat], result: Vec, body: (let after : Arm64::Cpu := (project done cpu); (if ((project after stop) =? 0) then (vecWith (Arm64::next (if (keep =? 1) then (Arm64::setRaw after rn back) else after)) (project done vectors)) else (vecWith (record Arm64::Cpu {regs := (project (project vec cpu) regs), parts := (project (project vec cpu) parts), pc := (project (project vec cpu) pc), flags := (project (project vec cpu) flags), stop := (project after stop), rights := (project (project vec cpu) rights), space := (project after space)}) (project vec vectors))))}
+
+definition{name: placeSum, parameters: [a : Nat, b : Nat], result: Nat, body: (Arm64::adds (Arm64::all) a b 0)}
+
+definition{name: single, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let bytes : Nat := (singleBytes (Arm64::field code 1073741824 4) (Arm64::field code 4194304 4)); (let isLoad : Nat := (Arm64::field code 4194304 2); (let rn : Nat := (Arm64::field code 32 32); (let rt : Nat := (Arm64::field code 1 32); (let base : Nat := (Arm64::raw cpu rn); (let target : Nat := (placeSum base (Arm64::signed (Arm64::all) 512 (Arm64::field code 4096 512))); (let form : Nat := (singleForm (Arm64::field code 16777216 4) (Arm64::field code 2097152 2) (Arm64::field code 1024 4) (Arm64::field code 16384 2)); (if (form =? 1) then (finish vec (moved vec isLoad bytes rt (placeSum base (prim multiply (Arm64::field code 1024 4096) bytes : Nat))) 0 rn 0) else (if (form =? 2) then (finish vec (moved vec isLoad bytes rt target) 0 rn 0) else (if (form =? 3) then (finish vec (moved vec isLoad bytes rt base) 1 rn target) else (if (form =? 4) then (finish vec (moved vec isLoad bytes rt target) 1 rn target) else (if (form =? 5) then (finish vec (moved vec isLoad bytes rt (placeSum base (Arm64::shiftLeft (Arm64::all) (Arm64::extended (Arm64::field code 8192 8) (Arm64::reg cpu (Arm64::field code 65536 32))) (if ((Arm64::field code 4096 2) =? 1) then (shiftOf bytes) else 0)))) 0 rn 0) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))))))))))}
+
+definition{name: pairs, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let bytes : Nat := (pairBytes (Arm64::field code 1073741824 4)); (let isLoad : Nat := (Arm64::field code 4194304 2); (let mode : Nat := (Arm64::field code 8388608 4); (let rn : Nat := (Arm64::field code 32 32); (let base : Nat := (Arm64::raw cpu rn); (let target : Nat := (placeSum base (Arm64::signed (Arm64::all) (prim multiply 128 bytes : Nat) (prim multiply (Arm64::field code 32768 128) bytes : Nat))); (let place : Nat := (if (mode =? 1) then base else target); (let once : Vec := (moved vec isLoad bytes (Arm64::field code 1 32) place); (let first0 : Arm64::Cpu := (project once cpu); (if ((project first0 stop) =? 0) then (finish vec (moved once isLoad bytes (Arm64::field code 1024 32) (placeSum place bytes)) (if ((mode =? 1) || (mode =? 3)) then 1 else 0) rn target) else (finish vec once 0 rn 0))))))))))))}
+
+definition{name: literal, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (finish vec (moved vec 1 (pairBytes (Arm64::field code 1073741824 4)) (Arm64::field code 1 32) (placeSum (project cpu pc) (Arm64::signed (Arm64::all) 2097152 (prim multiply (Arm64::field code 32 524288) 4 : Nat)))) 0 0 0))}
+
+definition{name: fBitLen, parameters: [fuel : Nat, x : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (if (x =? 0) then 0 else (1 + (fBitLen rest (prim quotient x 2 0 : Nat))))), recursive_argument: fuel}
+
+definition{name: fSticky, parameters: [x : Nat, d : Nat], result: Nat, body: (if (64 <=? d) then (if (x =? 0) then 0 else 1) else (let q : Nat := (prim quotient x (Arm64::power d) 0 : Nat); (if (((prim remainder q 2 0 : Nat) =? 1) || ((prim remainder x (Arm64::power d) 0 : Nat) =? 0)) then q else (q + 1))))}
+
+definition{name: fSign, parameters: [e : Nat, f : Nat, x : Nat], result: Nat, body: (prim quotient x (Arm64::power (e + f)) 0 : Nat)}
+
+definition{name: fExpField, parameters: [e : Nat, f : Nat, x : Nat], result: Nat, body: (prim remainder (prim quotient x (Arm64::power f) 0 : Nat) (Arm64::power e) 0 : Nat)}
+
+definition{name: fFrac, parameters: [f : Nat, x : Nat], result: Nat, body: (prim remainder x (Arm64::power f) 0 : Nat)}
+
+definition{name: fIsNan, parameters: [e : Nat, f : Nat, x : Nat], result: Bool, body: (((fExpField e f x) =? (prim subtract (Arm64::power e) 1 : Nat)) && (not ((fFrac f x) =? 0)))}
+
+definition{name: fIsInf, parameters: [e : Nat, f : Nat, x : Nat], result: Bool, body: (((fExpField e f x) =? (prim subtract (Arm64::power e) 1 : Nat)) && ((fFrac f x) =? 0))}
+
+definition{name: fIsZero, parameters: [e : Nat, f : Nat, x : Nat], result: Bool, body: (((fExpField e f x) =? 0) && ((fFrac f x) =? 0))}
+
+definition{name: fIsSignalling, parameters: [e : Nat, f : Nat, x : Nat], result: Bool, body: ((fIsNan e f x) && ((prim quotient (fFrac f x) (Arm64::power (prim subtract f 1 : Nat)) 0 : Nat) =? 0))}
+
+definition{name: fQuiet, parameters: [f : Nat, x : Nat], result: Nat, body: (if ((prim remainder (prim quotient x (Arm64::power (prim subtract f 1 : Nat)) 0 : Nat) 2 0 : Nat) =? 1) then x else (x + (Arm64::power (prim subtract f 1 : Nat))))}
+
+definition{name: fDefaultNan, parameters: [e : Nat, f : Nat], result: Nat, body: ((prim multiply (prim subtract (Arm64::power e) 1 : Nat) (Arm64::power f) : Nat) + (Arm64::power (prim subtract f 1 : Nat)))}
+
+definition{name: fInf, parameters: [e : Nat, f : Nat, s : Nat], result: Nat, body: ((prim multiply s (Arm64::power (e + f)) : Nat) + (prim multiply (prim subtract (Arm64::power e) 1 : Nat) (Arm64::power f) : Nat))}
+
+definition{name: fNans, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if (fIsSignalling e f a) then (fQuiet f a) else (if (fIsSignalling e f b) then (fQuiet f b) else (if (fIsNan e f a) then a else (if (fIsNan e f b) then b else (Arm64::word)))))}
+
+definition{name: fNanFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fIsSignalling e f a) || (fIsSignalling e f b)) then 1 else 0)}
+
+definition{name: fSig, parameters: [e : Nat, f : Nat, x : Nat], result: Nat, body: (if ((fExpField e f x) =? 0) then (fFrac f x) else ((fFrac f x) + (Arm64::power f)))}
+
+definition{name: fExp, parameters: [e : Nat, f : Nat, x : Nat], result: Nat, body: (if ((fExpField e f x) =? 0) then 1 else (fExpField e f x))}
+
+definition{name: fPack, parameters: [e : Nat, f : Nat, s : Nat, x1 : Nat, p : Nat, x : Nat], result: Nat, body: (if (x =? 0) then (prim multiply s (Arm64::power (e + f)) : Nat) else (let width : Nat := (fBitLen 130 x); (let e1 : Nat := (prim subtract (x1 + width) (1 + p) : Nat); (let s3 : Nat := (if (width <=? (f + 4)) then (prim multiply x (Arm64::power (prim subtract (f + 4) width : Nat)) : Nat) else (fSticky x (prim subtract width (f + 4) : Nat))); (let s4 : Nat := (if (e1 <? 4097) then (fSticky s3 (prim subtract 4097 e1 : Nat)) else s3); (let e2 : Nat := (if (e1 <? 4097) then 4097 else e1); (let q0 : Nat := (prim quotient s4 8 0 : Nat); (let rest8 : Nat := (prim remainder s4 8 0 : Nat); (let q1 : Nat := (if ((4 <? rest8) || ((rest8 =? 4) && ((prim remainder q0 2 0 : Nat) =? 1))) then (q0 + 1) else q0); (let q : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (prim quotient q1 2 0 : Nat) else q1); (let e3 : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (e2 + 1) else e2); (if (q <? (Arm64::power f)) then ((prim multiply s (Arm64::power (e + f)) : Nat) + q) else (if ((prim subtract (Arm64::power e) 1 : Nat) <=? (prim subtract e3 4096 : Nat)) then (fInf e f s) else (((prim multiply s (Arm64::power (e + f)) : Nat) + (prim multiply (prim subtract e3 4096 : Nat) (Arm64::power f) : Nat)) + (prim subtract q (Arm64::power f) : Nat)))))))))))))))}
+
+definition{name: fPackFlags, parameters: [e : Nat, f : Nat, s : Nat, x1 : Nat, p : Nat, x : Nat], result: Nat, body: (if (x =? 0) then 0 else (let width : Nat := (fBitLen 130 x); (let e1 : Nat := (prim subtract (x1 + width) (1 + p) : Nat); (let s3 : Nat := (if (width <=? (f + 4)) then (prim multiply x (Arm64::power (prim subtract (f + 4) width : Nat)) : Nat) else (fSticky x (prim subtract width (f + 4) : Nat))); (let s4 : Nat := (if (e1 <? 4097) then (fSticky s3 (prim subtract 4097 e1 : Nat)) else s3); (let e2 : Nat := (if (e1 <? 4097) then 4097 else e1); (let q0 : Nat := (prim quotient s4 8 0 : Nat); (let rest8 : Nat := (prim remainder s4 8 0 : Nat); (let q1 : Nat := (if ((4 <? rest8) || ((rest8 =? 4) && ((prim remainder q0 2 0 : Nat) =? 1))) then (q0 + 1) else q0); (let q : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (prim quotient q1 2 0 : Nat) else q1); (let e3 : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (e2 + 1) else e2); (if ((not (q <? (Arm64::power f))) && ((prim subtract (Arm64::power e) 1 : Nat) <=? (prim subtract e3 4096 : Nat))) then 20 else (if (rest8 =? 0) then 0 else (if (e1 <? 4097) then 24 else 16))))))))))))))}
+
+definition{name: fAddParts, parameters: [e : Nat, f : Nat, sa : Nat, sb : Nat, x1 : Nat, ma : Nat, mb : Nat], result: Nat, body: (if (sa =? sb) then (fPack e f sa (x1 + 4096) (f + 3) (ma + mb)) else (if (ma =? mb) then 0 else (if (mb <? ma) then (fPack e f sa (x1 + 4096) (f + 3) (prim subtract ma mb : Nat)) else (fPack e f sb (x1 + 4096) (f + 3) (prim subtract mb ma : Nat)))))}
+
+definition{name: fAddPartsFlags, parameters: [e : Nat, f : Nat, sa : Nat, sb : Nat, x1 : Nat, ma : Nat, mb : Nat], result: Nat, body: (if (sa =? sb) then (fPackFlags e f sa (x1 + 4096) (f + 3) (ma + mb)) else (if (ma =? mb) then 0 else (if (mb <? ma) then (fPackFlags e f sa (x1 + 4096) (f + 3) (prim subtract ma mb : Nat)) else (fPackFlags e f sb (x1 + 4096) (f + 3) (prim subtract mb ma : Nat)))))}
+
+definition{name: fAdd, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNans e f a b) else (let sa : Nat := (fSign e f a); (let sb : Nat := (fSign e f b); (if (fIsInf e f a) then (if ((fIsInf e f b) && (not (sa =? sb))) then (fDefaultNan e f) else a) else (if (fIsInf e f b) then b else (let ea : Nat := (fExp e f a); (let eb : Nat := (fExp e f b); (let ma : Nat := (prim multiply (fSig e f a) 8 : Nat); (let mb : Nat := (prim multiply (fSig e f b) 8 : Nat); (if (eb <=? ea) then (fAddParts e f sa sb ea ma (fSticky mb (prim subtract ea eb : Nat))) else (fAddParts e f sa sb eb (fSticky ma (prim subtract eb ea : Nat)) mb)))))))))))}
+
+definition{name: fAddFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let sa : Nat := (fSign e f a); (let sb : Nat := (fSign e f b); (if (fIsInf e f a) then (if ((fIsInf e f b) && (not (sa =? sb))) then 1 else 0) else (if (fIsInf e f b) then 0 else (let ea : Nat := (fExp e f a); (let eb : Nat := (fExp e f b); (let ma : Nat := (prim multiply (fSig e f a) 8 : Nat); (let mb : Nat := (prim multiply (fSig e f b) 8 : Nat); (if (eb <=? ea) then (fAddPartsFlags e f sa sb ea ma (fSticky mb (prim subtract ea eb : Nat))) else (fAddPartsFlags e f sa sb eb (fSticky ma (prim subtract eb ea : Nat)) mb)))))))))))}
+
+definition{name: fNeg, parameters: [e : Nat, f : Nat, a : Nat], result: Nat, body: (if (a <? (Arm64::power (e + f))) then (a + (Arm64::power (e + f))) else (prim subtract a (Arm64::power (e + f)) : Nat))}
+
+definition{name: fSub, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (fAdd e f a (if (fIsNan e f b) then b else (fNeg e f b)))}
+
+definition{name: fSubFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (fAddFlags e f a (if (fIsNan e f b) then b else (fNeg e f b)))}
+
+definition{name: fMul, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNans e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if ((fIsInf e f a) || (fIsInf e f b)) then (if ((fIsZero e f a) || (fIsZero e f b)) then (fDefaultNan e f) else (fInf e f s)) else (if ((fIsZero e f a) || (fIsZero e f b)) then (prim multiply s (Arm64::power (e + f)) : Nat) else (fPack e f s (prim subtract (((fExp e f a) + (fExp e f b)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat) (f + f) (prim multiply (fSig e f a) (fSig e f b) : Nat))))))}
+
+definition{name: fMulFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if ((fIsInf e f a) || (fIsInf e f b)) then (if ((fIsZero e f a) || (fIsZero e f b)) then 1 else 0) else (if ((fIsZero e f a) || (fIsZero e f b)) then 0 else (fPackFlags e f s (prim subtract (((fExp e f a) + (fExp e f b)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat) (f + f) (prim multiply (fSig e f a) (fSig e f b) : Nat))))))}
+
+definition{name: fNormBy, parameters: [f : Nat, m : Nat], result: Nat, body: (prim subtract (f + 1) (fBitLen 70 m) : Nat)}
+
+definition{name: fDiv, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNans e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if (fIsInf e f a) then (if (fIsInf e f b) then (fDefaultNan e f) else (fInf e f s)) else (if (fIsInf e f b) then (prim multiply s (Arm64::power (e + f)) : Nat) else (if (fIsZero e f b) then (if (fIsZero e f a) then (fDefaultNan e f) else (fInf e f s)) else (if (fIsZero e f a) then (prim multiply s (Arm64::power (e + f)) : Nat) else (let da : Nat := (fNormBy f (fSig e f a)); (let db : Nat := (fNormBy f (fSig e f b)); (let ma : Nat := (prim multiply (fSig e f a) (Arm64::power da) : Nat); (let mb : Nat := (prim multiply (fSig e f b) (Arm64::power db) : Nat); (let q : Nat := (prim quotient (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (let r : Nat := (prim remainder (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (fPack e f s (prim subtract ((((fExp e f a) + 4096) + (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) + db) ((fExp e f b) + da) : Nat) 61 ((q + q) + (if (r =? 0) then 0 else 1)))))))))))))))}
+
+definition{name: fDivFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if (fIsInf e f a) then (if (fIsInf e f b) then 1 else 0) else (if (fIsInf e f b) then 0 else (if (fIsZero e f b) then (if (fIsZero e f a) then 1 else 2) else (if (fIsZero e f a) then 0 else (let da : Nat := (fNormBy f (fSig e f a)); (let db : Nat := (fNormBy f (fSig e f b)); (let ma : Nat := (prim multiply (fSig e f a) (Arm64::power da) : Nat); (let mb : Nat := (prim multiply (fSig e f b) (Arm64::power db) : Nat); (let q : Nat := (prim quotient (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (let r : Nat := (prim remainder (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (fPackFlags e f s (prim subtract ((((fExp e f a) + 4096) + (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) + db) ((fExp e f b) + da) : Nat) 61 ((q + q) + (if (r =? 0) then 0 else 1)))))))))))))))}
+
+definition{name: fCompare, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fIsNan e f a) || (fIsNan e f b)) then 3 else (if ((fIsZero e f a) && (fIsZero e f b)) then 6 else (let sa : Nat := (fSign e f a); (let sb : Nat := (fSign e f b); (let ma : Nat := (prim remainder a (Arm64::power (e + f)) 0 : Nat); (let mb : Nat := (prim remainder b (Arm64::power (e + f)) 0 : Nat); (if (not (sa =? sb)) then (if (sa =? 1) then 8 else 2) else (if (ma =? mb) then 6 else (if (sa =? 0) then (if (ma <? mb) then 8 else 2) else (if (mb <? ma) then 8 else 2))))))))))}
+
+definition{name: fCompareFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat, signal : Nat], result: Nat, body: (if ((fIsSignalling e f a) || (fIsSignalling e f b)) then 1 else (if ((signal =? 1) && ((fIsNan e f a) || (fIsNan e f b))) then 1 else 0))}
+
+definition{name: fFromInt, parameters: [e : Nat, f : Nat, negative : Nat, magnitude : Nat], result: Nat, body: (fPack e f negative (((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f) + 4096) f magnitude)}
+
+definition{name: fFromIntFlags, parameters: [e : Nat, f : Nat, negative : Nat, magnitude : Nat], result: Nat, body: (fPackFlags e f negative (((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f) + 4096) f magnitude)}
+
+definition{name: fSmaller, parameters: [a : Nat, b : Nat], result: Nat, body: (if (a <? b) then a else b)}
+
+definition{name: fToInt, parameters: [e : Nat, f : Nat, a : Nat, signed : Nat, m2 : Nat], result: Nat, body: (if (fIsNan e f a) then 0 else (let s : Nat := (fSign e f a); (let m : Nat := (fSig e f a); (let x1 : Nat := (fExp e f a); (let point : Nat := ((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f); (let v : Nat := (if (fIsInf e f a) then (Arm64::word) else (if (point <=? x1) then (if (64 <=? (prim subtract x1 point : Nat)) then (Arm64::word) else (prim multiply m (Arm64::power (prim subtract x1 point : Nat)) : Nat)) else (if (64 <=? (prim subtract point x1 : Nat)) then 0 else (prim quotient m (Arm64::power (prim subtract point x1 : Nat)) 0 : Nat)))); (if (signed =? 1) then (if (s =? 1) then (prim remainder (prim subtract m2 (fSmaller v (prim quotient m2 2 0 : Nat)) : Nat) m2 0 : Nat) else (fSmaller v (prim subtract (prim quotient m2 2 0 : Nat) 1 : Nat))) else (if (s =? 1) then 0 else (fSmaller v (prim subtract m2 1 : Nat))))))))))}
+
+definition{name: fToIntFlags, parameters: [e : Nat, f : Nat, a : Nat, signed : Nat, m2 : Nat], result: Nat, body: (if (fIsNan e f a) then 1 else (let s : Nat := (fSign e f a); (let m : Nat := (fSig e f a); (let x1 : Nat := (fExp e f a); (let point : Nat := ((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f); (let v : Nat := (if (fIsInf e f a) then (Arm64::word) else (if (point <=? x1) then (if (64 <=? (prim subtract x1 point : Nat)) then (Arm64::word) else (prim multiply m (Arm64::power (prim subtract x1 point : Nat)) : Nat)) else (if (64 <=? (prim subtract point x1 : Nat)) then 0 else (prim quotient m (Arm64::power (prim subtract point x1 : Nat)) 0 : Nat)))); (let lost : Bool := (if (point <=? x1) then false else (if (64 <=? (prim subtract point x1 : Nat)) then (not (m =? 0)) else (not ((prim remainder m (Arm64::power (prim subtract point x1 : Nat)) 0 : Nat) =? 0)))); (let bad : Bool := (if (signed =? 1) then (if (s =? 1) then ((prim quotient m2 2 0 : Nat) <? v) else ((prim subtract (prim quotient m2 2 0 : Nat) 1 : Nat) <? v)) else (if (s =? 1) then (1 <=? v) else ((prim subtract m2 1 : Nat) <? v))); (if bad then 1 else (if lost then 16 else 0))))))))))}
+
+definition{name: fConvert, parameters: [e : Nat, f : Nat, g : Nat, h : Nat, a : Nat], result: Nat, body: (if (fIsNan e f a) then (((fInf g h 0) + (prim multiply (Arm64::power (g + h)) (fSign e f a) : Nat)) + (if (f <=? h) then (prim multiply (Arm64::power (prim subtract h f : Nat)) (fFrac f (fQuiet f a)) : Nat) else (prim quotient (fFrac f (fQuiet f a)) (Arm64::power (prim subtract f h : Nat)) 0 : Nat))) else (if (fIsInf e f a) then (fInf g h (fSign e f a)) else (if (fIsZero e f a) then (prim multiply (Arm64::power (g + h)) (fSign e f a) : Nat) else (fPack g h (fSign e f a) ((fExp e f a) + (prim subtract (4096 + (Arm64::power (prim subtract g 1 : Nat))) (Arm64::power (prim subtract e 1 : Nat)) : Nat)) f (fSig e f a)))))}
+
+definition{name: fWiden, parameters: [a : Nat], result: Nat, body: (fConvert 8 23 11 52 a)}
+
+definition{name: fNarrow, parameters: [a : Nat], result: Nat, body: (fConvert 11 52 8 23 a)}
+
+definition{name: fWidenByNumbers, parameters: [a : Nat], result: Nat, body: (if (fIsNan 8 23 a) then ((9218868437227405312 + (prim multiply 9223372036854775808 (fSign 8 23 a) : Nat)) + (prim multiply 536870912 (prim remainder (fQuiet 23 a) 8388608 0 : Nat) : Nat)) else (if (fIsInf 8 23 a) then (fInf 11 52 (fSign 8 23 a)) else (if (fIsZero 8 23 a) then (prim multiply 9223372036854775808 (fSign 8 23 a) : Nat) else (fPack 11 52 (fSign 8 23 a) ((fExp 8 23 a) + 4992) 23 (fSig 8 23 a)))))}
+
+definition{name: fWidenFlags, parameters: [a : Nat], result: Nat, body: (if (fIsSignalling 8 23 a) then 1 else 0)}
+
+theorem{name: oneConversionRuleWidensAsTheNumbersDid, parameters: [a : Nat], statement: ((fWiden a) = (fWidenByNumbers a)), proof: reflexivity{}, axioms: []}
+
+definition{name: fNarrowByNumbers, parameters: [a : Nat], result: Nat, body: (if (fIsNan 11 52 a) then ((2139095040 + (prim multiply 2147483648 (fSign 11 52 a) : Nat)) +(prim quotient (prim remainder (fQuiet 52 a) 4503599627370496 0 : Nat) 536870912 0 : Nat)) else (if (fIsInf 11 52 a) then (fInf 8 23 (fSign 11 52 a)) else (if (fIsZero 11 52 a) then (prim multiply 2147483648 (fSign 11 52 a) : Nat) else (fPack 8 23 (fSign 11 52 a) ((fExp 11 52 a) + 3200) 52 (fSig 11 52 a)))))}
+
+theorem{name: oneConversionRuleNarrowsAsTheNumbersDid, parameters: [a : Nat], statement: ((fNarrow a) = (fNarrowByNumbers a)), proof: reflexivity{}, axioms: []}
+
+definition{name: fConvertFlags, parameters: [e : Nat, f : Nat, g : Nat, h : Nat, a : Nat], result: Nat, body: (if (fIsNan e f a) then (if (fIsSignalling e f a) then 1 else 0) else (if ((fIsInf e f a) || (fIsZero e f a)) then 0 else (fPackFlags g h (fSign e f a) ((fExp e f a) + (prim subtract (4096 + (Arm64::power (prim subtract g 1 : Nat))) (Arm64::power (prim subtract e 1 : Nat)) : Nat)) f (fSig e f a))))}
+
+definition{name: fNarrowFlags, parameters: [a : Nat], result: Nat, body: (fConvertFlags 11 52 8 23 a)}
+
+definition{name: fNarrowFlagsByNumbers, parameters: [a : Nat], result: Nat, body: (if (fIsNan 11 52 a) then (if (fIsSignalling 11 52 a) then 1 else 0) else (if ((fIsInf 11 52 a) || (fIsZero 11 52 a)) then 0 else (fPackFlags 8 23 (fSign 11 52 a) ((fExp 11 52 a) + 3200) 52 (fSig 11 52 a))))}
+
+definition{name: eBits, parameters: [kind : Nat], result: Nat, body: (if (kind =? 0) then 8 else 11)}
+
+definition{name: fBits, parameters: [kind : Nat], result: Nat, body: (if (kind =? 0) then 23 else 52)}
+
+definition{name: operand, parameters: [vectors : (List Nat), kind : Nat, r : Nat], result: Nat, body: (if (kind =? 0) then (Arm64::low 4294967296 (half vectors (slot r))) else (half vectors (slot r)))}
+
+definition{name: gives, parameters: [vec : Vec, code : Nat, value : Nat], result: Vec, body: (vecWith (Arm64::next (project vec cpu)) (setHalves (project vec vectors) (Arm64::field code 1 32) value 0))}
+
+definition{name: twoOf, parameters: [op : Nat, e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if (op =? 0) then (fMul e f a b) else (if (op =? 1) then (fDiv e f a b) else (if (op =? 2) then (fAdd e f a b) else (fSub e f a b))))}
+
+definition{name: twoOfFlags, parameters: [op : Nat, e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if (op =? 0) then (fMulFlags e f a b) else (if (op =? 1) then (fDivFlags e f a b) else (if (op =? 2) then (fAddFlags e f a b) else (fSubFlags e f a b))))}
+
+definition{name: constantFloat, parameters: [e : Nat, f : Nat, imm : Nat], result: Nat, body: (let b6 : Nat := (prim remainder (prim quotient imm 64 0 : Nat) 2 0 : Nat); (((prim multiply (prim quotient imm 128 0 : Nat) (Arm64::power (e + f)) : Nat) + (prim multiply (((prim multiply (prim subtract 1 b6 : Nat) (Arm64::power (prim subtract e 1 : Nat)) : Nat) + (prim multiply (prim multiply b6 (prim subtract (Arm64::power (prim subtract e 3 : Nat)) 1 : Nat) : Nat) 4 : Nat)) + (prim remainder (prim quotient imm 16 0 : Nat) 4 0 : Nat)) (Arm64::power f) : Nat)) + (prim multiply (prim remainder imm 16 0 : Nat) (Arm64::power (prim subtract f 4 : Nat)) : Nat)))}
+
+definition{name: scalarRest, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (let e : Nat := (eBits kind); (let f : Nat := (fBits kind); (let a : Nat := (operand v kind (Arm64::field code 32 32)); (let b : Nat := (operand v kind (Arm64::field code 65536 32)); (if (2 <=? kind) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if ((Arm64::field code 1024 4) =? 2) then (if ((Arm64::field code 4096 16) <? 4) then (raising (gives vec code (twoOf (Arm64::field code 4096 16) e f a b)) (twoOfFlags (Arm64::field code 4096 16) e f a b)) else (vecWith (Arm64::unknown cpu) (project vec vectors))) else (if ((Arm64::field code 1024 4) =? 3) then (gives vec code (if (Arm64::holds (project cpu flags) (Arm64::field code 4096 16)) then a else b)) else (if ((Arm64::field code 1024 64) =? 8) then (if (((Arm64::field code 1 8) =? 0) && ((Arm64::field code 1 32) <? 32)) then (raising (vecWith (Arm64::giveFlags cpu 31 0 (fCompare e f a (if ((Arm64::field code 8 2) =? 1) then 0 else b))) v) (fCompareFlags e f a (if ((Arm64::field code 8 2) =? 1) then 0 else b) (Arm64::field code 16 2))) else (vecWith (Arm64::unknown cpu) (project vec vectors))) else (if (((Arm64::field code 1024 8) =? 4) && ((Arm64::field code 32 32) =? 0)) then (gives vec code (constantFloat e f (Arm64::field code 8192 256))) else (vecWith (Arm64::unknown cpu) (project vec vectors))))))))))))))}
+
+definition{name: fRoot, parameters: [fuel : Nat, n : Nat, r : Nat, bit : Nat], result: Nat, body: (match fuel | Nat.zero => r | Nat.succ rest => (fRoot rest n (if ((prim multiply (r + bit) (r + bit) : Nat) <=? n) then (r + bit) else r) (prim quotient bit 2 0 : Nat))), recursive_argument: fuel}
+
+definition{name: fSqrt, parameters: [e : Nat, f : Nat, a : Nat], result: Nat, body: (if (fIsNan e f a) then (fQuiet f a) else (if (fIsZero e f a) then a else (if ((fSign e f a) =? 1) then (fDefaultNan e f) else (if (fIsInf e f a) then a else (let d : Nat := (prim subtract (f + 1) (fBitLen 130 (fSig e f a)) : Nat); (let t : Nat := (prim subtract (((fExp e f a) + (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) + f) d : Nat); (let full : Nat := (prim multiply (fSig e f a) (Arm64::power d) : Nat); (let big : Nat := (if ((prim remainder t 2 0 : Nat) =? 1) then (prim multiply full 2 : Nat) else full); (let n : Nat := (prim multiply (prim multiply big (Arm64::power 36) : Nat) (Arm64::power 36) : Nat); (let r : Nat := (fRoot 63 n 0 (Arm64::power 62)); (fPack e f 0 ((prim quotient t 2 0 : Nat) + 4096) (f + 37) ((r + r) + (if ((prim multiply r r : Nat) =? n) then 0 else 1)))))))))))))}
+
+definition{name: fSqrtFlags, parameters: [e : Nat, f : Nat, a : Nat], result: Nat, body: (if (fIsNan e f a) then (if (fIsSignalling e f a) then 1 else 0) else (if (fIsZero e f a) then 0 else (if ((fSign e f a) =? 1) then 1 else (if (fIsInf e f a) then 0 else (let d : Nat := (prim subtract (f + 1) (fBitLen 130 (fSig e f a)) : Nat); (let t : Nat := (prim subtract (((fExp e f a) + (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) + f) d : Nat); (let full : Nat := (prim multiply (fSig e f a) (Arm64::power d) : Nat); (let big : Nat := (if ((prim remainder t 2 0 : Nat) =? 1) then (prim multiply full 2 : Nat) else full); (let n : Nat := (prim multiply (prim multiply big (Arm64::power 36) : Nat) (Arm64::power 36) : Nat); (let r : Nat := (fRoot 63 n 0 (Arm64::power 62)); (fPackFlags e f 0 ((prim quotient t 2 0 : Nat) + 4096) (f + 37) ((r + r) + (if ((prim multiply r r : Nat) =? n) then 0 else 1)))))))))))))}
+
+definition{name: fFloor, parameters: [e : Nat, f : Nat, a : Nat], result: Nat, body: (if (fIsNan e f a) then (fQuiet f a) else (if ((fIsInf e f a) || (fIsZero e f a)) then a else (let s : Nat := (fSign e f a); (let x1 : Nat := (fExp e f a); (let point : Nat := ((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f); (if (point <=? x1) then a else (if (x1 <? (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) then (if (s =? 1) then ((Arm64::power (e + f)) + (prim multiply (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) (Arm64::power f) : Nat)) else 0) else (let shift : Nat := (prim subtract point x1 : Nat); (let whole : Nat := (prim quotient (fSig e f a) (Arm64::power shift) 0 : Nat); (let part : Nat := (prim remainder (fSig e f a) (Arm64::power shift) 0 : Nat); (fPack e f s (x1 + 4096) f (prim multiply (if ((s =? 1) && (not (part =? 0))) then (whole + 1) else whole) (Arm64::power shift) : Nat))))))))))))}
+
+definition{name: fFloorFlags, parameters: [e : Nat, f : Nat, a : Nat], result: Nat, body: (if (fIsSignalling e f a) then 1 else 0)}
+
+definition{name: oneSource, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let kind : Nat := (Arm64::field code 4194304 4); (let op : Nat := (Arm64::field code 32768 64); (let a : Nat := (operand (project vec vectors) kind (Arm64::field code 32 32)); (if (2 <=? kind) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if (op =? 1) then (gives vec code (prim remainder a (Arm64::power ((eBits kind) + (fBits kind))) 0 : Nat)) else (if (op =? 2) then (gives vec code (fNeg (eBits kind) (fBits kind) a)) else (if (op =? 3) then (raising (gives vec code (fSqrt (eBits kind) (fBits kind) a)) (fSqrtFlags (eBits kind) (fBits kind) a)) else (if (op =? 10) then (raising (gives vec code (fFloor (eBits kind) (fBits kind) a)) (fFloorFlags (eBits kind) (fBits kind) a)) else (if ((op =? 4) && (kind =? 1)) then (raising (gives vec code (fNarrow a)) (fNarrowFlags a)) else (if ((op =? 5) && (kind =? 0)) then (raising (gives vec code (fWiden a)) (fWidenFlags a)) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))))))))}
+
+definition{name: converted, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let kind : Nat := (Arm64::field code 4194304 4); (let e : Nat := (eBits kind); (let f : Nat := (fBits kind); (let rmode : Nat := (Arm64::field code 524288 4); (let op : Nat := (Arm64::field code 65536 8); (let m2 : Nat := (if ((Arm64::field code 2147483648 2) =? 1) then (Arm64::word) else 4294967296); (let x : Nat := (Arm64::low m2 (Arm64::reg cpu (Arm64::field code 32 32))); (let a : Nat := (operand (project vec vectors) kind (Arm64::field code 32 32)); (if (2 <=? kind) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if ((rmode =? 0) && (op =? 2)) then (raising (gives vec code (if ((prim quotient m2 2 0 : Nat) <=? x) then (fFromInt e f 1 (prim subtract m2 x : Nat)) else (fFromInt e f 0 x))) (if ((prim quotient m2 2 0 : Nat) <=? x) then (fFromIntFlags e f 1 (prim subtract m2 x : Nat)) else (fFromIntFlags e f 0 x))) else (if ((rmode =? 0) && (op =? 3)) then (raising (gives vec code (fFromInt e f 0 x)) (fFromIntFlags e f 0 x)) else (if ((rmode =? 3) && (op <? 2)) then (raising (vecWith (Arm64::give cpu (Arm64::field code 1 32) (fToInt e f a (prim subtract 1 op : Nat) m2)) (project vec vectors)) (fToIntFlags e f a (prim subtract 1 op : Nat) m2)) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))))))))))}
+
+definition{name: general, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let rn : Nat := (Arm64::field code 32 32); (let rd : Nat := (Arm64::field code 1 32); (let kind : Nat := (moveKind (Arm64::field code 2147483648 2) (Arm64::field code 4194304 4) (Arm64::field code 524288 4) (Arm64::field code 65536 8)); (if (kind =? 1) then (vecWith (Arm64::give cpu rd (half v (slot rn))) v) else (if (kind =? 2) then (vecWith (Arm64::next cpu) (setHalves v rd (Arm64::reg cpu rn) 0)) else (if (kind =? 3) then (vecWith (Arm64::give cpu rd (Arm64::low 4294967296 (half v (slot rn)))) v) else (if (kind =? 4) then (vecWith (Arm64::next cpu) (setHalves v rd (Arm64::low 4294967296 (Arm64::reg cpu rn)) 0)) else (if (kind =? 5) then (vecWith (Arm64::give cpu rd (half v ((slot rn) + 1))) v) else (if (kind =? 6) then (vecWith (Arm64::next cpu) (setHalves v rd (half v (slot rd)) (Arm64::reg cpu rn))) else (vecWith (Arm64::unknown cpu) v))))))))))))}
+
+definition{name: copied, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (if (((Arm64::field code 32768 64) =? 0) && (kind <? 2)) then (vecWith (Arm64::next cpu) (setHalves v (Arm64::field code 1 32) (if (kind =? 1) then (half v (slot (Arm64::field code 32 32))) else (Arm64::low 4294967296 (half v (slot (Arm64::field code 32 32))))) 0)) else (vecWith (Arm64::unknown cpu) v)))))}
+
+definition{name: replicated, parameters: [bits : Nat, value : Nat], result: Nat, body: (if (bits =? 8) then (prim multiply 72340172838076673 (Arm64::low 256 value) : Nat) else (if (bits =? 16) then (prim multiply 281479271743489 (Arm64::low 65536 value) : Nat) else (if (bits =? 32) then (prim multiply 4294967297 (Arm64::low 4294967296 value) : Nat) else (Arm64::under (Arm64::all) value))))}
+
+definition{name: dupBits, parameters: [imm : Nat], result: Nat, body: (if ((prim remainder imm 2 0 : Nat) =? 1) then 8 else (if ((prim remainder imm 4 0 : Nat) =? 2) then 16 else (if ((prim remainder imm 8 0 : Nat) =? 4) then 32 else (if ((prim remainder imm 16 0 : Nat) =? 8) then 64 else 0))))}
+
+definition{name: duplicated, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let bits : Nat := (dupBits (Arm64::field code 65536 32)); (let pattern : Nat := (replicated bits (Arm64::reg cpu (Arm64::field code 32 32))); (if ((bits =? 0) || ((bits =? 64) && ((Arm64::field code 1073741824 2) =? 0))) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (vecWith (Arm64::next cpu) (setHalves (project vec vectors) (Arm64::field code 1 32) pattern (if ((Arm64::field code 1073741824 2) =? 1) then pattern else 0)))))))}
+
+definition{name: byteMask, parameters: [imm : Nat], result: Nat, body: ((((prim multiply 255 (Arm64::field imm 1 2) : Nat) + (prim multiply 65280 (Arm64::field imm 2 2) : Nat)) + ((prim multiply 16711680 (Arm64::field imm 4 2) : Nat) + (prim multiply 4278190080 (Arm64::field imm 8 2) : Nat))) + (((prim multiply 1095216660480 (Arm64::field imm 16 2) : Nat) + (prim multiply 280375465082880 (Arm64::field imm 32 2) : Nat)) + ((prim multiply 71776119061217280 (Arm64::field imm 64 2) : Nat) + (prim multiply 18374686479671623680 (Arm64::field imm 128 2) : Nat))))}
+
+definition{name: constantListed, parameters: [cmode : Nat], result: Bool, body: ((cmode =? 14) || (((cmode <? 8) && ((prim remainder cmode 2 0 : Nat) =? 0)) || ((cmode =? 8) || (cmode =? 10))))}
+
+definition{name: constantOf, parameters: [op : Nat, cmode : Nat, imm : Nat], result: Nat, body: (if (cmode =? 14) then (if (op =? 0) then (replicated 8 imm) else (byteMask imm)) else (if ((cmode <? 8) && ((prim remainder cmode 2 0 : Nat) =? 0)) then (if (op =? 0) then (replicated 32 (prim multiply imm (Arm64::power (prim multiply cmode 4 : Nat)) : Nat)) else (replicated 32 (prim subtract 4294967295 (prim multiply imm (Arm64::power (prim multiply cmode 4 : Nat)) : Nat) : Nat))) else (if ((cmode =? 8) || (cmode =? 10)) then (if (op =? 0) then (replicated 16 (prim multiply imm (if (cmode =? 8) then 1 else 256) : Nat)) else (replicated 16 (prim subtract 65535 (prim multiply imm (if (cmode =? 8) then 1 else 256) : Nat) : Nat))) else 0)))}
+
+definition{name: constant, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let value : Nat := (constantOf (Arm64::field code 536870912 2) (Arm64::field code 4096 16) ((prim multiply (Arm64::field code 65536 8) 32 : Nat) + (Arm64::field code 32 32))); (if (constantListed (Arm64::field code 4096 16)) then (vecWith (Arm64::next cpu) (setHalves (project vec vectors) (Arm64::field code 1 32) value (if ((Arm64::field code 1073741824 2) =? 1) then value else 0))) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))}
+
+definition{name: logicKind, parameters: [u : Nat, size : Nat], result: Nat, body: (if (u =? 0) then (if (size <? 3) then size else 9) else (if (size =? 0) then 3 else 9))}
+
+definition{name: logicOf, parameters: [kind : Nat, a : Nat, b : Nat], result: Nat, body: (if (kind =? 0) then (Arm64::bitsAnd a b) else (if (kind =? 1) then (prim subtract a (Arm64::bitsAnd a b) : Nat) else (if (kind =? 2) then (Arm64::bitsOr a b) else (Arm64::bitsXor a b))))}
+
+definition{name: chosen, parameters: [pick : Nat, a : Nat, b : Nat], result: Nat, body: ((Arm64::bitsAnd a pick) + (prim subtract b (Arm64::bitsAnd b pick) : Nat))}
+
+definition{name: chosenBy, parameters: [form : Nat, d : Nat, n : Nat, m : Nat], result: Nat, body: (if (form =? 1) then (chosen d n m) else (if (form =? 2) then (chosen m n d) else (chosen m d n)))}
+
+definition{name: chosenBits, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let form : Nat := (Arm64::field code 4194304 4); (let d : Nat := (slot (Arm64::field code 1 32)); (let n : Nat := (slot (Arm64::field code 32 32)); (let m : Nat := (slot (Arm64::field code 65536 32)); (vecWith (Arm64::next (project vec cpu)) (setHalves v (Arm64::field code 1 32) (chosenBy form (half v d) (half v n) (half v m)) (if ((Arm64::field code 1073741824 2) =? 1) then (chosenBy form (half v (d + 1)) (half v (n + 1)) (half v (m + 1))) else 0))))))))}
+
+definition{name: logic, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let kind : Nat := (logicKind (Arm64::field code 536870912 2) (Arm64::field code 4194304 4)); (let rn : Nat := (Arm64::field code 32 32); (let rm : Nat := (Arm64::field code 65536 32); (if (kind =? 9) then (if ((Arm64::field code 536870912 2) =? 1) then (chosenBits vec code) else (vecWith (Arm64::unknown cpu) (project vec vectors))) else (vecWith (Arm64::next cpu) (setHalves v (Arm64::field code 1 32) (logicOf kind (half v (slot rn)) (half v (slot rm))) (if ((Arm64::field code 1073741824 2) =? 1) then (logicOf kind (half v ((slot rn) + 1)) (half v ((slot rm) + 1))) else 0)))))))))}
+
+definition{name: fStickyLong, parameters: [x : Nat, d : Nat], result: Nat, body: (if (d <? 64) then (fSticky x d) else (if (127 <=? d) then (if (x =? 0) then 0 else 1) else (fSticky (fSticky x 63) (prim subtract d 63 : Nat))))}
+
+definition{name: fNansThree, parameters: [e : Nat, f : Nat, a : Nat, n : Nat, m : Nat], result: Nat, body: (if (fIsSignalling e f a) then (fQuiet f a) else (if (fIsSignalling e f n) then (fQuiet f n) else (if (fIsSignalling e f m) then (fQuiet f m) else (if (fIsNan e f a) then a else (if (fIsNan e f n) then n else (if (fIsNan e f m) then m else (Arm64::word)))))))}
+
+definition{name: fInfZero, parameters: [e : Nat, f : Nat, n : Nat, m : Nat], result: Bool, body: (((fIsInf e f n) && (fIsZero e f m)) || ((fIsZero e f n) && (fIsInf e f m)))}
+
+definition{name: fJoin, parameters: [e : Nat, f : Nat, sp : Nat, sa : Nat, x1 : Nat, pp : Nat, cc : Nat], result: Nat, body: (if (sp =? sa) then (fPack e f sp x1 ((f + f) + 3) (pp + cc)) else (if (pp =? cc) then 0 else (if (cc <? pp) then (fPack e f sp x1 ((f + f) + 3) (prim subtract pp cc : Nat)) else (fPack e f sa x1 ((f + f) + 3) (prim subtract cc pp : Nat)))))}
+
+definition{name: fJoinFlags, parameters: [e : Nat, f : Nat, sp : Nat, sa : Nat, x1 : Nat, pp : Nat, cc : Nat], result: Nat, body: (if (sp =? sa) then (fPackFlags e f sp x1 ((f + f) + 3) (pp + cc)) else (if (pp =? cc) then 0 else (if (cc <? pp) then (fPackFlags e f sp x1 ((f + f) + 3) (prim subtract pp cc : Nat)) else (fPackFlags e f sa x1 ((f + f) + 3) (prim subtract cc pp : Nat)))))}
+
+definition{name: fMulAdd, parameters: [e : Nat, f : Nat, a : Nat, n : Nat, m : Nat], result: Nat, body: (if (((fIsNan e f a) && (not (fIsSignalling e f a))) && ((fInfZero e f n m) && ((not (fIsSignalling e f n)) && (not (fIsSignalling e f m))))) then (fDefaultNan e f) else (if ((fNansThree e f a n m) <? (Arm64::word)) then (fNansThree e f a n m) else (if (fInfZero e f n m) then (fDefaultNan e f) else (let sa : Nat := (fSign e f a); (let sp : Nat := (prim remainder ((fSign e f n) + (fSign e f m)) 2 0 : Nat); (if ((fIsInf e f n) || (fIsInf e f m)) then (if ((fIsInf e f a) && (not (sa =? sp))) then (fDefaultNan e f) else (fInf e f sp)) else (if (fIsInf e f a) then a else (if (((fIsZero e f n) || (fIsZero e f m)) && (fIsZero e f a)) then (if (sa =? sp) then (prim multiply sa (Arm64::power (e + f)) : Nat) else 0) else (if ((fIsZero e f n) || (fIsZero e f m)) then a else (let pp : Nat := (prim multiply (prim multiply (fSig e f n) (fSig e f m) : Nat) 8 : Nat); (let ep : Nat := (prim subtract (((fExp e f n) + (fExp e f m)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat); (if (fIsZero e f a) then (fPack e f sp ep ((f + f) + 3) pp) else (let cc : Nat := (prim multiply (prim multiply (fSig e f a) (Arm64::power f) : Nat) 8 : Nat); (let ec : Nat := ((fExp e f a) + 4096); (if (ec <=? ep) then (fJoin e f sp sa ep pp (fStickyLong cc (prim subtract ep ec : Nat))) else (fJoin e f sp sa ec (fStickyLong pp (prim subtract ec ep : Nat)) cc))))))))))))))))}
+
+definition{name: fMulAddFlags, parameters: [e : Nat, f : Nat, a : Nat, n : Nat, m : Nat], result: Nat, body: (if (((fIsNan e f a) && (not (fIsSignalling e f a))) && ((fInfZero e f n m) && ((not (fIsSignalling e f n)) && (not (fIsSignalling e f m))))) then 1 else (if ((fNansThree e f a n m) <? (Arm64::word)) then (if ((fIsSignalling e f a) || ((fIsSignalling e f n) || (fIsSignalling e f m))) then 1 else 0) else (if (fInfZero e f n m) then 1 else (let sa : Nat := (fSign e f a); (let sp : Nat := (prim remainder ((fSign e f n) + (fSign e f m)) 2 0 : Nat); (if ((fIsInf e f n) || (fIsInf e f m)) then (if ((fIsInf e f a) && (not (sa =? sp))) then 1 else 0) else (if (fIsInf e f a) then 0 else (if (((fIsZero e f n) || (fIsZero e f m)) && (fIsZero e f a)) then 0 else (if ((fIsZero e f n) || (fIsZero e f m)) then 0 else (let pp : Nat := (prim multiply (prim multiply (fSig e f n) (fSig e f m) : Nat) 8 : Nat); (let ep : Nat := (prim subtract (((fExp e f n) + (fExp e f m)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat); (if (fIsZero e f a) then (fPackFlags e f sp ep ((f + f) + 3) pp) else (let cc : Nat := (prim multiply (prim multiply (fSig e f a) (Arm64::power f) : Nat) 8 : Nat); (let ec : Nat := ((fExp e f a) + 4096); (if (ec <=? ep) then (fJoinFlags e f sp sa ep pp (fStickyLong cc (prim subtract ep ec : Nat))) else (fJoinFlags e f sp sa ec (fStickyLong pp (prim subtract ec ep : Nat)) cc))))))))))))))))}
+
+definition{name: mulAdd, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (let e : Nat := (eBits kind); (let f : Nat := (fBits kind); (let n : Nat := (operand v kind (Arm64::field code 32 32)); (let m : Nat := (operand v kind (Arm64::field code 65536 32)); (let a : Nat := (operand v kind (Arm64::field code 1024 32)); (let minus : Nat := (Arm64::field code 32768 2); (let flip : Nat := (Arm64::field code 2097152 2); (if (2 <=? kind) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (raising (gives vec code (fMulAdd e f (if (flip =? 1) then (fNeg e f a) else a) (if (minus =? flip) then n else (fNeg e f n)) m)) (fMulAddFlags e f (if (flip =? 1) then (fNeg e f a) else a) (if (minus =? flip) then n else (fNeg e f n)) m)))))))))))))}
+
+definition{name: laneOf, parameters: [vectors : (List Nat), r : Nat, bits : Nat, index : Nat], result: Nat, body: (let at : Nat := (prim multiply bits index : Nat); (if (at <? 64) then (Arm64::lowBits bits (prim quotient (half vectors (slot r)) (Arm64::power at) 0 : Nat)) else (Arm64::lowBits bits (prim quotient (half vectors ((slot r) + 1)) (Arm64::power (prim subtract at 64 : Nat)) 0 : Nat))))}
+
+definition{name: laneSet, parameters: [vectors : (List Nat), r : Nat, bits : Nat, index : Nat, value : Nat], result: (List Nat), body: (let at : Nat := (prim multiply bits index : Nat); (let old : Nat := (laneOf vectors r bits index); (if (at <? 64) then (Arm64::setWord vectors (slot r) ((prim subtract (half vectors (slot r)) (prim multiply old (Arm64::power at) : Nat) : Nat) + (prim multiply value (Arm64::power at) : Nat))) else (Arm64::setWord vectors ((slot r) + 1) ((prim subtract (half vectors ((slot r) + 1)) (prim multiply old (Arm64::power (prim subtract at 64 : Nat)) : Nat) : Nat) + (prim multiply value (Arm64::power (prim subtract at 64 : Nat)) : Nat))))))}
+
+definition{name: laneIndex, parameters: [imm : Nat, bits : Nat], result: Nat, body: (if (bits =? 8) then (prim quotient imm 2 0 : Nat) else (if (bits =? 16) then (prim quotient imm 4 0 : Nat) else (if (bits =? 32) then (prim quotient imm 8 0 : Nat) else (prim quotient imm 16 0 : Nat))))}
+
+definition{name: laneMove, parameters: [vec : Vec, code : Nat, toVector : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let imm : Nat := (Arm64::field code 65536 32); (let bits : Nat := (dupBits imm); (let index : Nat := (laneIndex imm bits); (if (bits =? 0) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if (toVector =? 1) then (vecWith (Arm64::next cpu) (laneSet (project vec vectors) (Arm64::field code 1 32) bits index (Arm64::lowBits bits (Arm64::reg cpu (Arm64::field code 32 32))))) else (if ((bits =? 64) && ((Arm64::field code 1073741824 2) =? 0)) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (vecWith (Arm64::give cpu (Arm64::field code 1 32) (laneOf (project vec vectors) (Arm64::field code 32 32) bits index)) (project vec vectors)))))))))}
+
+definition{name: vMask, parameters: [bits : Nat], result: Nat, body: (if (bits =? 64) then (Arm64::all) else (prim subtract (Arm64::power bits) 1 : Nat))}
+
+definition{name: vOnes, parameters: [fuel : Nat, x : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => ((prim remainder x 2 0 : Nat) + (vOnes rest (prim quotient x 2 0 : Nat)))), recursive_argument: fuel}
+
+definition{name: vRev, parameters: [fuel : Nat, x : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => ((prim multiply (prim remainder x 256 0 : Nat) (Arm64::power (prim multiply rest 8 : Nat)) : Nat) + (vRev rest (prim quotient x 256 0 : Nat)))), recursive_argument: fuel}
+
+definition{name: vApply, parameters: [op : Nat, bits : Nat, amount : Nat, x : Nat], result: Nat, body: (let m : Nat := (vMask bits); (let top : Nat := (Arm64::power (prim subtract bits 1 : Nat)); (if (op =? 1) then (if (bits <=? amount) then 0 else (prim quotient x (Arm64::power amount) 0 : Nat)) else (if (op =? 2) then (Arm64::shiftLeft m x amount) else (if (op =? 3) then (prim subtract m x : Nat) else (if (op =? 4) then (vOnes 8 x) else (if (op =? 5) then (if (x <? top) then (x + top) else (prim subtract x top : Nat)) else (if (op =? 6) then (if (x <? top) then (if (bits <=? amount) then 0 else (prim quotient x (Arm64::power amount) 0 : Nat)) else (if (bits <=? amount) then m else ((prim quotient x (Arm64::power amount) 0 : Nat) + (prim subtract m (prim subtract (Arm64::power (prim subtract bits amount : Nat)) 1 : Nat) : Nat)))) else (if (op =? 7) then (vRev (prim quotient bits 8 0 : Nat) x) else x)))))))))}
+
+definition{name: vHalf, parameters: [fuel : Nat, op : Nat, bits : Nat, amount : Nat, x : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (if (bits =? 64) then (vApply op bits amount x) else ((vApply op bits amount (prim remainder x (Arm64::power bits) 0 : Nat)) + (prim multiply (Arm64::power bits) (vHalf rest op bits amount (prim quotient x (Arm64::power bits) 0 : Nat)) : Nat)))), recursive_argument: fuel}
+
+definition{name: vSum, parameters: [fuel : Nat, bits : Nat, x : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => ((Arm64::lowBits bits x) + (vSum rest bits (if (bits =? 64) then 0 else (prim quotient x (Arm64::power bits) 0 : Nat))))), recursive_argument: fuel}
+
+definition{name: vWide, parameters: [fuel : Nat, bits : Nat, signed : Nat, shift : Nat, x : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (if ((bits + bits) =? 64) then (Arm64::shiftLeft (vMask (bits + bits)) (if ((signed =? 1) && ((Arm64::power (prim subtract bits 1 : Nat)) <=? (prim remainder x (Arm64::power bits) 0 : Nat))) then ((prim remainder x (Arm64::power bits) 0 : Nat) + (prim subtract (vMask (bits + bits)) (prim subtract (Arm64::power bits) 1 : Nat) : Nat)) else (prim remainder x (Arm64::power bits) 0 : Nat)) shift) else ((Arm64::shiftLeft (vMask (bits + bits)) (if ((signed =? 1) && ((Arm64::power (prim subtract bits 1 : Nat)) <=? (prim remainder x (Arm64::power bits) 0 : Nat))) then ((prim remainder x (Arm64::power bits) 0 : Nat) + (prim subtract (vMask (bits + bits)) (prim subtract (Arm64::power bits) 1 : Nat) : Nat)) else (prim remainder x (Arm64::power bits) 0 : Nat)) shift) + (prim multiply (Arm64::power (bits + bits)) (vWide rest bits signed shift (prim quotient x (Arm64::power bits) 0 : Nat)) : Nat)))), recursive_argument: fuel}
+
+definition{name: vBoth, parameters: [vec : Vec, code : Nat, op : Nat, bits : Nat, amount : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (vecWith (Arm64::next cpu) (setHalves v (Arm64::field code 1 32) (vHalf (prim quotient 64 bits 0 : Nat) op bits amount (half v (slot (Arm64::field code 32 32)))) (if ((Arm64::field code 1073741824 2) =? 1) then (vHalf (prim quotient 64 bits 0 : Nat) op bits amount (half v ((slot (Arm64::field code 32 32)) + 1))) else 0)))))}
+
+definition{name: lanePair, parameters: [op : Nat, bits : Nat, a : Nat, b : Nat], result: Nat, body: (let m : Nat := (vMask bits); (if (op =? 1) then (if ((vApply 5 bits 0 b) <? (vApply 5 bits 0 a)) then m else 0) else (if (op =? 2) then (if (b <? a) then m else 0) else (if (op =? 3) then (if ((vApply 5 bits 0 b) <=? (vApply 5 bits 0 a)) then m else 0) else (if (op =? 4) then (if (b <=? a) then m else 0) else (if (op =? 5) then (if (a =? b) then m else 0) else (if (op =? 6) then (if ((vApply 5 bits 0 a) <=? (vApply 5 bits 0 b)) then b else a) else (if (op =? 7) then (if (a <=? b) then b else a) else (if (op =? 8) then (if ((vApply 5 bits 0 a) <=? (vApply 5 bits 0 b)) then a else b) else (if (op =? 9) then (if (a <=? b) then a else b) else (if (op =? 10) then (if (a <=? (prim subtract m b : Nat)) then (a + b) else (prim subtract (prim subtract a (prim subtract m b : Nat) : Nat) 1 : Nat)) else (if (b <=? a) then (prim subtract a b : Nat) else ((prim subtract m (prim subtract b a : Nat) : Nat) + 1)))))))))))))}
+
+definition{name: lanePairs, parameters: [fuel : Nat, op : Nat, bits : Nat, x : Nat, y : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (if (bits =? 64) then (lanePair op bits x y) else ((lanePair op bits (prim remainder x (Arm64::power bits) 0 : Nat) (prim remainder y (Arm64::power bits) 0 : Nat)) + (prim multiply (Arm64::power bits) (lanePairs rest op bits (prim quotient x (Arm64::power bits) 0 : Nat) (prim quotient y (Arm64::power bits) 0 : Nat)) : Nat)))), recursive_argument: fuel}
+
+definition{name: pairedBoth, parameters: [vec : Vec, code : Nat, op : Nat, bits : Nat, a0 : Nat, b0 : Nat, a1 : Nat, b1 : Nat], result: Vec, body: (vecWith (Arm64::next (project vec cpu)) (setHalves (project vec vectors) (Arm64::field code 1 32) (lanePairs (prim quotient 64 bits 0 : Nat) op bits a0 b0) (if ((Arm64::field code 1073741824 2) =? 1) then (lanePairs (prim quotient 64 bits 0 : Nat) op bits a1 b1) else 0)))}
+
+definition{name: sameKind, parameters: [u : Nat, opcode : Nat], result: Nat, body: (if (opcode =? 6) then (if (u =? 1) then 2 else 1) else (if (opcode =? 7) then (if (u =? 1) then 4 else 3) else (if (opcode =? 12) then (if (u =? 1) then 7 else 6) else (if (opcode =? 13) then (if (u =? 1) then 9 else 8) else (if (opcode =? 16) then (if (u =? 1) then 11 else 10) else (if (opcode =? 17) then (if (u =? 1) then 5 else 12) else (if (opcode =? 20) then (if (u =? 1) then 27 else 26) else (if (opcode =? 21) then (if (u =? 1) then 29 else 28) else (if ((opcode =? 23) && (u =? 0)) then 30 else 0)))))))))}
+
+definition{name: narrowed, parameters: [fuel : Nat, bits : Nat, amount : Nat, x : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => (if (bits =? 32) then (Arm64::lowBits bits (prim quotient x (Arm64::power amount) 0 : Nat)) else ((Arm64::lowBits bits (prim quotient x (Arm64::power amount) 0 : Nat)) + (prim multiply (Arm64::power bits) (narrowed rest bits amount (prim quotient x (Arm64::power (bits + bits)) 0 : Nat)) : Nat)))), recursive_argument: fuel}
+
+definition{name: everyOther, parameters: [bits : Nat, odd : Nat, x : Nat, y : Nat], result: Nat, body: (if (bits =? 64) then (if (odd =? 1) then y else x) else ((narrowed (prim quotient 32 bits 0 : Nat) bits (if (odd =? 1) then bits else 0) x) + (prim multiply 4294967296 (narrowed (prim quotient 32 bits 0 : Nat) bits (if (odd =? 1) then bits else 0) y) : Nat)))}
+
+definition{name: pairLanes, parameters: [vec : Vec, code : Nat, op : Nat, bits : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let n : Nat := (slot (Arm64::field code 32 32)); (let m : Nat := (slot (Arm64::field code 65536 32)); (let y : Nat := (if ((Arm64::field code 1073741824 2) =? 1) then (half v (n + 1)) else (half v m)); (pairedBoth vec code op bits (everyOther bits 0 (half v n) y) (everyOther bits 1 (half v n) y) (everyOther bits 0 (half v m) (half v (m + 1))) (everyOther bits 1 (half v m) (half v (m + 1))))))))}
+
+definition{name: sameLanes, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let kind : Nat := (sameKind (Arm64::field code 536870912 2) (Arm64::field code 2048 32)); (let size : Nat := (Arm64::field code 4194304 4); (let bits : Nat := (prim multiply 8 (Arm64::power size) : Nat); (let n : Nat := (slot (Arm64::field code 32 32)); (let m : Nat := (slot (Arm64::field code 65536 32)); (if ((kind =? 0) || ((size =? 3) && (((Arm64::field code 1073741824 2) =? 0) || (((6 <=? kind) && (kind <? 10)) || ((26 <=? kind) && (kind <? 30)))))) then (vecWith (Arm64::unknown (project vec cpu)) v) else (if (26 <=? kind) then (pairLanes vec code (prim subtract kind 20 : Nat) bits) else (if (kind =? 12) then (pairedBoth vec code 2 bits (Arm64::bitsAnd (half v n) (half v m)) 0 (Arm64::bitsAnd (half v (n + 1)) (half v (m + 1))) 0) else (pairedBoth vec code kind bits (half v n) (half v m) (half v (n + 1)) (half v (m + 1))))))))))))}
+
+definition{name: zeroKind, parameters: [u : Nat, opcode : Nat], result: Nat, body: (if (opcode =? 8) then (if (u =? 1) then 3 else 1) else (if (opcode =? 9) then (if (u =? 1) then 13 else 5) else (if (opcode =? 10) then (if (u =? 1) then 0 else 14) else 0)))}
+
+definition{name: zeroLanes, parameters: [vec : Vec, code : Nat, kind : Nat, bits : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let n : Nat := (slot (Arm64::field code 32 32)); (if (kind =? 13) then (pairedBoth vec code 3 bits 0 (half v n) 0 (half v (n + 1))) else (if (kind =? 14) then (pairedBoth vec code 1 bits 0 (half v n) 0 (half v (n + 1))) else (pairedBoth vec code kind bits (half v n) 0 (half v (n + 1)) 0)))))}
+
+definition{name: narrowLanes, parameters: [vec : Vec, code : Nat, bits : Nat, amount : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let n : Nat := (slot (Arm64::field code 32 32)); (let d : Nat := (Arm64::field code 1 32); (let joined : Nat := ((narrowed (prim quotient 32 bits 0 : Nat) bits amount (half v n)) + (prim multiply 4294967296 (narrowed (prim quotient 32 bits 0 : Nat) bits amount (half v (n + 1))) : Nat)); (vecWith (Arm64::next (project vec cpu)) (if ((Arm64::field code 1073741824 2) =? 1) then (setHalves v d (half v (slot d)) joined) else (setHalves v d joined 0)))))))}
+
+definition{name: twoMisc, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let u : Nat := (Arm64::field code 536870912 2); (let size : Nat := (Arm64::field code 4194304 4); (let op : Nat := (Arm64::field code 4096 32); (if ((op =? 5) && (size =? 0)) then (if (u =? 1) then (vBoth vec code 3 64 0) else (vBoth vec code 4 8 0)) else (if (((op =? 0) && (size =? 0)) && (u =? 1)) then (vBoth vec code 7 32 0) else (if (((op =? 15) && (u =? 1)) && (size =? 2)) then (vBoth vec code 5 32 0) else (if ((((op =? 15) && (u =? 1)) && (size =? 3)) && ((Arm64::field code 1073741824 2) =? 1)) then (vBoth vec code 5 64 0) else (if ((not ((zeroKind u op) =? 0)) && ((size <? 3) || ((Arm64::field code 1073741824 2) =? 1))) then (zeroLanes vec code (zeroKind u op) (prim multiply 8 (Arm64::power size) : Nat)) else (if (((op =? 18) && (u =? 0)) && (size <? 3)) then (narrowLanes vec code (prim multiply 8 (Arm64::power size) : Nat) 0) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))))))))}
+
+definition{name: across, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let size : Nat := (Arm64::field code 4194304 4); (let bits : Nat := (prim multiply 8 (Arm64::power size) : Nat); (if (((((Arm64::field code 4096 32) =? 27) && ((Arm64::field code 536870912 2) =? 0)) && (size <? 3)) && ((size <? 2) || ((Arm64::field code 1073741824 2) =? 1))) then (gives vec code (prim remainder ((vSum (prim quotient 64 bits 0 : Nat) bits (half v (slot (Arm64::field code 32 32)))) + (if ((Arm64::field code 1073741824 2) =? 1) then (vSum (prim quotient 64 bits 0 : Nat) bits (half v ((slot (Arm64::field code 32 32)) + 1))) else 0)) (Arm64::power bits) 0 : Nat)) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))}
+
+definition{name: insElement, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let imm : Nat := (Arm64::field code 65536 32); (let bits : Nat := (dupBits imm); (if (bits =? 0) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (vecWith (Arm64::next cpu) (laneSet v (Arm64::field code 1 32) bits (laneIndex imm bits) (laneOf v (Arm64::field code 32 32) bits (prim quotient (Arm64::field code 2048 16) (prim quotient bits 8 0 : Nat) 0 : Nat)))))))))}
+
+definition{name: laced, parameters: [bits : Nat, x : Nat, y : Nat], result: Nat, body: ((vWide (prim quotient 32 bits 0 : Nat) bits 0 0 x) + (prim multiply (Arm64::power bits) (vWide (prim quotient 32 bits 0 : Nat) bits 0 0 y) : Nat))}
+
+definition{name: lowerHalf, parameters: [x : Nat], result: Nat, body: (prim remainder x 4294967296 0 : Nat)}
+
+definition{name: upperHalf, parameters: [x : Nat], result: Nat, body: (prim quotient x 4294967296 0 : Nat)}
+
+definition{name: mixed, parameters: [op : Nat, bits : Nat, odd : Nat, x : Nat, y : Nat], result: Nat, body: (if (op =? 2) then (laced bits (narrowed (prim quotient 32 bits 0 : Nat) bits (if (odd =? 1) then bits else 0) x) (narrowed (prim quotient 32 bits 0 : Nat) bits (if (odd =? 1) then bits else 0) y)) else (if (odd =? 1) then (laced bits (upperHalf x) (upperHalf y)) else (laced bits (lowerHalf x) (lowerHalf y))))}
+
+definition{name: permuted, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let size : Nat := (Arm64::field code 4194304 4); (let bits : Nat := (prim multiply 8 (Arm64::power size) : Nat); (let op : Nat := (Arm64::field code 4096 4); (let odd : Nat := (Arm64::field code 16384 2); (let wide : Nat := (Arm64::field code 1073741824 2); (let d : Nat := (Arm64::field code 1 32); (let n : Nat := (slot (Arm64::field code 32 32)); (let m : Nat := (slot (Arm64::field code 65536 32)); (if ((op =? 0) || ((size =? 3) && (wide =? 0))) then (vecWith (Arm64::unknown (project vec cpu)) v) else (vecWith (Arm64::next (project vec cpu)) (if ((op =? 1) || (size =? 3)) then (if (wide =? 1) then (setHalves v d (everyOther bits odd (half v n) (half v (n + 1))) (everyOther bits odd (half v m) (half v (m + 1)))) else (setHalves v d (everyOther bits odd (half v n) (half v m)) 0)) else (if (wide =? 0) then (setHalves v d (mixed op bits odd (half v n) (half v m)) 0) else (if (op =? 2) then (setHalves v d (mixed op bits odd (half v n) (half v m)) (mixed op bits odd (half v (n + 1)) (half v (m + 1)))) else (setHalves v d (laced bits (lowerHalf (half v (n + odd))) (lowerHalf (half v (m + odd)))) (laced bits (upperHalf (half v (n + odd))) (upperHalf (half v (m + odd)))))))))))))))))))}
+
+definition{name: joinedAt, parameters: [bits : Nat, a : Nat, b : Nat], result: Nat, body: (if (bits =? 0) then a else ((prim quotient a (Arm64::power bits) 0 : Nat) + (prim multiply (Arm64::power (prim subtract 64 bits : Nat)) (Arm64::lowBits bits b) : Nat)))}
+
+definition{name: extracted, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let past : Nat := (Arm64::field code 16384 2); (let bits : Nat := (prim multiply 8 (Arm64::field code 2048 8) : Nat); (let d : Nat := (Arm64::field code 1 32); (let n : Nat := (slot (Arm64::field code 32 32)); (let m : Nat := (slot (Arm64::field code 65536 32)); (if ((Arm64::field code 1073741824 2) =? 0) then (if (past =? 1) then (vecWith (Arm64::unknown (project vec cpu)) v) else (vecWith (Arm64::next (project vec cpu)) (setHalves v d (joinedAt bits (half v n) (half v m)) 0))) else (vecWith (Arm64::next (project vec cpu)) (if (past =? 0) then (setHalves v d (joinedAt bits (half v n) (half v (n + 1))) (joinedAt bits (half v (n + 1)) (half v m))) else (setHalves v d (joinedAt bits (half v (n + 1)) (half v m)) (joinedAt bits (half v m) (half v (m + 1)))))))))))))}
+
+definition{name: tableByte, parameters: [low0 : Nat, high0 : Nat, i : Nat], result: Nat, body: (if (i <? 8) then (Arm64::lowBits 8 (prim quotient low0 (Arm64::power (prim multiply 8 i : Nat)) 0 : Nat)) else (if (i <? 16) then (Arm64::lowBits 8 (prim quotient high0 (Arm64::power (prim multiply 8 (prim subtract i 8 : Nat) : Nat)) 0 : Nat)) else 0))}
+
+definition{name: tableBytes, parameters: [fuel : Nat, low0 : Nat, high0 : Nat, x : Nat], result: Nat, body: (match fuel | Nat.zero => 0 | Nat.succ rest => ((tableByte low0 high0 (prim remainder x 256 0 : Nat)) + (prim multiply 256 (tableBytes rest low0 high0 (prim quotient x 256 0 : Nat)) : Nat))), recursive_argument: fuel}
+
+definition{name: lookedUp, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let n : Nat := (slot (Arm64::field code 32 32)); (let m : Nat := (slot (Arm64::field code 65536 32)); (vecWith (Arm64::next (project vec cpu)) (setHalves v (Arm64::field code 1 32) (tableBytes 8 (half v n) (half v (n + 1)) (half v m)) (if ((Arm64::field code 1073741824 2) =? 1) then (tableBytes 8 (half v n) (half v (n + 1)) (half v (m + 1))) else 0))))))}
+
+definition{name: laneSpread, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let imm : Nat := (Arm64::field code 65536 32); (let bits : Nat := (dupBits imm); (let wide : Nat := (Arm64::field code 1073741824 2); (if ((bits =? 0) || ((bits =? 64) && (wide =? 0))) then (vecWith (Arm64::unknown (project vec cpu)) v) else (let filled : Nat := (replicated bits (laneOf v (Arm64::field code 32 32) bits (laneIndex imm bits))); (vecWith (Arm64::next (project vec cpu)) (setHalves v (Arm64::field code 1 32) filled (if (wide =? 1) then filled else 0)))))))))}
+
+definition{name: lanesApart, parameters: [vec : Vec, code : Nat], result: Vec, body: (let group : Nat := (Arm64::field code 2097152 512); (let tail : Nat := (Arm64::field code 1024 64); (if (((group =? 368) && (tail <? 32)) && ((prim remainder tail 2 0 : Nat) =? 0)) then (extracted vec code) else (if ((group =? 112) && (tail =? 1)) then (laneSpread vec code) else (if ((group =? 112) && (tail =? 0)) then (lookedUp vec code) else (if ((((Arm64::field code 536870912 2) =? 0) && ((prim remainder group 2 0 : Nat) =? 0)) && ((tail <? 32) && ((prim remainder tail 4 0 : Nat) =? 2))) then (permuted vec code) else (vecWith (Arm64::unknown (project vec cpu)) (project vec vectors))))))))}
+
+definition{name: lanesMore, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (if (((Arm64::field code 131072 32) =? 16) && ((Arm64::field code 1024 4) =? 2)) then (twoMisc vec code) else (if (((Arm64::field code 131072 32) =? 24) && ((Arm64::field code 1024 4) =? 2)) then (across vec code) else (if (((((Arm64::field code 2097152 512) =? 368) && ((Arm64::field code 32768 2) =? 0)) && ((Arm64::field code 1024 2) =? 1)) && ((Arm64::field code 1073741824 2) =? 1)) then (insElement vec code) else (if (((Arm64::field code 2097152 2) =? 1) && ((Arm64::field code 1024 2) =? 1)) then (sameLanes vec code) else (lanesApart vec code)))))))}
+
+definition{name: laneBits, parameters: [immh : Nat], result: Nat, body: (if (8 <=? immh) then 64 else (if (4 <=? immh) then 32 else (if (2 <=? immh) then 16 else 8)))}
+
+definition{name: shiftImm, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let bits : Nat := (laneBits (Arm64::field code 524288 16)); (let n : Nat := (Arm64::field code 65536 128); (let op : Nat := (Arm64::field code 2048 32); (let u : Nat := (Arm64::field code 536870912 2); (if (((Arm64::field code 524288 16) =? 0) || ((bits =? 64) && (((Arm64::field code 1073741824 2) =? 0) || (op =? 20)))) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if (op =? 0) then (vBoth vec code (if (u =? 1) then 1 else 6) bits (prim subtract (bits + bits) n : Nat)) else (if ((op =? 10) && (u =? 0)) then (vBoth vec code 2 bits (prim subtract n bits : Nat)) else (if (op =? 20) then (vecWith (Arm64::next cpu) (setHalves v (Arm64::field code 1 32) (vWide (prim quotient 32 bits 0 : Nat) bits (prim subtract 1 u : Nat) (prim subtract n bits : Nat) (prim remainder (if ((Arm64::field code 1073741824 2) =? 1) then (half v ((slot (Arm64::field code 32 32)) + 1)) else (half v (slot (Arm64::field code 32 32)))) 4294967296 0 : Nat)) (vWide (prim quotient 32 bits 0 : Nat) bits (prim subtract 1 u : Nat) (prim subtract n bits : Nat) (prim quotient (if ((Arm64::field code 1073741824 2) =? 1) then (half v ((slot (Arm64::field code 32 32)) + 1)) else (half v (slot (Arm64::field code 32 32)))) 4294967296 0 : Nat)))) else (if (((op =? 16) && (u =? 0)) && (bits <? 64)) then (narrowLanes vec code bits (prim subtract (bits + bits) n : Nat)) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))))))))}
+
+definition{name: scalarShift, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let n : Nat := (Arm64::field code 65536 128); (let op : Nat := (Arm64::field code 2048 32); (let u : Nat := (Arm64::field code 536870912 2); (if ((((Arm64::field code 8388608 2) =? 1) || ((Arm64::field code 1024 2) =? 0)) || ((Arm64::field code 524288 16) <? 8)) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if (op =? 0) then (gives vec code (vApply (if (u =? 1) then 1 else 6) 64 (prim subtract 128 n : Nat) (half v (slot (Arm64::field code 32 32))))) else (if ((op =? 10) && (u =? 0)) then (gives vec code (vApply 2 64 (prim subtract n 64 : Nat) (half v (slot (Arm64::field code 32 32))))) else (vecWith (Arm64::unknown cpu) (project vec vectors))))))))))}
+
+definition{name: scalarConvert, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 2); (let e : Nat := (eBits kind); (let f : Nat := (fBits kind); (let u : Nat := (Arm64::field code 536870912 2); (let m2 : Nat := (if (kind =? 1) then (Arm64::word) else 4294967296); (let x : Nat := (Arm64::low m2 (half v (slot (Arm64::field code 32 32)))); (if (((Arm64::field code 131072 32) =? 16) && ((Arm64::field code 1024 4) =? 2)) then (if (((Arm64::field code 4096 32) =? 29) && ((Arm64::field code 8388608 2) =? 0)) then (raising (gives vec code (if ((u =? 0) && ((prim quotient m2 2 0 : Nat) <=? x)) then (fFromInt e f 1 (prim subtract m2 x : Nat)) else (fFromInt e f 0 x))) (if ((u =? 0) && ((prim quotient m2 2 0 : Nat) <=? x)) then (fFromIntFlags e f 1 (prim subtract m2 x : Nat)) else (fFromIntFlags e f 0 x))) else (if (((Arm64::field code 4096 32) =? 27) && ((Arm64::field code 8388608 2) =? 1)) then (raising (gives vec code (fToInt e f (operand v kind (Arm64::field code 32 32)) (prim subtract 1 u : Nat) m2)) (fToIntFlags e f (operand v kind (Arm64::field code 32 32)) (prim subtract 1 u : Nat) m2)) else (vecWith (Arm64::unknown cpu) (project vec vectors)))) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))))))}
+
+definition{name: fixedPoint, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (let e : Nat := (eBits kind); (let f : Nat := (fBits kind); (let op : Nat := (Arm64::field code 65536 8); (let scale : Nat := (Arm64::field code 1024 64); (let sf : Nat := (Arm64::field code 2147483648 2); (let m2 : Nat := (if (sf =? 1) then (Arm64::word) else 4294967296); (let x : Nat := (Arm64::low m2 (Arm64::reg cpu (Arm64::field code 32 32))); (let x1 : Nat := (prim subtract (((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f) + 4096) (prim subtract 64 scale : Nat) : Nat); (if ((((2 <=? kind) || (not ((Arm64::field code 524288 4) =? 0))) || ((sf =? 0) && (scale <? 32))) || (not ((op =? 2) || (op =? 3)))) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (raising (gives vec code (if ((op =? 2) && ((prim quotient m2 2 0 : Nat) <=? x)) then (fPack e f 1 x1 f (prim subtract m2 x : Nat)) else (fPack e f 0 x1 f x))) (if ((op =? 2) && ((prim quotient m2 2 0 : Nat) <=? x)) then (fPackFlags e f 1 x1 f (prim subtract m2 x : Nat)) else (fPackFlags e f 0 x1 f x)))))))))))))))}
+
+definition{name: lanesRest, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (if (((Arm64::field code 16777216 32) =? 31) && ((Arm64::field code 1073741824 2) =? 1)) then (scalarShift vec code) else (if (((Arm64::field code 16777216 32) =? 30) && ((Arm64::field code 1073741824 2) =? 1)) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if ((((Arm64::field code 8388608 64) =? 30) && ((Arm64::field code 1024 2) =? 1)) && ((Arm64::field code 2147483648 2) =? 0)) then (shiftImm vec code) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))}
+
+definition{name: structures, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (let v : (List Nat) := (project vec vectors); (let load : Nat := (Arm64::field code 4194304 2); (let bytes : Nat := (if ((Arm64::field code 1073741824 2) =? 1) then 16 else 8); (let op : Nat := (Arm64::field code 4096 16); (let rt : Nat := (Arm64::field code 1 32); (if (((((Arm64::field code 16777216 64) =? 12) && ((Arm64::field code 8388608 2) =? 0)) && ((Arm64::field code 65536 64) =? 0)) && ((Arm64::field code 2147483648 2) =? 0)) then (if (op =? 7) then (finish vec (moved vec load bytes rt (Arm64::raw cpu (Arm64::field code 32 32))) 0 (Arm64::field code 32 32) 0) else (if (op =? 10) then (let begun : Vec := (moved vec load bytes rt (Arm64::raw cpu (Arm64::field code 32 32))); (if ((project (project begun cpu) stop) =? 0) then (finish vec (moved begun load bytes (prim remainder (rt + 1) 32 0 : Nat) (placeSum (Arm64::raw cpu (Arm64::field code 32 32)) bytes)) 0 (Arm64::field code 32 32) 0) else (finish vec begun 0 (Arm64::field code 32 32) 0))) else (vecWith (Arm64::unknown cpu) (project vec vectors)))) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))))))}
+
+definition{name: lanes, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (if (((Arm64::field code 524288 1024) =? 480) && ((Arm64::field code 1024 4) =? 1)) then (constant vec code) else (if ((Arm64::field code 16777216 32) =? 14) then (if (((Arm64::field code 2097152 512) =? 112) && ((Arm64::field code 1024 64) =? 3)) then (duplicated vec code) else (if (((Arm64::field code 2097152 512) =? 112) && ((Arm64::field code 1024 64) =? 15)) then (laneMove vec code 0) else (if ((((Arm64::field code 2097152 512) =? 112) && ((Arm64::field code 1024 64) =? 7)) && ((Arm64::field code 1073741824 2) =? 1)) then (laneMove vec code 1) else (if (((Arm64::field code 2097152 2) =? 1) && ((Arm64::field code 1024 64) =? 7)) then (logic vec code) else (lanesMore vec code))))) else (lanesRest vec code))))}
+
+definition{name: takes, parameters: [code : Nat], result: Bool, body: ((((Arm64::field code 67108864 2) =? 1) && (((Arm64::field code 134217728 2) =? 1) && ((Arm64::field code 33554432 2) =? 0))) || ((Arm64::field code 33554432 8) =? 7))}
+
+definition{name: floatKind, parameters: [code : Nat], result: Nat, body: (if (((Arm64::field code 67108864 2) =? 1) && (((Arm64::field code 134217728 2) =? 1) && ((Arm64::field code 33554432 2) =? 0))) then 0 else (if (((Arm64::field code 16777216 128) =? 30) && ((Arm64::field code 2097152 2) =? 1)) then (if ((Arm64::field code 1024 64) =? 0) then (if ((moveKind (Arm64::field code 2147483648 2) (Arm64::field code 4194304 4) (Arm64::field code 524288 4) (Arm64::field code 65536 8)) =? 0) then 1 else 0) else (if (((Arm64::field code 1024 32) =? 16) && ((Arm64::field code 2147483648 2) =? 0)) then (if (((Arm64::field code 32768 64) =? 0) && ((Arm64::field code 4194304 4) <? 2)) then 0 else 2) else 3)) else (if (((Arm64::field code 16777216 128) =? 30) && ((Arm64::field code 2097152 2) =? 0)) then 4 else (if ((Arm64::field code 16777216 128) =? 31) then 5 else (if ((Arm64::field code 2147483648 2) =? 0) then (if (((Arm64::field code 524288 1024) =? 480) && ((Arm64::field code 1024 4) =? 1)) then 0 else (if ((Arm64::field code 16777216 32) =? 14) then 0 else (if (((Arm64::field code 16777216 32) =? 31) && ((Arm64::field code 1073741824 2) =? 1)) then 0 else (if (((Arm64::field code 16777216 32) =? 30) && ((Arm64::field code 1073741824 2) =? 1)) then 6 else 0)))) else 0)))))}
+
+definition{name: floatPart, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (floatKind code); (if (kind =? 1) then (converted vec code) else (if (kind =? 2) then (oneSource vec code) else (if (kind =? 3) then (scalarRest vec code) else (if (kind =? 4) then (fixedPoint vec code) else (if (kind =? 5) then (mulAdd vec code) else (scalarConvert vec code)))))))}
+
+definition{name: wholeStep, parameters: [vec : Vec, code : Nat], result: Vec, body: (let cpu : Arm64::Cpu := (project vec cpu); (if (((Arm64::field code 67108864 2) =? 1) && (((Arm64::field code 134217728 2) =? 1) && ((Arm64::field code 33554432 2) =? 0))) then (if ((Arm64::field code 134217728 8) =? 7) then (single vec code) else (if ((Arm64::field code 134217728 8) =? 5) then (pairs vec code) else (if (((Arm64::field code 134217728 8) =? 3) && ((Arm64::field code 16777216 4) =? 0)) then (literal vec code) else (if ((Arm64::field code 134217728 8) =? 1) then (structures vec code) else (vecWith (Arm64::unknown cpu) (project vec vectors)))))) else (if (((Arm64::field code 16777216 128) =? 30) && ((Arm64::field code 2097152 2) =? 1)) then (if ((Arm64::field code 1024 64) =? 0) then (general vec code) else (if (((Arm64::field code 1024 32) =? 16) && ((Arm64::field code 2147483648 2) =? 0)) then (copied vec code) else (vecWith (Arm64::unknown cpu) (project vec vectors)))) else (if (((Arm64::field code 16777216 128) =? 30) && ((Arm64::field code 2097152 2) =? 0)) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if ((Arm64::field code 16777216 128) =? 31) then (vecWith (Arm64::unknown cpu) (project vec vectors)) else (if ((Arm64::field code 2147483648 2) =? 0) then (lanes vec code) else (vecWith (Arm64::unknown cpu) (project vec vectors))))))))}
+
+definition{name: floatStep, parameters: [vec : Vec, code : Nat], result: Vec, body: (if ((floatKind code) =? 0) then (wholeStep vec code) else (floatPart vec code))}
+
+definition{name: sizeBelow, parameters: [wide : Nat, x : Nat], result: Nat, body: (if (wide =? 1) then ((prim subtract 18446744073709551615 x : Nat) + 1) else (prim subtract 4294967296 x : Nat))}
+
+definition{name: belowZero, parameters: [wide : Nat, x : Nat], result: Bool, body: (if (wide =? 1) then (9223372036854775808 <=? x) else (2147483648 <=? x))}
+
+definition{name: wholeRead, parameters: [wide : Nat, x : Nat], result: Nat, body: (if (wide =? 1) then x else (Arm64::low 4294967296 x))}
+
+definition{name: wholePoint, parameters: [e : Nat, f : Nat], result: Nat, body: (((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f) + 4096)}
+
+definition{name: fromWhole, parameters: [vec : Vec, code : Nat, kind : Nat, signed : Bool, wide : Nat, point : Nat, x : Nat], result: Vec, body: (let e : Nat := (eBits kind); (let f : Nat := (fBits kind); (let below : Bool := (signed && (belowZero wide x)); (let s : Nat := (if below then 1 else 0); (let size : Nat := (if below then (sizeBelow wide x) else x); (raising (gives vec code (fPack e f s point f size)) (fPackFlags e f s point f size)))))))}
+
+definition{name: openedConvert, parameters: [vec : Vec, code : Nat, scale : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 4); (let wide : Nat := (Arm64::field code 2147483648 2); (fromWhole vec code kind ((Arm64::field code 65536 8) =? 2) wide (prim subtract (wholePoint (eBits kind) (fBits kind)) scale : Nat) (wholeRead wide (Arm64::reg (project vec cpu) (Arm64::field code 32 32))))))}
+
+definition{name: openedLaneConvert, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 2); (fromWhole vec code kind ((Arm64::field code 536870912 2) =? 0) kind (wholePoint (eBits kind) (fBits kind)) (wholeRead kind (half (project vec vectors) (slot (Arm64::field code 32 32))))))}
+
+definition{name: openedOne, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 4); (let op : Nat := (Arm64::field code 32768 64); (let a : Nat := (operand (project vec vectors) kind (Arm64::field code 32 32)); (if (op =? 1) then (gives vec code (prim remainder a (Arm64::power ((eBits kind) + (fBits kind))) 0 : Nat)) else (if (op =? 2) then (gives vec code (fNeg (eBits kind) (fBits kind) a)) else (if (op =? 10) then (raising (gives vec code (fFloor (eBits kind) (fBits kind) a)) (fFloorFlags (eBits kind) (fBits kind) a)) else (if (op =? 4) then (raising (gives vec code (fNarrow a)) (fNarrowFlags a)) else (raising (gives vec code (fWiden a)) (fWidenFlags a)))))))))}
+
+definition{name: openedSelect, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (gives vec code (if (Arm64::holds (project (project vec cpu) flags) (Arm64::field code 4096 16)) then (operand v kind (Arm64::field code 32 32)) else (operand v kind (Arm64::field code 65536 32))))))}
+
+definition{name: openedCompare, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (let e : Nat := (eBits kind); (let f : Nat := (fBits kind); (let a : Nat := (operand v kind (Arm64::field code 32 32)); (let b : Nat := (if ((Arm64::field code 8 2) =? 1) then 0 else (operand v kind (Arm64::field code 65536 32))); (raising (vecWith (Arm64::giveFlags (project vec cpu) 31 0 (fCompare e f a b)) v) (fCompareFlags e f a b (Arm64::field code 16 2)))))))))}
+
+definition{name: openedConstant, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 4); (gives vec code (constantFloat (eBits kind) (fBits kind) (Arm64::field code 8192 256))))}
+
+definition{name: greatestWhole, parameters: [signed : Nat, wide : Nat, below : Nat], result: Nat, body: (if (signed =? 1) then (if (wide =? 1) then (if (below =? 1) then 9223372036854775808 else 9223372036854775807) else (if (below =? 1) then 2147483648 else 2147483647)) else (if (below =? 1) then 0 else (if (wide =? 1) then 18446744073709551615 else 4294967295)))}
+
+structure{name: Whole, type_parameters: [], parameters: [], fields: [{name: value, type: Nat}, {name: marks, type: Nat}]}
+
+definition{name: toWhole, parameters: [e : Nat, f : Nat, a : Nat, signed : Nat, wide : Nat], result: Whole, body: (if (fIsNan e f a) then (record Whole {value := 0, marks := 1}) else (let below : Nat := (fSign e f a); (let m : Nat := (fSig e f a); (let x : Nat := (fExp e f a); (let point : Nat := ((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f); (let up : Bool := (point <=? x); (let shift : Nat := (if up then (prim subtract x point : Nat) else (prim subtract point x : Nat)); (let large : Bool := (up && ((prim subtract 64 f : Nat) <=? shift)); (let v : Nat := (if large then 0 else (if up then (prim multiply m (Arm64::power shift) : Nat) else (if (64 <=? shift) then 0 else (prim quotient m (Arm64::power shift) 0 : Nat)))); (let lost : Bool := (if up then false else (if (64 <=? shift) then (not (m =? 0)) else (not ((prim remainder m (Arm64::power shift) 0 : Nat) =? 0)))); (let limit : Nat := (greatestWhole signed wide below); (let over : Bool := (large || (limit <? v)); (let size : Nat := (if over then limit else v); (record Whole {value := (if ((below =? 1) && (not (size =? 0))) then (sizeBelow wide size) else size), marks := (if over then 1 else (if lost then 16 else 0))}))))))))))))))}
+
+definition{name: openedWhole, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 4); (let made : Whole := (toWhole (eBits kind) (fBits kind) (operand (project vec vectors) kind (Arm64::field code 32 32)) (prim subtract 1 (Arm64::field code 65536 8) : Nat) (Arm64::field code 2147483648 2)); (raising (vecWith (Arm64::give (project vec cpu) (Arm64::field code 1 32) (project made value)) (project vec vectors)) (project made marks))))}
+
+definition{name: openedLaneWhole, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 2); (let made : Whole := (toWhole (eBits kind) (fBits kind) (operand (project vec vectors) kind (Arm64::field code 32 32)) (prim subtract 1 (Arm64::field code 536870912 2) : Nat) kind); (raising (gives vec code (project made value)) (project made marks))))}
+
+structure{name: Wide, type_parameters: [], parameters: [], fields: [{name: high, type: Nat}, {name: least, type: Nat}]}
+
+definition{name: exactBias, parameters: [e : Nat], result: Nat, body: (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)}
+
+definition{name: answerOf, parameters: [value : Nat, marks : Nat], result: Whole, body: (record Whole {value := value, marks := marks})}
+
+definition{name: signedZero, parameters: [e : Nat, f : Nat, s : Nat], result: Nat, body: (prim multiply s (Arm64::power (e + f)) : Nat)}
+
+definition{name: rounded, parameters: [e : Nat, f : Nat, s : Nat, x1 : Nat, p : Nat, x : Nat], result: Whole, body: (answerOf (fPack e f s x1 p x) (fPackFlags e f s x1 p x))}
+
+definition{name: oddly, parameters: [w : Nat, lost : Bool], result: Nat, body: (if (lost && ((prim remainder w 2 0 : Nat) =? 0)) then (w + 1) else w)}
+
+definition{name: eitherNan, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Bool, body: ((fIsNan e f a) || (fIsNan e f b))}
+
+definition{name: nanAnswer, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Whole, body: (answerOf (if (fIsSignalling e f a) then (fQuiet f a) else (if (fIsSignalling e f b) then (fQuiet f b) else (if (fIsNan e f a) then a else b))) (fNanFlags e f a b))}
+
+definition{name: fullSig, parameters: [e : Nat, f : Nat, a : Nat], result: Nat, body: (let m : Nat := (fSig e f a); (prim multiply m (Arm64::power (fNormBy 52 m)) : Nat))}
+
+definition{name: wideProduct, parameters: [a : Nat, b : Nat], result: Wide, body: (let a1 : Nat := (prim quotient a 134217728 0 : Nat); (let a0 : Nat := (prim remainder a 134217728 0 : Nat); (let b1 : Nat := (prim quotient b 134217728 0 : Nat); (let b0 : Nat := (prim remainder b 134217728 0 : Nat); (let l : Nat := (prim multiply a0 b0 : Nat); (let t : Nat := (((prim multiply a1 b0 : Nat) + (prim multiply a0 b1 : Nat)) + (prim quotient l 134217728 0 : Nat)); (record Wide {high := ((prim multiply 256 (prim multiply a1 b1 : Nat) : Nat) + (prim quotient t 524288 0 : Nat)), least := (prim multiply 65536 ((prim multiply 134217728 (prim remainder t 524288 0 : Nat) : Nat) + (prim remainder l 134217728 0 : Nat)) : Nat)})))))))}
+
+definition{name: wideRight, parameters: [w : Wide, d : Nat], result: Wide, body: (if (d =? 0) then w else (if (d <? 62) then (let cut : Nat := (Arm64::power d); (record Wide {high := (prim quotient (project w high) cut 0 : Nat), least := (oddly ((prim multiply (Arm64::power (prim subtract 62 d : Nat)) (prim remainder (project w high) cut 0 : Nat) : Nat) + (prim quotient (project w least) cut 0 : Nat)) (not ((prim remainder (project w least) cut 0 : Nat) =? 0)))})) else (if (d <? 124) then (let cut : Nat := (Arm64::power (prim subtract d 62 : Nat)); (record Wide {high := 0, least := (oddly (prim quotient (project w high) cut 0 : Nat) (not (((prim remainder (project w high) cut 0 : Nat) =? 0) && ((project w least) =? 0))))})) else (record Wide {high := 0, least := 1}))))}
+
+definition{name: wideLess, parameters: [a : Wide, b : Wide], result: Bool, body: (((project a high) <? (project b high)) || (((project a high) =? (project b high)) && ((project a least) <? (project b least))))}
+
+definition{name: wideAdd, parameters: [a : Wide, b : Wide], result: Wide, body: (let l : Nat := ((project a least) + (project b least)); (if ((Arm64::power 62) <=? l) then (record Wide {high := (((project a high) + (project b high)) + 1), least := (prim subtract l (Arm64::power 62) : Nat)}) else (record Wide {high := ((project a high) + (project b high)), least := l})))}
+
+definition{name: wideTake, parameters: [a : Wide, b : Wide], result: Wide, body: (if ((project b least) <=? (project a least)) then (record Wide {high := (prim subtract (project a high) (project b high) : Nat), least := (prim subtract (project a least) (project b least) : Nat)}) else (record Wide {high := (prim subtract (prim subtract (project a high) (project b high) : Nat) 1 : Nat), least := (prim subtract ((project a least) + (Arm64::power 62)) (project b least) : Nat)}))}
+
+definition{name: wideRounded, parameters: [e : Nat, f : Nat, s : Nat, x1 : Nat, w : Wide], result: Whole, body: (let width : Nat := (fBitLen 63 (project w high)); (let cut : Nat := (Arm64::power width); (if (width =? 0) then (rounded e f s x1 121 (project w least)) else (rounded e f s x1 (prim subtract 121 width : Nat) (oddly ((prim multiply (Arm64::power (prim subtract 62 width : Nat)) (project w high) : Nat) + (prim quotient (project w least) cut 0 : Nat)) (not ((prim remainder (project w least) cut 0 : Nat) =? 0)))))))}
+
+definition{name: productPlace, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (prim subtract (((fExp e f a) + (fExp e f b)) + 4097) (((exactBias e) + (fNormBy f (fSig e f a))) + (fNormBy f (fSig e f b))) : Nat)}
+
+definition{name: exactProduct, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Whole, body: (if (eitherNan e f a b) then (nanAnswer e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (let none : Bool := ((fIsZero e f a) || (fIsZero e f b)); (if ((fIsInf e f a) || (fIsInf e f b)) then (if none then (answerOf (fDefaultNan e f) 1) else (answerOf (fInf e f s) 0)) else (if none then (answerOf (signedZero e f s) 0) else (wideRounded e f s (productPlace e f a b) (wideProduct (fullSig e f a) (fullSig e f b))))))))}
+
+definition{name: sumRounded, parameters: [e : Nat, f : Nat, sa : Nat, sb : Nat, x1 : Nat, ma : Nat, mb : Nat], result: Whole, body: (if (sa =? sb) then (rounded e f sa (x1 + 4096) (f + 3) (ma + mb)) else (if (ma =? mb) then (answerOf 0 0) else (if (mb <? ma) then (rounded e f sa (x1 + 4096) (f + 3) (prim subtract ma mb : Nat)) else (rounded e f sb (x1 + 4096) (f + 3) (prim subtract mb ma : Nat)))))}
+
+definition{name: exactSum, parameters: [e : Nat, f : Nat, a : Nat, given : Nat, flip : Bool], result: Whole, body: (if (eitherNan e f a given) then (nanAnswer e f a given) else (let b : Nat := (if flip then (fNeg e f given) else given); (let sa : Nat := (fSign e f a); (let sb : Nat := (fSign e f b); (if (fIsInf e f a) then (if ((fIsInf e f b) && (not (sa =? sb))) then (answerOf (fDefaultNan e f) 1) else (answerOf a 0)) else (if (fIsInf e f b) then (answerOf b 0) else (let ea : Nat := (fExp e f a); (let eb : Nat := (fExp e f b); (let ma : Nat := (prim multiply 8 (fSig e f a) : Nat); (let mb : Nat := (prim multiply 8 (fSig e f b) : Nat); (if (eb <=? ea) then (sumRounded e f sa sb ea ma (fSticky mb (prim subtract ea eb : Nat))) else (sumRounded e f sa sb eb (fSticky ma (prim subtract eb ea : Nat)) mb))))))))))))}
+
+definition{name: longQuotient, parameters: [fuel : Nat, q : Nat, r : Nat, m : Nat], result: Nat, body: (match fuel | Nat.zero => (let last : Nat := ((q + q) + (if (r =? 0) then 0 else 1)); last) | Nat.succ rest => (let now : Nat := (prim multiply 1024 r : Nat); (longQuotient rest ((prim multiply 1024 q : Nat) + (prim quotient now m 0 : Nat)) (prim remainder now m 0 : Nat) m))), recursive_argument: fuel}
+
+definition{name: exactQuotient, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Whole, body: (if (eitherNan e f a b) then (nanAnswer e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if (fIsInf e f a) then (if (fIsInf e f b) then (answerOf (fDefaultNan e f) 1) else (answerOf (fInf e f s) 0)) else (if (fIsInf e f b) then (answerOf (signedZero e f s) 0) else (if (fIsZero e f b) then (if (fIsZero e f a) then (answerOf (fDefaultNan e f) 1) else (answerOf (fInf e f s) 2)) else (if (fIsZero e f a) then (answerOf (signedZero e f s) 0) else (let da : Nat := (fNormBy f (fSig e f a)); (let db : Nat := (fNormBy f (fSig e f b)); (let ma : Nat := (prim multiply (fSig e f a) (Arm64::power da) : Nat); (let mb : Nat := (prim multiply (fSig e f b) (Arm64::power db) : Nat); (rounded e f s (prim subtract ((((fExp e f a) + 4096) + (exactBias e)) + db) ((fExp e f b) + da) : Nat) 61 (longQuotient 6 (prim quotient ma mb 0 : Nat) (prim remainder ma mb 0 : Nat) mb))))))))))))}
+
+definition{name: rootWord, parameters: [fuel : Nat, big : Nat, left : Nat, root : Nat], result: Nat, body: (match fuel | Nat.zero => (let last : Nat := ((root + root) + (if (left =? 0) then 0 else 1)); last) | Nat.succ more => (let digit : Nat := (if (30 <=? more) then (prim remainder (prim quotient big (Arm64::power (prim multiply 2 (prim subtract more 30 : Nat) : Nat)) 0 : Nat) 4 0 : Nat) else 0); (let now : Nat := ((prim multiply 4 left : Nat) + digit); (let trial : Nat := ((prim multiply 4 root : Nat) + 1); (if (trial <=? now) then (rootWord more big (prim subtract now trial : Nat) ((root + root) + 1)) else (rootWord more big now (root + root))))))), recursive_argument: fuel}
+
+definition{name: exactRoot, parameters: [e : Nat, f : Nat, a : Nat], result: Whole, body: (if (fIsNan e f a) then (answerOf (fQuiet f a) (if (fIsSignalling e f a) then 1 else 0)) else (if (fIsZero e f a) then (answerOf a 0) else (if ((fSign e f a) =? 1) then (answerOf (fDefaultNan e f) 1) else (if (fIsInf e f a) then (answerOf a 0) else (let d : Nat := (fNormBy f (fSig e f a)); (let t : Nat := (prim subtract (((fExp e f a) + (exactBias e)) + f) d : Nat); (let full : Nat := (prim multiply (fSig e f a) (Arm64::power d) : Nat); (rounded e f 0 ((prim quotient t 2 0 : Nat) + 4096) (f + 31) (rootWord 57 (if ((prim remainder t 2 0 : Nat) =? 1) then (full + full) else full) 0 0)))))))))}
+
+definition{name: threeNan, parameters: [e : Nat, f : Nat, a : Nat, n : Nat, m : Nat], result: Nat, body: (if (fIsSignalling e f a) then (fQuiet f a) else (if (fIsSignalling e f n) then (fQuiet f n) else (if (fIsSignalling e f m) then (fQuiet f m) else (if (fIsNan e f a) then a else (if (fIsNan e f n) then n else m)))))}
+
+definition{name: wideJoined, parameters: [e : Nat, f : Nat, sp : Nat, sa : Nat, x1 : Nat, p : Wide, c : Wide], result: Whole, body: (if (sp =? sa) then (wideRounded e f sp x1 (wideAdd p c)) else (if (wideLess c p) then (wideRounded e f sp x1 (wideTake p c)) else (if (wideLess p c) then (wideRounded e f sa x1 (wideTake c p)) else (answerOf 0 0))))}
+
+definition{name: exactFused, parameters: [e : Nat, f : Nat, a : Nat, n : Nat, m : Nat], result: Whole, body: (let signals : Bool := ((fIsSignalling e f a) || ((fNanFlags e f n m) =? 1)); (if ((fInfZero e f n m) && (not signals)) then (answerOf (fDefaultNan e f) 1) else (if ((fIsNan e f a) || (eitherNan e f n m)) then (answerOf (threeNan e f a n m) (if signals then 1 else 0)) else (let sa : Nat := (fSign e f a); (let sp : Nat := (prim remainder ((fSign e f n) + (fSign e f m)) 2 0 : Nat); (let none : Bool := ((fIsZero e f n) || (fIsZero e f m)); (if ((fIsInf e f n) || (fIsInf e f m)) then (if ((fIsInf e f a) && (not (sa =? sp))) then (answerOf (fDefaultNan e f) 1) else (answerOf (fInf e f sp) 0)) else (if (fIsInf e f a) then (answerOf a 0) else (if (none && (fIsZero e f a)) then (answerOf (if (sa =? sp) then (signedZero e f sa) else 0) 0) else (if none then (answerOf a 0) else (let p : Wide := (wideProduct (fullSig e f n) (fullSig e f m)); (let xp : Nat := (productPlace e f n m); (if (fIsZero e f a) then (wideRounded e f sp xp p) else (let c : Wide := (record Wide {high := (prim multiply 128 (fullSig e f a) : Nat), least := 0}); (let xc : Nat := (prim subtract ((fExp e f a) + 4096) (fNormBy f (fSig e f a)) : Nat); (if (xc <=? xp) then (wideJoined e f sp sa xp p (wideRight c (prim subtract xp xc : Nat))) else (wideJoined e f sp sa xc (wideRight p (prim subtract xc xp : Nat)) c)))))))))))))))))}
+
+definition{name: signedLess, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Bool, body: (let sa : Nat := (fSign e f a); (if (not (sa =? (fSign e f b))) then (sa =? 1) else (if (sa =? 0) then (a <? b) else (b <? a))))}
+
+definition{name: exactExtreme, parameters: [e : Nat, f : Nat, lowest : Bool, numbers : Bool, a : Nat, b : Nat], result: Whole, body: (if ((numbers && ((fNanFlags e f a b) =? 0)) && ((fIsNan e f a) && (not (fIsNan e f b)))) then (answerOf b 0) else (if ((numbers && ((fNanFlags e f a b) =? 0)) && ((fIsNan e f b) && (not (fIsNan e f a)))) then (answerOf a 0) else (if (eitherNan e f a b) then (nanAnswer e f a b) else (answerOf (if (signedLess e f a b) then (if lowest then a else b) else (if lowest then b else a)) 0))))}
+
+definition{name: exactTwo, parameters: [op : Nat, e : Nat, f : Nat, a : Nat, b : Nat], result: Whole, body: (if (op =? 0) then (exactProduct e f a b) else (if (op =? 1) then (exactQuotient e f a b) else (if (op <? 4) then (exactSum e f a b (op =? 3)) else (if (op =? 8) then (let made : Whole := (exactProduct e f a b); (answerOf (fNeg e f (project made value)) (project made marks))) else (exactExtreme e f ((op =? 5) || (op =? 7)) (6 <=? op) a b)))))}
+
+definition{name: roundsUp, parameters: [mode : Nat, s : Nat, whole : Nat, part : Nat, middle : Nat], result: Bool, body: (if (mode =? 0) then ((middle <? part) || ((part =? middle) && ((prim remainder whole 2 0 : Nat) =? 1))) else (if (mode =? 1) then ((s =? 0) && (not (part =? 0))) else (if (mode =? 2) then ((s =? 1) && (not (part =? 0))) else (if (mode =? 4) then (middle <=? part) else false))))}
+
+definition{name: exactRounding, parameters: [e : Nat, f : Nat, mode : Nat, a : Nat], result: Whole, body: (if (fIsNan e f a) then (answerOf (fQuiet f a) (if (fIsSignalling e f a) then 1 else 0)) else (let point : Nat := ((exactBias e) + f); (let x : Nat := (fExp e f a); (if (((fIsInf e f a) || (fIsZero e f a)) || (point <=? x)) then (answerOf a 0) else (let far : Nat := (prim subtract point x : Nat); (let shift : Nat := (if (63 <=? far) then 63 else far); (let s : Nat := (fSign e f a); (let whole : Nat := (prim quotient (fSig e f a) (Arm64::power shift) 0 : Nat); (let part : Nat := (prim remainder (fSig e f a) (Arm64::power shift) 0 : Nat); (let made : Nat := (if (roundsUp mode s whole part (Arm64::power (prim subtract shift 1 : Nat))) then (whole + 1) else whole); (answerOf (fPack e f s ((exactBias e) + 4096) 0 made) (if (part =? 0) then 0 else 16))))))))))))}
+
+definition{name: openedTwo, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (let made : Whole := (exactTwo (Arm64::field code 4096 16) (eBits kind) (fBits kind) (operand v kind (Arm64::field code 32 32)) (operand v kind (Arm64::field code 65536 32))); (raising (gives vec code (project made value)) (project made marks)))))}
+
+definition{name: openedFused, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (let e : Nat := (eBits kind); (let f : Nat := (fBits kind); (let n : Nat := (operand v kind (Arm64::field code 32 32)); (let a : Nat := (operand v kind (Arm64::field code 1024 32)); (let minus : Nat := (Arm64::field code 32768 2); (let flip : Nat := (Arm64::field code 2097152 2); (let made : Whole := (exactFused e f (if (flip =? 1) then (fNeg e f a) else a) (if (minus =? flip) then n else (fNeg e f n)) (operand v kind (Arm64::field code 65536 32))); (raising (gives vec code (project made value)) (project made marks)))))))))))}
+
+definition{name: openedConditional, parameters: [vec : Vec, code : Nat], result: Vec, body: (let v : (List Nat) := (project vec vectors); (let kind : Nat := (Arm64::field code 4194304 4); (let a : Nat := (operand v kind (Arm64::field code 32 32)); (let b : Nat := (operand v kind (Arm64::field code 65536 32)); (if (Arm64::holds (project (project vec cpu) flags) (Arm64::field code 4096 16)) then (raising (vecWith (Arm64::giveFlags (project vec cpu) 31 0 (fCompare (eBits kind) (fBits kind) a b)) v) (fCompareFlags (eBits kind) (fBits kind) a b (Arm64::field code 16 2))) else (vecWith (Arm64::giveFlags (project vec cpu) 31 0 (Arm64::field code 1 16)) v))))))}
+
+definition{name: openedRoot, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 4); (let made : Whole := (exactRoot (eBits kind) (fBits kind) (operand (project vec vectors) kind (Arm64::field code 32 32))); (raising (gives vec code (project made value)) (project made marks))))}
+
+definition{name: roundingOf, parameters: [op : Nat], result: Nat, body: (if (op =? 9) then 1 else (if (op =? 10) then 2 else (if (op =? 11) then 3 else (if (op =? 12) then 4 else 0))))}
+
+definition{name: openedRounding, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 4); (let op : Nat := (Arm64::field code 32768 64); (let made : Whole := (exactRounding (eBits kind) (fBits kind) (roundingOf op) (operand (project vec vectors) kind (Arm64::field code 32 32))); (raising (gives vec code (project made value)) (if ((op =? 14) || ((project made marks) =? 1)) then (project made marks) else 0)))))}
+
+definition{name: openedRoundedWhole, parameters: [vec : Vec, code : Nat], result: Vec, body: (let kind : Nat := (Arm64::field code 4194304 4); (let op : Nat := (Arm64::field code 65536 8); (let near : Whole := (exactRounding (eBits kind) (fBits kind) (if (4 <=? op) then 4 else (Arm64::field code 524288 4)) (operand (project vec vectors) kind (Arm64::field code 32 32))); (let made : Whole := (toWhole (eBits kind) (fBits kind) (project near value) (prim subtract 1 (prim remainder op 2 0 : Nat) : Nat) (Arm64::field code 2147483648 2)); (raising (vecWith (Arm64::give (project vec cpu) (Arm64::field code 1 32) (project made value)) (project vec vectors)) (if ((project made marks) =? 1) then 1 else (project near marks)))))))}
+
+definition{name: openedKind, parameters: [code : Nat], result: Nat, body:(let kind : Nat := (floatKind code); (let size : Nat := (Arm64::field code 4194304 4); (let op : Nat := (Arm64::field code 65536 8); (if (kind =? 6) then (if (((Arm64::field code 131072 32) =? 16) && ((Arm64::field code 1024 4) =? 2)) then (if (((Arm64::field code 4096 32) =? 29) && ((Arm64::field code 8388608 2) =? 0)) then 7 else (if (((Arm64::field code 4096 32) =? 27) && ((Arm64::field code 8388608 2) =? 1)) then 9 else 0)) else 0) else (if ((kind =? 0) || (2 <=? size)) then 0 else (if (kind =? 5) then (if ((Arm64::field code 2147483648 2) =? 0) then 10 else 0) else (if (kind =? 1) then (if (((Arm64::field code 524288 4) =? 0) && ((op =? 2) || (op =? 3))) then 1 else (if (((Arm64::field code 524288 4) =? 3) && (op <? 2)) then 8 else (if ((op <? 2) || (((Arm64::field code 524288 4) =? 0) && ((op =? 4) || (op =? 5)))) then 15 else 0))) else (if (kind =? 4) then (if ((((Arm64::field code 524288 4) =? 0) && ((op =? 2) || (op =? 3))) && (((Arm64::field code 2147483648 2) =? 1) || (32 <=? (Arm64::field code 1024 64)))) then 6 else 0) else (if (kind =? 2) then (let one : Nat := (Arm64::field code 32768 64); (if ((((one =? 1) || (one =? 2)) || (one =? 10)) || (((one =? 4) && (size =? 1)) || ((one =? 5) && (size =? 0)))) then 2 else (if (one =? 3) then 13 else (if ((((one =? 8) || (one =? 9)) || ((one =? 11) || (one =? 12))) || ((one =? 14) || (one =? 15))) then 14 else 0)))) else (if ((Arm64::field code 2147483648 2) =? 1) then 0 else (if ((Arm64::field code 1024 4) =? 2) then (if ((Arm64::field code 4096 16) <? 9) then 11 else 0) else (if ((Arm64::field code 1024 4) =? 1) then 12 else (if ((Arm64::field code 1024 4) =? 3) then 3 else (if ((Arm64::field code 1024 64) =? 8) then (if (((Arm64::field code 1 8) =? 0) && ((Arm64::field code 1 32) <? 32)) then 4 else 0) else (if (((Arm64::field code 1024 8) =? 4) && ((Arm64::field code 32 32) =? 0)) then 5 else 0)))))))))))))))}
+
+definition{name: openedStep, parameters: [vec : Vec, code : Nat], result: Vec, body: (let open : Nat := (openedKind code); (if (open =? 1) then (openedConvert vec code 0) else (if (open =? 2) then (openedOne vec code) else (if (open =? 3) then (openedSelect vec code) else (if (open =? 4) then (openedCompare vec code) else (if (open =? 5) then (openedConstant vec code) else (if (open =? 6) then (openedConvert vec code (prim subtract 64 (Arm64::field code 1024 64) : Nat)) else (if (open =? 7) then (openedLaneConvert vec code) else (if (open =? 8) then (openedWhole vec code) else (if (open =? 9) then (openedLaneWhole vec code) else (if (open =? 10) then (openedFused vec code) else (if (open =? 11) then (openedTwo vec code) else (if (open =? 12) then (openedConditional vec code) else (if (open =? 13) then (openedRoot vec code) else (if (open =? 14) then (openedRounding vec code) else (if (open =? 15) then (openedRoundedWhole vec code) else (vecWith (Arm64::unknown (project vec cpu)) (project vec vectors))))))))))))))))))}
+
+definition{name: systemPart, parameters: [vec : Vec, code : Nat], result: Vec, body: (if ((floatKind code) =? 0) then (wholeStep vec code) else (openedStep vec code))}
+
+definition{name: breaksSingleBytesAreListed, parameters: [size : Nat, opc : Nat], result: Bool, body: (not (((singleBytes size opc) =? 0) || (((singleBytes size opc) =? 1) || (((singleBytes size opc) =? 2) || (((singleBytes size opc) =? 4) || (((singleBytes size opc) =? 8) || ((singleBytes size opc) =? 16)))))))}
+
+theorem{name: singleBytesAreListed, parameters: [size : Nat, opc : Nat], statement: ((breaksSingleBytesAreListed size opc) = false), proof: linear_arithmetic{definitions: [breaksSingleBytesAreListed, singleBytes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPairBytesAreListed, parameters: [opc : Nat], result: Bool, body: (not (((pairBytes opc) =? 0) || (((pairBytes opc) =? 4) || (((pairBytes opc) =? 8) || ((pairBytes opc) =? 16)))))}
+
+theorem{name: pairBytesAreListed, parameters: [opc : Nat], statement: ((breaksPairBytesAreListed opc) = false), proof: linear_arithmetic{definitions: [breaksPairBytesAreListed, pairBytes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksUnlistedSizeIsRefused, parameters: [size : Nat, opc : Nat], result: Bool, body: ((2 <=? opc) && ((not (size =? 0)) && (not ((singleBytes size opc) =? 0))))}
+
+theorem{name: unlistedSizeIsRefused, parameters: [size : Nat, opc : Nat], statement: ((breaksUnlistedSizeIsRefused size opc) = false), proof: linear_arithmetic{definitions: [breaksUnlistedSizeIsRefused, singleBytes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFormIsListed, parameters: [mode : Nat, wide : Nat, index : Nat, option : Nat], result: Bool, body: (not ((singleForm mode wide index option) <=? 5))}
+
+theorem{name: formIsListed, parameters: [mode : Nat, wide : Nat, index : Nat, option : Nat], statement: ((breaksFormIsListed mode wide index option) = false), proof: linear_arithmetic{definitions: [breaksFormIsListed, singleForm]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBaseChangesOnlyInItsForms, parameters: [mode : Nat, wide : Nat, index : Nat, option : Nat], result: Bool, body: ((((singleForm mode wide index option) =? 3) || ((singleForm mode wide index option) =? 4)) && (not ((mode =? 0) && ((wide =? 0) && ((index =? 1) || (index =? 3))))))}
+
+theorem{name: baseChangesOnlyInItsForms, parameters: [mode : Nat, wide : Nat, index : Nat, option : Nat], statement: ((breaksBaseChangesOnlyInItsForms mode wide index option) = false), proof: linear_arithmetic{definitions: [breaksBaseChangesOnlyInItsForms, singleForm]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMoveKindIsListed, parameters: [sf : Nat, kind : Nat, rmode : Nat, opcode : Nat], result: Bool, body: ((not ((moveKind sf kind rmode opcode) <=? 6)) || ((not ((moveKind sf kind rmode opcode) =? 0)) && (not ((opcode =? 6) || (opcode =? 7)))))}
+
+theorem{name: moveKindIsListed, parameters: [sf : Nat, kind : Nat, rmode : Nat, opcode : Nat], statement: ((breaksMoveKindIsListed sf kind rmode opcode) = false), proof: linear_arithmetic{definitions: [breaksMoveKindIsListed, moveKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSlotsStayInside, parameters: [r : Nat], result: Bool, body: ((r <? 32) && (not (((slot r) + 1) <? 64)))}
+
+theorem{name: slotsStayInside, parameters: [r : Nat], statement: ((breaksSlotsStayInside r) = false), proof: linear_arithmetic{definitions: [breaksSlotsStayInside, slot]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSlotsNeverShared, parameters: [r : Nat, other : Nat], result: Bool, body: ((not (r =? other)) && (((slot r) =? (slot other)) || ((((slot r) + 1) =? (slot other)) || ((slot r) =? ((slot other) + 1)))))}
+
+theorem{name: slotsNeverShared, parameters: [r : Nat, other : Nat], statement: ((breaksSlotsNeverShared r other) = false), proof: linear_arithmetic{definitions: [breaksSlotsNeverShared, slot]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksShiftIsSmall, parameters: [bytes : Nat], result: Bool, body: (not ((shiftOf bytes) <=? 4))}
+
+theorem{name: shiftIsSmall, parameters: [bytes : Nat], statement: ((breaksShiftIsSmall bytes) = false), proof: linear_arithmetic{definitions: [breaksShiftIsSmall, shiftOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLogicKindIsListed, parameters: [u : Nat, size : Nat], result: Bool, body: (not (((logicKind u size) <=? 3) || ((logicKind u size) =? 9)))}
+
+theorem{name: logicKindIsListed, parameters: [u : Nat, size : Nat], statement: ((breaksLogicKindIsListed u size) = false), proof: linear_arithmetic{definitions: [breaksLogicKindIsListed, logicKind]}, axioms: [Quot.sound, propext]}
+definition{name: breaksSingleBytesAreExact, parameters: [size : Nat, opc : Nat], result: Bool, body: (not ((singleBytes size opc) =? (if (2 <=? opc) then (if (size =? 0) then 16 else 0) else (if (3 <=? size) then 8 else (if (size =? 2) then 4 else (if (size =? 1) then 2 else 1))))))}
+
+theorem{name: singleBytesAreExact, parameters: [size : Nat, opc : Nat], statement: ((breaksSingleBytesAreExact size opc) = false), proof: linear_arithmetic{definitions: [breaksSingleBytesAreExact, singleBytes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPairBytesAreExact, parameters: [opc : Nat], result: Bool, body: (not ((pairBytes opc) =? (if (3 <=? opc) then 0 else (if (opc =? 2) then 16 else (if (opc =? 1) then 8 else 4)))))}
+
+theorem{name: pairBytesAreExact, parameters: [opc : Nat], statement: ((breaksPairBytesAreExact opc) = false), proof: linear_arithmetic{definitions: [breaksPairBytesAreExact, pairBytes]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksShiftIsExact, parameters: [bytes : Nat], result: Bool, body: (not ((shiftOf bytes) =? (if (bytes =? 16) then 4 else (if (bytes =? 8) then 3 else (if (bytes =? 4) then 2 else (if (bytes =? 2) then 1 else 0))))))}
+
+theorem{name: shiftIsExact, parameters: [bytes : Nat], statement: ((breaksShiftIsExact bytes) = false), proof: linear_arithmetic{definitions: [breaksShiftIsExact, shiftOf]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFormIsExact, parameters: [mode : Nat, wide : Nat, index : Nat, option : Nat], result: Bool, body: (not ((singleForm mode wide index option) =? (if (mode =? 0) then (if (wide =? 0) then (if (index =? 3) then 4 else (if (index =? 1) then 3 else (if (index =? 0) then 2 else 0))) else (if (index =? 2) then (if (option =? 1) then 5 else 0) else 0)) else (if (mode =? 1) then 1 else 0))))}
+
+theorem{name: formIsExact, parameters: [mode : Nat, wide : Nat, index : Nat, option : Nat], statement: ((breaksFormIsExact mode wide index option) = false), proof: linear_arithmetic{definitions: [breaksFormIsExact, singleForm]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLogicKindIsExact, parameters: [u : Nat, size : Nat], result: Bool, body: (not ((logicKind u size) =? (if (u =? 0) then (if (3 <=? size) then 9 else size) else (if (0 <? size) then 9 else 3))))}
+
+theorem{name: logicKindIsExact, parameters: [u : Nat, size : Nat], statement: ((breaksLogicKindIsExact u size) = false), proof: linear_arithmetic{definitions: [breaksLogicKindIsExact, logicKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMoveKindSixIsExact, parameters: [sf : Nat, kind : Nat, rmode : Nat], result: Bool, body: (not ((moveKind sf kind rmode 6) =? (if ((sf =? 1) && ((kind =? 1) && (rmode =? 0))) then 1 else (if ((sf =? 0) && ((kind =? 0) && (rmode =? 0))) then 3 else (if ((sf =? 1) && ((kind =? 2) && (rmode =? 1))) then 5 else 0)))))}
+
+theorem{name: moveKindSixIsExact, parameters: [sf : Nat, kind : Nat, rmode : Nat], statement: ((breaksMoveKindSixIsExact sf kind rmode) = false), proof: linear_arithmetic{definitions: [breaksMoveKindSixIsExact, moveKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMoveKindSevenIsExact, parameters: [sf : Nat, kind : Nat, rmode : Nat], result: Bool, body: (not ((moveKind sf kind rmode 7) =? (if ((sf =? 1) && ((kind =? 1) && (rmode =? 0))) then 2 else (if ((sf =? 0) && ((kind =? 0) && (rmode =? 0))) then 4 else (if ((sf =? 1) && ((kind =? 2) && (rmode =? 1))) then 6 else 0)))))}
+
+theorem{name: moveKindSevenIsExact, parameters: [sf : Nat, kind : Nat, rmode : Nat], statement: ((breaksMoveKindSevenIsExact sf kind rmode) = false), proof: linear_arithmetic{definitions: [breaksMoveKindSevenIsExact, moveKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksHalvesOfSmallestNumbersRoundToEven, parameters: [], result: Bool, body: (not (((fDiv 11 52 1 4611686018427387904) =? 0) && (((fDiv 11 52 5 4611686018427387904) =? 2) && (((fDiv 11 52 7 4611686018427387904) =? 4) && ((fDiv 11 52 4618441417868443648 4613937818241073152) =? 4611686018427387904)))))}
+
+theorem{name: halvesOfSmallestNumbersRoundToEven, parameters: [], statement: ((breaksHalvesOfSmallestNumbersRoundToEven) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignallingAddendComesBackQuiet, parameters: [], result: Bool, body: (not (((fMulAdd 11 52 9218868437227405313 9218868437227405312 0) =? 9221120237041090561) && ((fMulAdd 11 52 9218868437227405313 0 9218868437227405312) =? 9221120237041090561)))}
+
+theorem{name: signallingAddendComesBackQuiet, parameters: [], statement: ((breaksSignallingAddendComesBackQuiet) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFillsRepeatTheLowBits, parameters: [], result: Bool, body: (not (((replicated 8 18) =? 1302123111085380114) && (((replicated 8 511) =? 18446744073709551615) && (((replicated 8 256) =? 0) && (((replicated 16 74565) =? 2541476344571962181) && (((replicated 16 131071) =? 18446744073709551615) && (((replicated 32 4886718345) =? 2541551403420444553) && ((replicated 64 18446744073709551615) =? 18446744073709551615))))))))}
+
+theorem{name: fillsRepeatTheLowBits, parameters: [], statement: ((breaksFillsRepeatTheLowBits) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSizesArePowersOfTwo, parameters: [], result: Bool, body: (not (((singleBytes 0 0) =? (Arm64::power 0)) && (((singleBytes 1 0) =? (Arm64::power 1)) && (((singleBytes 2 0) =? (Arm64::power 2)) && (((singleBytes 3 0) =? (Arm64::power 3)) && (((singleBytes 0 1) =? (Arm64::power 0)) && (((singleBytes 1 1) =? (Arm64::power 1)) && (((singleBytes 2 1) =? (Arm64::power 2)) && (((singleBytes 3 1) =? (Arm64::power 3)) && (((singleBytes 0 2) =? (Arm64::power 4)) && (((pairBytes 0) =? (prim multiply 4 (Arm64::power 0) : Nat)) && (((pairBytes 1) =? (prim multiply 4 (Arm64::power 1) : Nat)) && (((pairBytes 2) =? (prim multiply 4 (Arm64::power 2) : Nat)) && (((Arm64::power (shiftOf 1)) =? 1) && (((Arm64::power (shiftOf 2)) =? 2) && (((Arm64::power (shiftOf 4)) =? 4) && (((Arm64::power (shiftOf 8)) =? 8) && ((Arm64::power (shiftOf 16)) =? 16))))))))))))))))))}
+
+theorem{name: sizesArePowersOfTwo, parameters: [], statement: ((breaksSizesArePowersOfTwo) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFlagsSayWhatWasLost, parameters: [], result: Bool, body: (not (((fDivFlags 11 52 4607182418800017408 4613937818241073152) =? 16) && (((fDivFlags 11 52 4607182418800017408 0) =? 2) && (((fDivFlags 11 52 0 0) =? 1) && (((fDivFlags 11 52 4607182418800017408 4611686018427387904) =? 0) && (((fMulFlags 11 52 9218868437227405311 9218868437227405311) =? 20) && (((fMulFlags 11 52 1 4602678819172646912) =? 24) && (((fAddFlags 11 52 9218868437227405312 18442240474082181120) =? 1) && (((fAddFlags 11 52 4607182418800017408 4607182418800017408) =? 0) && (((fSqrtFlags 11 52 4611686018427387904) =? 16) && (((fSqrtFlags 11 52 13830554455654793216) =? 1) && (((fToIntFlags 11 52 4609434218613702656 1 18446744073709551616) =? 16) && ((fToIntFlags 11 52 9221120237041090560 1 18446744073709551616) =? 1)))))))))))))}
+
+theorem{name: flagsSayWhatWasLost, parameters: [], statement: ((breaksFlagsSayWhatWasLost) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksEachFlagRuleOnExamples, parameters: [], result: Bool, body: (not (((fCompareFlags 11 52 9221120237041090560 4607182418800017408 0) =? 0) && (((fCompareFlags 11 52 9221120237041090560 4607182418800017408 1) =? 1) && (((fCompareFlags 11 52 9218868437227405313 4607182418800017408 0) =? 1) && (((fCompareFlags 11 52 4607182418800017408 4611686018427387904 1) =? 0) && (((fFromIntFlags 11 52 0 9007199254740993) =? 16) && (((fFromIntFlags 11 52 0 5) =? 0) && (((fWidenFlags 2139095041) =? 1) && (((fWidenFlags 1065353216) =? 0) && (((fNarrowFlags 4607182418800017408) =? 0) && (((fNarrowFlags 4599676419421066581) =? 16) && (((fNarrowFlags 9218868437227405311) =? 20) && (((fNarrowFlags 1) =? 24) && (((fNarrowFlags 9218868437227405313) =? 1) && (((fFloorFlags 11 52 9218868437227405313) =? 1) && (((fFloorFlags 11 52 4609434218613702656) =? 0) && (((fMulAddFlags 11 52 9221120237041090560 9218868437227405312 0) =? 1) && (((fMulAddFlags 11 52 4607182418800017408 4607182418800017408 4607182418800017408) =? 0) && (((fMulAddFlags 11 52 4607182418800017408 4599676419421066581 4599676419421066581) =? 16) && (((fMulAddFlags 11 52 9218868437227405312 9218868437227405312 13830554455654793216) =? 1) && (((fSubFlags 11 52 9218868437227405312 9218868437227405312) =? 1) && (((fAddFlags 11 52 4607182418800017408 4337916969761210368) =? 16) && (((fAddFlags 11 52 9218868437227405313 4607182418800017408) =? 1) && (((fToIntFlags 11 52 13830554455654793216 0 18446744073709551616) =? 1) && (((fToIntFlags 11 52 4890909195324358656 1 18446744073709551616) =? 1) && (((fToIntFlags 11 52 4890909195324358656 0 18446744073709551616) =? 0) && (((fToIntFlags 11 52 4611686018427387904 1 18446744073709551616) =? 0) && (((twoOfFlags 1 11 52 4607182418800017408 0) =? 2) && (((twoOfFlags 0 11 52 9218868437227405311 9218868437227405311) =? 20) && (((twoOfFlags 2 11 52 9218868437227405312 18442240474082181120) =? 1) && (((twoOfFlags 3 11 52 9218868437227405312 9218868437227405312) =? 1) && (((twoOfFlags 3 11 52 9218868437227405312 18442240474082181120) =? 0) && (((fSqrtFlags 11 52 9218868437227405313) =? 1) && (((fSqrtFlags 11 52 4616189618054758400) =? 0) && (((fMulFlags 11 52 9218868437227405312 0) =? 1) && (((fMulFlags 11 52 4611686018427387904 4611686018427387904) =? 0) && (((fDivFlags 11 52 9218868437227405312 9218868437227405312) =? 1) && ((fDivFlags 11 52 9218868437227405312 4607182418800017408) =? 0))))))))))))))))))))))))))))))))))))))}
+
+theorem{name: eachFlagRuleOnExamples, parameters: [], statement: ((breaksEachFlagRuleOnExamples) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted1fDivFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if (fIsInf e f a) then (if (fIsInf e f b) then 1 else 0) else (if (fIsInf e f b) then 0 else (if (fIsZero e f b) then (if (fIsZero e f a) then 1 else 0) else (if (fIsZero e f a) then 0 else (let da : Nat := (fNormBy f (fSig e f a)); (let db : Nat := (fNormBy f (fSig e f b)); (let ma : Nat := (prim multiply (fSig e f a) (Arm64::power da) : Nat); (let mb : Nat := (prim multiply (fSig e f b) (Arm64::power db) : Nat); (let q : Nat := (prim quotient (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (let r : Nat := (prim remainder (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (fPackFlags e f s (prim subtract ((((fExp e f a) + 4096) + (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) + db) ((fExp e f b) + da) : Nat) 61 ((q + q) + (if (r =? 0) then 0 else 1)))))))))))))))}
+
+definition{name: breaksPlantedMistake1IsCaught, parameters: [], result: Bool, body: ((planted1fDivFlags 11 52 4607182418800017408 0) =? (fDivFlags 11 52 4607182418800017408 0))}
+
+theorem{name: plantedMistake1IsCaught, parameters: [], statement: ((breaksPlantedMistake1IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted2fDivFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if (fIsInf e f a) then (if (fIsInf e f b) then 0 else 0) else (if (fIsInf e f b) then 0 else (if (fIsZero e f b) then (if (fIsZero e f a) then 1 else 2) else (if (fIsZero e f a) then 0 else (let da : Nat := (fNormBy f (fSig e f a)); (let db : Nat := (fNormBy f (fSig e f b)); (let ma : Nat := (prim multiply (fSig e f a) (Arm64::power da) : Nat); (let mb : Nat := (prim multiply (fSig e f b) (Arm64::power db) : Nat); (let q : Nat := (prim quotient (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (let r : Nat := (prim remainder (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (fPackFlags e f s (prim subtract ((((fExp e f a) + 4096) + (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) + db) ((fExp e f b) + da) : Nat) 61 ((q + q) + (if (r =? 0) then 0 else 1)))))))))))))))}
+
+definition{name: breaksPlantedMistake2IsCaught, parameters: [], result: Bool, body: ((planted2fDivFlags 11 52 9218868437227405312 9218868437227405312) =? (fDivFlags 11 52 9218868437227405312 9218868437227405312))}
+
+theorem{name: plantedMistake2IsCaught, parameters: [], statement: ((breaksPlantedMistake2IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted3fMulFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if ((fIsInf e f a) || (fIsInf e f b)) then (if ((fIsZero e f a) || (fIsZero e f b)) then 0 else 0) else (if ((fIsZero e f a) || (fIsZero e f b)) then 0 else (fPackFlags e f s (prim subtract (((fExp e f a) + (fExp e f b)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat) (f + f) (prim multiply (fSig e f a) (fSig e f b) : Nat))))))}
+
+definition{name: breaksPlantedMistake3IsCaught, parameters: [], result: Bool, body: ((planted3fMulFlags 11 52 9218868437227405312 0) =? (fMulFlags 11 52 9218868437227405312 0))}
+
+theorem{name: plantedMistake3IsCaught, parameters: [], statement: ((breaksPlantedMistake3IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted4fAddFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let sa : Nat := (fSign e f a); (let sb : Nat := (fSign e f b); (if (fIsInf e f a) then (if ((fIsInf e f b) && (sa =? sb)) then 1 else 0) else (if (fIsInf e f b) then 0 else (let ea : Nat := (fExp e f a); (let eb : Nat := (fExp e f b); (let ma : Nat := (prim multiply (fSig e f a) 8 : Nat); (let mb : Nat := (prim multiply (fSig e f b) 8 : Nat); (if (eb <=? ea) then (fAddPartsFlags e f sa sb ea ma (fSticky mb (prim subtract ea eb : Nat))) else (fAddPartsFlags e f sa sb eb (fSticky ma (prim subtract eb ea : Nat)) mb)))))))))))}
+
+definition{name: breaksPlantedMistake4IsCaught, parameters: [], result: Bool, body: ((planted4fAddFlags 11 52 9218868437227405312 18442240474082181120) =? (fAddFlags 11 52 9218868437227405312 18442240474082181120))}
+
+theorem{name: plantedMistake4IsCaught, parameters: [], statement: ((breaksPlantedMistake4IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted5fNanFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if (fIsSignalling e f b) then 1 else 0)}
+
+definition{name: planted5fAddFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (planted5fNanFlags e f a b) else (let sa : Nat := (fSign e f a); (let sb : Nat := (fSign e f b); (if (fIsInf e f a) then (if ((fIsInf e f b) && (not (sa =? sb))) then 1 else 0) else (if (fIsInf e f b) then 0 else (let ea : Nat := (fExp e f a); (let eb : Nat := (fExp e f b); (let ma : Nat := (prim multiply (fSig e f a) 8 : Nat); (let mb : Nat := (prim multiply (fSig e f b) 8 : Nat); (if (eb <=? ea) then (fAddPartsFlags e f sa sb ea ma (fSticky mb (prim subtract ea eb : Nat))) else (fAddPartsFlags e f sa sb eb (fSticky ma (prim subtract eb ea : Nat)) mb)))))))))))}
+
+definition{name: breaksPlantedMistake5IsCaught, parameters: [], result: Bool, body: ((planted5fAddFlags 11 52 9218868437227405313 4607182418800017408) =? (fAddFlags 11 52 9218868437227405313 4607182418800017408))}
+
+theorem{name: plantedMistake5IsCaught, parameters: [], statement: ((breaksPlantedMistake5IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted6fPackFlags, parameters: [e : Nat, f : Nat, s : Nat, x1 : Nat, p : Nat, x : Nat], result: Nat, body: (if (x =? 0) then 0 else (let width : Nat := (fBitLen 130 x); (let e1 : Nat := (prim subtract (x1 + width) (1 + p) : Nat); (let s3 : Nat := (if (width <=? (f + 4)) then (prim multiply x (Arm64::power (prim subtract (f + 4) width : Nat)) : Nat) else (fSticky x (prim subtract width (f + 4) : Nat))); (let s4 : Nat := (if (e1 <? 4097) then (fSticky s3 (prim subtract 4097 e1 : Nat)) else s3); (let e2 : Nat := (if (e1 <? 4097) then 4097 else e1); (let q0 : Nat := (prim quotient s4 8 0 : Nat); (let rest8 : Nat := (prim remainder s4 8 0 : Nat); (let q1 : Nat := (if ((4 <? rest8) || ((rest8 =? 4) && ((prim remainder q0 2 0 : Nat) =? 1))) then (q0 + 1) else q0); (let q : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (prim quotient q1 2 0 : Nat) else q1); (let e3 : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (e2 + 1) else e2); (if ((not (q <? (Arm64::power f))) && ((prim subtract (Arm64::power e) 1 : Nat) <=? (prim subtract e3 4096 : Nat))) then 20 else (if (rest8 <? 8) then 0 else (if (e1 <? 4097) then 24 else 16))))))))))))))}
+
+definition{name: planted6fDivFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if (fIsInf e f a) then (if (fIsInf e f b) then 1 else 0) else (if (fIsInf e f b) then 0 else (if (fIsZero e f b) then (if (fIsZero e f a) then 1 else 2) else (if (fIsZero e f a) then 0 else (let da : Nat := (fNormBy f (fSig e f a)); (let db : Nat := (fNormBy f (fSig e f b)); (let ma : Nat := (prim multiply (fSig e f a) (Arm64::power da) : Nat); (let mb : Nat := (prim multiply (fSig e f b) (Arm64::power db) : Nat); (let q : Nat := (prim quotient (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (let r : Nat := (prim remainder (prim multiply ma 1152921504606846976 : Nat) mb 0 : Nat); (planted6fPackFlags e f s (prim subtract ((((fExp e f a) + 4096) + (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) + db) ((fExp e f b) + da) : Nat) 61 ((q + q) + (if (r =? 0) then 0 else 1)))))))))))))))}
+
+definition{name: breaksPlantedMistake6IsCaught, parameters: [], result: Bool, body: ((planted6fDivFlags 11 52 4607182418800017408 4613937818241073152) =? (fDivFlags 11 52 4607182418800017408 4613937818241073152))}
+
+theorem{name: plantedMistake6IsCaught, parameters: [], statement: ((breaksPlantedMistake6IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted7fPackFlags, parameters: [e : Nat, f : Nat, s : Nat, x1 : Nat, p : Nat, x : Nat], result: Nat, body: (if (x =? 0) then 0 else (let width : Nat := (fBitLen 130 x); (let e1 : Nat := (prim subtract (x1 + width) (1 + p) : Nat); (let s3 : Nat := (if (width <=? (f + 4)) then (prim multiply x (Arm64::power (prim subtract (f + 4) width : Nat)) : Nat) else (fSticky x (prim subtract width (f + 4) : Nat))); (let s4 : Nat := (if (e1 <? 4097) then (fSticky s3 (prim subtract 4097 e1 : Nat)) else s3); (let e2 : Nat := (if (e1 <? 4097) then 4097 else e1); (let q0 : Nat := (prim quotient s4 8 0 : Nat); (let rest8 : Nat := (prim remainder s4 8 0 : Nat); (let q1 : Nat := (if ((4 <? rest8) || ((rest8 =? 4) && ((prim remainder q0 2 0 : Nat) =? 1))) then (q0 + 1) else q0); (let q : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (prim quotient q1 2 0 : Nat) else q1); (let e3 : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (e2 + 1) else e2); (if ((not (q <? (Arm64::power f))) && ((prim subtract (Arm64::power e) 1 : Nat) <=? (prim subtract e3 4096 : Nat))) then 16 else (if (rest8 =? 0) then 0 else (if (e1 <? 4097) then 24 else 16))))))))))))))}
+
+definition{name: planted7fMulFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if ((fIsInf e f a) || (fIsInf e f b)) then (if ((fIsZero e f a) || (fIsZero e f b)) then 1 else 0) else (if ((fIsZero e f a) || (fIsZero e f b)) then 0 else (planted7fPackFlags e f s (prim subtract (((fExp e f a) + (fExp e f b)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat) (f + f) (prim multiply (fSig e f a) (fSig e f b) : Nat))))))}
+
+definition{name: breaksPlantedMistake7IsCaught, parameters: [], result: Bool, body: ((planted7fMulFlags 11 52 9218868437227405311 9218868437227405311) =? (fMulFlags 11 52 9218868437227405311 9218868437227405311))}
+
+theorem{name: plantedMistake7IsCaught, parameters: [], statement: ((breaksPlantedMistake7IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted8fPackFlags, parameters: [e : Nat, f : Nat, s : Nat, x1 : Nat, p : Nat, x : Nat], result: Nat, body: (if (x =? 0) then 0 else (let width : Nat := (fBitLen 130 x); (let e1 : Nat := (prim subtract (x1 + width) (1 + p) : Nat); (let s3 : Nat := (if (width <=? (f + 4)) then (prim multiply x (Arm64::power (prim subtract (f + 4) width : Nat)) : Nat) else (fSticky x (prim subtract width (f + 4) : Nat))); (let s4 : Nat := (if (e1 <? 4097) then (fSticky s3 (prim subtract 4097 e1 : Nat)) else s3); (let e2 : Nat := (if (e1 <? 4097) then 4097 else e1); (let q0 : Nat := (prim quotient s4 8 0 : Nat); (let rest8 : Nat := (prim remainder s4 8 0 : Nat); (let q1 : Nat := (if ((4 <? rest8) || ((rest8 =? 4) && ((prim remainder q0 2 0 : Nat) =? 1))) then (q0 + 1) else q0); (let q : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (prim quotient q1 2 0 : Nat) else q1); (let e3 : Nat := (if ((Arm64::power (f + 1)) <=? q1) then (e2 + 1) else e2); (if ((not (q <? (Arm64::power f))) && ((prim subtract (Arm64::power e) 1 : Nat) <=? (prim subtract e3 4096 : Nat))) then 20 else (if (rest8 =? 0) then 0 else (if (e1 <? 4097) then 16 else 16))))))))))))))}
+
+definition{name: planted8fMulFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if ((fNans e f a b) <? (Arm64::word)) then (fNanFlags e f a b) else (let s : Nat := (prim remainder ((fSign e f a) + (fSign e f b)) 2 0 : Nat); (if ((fIsInf e f a) || (fIsInf e f b)) then (if ((fIsZero e f a) || (fIsZero e f b)) then 1 else 0) else (if ((fIsZero e f a) || (fIsZero e f b)) then 0 else (planted8fPackFlags e f s (prim subtract (((fExp e f a) + (fExp e f b)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat) (f + f) (prim multiply (fSig e f a) (fSig e f b) : Nat))))))}
+
+definition{name: breaksPlantedMistake8IsCaught, parameters: [], result: Bool, body: ((planted8fMulFlags 11 52 1 4602678819172646912) =? (fMulFlags 11 52 1 4602678819172646912))}
+
+theorem{name: plantedMistake8IsCaught, parameters: [], statement: ((breaksPlantedMistake8IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted9fSqrtFlags, parameters: [e : Nat, f : Nat, a : Nat], result: Nat, body: (if (fIsNan e f a) then (if (fIsSignalling e f a) then 1 else 0) else (if (fIsZero e f a) then 0 else (if ((fSign e f a) =? 1) then 0 else (if (fIsInf e f a) then 0 else (let d : Nat := (prim subtract (f + 1) (fBitLen 130 (fSig e f a)) : Nat); (let t : Nat := (prim subtract (((fExp e f a) + (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat)) + f) d : Nat); (let full : Nat := (prim multiply (fSig e f a) (Arm64::power d) : Nat); (let big : Nat := (if ((prim remainder t 2 0 : Nat) =? 1) then (prim multiply full 2 : Nat) else full); (let n : Nat := (prim multiply (prim multiply big (Arm64::power 36) : Nat) (Arm64::power 36) : Nat); (let r : Nat := (fRoot 63 n 0 (Arm64::power 62)); (fPackFlags e f 0 ((prim quotient t 2 0 : Nat) + 4096) (f + 37) ((r + r) + (if ((prim multiply r r : Nat) =? n) then 0 else 1)))))))))))))}
+
+definition{name: breaksPlantedMistake9IsCaught, parameters: [], result: Bool, body: ((planted9fSqrtFlags 11 52 13830554455654793216) =? (fSqrtFlags 11 52 13830554455654793216))}
+
+theorem{name: plantedMistake9IsCaught, parameters: [], statement: ((breaksPlantedMistake9IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted10fToIntFlags, parameters: [e : Nat, f : Nat, a : Nat, signed : Nat, m2 : Nat], result: Nat, body: (if (fIsNan e f a) then 1 else (let s : Nat := (fSign e f a); (let m : Nat := (fSig e f a); (let x1 : Nat := (fExp e f a); (let point : Nat := ((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f); (let v : Nat := (if (fIsInf e f a) then (Arm64::word) else (if (point <=? x1) then (if (64 <=? (prim subtract x1 point : Nat)) then (Arm64::word) else (prim multiply m (Arm64::power (prim subtract x1 point : Nat)) : Nat)) else (if (64 <=? (prim subtract point x1 : Nat)) then 0 else (prim quotient m (Arm64::power (prim subtract point x1 : Nat)) 0 : Nat)))); (let lost : Bool := (if (point <=? x1) then false else (if (64 <=? (prim subtract point x1 : Nat)) then (not (m =? 0)) else (not ((prim remainder m (Arm64::power (prim subtract point x1 : Nat)) 0 : Nat) =? 0)))); (let bad : Bool := (if (signed =? 1) then (if (s =? 1) then ((prim quotient m2 2 0 : Nat) <? v) else ((prim subtract (prim quotient m2 2 0 : Nat) 1 : Nat) <? v)) else (if (s =? 1) then (1 <=? v) else ((prim subtract m2 1 : Nat) <? v))); (if bad then 16 else (if lost then 16 else 0))))))))))}
+
+definition{name: breaksPlantedMistake10IsCaught, parameters: [], result: Bool, body: ((planted10fToIntFlags 11 52 4890909195324358656 1 18446744073709551616) =? (fToIntFlags 11 52 4890909195324358656 1 18446744073709551616))}
+
+theorem{name: plantedMistake10IsCaught, parameters: [], statement: ((breaksPlantedMistake10IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted11fToIntFlags, parameters: [e : Nat, f : Nat, a : Nat, signed : Nat, m2 : Nat], result: Nat, body: (if (fIsNan e f a) then 1 else (let s : Nat := (fSign e f a); (let m : Nat := (fSig e f a); (let x1 : Nat := (fExp e f a); (let point : Nat := ((prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) + f); (let v : Nat := (if (fIsInf e f a) then (Arm64::word) else (if (point <=? x1) then (if (64 <=? (prim subtract x1 point : Nat)) then (Arm64::word) else (prim multiply m (Arm64::power (prim subtract x1 point : Nat)) : Nat)) else (if (64 <=? (prim subtract point x1 : Nat)) then 0 else (prim quotient m (Arm64::power (prim subtract point x1 : Nat)) 0 : Nat)))); (let lost : Bool := (if (point <=? x1) then false else (if (64 <=? (prim subtract point x1 : Nat)) then (not (m =? 0)) else (not ((prim remainder m (Arm64::power (prim subtract point x1 : Nat)) 0 : Nat) =? 0)))); (let bad : Bool := (if (signed =? 1) then (if (s =? 1) then ((prim quotient m2 2 0 : Nat) <? v) else ((prim subtract (prim quotient m2 2 0 : Nat) 1 : Nat) <? v)) else (if (s =? 1) then (2 <=? v) else ((prim subtract m2 1 : Nat) <? v))); (if bad then 1 else (if lost then 16 else 0))))))))))}
+
+definition{name: breaksPlantedMistake11IsCaught, parameters: [], result: Bool, body: ((planted11fToIntFlags 11 52 13830554455654793216 0 18446744073709551616) =? (fToIntFlags 11 52 13830554455654793216 0 18446744073709551616))}
+
+theorem{name: plantedMistake11IsCaught, parameters: [], statement: ((breaksPlantedMistake11IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted12fCompareFlags, parameters: [e : Nat, f : Nat, a : Nat, b : Nat, signal : Nat], result: Nat, body: (if ((fIsSignalling e f a) || (fIsSignalling e f b)) then 1 else (if ((signal =? 0) && ((fIsNan e f a) || (fIsNan e f b))) then 1 else 0))}
+
+definition{name: breaksPlantedMistake12IsCaught, parameters: [], result: Bool, body: ((planted12fCompareFlags 11 52 9221120237041090560 4607182418800017408 1) =? (fCompareFlags 11 52 9221120237041090560 4607182418800017408 1))}
+
+theorem{name: plantedMistake12IsCaught, parameters: [], statement: ((breaksPlantedMistake12IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted13fNarrowFlags, parameters: [a : Nat], result: Nat, body: (if (fIsNan 11 52 a) then (if (fIsSignalling 11 52 a) then 0 else 0) else (if ((fIsInf 11 52 a) || (fIsZero 11 52 a)) then 0 else (fPackFlags 8 23 (fSign 11 52 a) ((fExp 11 52 a) + 3200) 52 (fSig 11 52 a))))}
+
+definition{name: breaksPlantedMistake13IsCaught, parameters: [], result: Bool, body: ((planted13fNarrowFlags 9218868437227405313) =? (fNarrowFlags 9218868437227405313))}
+
+theorem{name: plantedMistake13IsCaught, parameters: [], statement: ((breaksPlantedMistake13IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted14fWidenFlags, parameters: [a : Nat], result: Nat, body: (if (fIsSignalling 8 23 a) then 0 else 0)}
+
+definition{name: breaksPlantedMistake14IsCaught, parameters: [], result: Bool, body: ((planted14fWidenFlags 2139095041) =? (fWidenFlags 2139095041))}
+
+theorem{name: plantedMistake14IsCaught, parameters: [], statement: ((breaksPlantedMistake14IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted15fFloorFlags, parameters: [e : Nat, f : Nat, a : Nat], result: Nat, body: (if (fIsSignalling e f a) then 0 else 0)}
+
+definition{name: breaksPlantedMistake15IsCaught, parameters: [], result: Bool, body: ((planted15fFloorFlags 11 52 9218868437227405313) =? (fFloorFlags 11 52 9218868437227405313))}
+
+theorem{name: plantedMistake15IsCaught, parameters: [], statement: ((breaksPlantedMistake15IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted16fMulAddFlags, parameters: [e : Nat, f : Nat, a : Nat, n : Nat, m : Nat], result: Nat, body: (if (((fIsNan e f a) && (not (fIsSignalling e f a))) && ((fInfZero e f n m) && ((not (fIsSignalling e f n)) && (not (fIsSignalling e f m))))) then 1 else (if ((fNansThree e f a n m) <? (Arm64::word)) then (if ((fIsSignalling e f a) || ((fIsSignalling e f n) || (fIsSignalling e f m))) then 1 else 0) else (if (fInfZero e f n m) then 0 else (let sa : Nat := (fSign e f a); (let sp : Nat := (prim remainder ((fSign e f n) + (fSign e f m)) 2 0 : Nat); (if ((fIsInf e f n) || (fIsInf e f m)) then (if ((fIsInf e f a) && (not (sa =? sp))) then 1 else 0) else (if (fIsInf e f a) then 0 else (if (((fIsZero e f n) || (fIsZero e f m)) && (fIsZero e f a)) then 0 else (if ((fIsZero e f n) || (fIsZero e f m)) then 0 else (let pp : Nat := (prim multiply (prim multiply (fSig e f n) (fSig e f m) : Nat) 8 : Nat); (let ep : Nat := (prim subtract (((fExp e f n) + (fExp e f m)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat); (if (fIsZero e f a) then (fPackFlags e f sp ep ((f + f) + 3) pp) else (let cc : Nat := (prim multiply (prim multiply (fSig e f a) (Arm64::power f) : Nat) 8 : Nat); (let ec : Nat := ((fExp e f a) + 4096); (if (ec <=? ep) then (fJoinFlags e f sp sa ep pp (fStickyLong cc (prim subtract ep ec : Nat))) else (fJoinFlags e f sp sa ec (fStickyLong pp (prim subtract ec ep : Nat)) cc))))))))))))))))}
+
+definition{name: breaksPlantedMistake16IsCaught, parameters: [], result: Bool, body: ((planted16fMulAddFlags 11 52 4607182418800017408 9218868437227405312 0) =? (fMulAddFlags 11 52 4607182418800017408 9218868437227405312 0))}
+
+theorem{name: plantedMistake16IsCaught, parameters: [], statement: ((breaksPlantedMistake16IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted17twoOfFlags, parameters: [op : Nat, e : Nat, f : Nat, a : Nat, b : Nat], result: Nat, body: (if (op =? 0) then (fDivFlags e f a b) else (if (op =? 1) then (fDivFlags e f a b) else (if (op =? 2) then (fAddFlags e f a b) else (fSubFlags e f a b))))}
+
+definition{name: breaksPlantedMistake17IsCaught, parameters: [], result: Bool, body: ((planted17twoOfFlags 0 11 52 9218868437227405311 9218868437227405311) =? (twoOfFlags 0 11 52 9218868437227405311 9218868437227405311))}
+
+theorem{name: plantedMistake17IsCaught, parameters: [], statement: ((breaksPlantedMistake17IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: planted18fJoinFlags, parameters: [e : Nat, f : Nat, sp : Nat, sa : Nat, x1 : Nat, pp : Nat, cc : Nat], result: Nat, body: (if (sp =? sa) then (fPackFlags e f sp x1 ((f + f) + 3) (pp + cc)) else (if (pp =? cc) then 16 else (if (cc <? pp) then (fPackFlags e f sp x1 ((f + f) + 3) (prim subtract pp cc : Nat)) else (fPackFlags e f sa x1 ((f + f) + 3) (prim subtract cc pp : Nat)))))}
+
+definition{name: planted18fMulAddFlags, parameters: [e : Nat, f : Nat, a : Nat, n : Nat, m : Nat], result: Nat, body: (if (((fIsNan e f a) && (not (fIsSignalling e f a))) && ((fInfZero e f n m) && ((not (fIsSignalling e f n)) && (not (fIsSignalling e f m))))) then 1 else (if ((fNansThree e f a n m) <? (Arm64::word)) then (if ((fIsSignalling e f a) || ((fIsSignalling e f n) || (fIsSignalling e f m))) then 1 else 0) else (if (fInfZero e f n m) then 1 else (let sa : Nat := (fSign e f a); (let sp : Nat := (prim remainder ((fSign e f n) + (fSign e f m)) 2 0 : Nat); (if ((fIsInf e f n) || (fIsInf e f m)) then (if ((fIsInf e f a) && (not (sa =? sp))) then 1 else 0) else (if (fIsInf e f a) then 0 else (if (((fIsZero e f n) || (fIsZero e f m)) && (fIsZero e f a)) then 0 else (if ((fIsZero e f n) || (fIsZero e f m)) then 0 else (let pp : Nat := (prim multiply (prim multiply (fSig e f n) (fSig e f m) : Nat) 8 : Nat); (let ep : Nat := (prim subtract (((fExp e f n) + (fExp e f m)) + 4096) (prim subtract (Arm64::power (prim subtract e 1 : Nat)) 1 : Nat) : Nat); (if (fIsZero e f a) then (fPackFlags e f sp ep ((f + f) + 3) pp) else (let cc : Nat := (prim multiply (prim multiply (fSig e f a) (Arm64::power f) : Nat) 8 : Nat); (let ec : Nat := ((fExp e f a) + 4096); (if (ec <=? ep) then (planted18fJoinFlags e f sp sa ep pp (fStickyLong cc (prim subtract ep ec : Nat))) else (planted18fJoinFlags e f sp sa ec (fStickyLong pp (prim subtract ec ep : Nat)) cc))))))))))))))))}
+
+definition{name: breaksPlantedMistake18IsCaught, parameters: [], result: Bool, body: ((planted18fMulAddFlags 11 52 13830554455654793216 4607182418800017408 4607182418800017408) =? (fMulAddFlags 11 52 13830554455654793216 4607182418800017408 4607182418800017408))}
+
+theorem{name: plantedMistake18IsCaught, parameters: [], statement: ((breaksPlantedMistake18IsCaught) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+theorem{name: anAddressSumPastTheTopWrapsToTheBottom, parameters: [], statement: ((placeSum 18446744073709551615 16) = 15), proof: reflexivity{}, axioms: []}
+
+theorem{name: anAddressSumBelowZeroWrapsToTheTop, parameters: [], statement: ((placeSum 0 (Arm64::signed (Arm64::all) 512 496)) = 18446744073709551600), proof: reflexivity{}, axioms: []}
+
+theorem{name: theLargestBaseAndTheLargestShiftedRegisterStillSum, parameters: [], statement: ((placeSum 18446744073709551615 18446744073709551615) = 18446744073709551614), proof: reflexivity{}, axioms: []}
+
+theorem{name: anAddressSumThatDoesNotWrapIsThePlainSum, parameters: [], statement: ((placeSum 4096 272) = 4368), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPairsSecondPlacePastTheTopWraps, parameters: [], statement: ((placeSum 18446744073709551608 16) = 8), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLiteralBehindTheStartWraps, parameters: [], statement: ((placeSum 4 (Arm64::signed (Arm64::all) 2097152 2097144)) = 18446744073709551612), proof: reflexivity{}, axioms: []}
+definition{name: bareCpu, parameters: [], result: Arm64::Cpu, body: (record Arm64::Cpu {regs := (Arm64::grouped (Arm64::zeroCells 32)), parts := (record Arm64::Memory {cells := (nil (List (List Nat))), ram := (Arm64::noRam)}), pc := 0, flags := 0, stop := 0, rights := (nil (List Nat)), space := (nil (List Nat))})}
+
+theorem{name: aVectorLoadGivesTheBorrowedRegisterBack, parameters: [], statement: ((Arm64::raw (project (floatStep (vecWith (Arm64::setRaw (bareCpu) 0 4096) (Arm64::zeroCells 64)) 1035993088) cpu) 0) = 4096), proof: reflexivity{}, axioms: []}
+
+theorem{name: andMovesOn, parameters: [], statement: ((project (project (floatStep (vecWith (Arm64::setRaw (bareCpu) 0 4096) (Arm64::zeroCells 64)) 1035993088) cpu) pc) = 4), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorStoreGivesTheBorrowedRegisterBack, parameters: [], statement: ((Arm64::raw (project (floatStep (vecWith (Arm64::setRaw (bareCpu) 0 131072) (Arm64::zeroCells 64)) 1031798784) cpu) 0) = 131072), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorLoadRefusedOnItsFirstHalfLeavesTheRegister, parameters: [], statement: ((Arm64::raw (project (floatStep (vecWith (Arm64::setRaw (bareCpu) 0 8) (Arm64::zeroCells 64)) 1035993088) cpu) 0) = 8), proof: reflexivity{}, axioms: []}
+
+theorem{name: andStopsAsBefore, parameters: [], statement: ((project (project (floatStep (vecWith (Arm64::setRaw (bareCpu) 0 8) (Arm64::zeroCells 64)) 1035993088) cpu) stop) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorLoadRefusedOnItsSecondHalfLeavesTheRegister, parameters: [], statement: ((Arm64::raw (project (floatStep (vecWith (Arm64::setRaw (bareCpu) 0 262136) (Arm64::zeroCells 64)) 1035993088) cpu) 0) = 262136), proof: reflexivity{}, axioms: []}
+
+theorem{name: andStopsAsBeforeToo, parameters: [], statement: ((project (project (floatStep (vecWith (Arm64::setRaw (bareCpu) 0 262136) (Arm64::zeroCells 64)) 1035993088) cpu) stop) = 3), proof: reflexivity{}, axioms: []}
+
+theorem{name: aVectorStoreRefusedOnItsSecondHalfLeavesTheRegister, parameters: [], statement: ((Arm64::raw (project (floatStep (vecWith (Arm64::setRaw (bareCpu) 0 262136) (Arm64::zeroCells 64)) 1031798784) cpu) 0) = 262136), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSixtyFourBitLaneShiftsLeftAtTheTop, parameters: [], statement: ((vApply 2 64 63 18446744073709551615) = 9223372036854775808), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSixtyFourBitLaneComplementsZeroToAllOnes, parameters: [], statement: ((vApply 3 64 0 0) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: anArithmeticRightShiftOfAllOnesStaysAllOnes, parameters: [], statement: ((vApply 6 64 1 18446744073709551615) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWholeHalfIsOneSixtyFourBitLane, parameters: [], statement: ((vHalf 1 3 64 0 0) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSixtyFourBitFillOfAllOnes, parameters: [], statement: ((replicated 64 18446744073709551615) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: theLargestSignedLaneWidensAndShifts, parameters: [], statement: ((vWide 1 32 1 31 4294967295) = 18446744071562067968), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSixtyFourBitLaneSumsToItself, parameters: [], statement: ((vSum 1 64 18446744073709551615) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: anUnlistedConstantModeIsNotListed, parameters: [], statement: ((constantListed 15) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFillTheShellMetIsAWholeNumberWord, parameters: [], statement: ((floatKind 1308691488) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aScalarAddIsAFloatingPointWord, parameters: [], statement: ((floatKind 509749280) = 3), proof: reflexivity{}, axioms: []}
+
+definition{name: breaksTheSizeBelowZeroIsTheWordLessTheValue, parameters: [x : Nat], result: Bool, body: ((x <=? 18446744073709551615) && (not ((sizeBelow 1 x) =? (prim subtract 18446744073709551616 x : Nat))))}
+
+theorem{name: theSizeBelowZeroIsTheWordLessTheValue, parameters: [x : Nat], statement: ((breaksTheSizeBelowZeroIsTheWordLessTheValue x) = false), proof: linear_arithmetic{definitions: [breaksTheSizeBelowZeroIsTheWordLessTheValue, sizeBelow]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksTheSizeBelowZeroFitsTheWord, parameters: [x : Nat], result: Bool, body: ((9223372036854775808 <=? x) && (9223372036854775808 <? (sizeBelow 1 x)))}
+
+theorem{name: theSizeBelowZeroFitsTheWord, parameters: [x : Nat], statement: ((breaksTheSizeBelowZeroFitsTheWord x) = false), proof: linear_arithmetic{definitions: [breaksTheSizeBelowZeroFitsTheWord, sizeBelow]}, axioms: [Quot.sound, propext]}
+
+theorem{name: belowZeroIsTheUpperHalfOfTheWord, parameters: [x : Nat], statement: ((belowZero 1 x) = (9223372036854775808 <=? x)), proof: reflexivity{}, axioms: []}
+
+theorem{name: thatHalfIsTheReferenceHandlersHalf, parameters: [], statement: ((prim quotient (Arm64::word) 2 0 : Nat) = 9223372036854775808), proof: reflexivity{}, axioms: []}
+
+definition{name: breaksAWholeReadIsTheReducedValue, parameters: [x : Nat], result: Bool, body: ((x <=? 18446744073709551615) && (not ((wholeRead 1 x) =? (Arm64::low 18446744073709551616 x))))}
+
+theorem{name: aWholeReadIsTheReducedValue, parameters: [x : Nat], statement: ((breaksAWholeReadIsTheReducedValue x) = false), proof: linear_arithmetic{definitions: [Arm64::low, breaksAWholeReadIsTheReducedValue, wholeRead]}, axioms: [Quot.sound, propext]}
+
+theorem{name: oneConversionRuleRaisesAsTheNumbersDid, parameters: [a : Nat], statement: ((fNarrowFlags a) = (fNarrowFlagsByNumbers a)), proof: reflexivity{}, axioms: []}
+
+theorem{name: aHalfWidthAddIsStillClosed, parameters: [], statement: ((openedKind 518203459) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aScalarAddIsOpen, parameters: [], statement: ((openedKind 509749280) = 11), proof: reflexivity{}, axioms: []}
+
+theorem{name: theGreatestProductIsExactInTwoWords, parameters: [], statement: (((prim multiply 4611686018427387904 (project (wideProduct 9007199254740991 9007199254740991) high) : Nat) + (project (wideProduct 9007199254740991 9007199254740991) least)) = (prim multiply 65536 (prim multiply 9007199254740991 9007199254740991 : Nat) : Nat)), proof: reflexivity{}, axioms: []}
+
+theorem{name: bothItsWordsStayBelowTwoToTheSixtyTwo, parameters: [], statement: ((((project (wideProduct 9007199254740991 9007199254740991) high) <? 4611686018427387904) && ((project (wideProduct 9007199254740991 9007199254740991) least) <? 4611686018427387904)) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTenthAndTwoTenthsAddAsTheReferenceDoes, parameters: [], statement: ((exactTwo 2 11 52 4591870180066957722 4596373779694328218) = (record Whole {value := (fAdd 11 52 4591870180066957722 4596373779694328218), marks := (fAddFlags 11 52 4591870180066957722 4596373779694328218)})), proof: reflexivity{}, axioms: []}
+
+theorem{name: thatSumIsTheKnownWord, parameters: [], statement: ((exactTwo 2 11 52 4591870180066957722 4596373779694328218) = (record Whole {value := 4599075939470750516, marks := 16})), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTenthTimesThreeIsAsTheReferenceDoes, parameters: [], statement: ((exactTwo 0 11 52 4591870180066957722 4613937818241073152) = (record Whole {value := (fMul 11 52 4591870180066957722 4613937818241073152), marks := (fMulFlags 11 52 4591870180066957722 4613937818241073152)})), proof: reflexivity{}, axioms: []}
+
+theorem{name: oneThirdIsAsTheReferenceDoes, parameters: [], statement: ((exactTwo 1 11 52 4607182418800017408 4613937818241073152) = (record Whole {value := (fDiv 11 52 4607182418800017408 4613937818241073152), marks := (fDivFlags 11 52 4607182418800017408 4613937818241073152)})), proof: reflexivity{}, axioms: []}
+
+theorem{name: oneByZeroIsInfinityAndSaysSo, parameters: [], statement: ((exactTwo 1 11 52 4607182418800017408 0) = (record Whole {value := 9218868437227405312, marks := 2})), proof: reflexivity{}, axioms: []}
+
+theorem{name: theRootOfTwoIsAsTheReferenceDoes, parameters: [], statement: ((exactRoot 11 52 4611686018427387904) = (record Whole {value := (fSqrt 11 52 4611686018427387904), marks := (fSqrtFlags 11 52 4611686018427387904)})), proof: reflexivity{}, axioms: []}
+
+theorem{name: aFusedStepKeepsWhatAProductAloneLoses, parameters: [], statement: ((exactFused 11 52 13800290266158863484 4591870180066957722 4591870180066957722) = (record Whole {value := 13559978190042373816, marks := 0})), proof: reflexivity{}, axioms: []}
+
+theorem{name: andTheReferenceKeepsTheSame, parameters: [], statement: ((fMulAdd 11 52 13800290266158863484 4591870180066957722 4591870180066957722) = 13559978190042373816), proof: reflexivity{}, axioms: []}
+
+theorem{name: twoAndAHalfRoundsToTheEvenTwo, parameters: [], statement: ((exactRounding 11 52 0 4612811918334230528) = (record Whole {value := 4611686018427387904, marks := 16})), proof: reflexivity{}, axioms: []}
+
+theorem{name: twoAndAHalfRoundsAwayToThree, parameters: [], statement: ((exactRounding 11 52 4 4612811918334230528) = (record Whole {value := 4613937818241073152, marks := 16})), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSmallerOfNoNumberAndOneIsOne, parameters: [], statement: ((exactTwo 7 11 52 9221120237041090560 4607182418800017408) = (record Whole {value := 4607182418800017408, marks := 0})), proof: reflexivity{}, axioms: []}
+
+theorem{name: theGreatestDoubleShiftedAsFarAsAllowedFitsTheWord, parameters: [], statement: (((prim multiply 9007199254740991 (Arm64::power (prim subtract 63 52 : Nat)) : Nat) <=? 18446744073709551615) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: theGreatestSingleShiftedAsFarAsAllowedFitsTheWord, parameters: [], statement: (((prim multiply 16777215 (Arm64::power (prim subtract 63 23 : Nat)) : Nat) <=? 18446744073709551615) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: aHugeDoubleBecomesTheGreatestSignedWord, parameters: [], statement: ((toWhole 11 52 9214364837600034816 1 1) = (record Whole {value := 9223372036854775807, marks := 1})), proof: reflexivity{}, axioms: []}
+
+theorem{name: minusTwoAndAHalfBecomesMinusTwoAndSaysItLostSomething, parameters: [], statement: ((toWhole 11 52 13836183955189006336 1 1) = (record Whole {value := 18446744073709551614, marks := 16})), proof: reflexivity{}, axioms: []}
+
+theorem{name: aNegativeDoubleBecomesUnsignedZeroAndSaysSo, parameters: [], statement: ((toWhole 11 52 13830554455654793216 0 1) = (record Whole {value := 0, marks := 1})), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSignedConversionThatStoppedIsOpen, parameters: [], statement: ((openedKind 509739071) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: theUnsignedConversionThatStoppedIsOpen, parameters: [], statement: ((openedKind 2657288847) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: theCompareThatStoppedIsOpen, parameters: [], statement: ((openedKind 509616624) = 4), proof: reflexivity{}, axioms: []}
+
+definition{name: openedRun, parameters: [a : Nat, b : Nat], result: Vec, body: (vecWith (Arm64::giveFlags (bareCpu) 1 a 0) (setHalves (setHalves (Arm64::zeroCells 64) 1 a 5) 2 b 7))}
+
+theorem{name: theLowestSignedWordConvertsAsTheReferenceDoes, parameters: [], statement: ((systemPart (openedRun 9223372036854775808 0) 2657222694) = (floatPart (openedRun 9223372036854775808 0) 2657222694)), proof: reflexivity{}, axioms: []}
+
+theorem{name: theGreatestWordConvertsAsTheReferenceDoes, parameters: [], statement: ((systemPart (openedRun 18446744073709551615 0) 2657288230) = (floatPart (openedRun 18446744073709551615 0) 2657288230)), proof: reflexivity{}, axioms: []}
+
+theorem{name: minusOneBecomesTheDoubleForMinusOne, parameters: [], statement: ((half (project (systemPart (openedRun 18446744073709551615 0) 2657222694) vectors) 12) = 13830554455654793216), proof: reflexivity{}, axioms: []}
+
+definition{name: laneRun, parameters: [code : Nat, a : Nat, b : Nat], result: Vec, body: (wholeStep (vecWith (bareCpu) (setHalves (setHalves (setHalves (Arm64::zeroCells 64) 1 a b) 2 3399988123389603631 3399988123389603631) 3 7 9)) code)}
+
+theorem{name: aByteCompareMarksEverySeparator, parameters: [], statement: ((half (project (laneRun 1847757859 29400045130965551 0) vectors) 6) = 1095216660735), proof: reflexivity{}, axioms: []}
+
+theorem{name: aByteCompareWithZeroMarksTheEndOfAText, parameters: [], statement: ((half (project (laneRun 237017123 29400045130965551 0) vectors) 6) = 18374686479671623680), proof: reflexivity{}, axioms: []}
+
+theorem{name: aShortVectorCompareClearsTheHighHalf, parameters: [], statement: ((half (project (laneRun 237017123 29400045130965551 0) vectors) 7) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSignedCompareReadsTheTopBitAsTheSign, parameters: [], statement: ((lanePair 1 64 0 9223372036854775808) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: anUnsignedCompareReadsItAsAValue, parameters: [], statement: ((lanePair 2 64 0 9223372036854775808) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSignedGreaterOfOneAndMinusOneIsOne, parameters: [], statement: ((lanePair 6 8 1 255) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: theUnsignedGreaterOfTheSameBytesIsTheOther, parameters: [], statement: ((lanePair 7 8 1 255) = 255), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSignedSmallerOfOneAndMinusOneIsMinusOne, parameters: [], statement: ((lanePair 8 8 1 255) = 255), proof: reflexivity{}, axioms: []}
+
+theorem{name: theUnsignedSmallerOfTheSameBytesIsTheOther, parameters: [], statement: ((lanePair 9 8 1 255) = 1), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSixtyFourBitLaneAddWrapsToZero, parameters: [], statement: ((lanePair 10 64 18446744073709551615 1) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSixtyFourBitLaneAddThatFitsIsThePlainSum, parameters: [], statement: ((lanePair 10 64 18446744073709551614 1) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSixtyFourBitLaneSubtractWrapsToTheTop, parameters: [], statement: ((lanePair 11 64 0 1) = 18446744073709551615), proof: reflexivity{}, axioms: []}
+
+theorem{name: aByteAddDoesNotCarryIntoItsNeighbour, parameters: [], statement: ((lanePairs 8 10 8 65535 257) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aNarrowingShiftOfFourPacksACompareMask, parameters: [], statement: ((half (project (laneRun 252478499 18374686479671623680 0) vectors) 6) = 4026531840), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSecondNarrowingShiftWritesTheHighHalf, parameters: [], statement: ((half (project (laneRun 1326482467 1234605616436508552 81985529216486895) vectors) 7) = 82060586042676582), proof: reflexivity{}, axioms: []}
+
+theorem{name: andKeepsTheLowHalf, parameters: [], statement: ((half (project (laneRun 1326482467 1234605616436508552 81985529216486895) vectors) 6) = 7), proof: reflexivity{}, axioms: []}
+
+theorem{name: aMaximumOfSixtyFourBitLanesIsNotAWord, parameters: [], statement: ((project (project (laneRun 1323459619 0 0) cpu) stop) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: aSaturatingLaneAddIsStillNotAnswered, parameters: [], statement: ((project (project (laneRun 1310854179 0 0) cpu) stop) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: aWordWithTheTopBitSetIsNotALaneWord, parameters: [], statement: ((project (project (laneRun 3462433792 0 0) cpu) stop) = 2), proof: reflexivity{}, axioms: []}
+
+definition{name: countRun, parameters: [code : Nat], result: Vec, body: (laneRun code 506097522914230528 1084818905618843912)}
+
+theorem{name: aPairwiseAddTakesItsLowHalfFromTheFirstRegister, parameters: [], statement: ((half (project (countRun 1310899235) vectors) 6) = 2096730264494998785), proof: reflexivity{}, axioms: []}
+
+theorem{name: andItsHighHalfFromTheSecond, parameters: [], statement: ((half (project (countRun 1310899235) vectors) 7) = 6799976246779207262), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPairwiseMaximumKeepsTheGreaterOfEachPair, parameters: [], statement: ((half (project (countRun 1847764003) vectors) 6) = 1084535218666537729), proof: reflexivity{}, axioms: []}
+
+theorem{name: aPairwiseMaximumOfSixtyFourBitLanesIsNotAWord, parameters: [], statement: ((project (project (countRun 1323476003) cpu) stop) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFirstUnzipKeepsTheEvenLanes, parameters: [], statement: ((half (project (countRun 1308760099) vectors) 6) = 1012195045828461056), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSecondTransposePairsTheOddLanes, parameters: [], statement: ((half (project (countRun 1308780579) vectors) 6) = 3388728943929667329), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFirstZipLacesTheLowHalves, parameters: [], statement: ((half (project (countRun 1308768291) vectors) 6) = 3387603031137791744), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSecondZipOfSixtyFourBitLanesTakesTheHighHalves, parameters: [], statement: ((half (project (countRun 1321367587) vectors) 6) = 1084818905618843912), proof: reflexivity{}, axioms: []}
+
+theorem{name: anExtractStartsAtItsByte, parameters: [], statement: ((half (project (countRun 1845631011) vectors) 6) = 723118041428460547), proof: reflexivity{}, axioms: []}
+
+theorem{name: andRunsIntoTheSecondRegister, parameters: [], statement: ((half (project (countRun 1845631011) vectors) 7) = 3399987985394764811), proof: reflexivity{}, axioms: []}
+
+theorem{name: aShortExtractPastItsEighthByteIsNotAWord, parameters: [], statement: ((project (project (countRun 771905571) cpu) stop) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTableIndexInsideGivesItsByte, parameters: [], statement: ((half (project (countRun 1308688451) vectors) 7) = 3399988123389603631), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTableIndexPastTheEndGivesZero, parameters: [], statement: ((half (project (countRun 1308753955) vectors) 6) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: aBitSelectReadsItsMaskFromTheDestination, parameters: [], statement: ((half (project (countRun 1851923491) vectors) 6) = 3399988123389603624), proof: reflexivity{}, axioms: []}
+
+theorem{name: aBitInsertTakesTheMarkedBits, parameters: [], statement: ((half (project (countRun 1856117795) vectors) 6) = 506097522914230528), proof: reflexivity{}, axioms: []}
+
+theorem{name: theOtherInsertKeepsTheMarkedBits, parameters: [], statement: ((half (project (countRun 1860312099) vectors) 6) = 7), proof: reflexivity{}, axioms: []}
+
+theorem{name: aLaneIsCopiedToEveryLane, parameters: [], statement: ((half (project (countRun 1309344803) vectors) 7) = 361700864190383365), proof: reflexivity{}, axioms: []}
+
+theorem{name: aTableThatKeepsBytesIsStillNotAnswered, parameters: [], statement: ((project (project (countRun 1308758051) cpu) stop) = 2), proof: reflexivity{}, axioms: []}
+
+theorem{name: anOrWithTheComplementIsStillNotAnswered, parameters: [], statement: ((project (project (countRun 1323441187) cpu) stop) = 2), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+
+\end{lexlean}

@@ -1,0 +1,168 @@
+\begin{lexlean}{Arm64User}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Arm64}
+\importmodule{Arm64Float}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: registerKind, parameters: [key : Nat], result: Nat, body: (if (key =? 56962) then 1 else (if (key =? 55824) then 2 else (if (key =? 55840) then 3 else (if (key =? 55841) then 4 else (if (key =? 55297) then 5 else (if (key =? 55303) then 6 else (if (key =? 56963) then 7 else 0)))))))}
+
+definition{name: mayWrite, parameters: [kind : Nat], result: Bool, body: ((1 <=? kind) && (kind <=? 4))}
+
+definition{name: flagsWord, parameters: [flags : Nat], result: Nat, body: (prim multiply flags 268435456 : Nat)}
+
+definition{name: flagsFrom, parameters: [value : Nat], result: Nat, body: (prim remainder (prim quotient value 268435456 0 : Nat) 16 0 : Nat)}
+
+definition{name: readValue, parameters: [kind : Nat, threadWord : Nat, modeWord : Nat, statusWord : Nat, flags : Nat], result: Nat, body: (if (kind =? 1) then threadWord else (if (kind =? 2) then (flagsWord flags) else (if (kind =? 3) then modeWord else (if (kind =? 4) then statusWord else (if (kind =? 5) then 2219098116 else (if (kind =? 6) then 4 else 0))))))}
+
+definition{name: storeAnswer, parameters: [markAt : Nat, markSize : Nat, place : Nat, size : Nat], result: Nat, body: (if ((markAt =? (place + 1)) && (markSize =? size)) then 0 else 1)}
+
+definition{name: signedKey, parameters: [h : Nat, a : Nat], result: Nat, body: (if (a <? h) then (a + h) else (prim subtract a h : Nat))}
+
+definition{name: atomicKind, parameters: [o3 : Nat, opc : Nat], result: Nat, body: (if (o3 =? 0) then opc else (if (opc =? 0) then 8 else 9))}
+
+definition{name: atomicPick, parameters: [op : Nat, m : Nat, old : Nat, value : Nat], result: Nat, body: (if (op =? 0) then (Arm64::adds (prim subtract m 1 : Nat) old value 0) else (if (op =? 4) then (if ((signedKey (prim quotient m 2 0 : Nat) old) <? (signedKey (prim quotient m 2 0 : Nat) value)) then value else old) else (if (op =? 5) then (if ((signedKey (prim quotient m 2 0 : Nat) value) <? (signedKey (prim quotient m 2 0 : Nat) old)) then value else old) else (if (op =? 6) then (if (old <? value) then value else old) else (if (op =? 7) then (if (value <? old) then value else old) else (if (op =? 8) then value else old))))))}
+
+definition{name: atomicBits, parameters: [op : Nat, old : Nat, value : Nat], result: Nat, body: (if (op =? 1) then (prim subtract old (Arm64::bitsAnd old value) : Nat) else (if (op =? 2) then (Arm64::bitsXor old value) else (Arm64::bitsOr old value)))}
+
+definition{name: atomicNew, parameters: [op : Nat, m : Nat, old : Nat, value : Nat], result: Nat, body: (if ((1 <=? op) && (op <=? 3)) then (atomicBits op old value) else (atomicPick op m old value))}
+
+definition{name: blockStart, parameters: [place : Nat, rest : Nat], result: Nat, body: (prim subtract place rest : Nat)}
+
+definition{name: blockBase, parameters: [place : Nat], result: Nat, body: (blockStart place (prim remainder place 64 0 : Nat))}
+
+structure{name: User, type_parameters: [], parameters: [], fields: [{name: cpu, type: Arm64::Cpu}, {name: threadWord, type: Nat}, {name: modeWord, type: Nat}, {name: statusWord, type: Nat}, {name: markAt, type: Nat}, {name: markSize, type: Nat}, {name: vectors, type: (List Nat)}]}
+
+definition{name: onCpu, parameters: [user : User, cpu : Arm64::Cpu, markAt : Nat, markSize : Nat], result: User, body: (record User {cpu := cpu, threadWord := (project user threadWord), modeWord := (project user modeWord), statusWord := (project user statusWord), markAt := markAt, markSize := markSize, vectors := (project user vectors)})}
+
+definition{name: keepMark, parameters: [user : User, cpu : Arm64::Cpu], result: User, body: (onCpu user cpu (project user markAt) (project user markSize))}
+
+definition{name: clearMark, parameters: [user : User, cpu : Arm64::Cpu], result: User, body: (onCpu user cpu 0 0)}
+
+definition{name: settle, parameters: [user : User, cpu : Arm64::Cpu], result: User, body: (if ((project cpu stop) =? 0) then (keepMark user cpu) else (clearMark user cpu))}
+
+definition{name: cpuWith, parameters: [cpu : Arm64::Cpu, parts : Arm64::Memory, flags : Nat], result: Arm64::Cpu, body: (record Arm64::Cpu {regs := (project cpu regs), parts := parts, pc := (project cpu pc), flags := flags, stop := (project cpu stop), rights := (project cpu rights), space := (project cpu space)})}
+
+definition{name: written, parameters: [user : User, cpu : Arm64::Cpu, kind : Nat, value : Nat], result: User, body: (if (kind =? 1) then (record User {cpu := (Arm64::next cpu), threadWord := value, modeWord := (project user modeWord), statusWord := (project user statusWord), markAt := (project user markAt), markSize := (project user markSize), vectors := (project user vectors)}) else (if (kind =? 2) then (keepMark user (Arm64::next (cpuWith cpu (project cpu parts) (flagsFrom value)))) else (if (kind =? 3) then (record User {cpu := (Arm64::next cpu), threadWord := (project user threadWord), modeWord := (Arm64::low 4294967296 value), statusWord := (project user statusWord), markAt := (project user markAt), markSize := (project user markSize), vectors := (project user vectors)}) else (record User {cpu := (Arm64::next cpu), threadWord := (project user threadWord), modeWord := (project user modeWord), statusWord := (Arm64::low 4294967296 value), markAt := (project user markAt), markSize := (project user markSize), vectors := (project user vectors)}))))}
+
+definition{name: zeroParts, parameters: [parts : Arm64::Memory, base : Nat], result: Arm64::Memory, body: (Arm64::stored (Arm64::stored (Arm64::stored (Arm64::stored (Arm64::stored (Arm64::stored (Arm64::stored (Arm64::stored parts base 8 0) (base + 8) 8 0) (base + 16) 8 0) (base + 24) 8 0) (base + 32) 8 0) (base + 40) 8 0) (base + 48) 8 0) (base + 56) 8 0)}
+
+definition{name: zeroed, parameters: [user : User, cpu : Arm64::Cpu, base : Nat], result: User, body: (if (Arm64::mayWrite cpu base 64) then (keepMark user (Arm64::next (cpuWith cpu (zeroParts (project cpu parts) base) (project cpu flags)))) else (keepMark user (Arm64::halt cpu 3)))}
+
+definition{name: system, parameters: [user : User, code : Nat], result: User, body: (let cpu : Arm64::Cpu := (project user cpu); (let key : Nat := (Arm64::field code 32 65536); (let rt : Nat := (Arm64::field code 1 32); (let kind : Nat := (registerKind key); (if ((Arm64::field code 2097152 2) =? 1) then (if (kind =? 0) then (keepMark user (Arm64::unknown cpu)) else (keepMark user (Arm64::give cpu rt (readValue kind (project user threadWord) (project user modeWord) (project user statusWord) (project cpu flags))))) else (if (key =? 23457) then (zeroed user cpu (blockBase (Arm64::reg cpu rt))) else (if ((key =? 23513) || ((key =? 23465) || ((key =? 23505) || (key =? 23537)))) then (keepMark user (Arm64::next cpu)) else (if (mayWrite kind) then (written user cpu kind (Arm64::reg cpu rt)) else (keepMark user (Arm64::unknown cpu))))))))))}
+
+definition{name: compared, parameters: [user : User, cpu : Arm64::Cpu, size : Nat, rs : Nat, rt : Nat, place : Nat], result: User, body: (let m : Nat := (Arm64::power2 (prim multiply size 8 : Nat)); (if ((Arm64::mayRead cpu place size) && (Arm64::mayWrite cpu place size)) then (let old : Nat := (Arm64::loaded (project cpu parts) place size); (keepMark user (Arm64::give (cpuWith cpu (if (old =? (Arm64::low m (Arm64::reg cpu rs))) then (Arm64::stored (project cpu parts) place size (Arm64::low m (Arm64::reg cpu rt))) else (project cpu parts)) (project cpu flags)) rs old))) else (keepMark user (Arm64::halt cpu 3))))}
+
+definition{name: exclusive, parameters: [user : User, code : Nat], result: User, body: (let cpu : Arm64::Cpu := (project user cpu); (let size : Nat := (Arm64::power (Arm64::field code 1073741824 4)); (let rs : Nat := (Arm64::field code 65536 32); (let rt : Nat := (Arm64::field code 1 32); (let place : Nat := (Arm64::raw cpu (Arm64::field code 32 32)); (let isLoad : Nat := (Arm64::field code 4194304 2); (if ((Arm64::field code 2097152 2) =? 1) then (if (((Arm64::field code 8388608 2) =? 1) && ((Arm64::field code 1024 32) =? 31)) then (compared user cpu size rs rt place) else (keepMark user (Arm64::unknown cpu))) else (if ((Arm64::field code 8388608 2) =? 1) then (keepMark user (Arm64::after cpu (Arm64::access cpu isLoad size rt place) false 0 0)) else (if (isLoad =? 1) then (let done : Arm64::Cpu := (Arm64::after cpu (Arm64::access cpu 1 size rt place) false 0 0); (if ((project done stop) =? 0) then (onCpu user done (place + 1) size) else (keepMark user done))) else (if ((storeAnswer (project user markAt) (project user markSize) place size) =? 0) then (let done : Arm64::Cpu := (Arm64::access cpu 0 size rt place); (if ((project done stop) =? 0) then (clearMark user (Arm64::next (Arm64::setReg done rs 0))) else (keepMark user (Arm64::halt cpu 3)))) else (clearMark user (Arm64::give cpu rs 1))))))))))))}
+
+definition{name: atomic, parameters: [user : User, code : Nat], result: User, body: (let cpu : Arm64::Cpu := (project user cpu); (let size : Nat := (Arm64::power (Arm64::field code 1073741824 4)); (let m : Nat := (Arm64::power2 (prim multiply size 8 : Nat)); (let place : Nat := (Arm64::raw cpu (Arm64::field code 32 32)); (let op : Nat := (atomicKind (Arm64::field code 32768 2) (Arm64::field code 4096 8)); (if (op =? 9) then (keepMark user (Arm64::unknown cpu)) else (if ((Arm64::mayRead cpu place size) && (Arm64::mayWrite cpu place size)) then (let old : Nat := (Arm64::loaded (project cpu parts) place size); (keepMark user (Arm64::give (cpuWith cpu (Arm64::stored (project cpu parts) place size (atomicNew op m old (Arm64::low m (Arm64::reg cpu (Arm64::field code 65536 32))))) (project cpu flags)) (Arm64::field code 1 32) old))) else (keepMark user (Arm64::halt cpu 3)))))))))}
+
+definition{name: withVectors, parameters: [user : User, vectors : (List Nat)], result: User, body: (record User {cpu := (project user cpu), threadWord := (project user threadWord), modeWord := (project user modeWord), statusWord := (project user statusWord), markAt := (project user markAt), markSize := (project user markSize), vectors := vectors})}
+
+definition{name: withRaised, parameters: [user : User, flags : Nat], result: User, body: (record User {cpu := (project user cpu), threadWord := (project user threadWord), modeWord := (project user modeWord), statusWord := (Arm64::bitsOr (project user statusWord) flags), markAt := (project user markAt), markSize := (project user markSize), vectors := (project user vectors)})}
+
+definition{name: floated, parameters: [user : User, code : Nat], result: User, body: (let done : Arm64Float::Vec := (Arm64Float::floatStep (Arm64Float::vecWith (project user cpu) (project user vectors)) code); (settle (withRaised (withVectors user (project done vectors)) (project done raised)) (project done cpu)))}
+
+definition{name: userStep, parameters: [user : User, code : Nat], result: User, body: (let cpu : Arm64::Cpu := (project user cpu); (if (((Arm64::field code 4096 1048576) =? 872499) && (((Arm64::field code 32 8) =? 2) && ((Arm64::field code 1 32) =? 31))) then (clearMark user (Arm64::next cpu)) else (if (((Arm64::field code 4194304 1024) =? 852) && (16384 <=? (Arm64::field code 32 65536))) then (system user code) else (if ((Arm64::field code 16777216 64) =? 8) then (exclusive user code) else (if (((Arm64::field code 134217728 8) =? 7) && (((Arm64::field code 16777216 8) =? 0) && (((Arm64::field code 2097152 2) =? 1) && ((Arm64::field code 1024 4) =? 0)))) then (atomic user code) else (if (Arm64Float::takes code) then (floated user code) else (settle user (Arm64::step cpu code))))))))}
+
+definition{name: breaksOnlyListedRegistersAnswer, parameters: [key : Nat], result: Bool, body: ((not ((registerKind key) =? 0)) && (not ((key =? 56962) || ((key =? 55824) || ((key =? 55840) || ((key =? 55841) || ((key =? 55297) || ((key =? 55303) || (key =? 56963)))))))))}
+
+theorem{name: onlyListedRegistersAnswer, parameters: [key : Nat], statement: ((breaksOnlyListedRegistersAnswer key) = false), proof: linear_arithmetic{definitions: [breaksOnlyListedRegistersAnswer, registerKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksReadOnlyIsNeverWritten, parameters: [key : Nat], result: Bool, body: ((mayWrite (registerKind key)) && (not ((key =? 56962) || ((key =? 55824) || ((key =? 55840) || (key =? 55841))))))}
+
+theorem{name: readOnlyIsNeverWritten, parameters: [key : Nat], statement: ((breaksReadOnlyIsNeverWritten key) = false), proof: linear_arithmetic{definitions: [breaksReadOnlyIsNeverWritten, mayWrite, registerKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFlagsComeBackWhole, parameters: [below : Nat], result: Bool, body: (match below | Nat.zero => false | Nat.succ f => ((not ((flagsFrom (flagsWord f)) =? f)) || (breaksFlagsComeBackWhole f))), recursive_argument: below}
+
+theorem{name: flagsComeBackWhole, parameters: [], statement: ((breaksFlagsComeBackWhole 16) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksFlagsStayFourBits, parameters: [value : Nat], result: Bool, body: (not ((flagsFrom value) <? 16))}
+
+theorem{name: flagsStayFourBits, parameters: [value : Nat], statement: ((breaksFlagsStayFourBits value) = false), proof: linear_arithmetic{definitions: [breaksFlagsStayFourBits, flagsFrom]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStoreNeedsItsMark, parameters: [markAt : Nat, markSize : Nat, place : Nat, size : Nat], result: Bool, body: (((storeAnswer markAt markSize place size) =? 0) && (not ((markAt =? (place + 1)) && (markSize =? size))))}
+
+theorem{name: storeNeedsItsMark, parameters: [markAt : Nat, markSize : Nat, place : Nat, size : Nat], statement: ((breaksStoreNeedsItsMark markAt markSize place size) = false), proof: linear_arithmetic{definitions: [breaksStoreNeedsItsMark, storeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksNoMarkNoStore, parameters: [markSize : Nat, place : Nat, size : Nat], result: Bool, body: (not ((storeAnswer 0 markSize place size) =? 1))}
+
+theorem{name: noMarkNoStore, parameters: [markSize : Nat, place : Nat, size : Nat], statement: ((breaksNoMarkNoStore markSize place size) = false), proof: linear_arithmetic{definitions: [breaksNoMarkNoStore, storeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksStoreAnswersZeroOrOne, parameters: [markAt : Nat, markSize : Nat, place : Nat, size : Nat], result: Bool, body: (not ((storeAnswer markAt markSize place size) <=? 1))}
+
+theorem{name: storeAnswersZeroOrOne, parameters: [markAt : Nat, markSize : Nat, place : Nat, size : Nat], statement: ((breaksStoreAnswersZeroOrOne markAt markSize place size) = false), proof: linear_arithmetic{definitions: [breaksStoreAnswersZeroOrOne, storeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSwapGivesTheNew, parameters: [m : Nat, old : Nat, value : Nat], result: Bool, body: (not ((atomicPick 8 m old value) =? value))}
+
+theorem{name: swapGivesTheNew, parameters: [m : Nat, old : Nat, value : Nat], statement: ((breaksSwapGivesTheNew m old value) = false), proof: linear_arithmetic{definitions: [atomicPick, breaksSwapGivesTheNew]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksLargerIsNeverSmaller, parameters: [m : Nat, old : Nat, value : Nat], result: Bool, body: (((atomicPick 6 m old value) <? old) || ((atomicPick 6 m old value) <? value))}
+
+theorem{name: largerIsNeverSmaller, parameters: [m : Nat, old : Nat, value : Nat], statement: ((breaksLargerIsNeverSmaller m old value) = false), proof: linear_arithmetic{definitions: [atomicPick, breaksLargerIsNeverSmaller]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSmallerIsNeverLarger, parameters: [m : Nat, old : Nat, value : Nat], result: Bool, body: ((old <? (atomicPick 7 m old value)) || (value <? (atomicPick 7 m old value)))}
+
+theorem{name: smallerIsNeverLarger, parameters: [m : Nat, old : Nat, value : Nat], statement: ((breaksSmallerIsNeverLarger m old value) = false), proof: linear_arithmetic{definitions: [atomicPick, breaksSmallerIsNeverLarger]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAtomicAddFits, parameters: [m : Nat, old : Nat, value : Nat], result: Bool, body: ((old <? m) && ((value <? m) && (not ((atomicPick 0 m old value) <? m))))}
+
+theorem{name: atomicAddFits, parameters: [m : Nat, old : Nat, value : Nat], statement: ((breaksAtomicAddFits m old value) = false), proof: linear_arithmetic{definitions: [Arm64::adds, atomicPick, breaksAtomicAddFits]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksPickedIsOneOfTheTwo, parameters: [op : Nat, m : Nat, old : Nat, value : Nat], result: Bool, body: ((4 <=? op) && ((op <=? 8) && (not (((atomicPick op m old value) =? old) || ((atomicPick op m old value) =? value)))))}
+
+theorem{name: pickedIsOneOfTheTwo, parameters: [op : Nat, m : Nat, old : Nat, value : Nat], statement: ((breaksPickedIsOneOfTheTwo op m old value) = false), proof: linear_arithmetic{definitions: [atomicPick, breaksPickedIsOneOfTheTwo, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksUnlistedOperationChangesNothing, parameters: [op : Nat, m : Nat, old : Nat, value : Nat], result: Bool, body: ((9 <=? op) && (not ((atomicPick op m old value) =? old)))}
+
+theorem{name: unlistedOperationChangesNothing, parameters: [op : Nat, m : Nat, old : Nat, value : Nat], statement: ((breaksUnlistedOperationChangesNothing op m old value) = false), proof: linear_arithmetic{definitions: [atomicPick, breaksUnlistedOperationChangesNothing]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksOnlySwapBesidesTheEight, parameters: [o3 : Nat, opc : Nat], result: Bool, body: ((((o3 =? 0) && (opc <? 8)) && (8 <=? (atomicKind o3 opc))) || (((not (o3 =? 0)) && (not (opc =? 0))) && (not ((atomicKind o3 opc) =? 9))))}
+
+theorem{name: onlySwapBesidesTheEight, parameters: [o3 : Nat, opc : Nat], statement: ((breaksOnlySwapBesidesTheEight o3 opc) = false), proof: linear_arithmetic{definitions: [atomicKind, breaksOnlySwapBesidesTheEight]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBlockHoldsThePlace, parameters: [place : Nat, rest : Nat], result: Bool, body: ((rest <=? place) && ((rest <? 64) && ((place <? (blockStart place rest)) || (((blockStart place rest) + 64) <=? place))))}
+
+theorem{name: blockHoldsThePlace, parameters: [place : Nat, rest : Nat], statement: ((breaksBlockHoldsThePlace place rest) = false), proof: linear_arithmetic{definitions: [blockStart, breaksBlockHoldsThePlace]}, axioms: [Quot.sound, propext]}
+definition{name: breaksEachRegisterHasItsKind, parameters: [], result: Bool, body: (not (((registerKind 56962) =? 1) && (((registerKind 55824) =? 2) && (((registerKind 55840) =? 3) && (((registerKind 55841) =? 4) && (((registerKind 55297) =? 5) && (((registerKind 55303) =? 6) && ((registerKind 56963) =? 7))))))))}
+
+theorem{name: eachRegisterHasItsKind, parameters: [], statement: ((breaksEachRegisterHasItsKind) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksWrittenKindsAreOneToFour, parameters: [kind : Nat], result: Bool, body: (((mayWrite kind) && ((kind =? 0) || (5 <=? kind))) || ((not (mayWrite kind)) && ((kind =? 1) || ((kind =? 2) || ((kind =? 3) || (kind =? 4))))))}
+
+theorem{name: writtenKindsAreOneToFour, parameters: [kind : Nat], statement: ((breaksWrittenKindsAreOneToFour kind) = false), proof: linear_arithmetic{definitions: [breaksWrittenKindsAreOneToFour, mayWrite]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksMarkedStoreAnswersZero, parameters: [markAt : Nat, markSize : Nat, place : Nat, size : Nat], result: Bool, body: (((markAt =? (place + 1)) && (markSize =? size)) && (not ((storeAnswer markAt markSize place size) =? 0)))}
+
+theorem{name: markedStoreAnswersZero, parameters: [markAt : Nat, markSize : Nat, place : Nat, size : Nat], statement: ((breaksMarkedStoreAnswersZero markAt markSize place size) = false), proof: linear_arithmetic{definitions: [breaksMarkedStoreAnswersZero, storeAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAtomicAddIsTheSum, parameters: [m : Nat, old : Nat, value : Nat], result: Bool, body: ((old <? m) && ((value <? m) && (not ((atomicPick 0 m old value) =? (if ((old + value) <? m) then (old + value) else (prim subtract (old + value) m : Nat))))))}
+
+theorem{name: atomicAddIsTheSum, parameters: [m : Nat, old : Nat, value : Nat], statement: ((breaksAtomicAddIsTheSum m old value) = false), proof: linear_arithmetic{definitions: [Arm64::adds, atomicPick, breaksAtomicAddIsTheSum]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignedKeyMovesByHalf, parameters: [h : Nat, a : Nat], result: Bool, body: (((a <? h) && (not ((signedKey h a) =? (a + h)))) || ((h <=? a) && (not (((signedKey h a) + h) =? a))))}
+
+theorem{name: signedKeyMovesByHalf, parameters: [h : Nat, a : Nat], statement: ((breaksSignedKeyMovesByHalf h a) = false), proof: linear_arithmetic{definitions: [breaksSignedKeyMovesByHalf, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksAtomicKindIsExact, parameters: [o3 : Nat, opc : Nat], result: Bool, body: (((o3 =? 0) && (not ((atomicKind o3 opc) =? opc))) || (((not (o3 =? 0)) && (opc =? 0)) && (not ((atomicKind o3 opc) =? 8))))}
+
+theorem{name: atomicKindIsExact, parameters: [o3 : Nat, opc : Nat], statement: ((breaksAtomicKindIsExact o3 opc) = false), proof: linear_arithmetic{definitions: [atomicKind, breaksAtomicKindIsExact]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksBlockStartIsThePlaceLessTheRest, parameters: [place : Nat, rest : Nat], result: Bool, body: ((rest <=? place) && (not (((blockStart place rest) + rest) =? place)))}
+
+theorem{name: blockStartIsThePlaceLessTheRest, parameters: [place : Nat, rest : Nat], statement: ((breaksBlockStartIsThePlaceLessTheRest place rest) = false), proof: linear_arithmetic{definitions: [blockStart, breaksBlockStartIsThePlaceLessTheRest]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignedLargerIsRight, parameters: [m : Nat, old : Nat, value : Nat], result: Bool, body: ((old <? ((prim quotient m 2 0 : Nat) + (prim quotient m 2 0 : Nat))) && ((value <? ((prim quotient m 2 0 : Nat) + (prim quotient m 2 0 : Nat))) && (not ((atomicPick 4 m old value) =? (if (old <? (prim quotient m 2 0 : Nat)) then (if (value <? (prim quotient m 2 0 : Nat)) then (if (old <? value) then value else old) else old) else (if (value <? (prim quotient m 2 0 : Nat)) then value else (if (old <? value) then value else old)))))))}
+
+theorem{name: signedLargerIsRight, parameters: [m : Nat, old : Nat, value : Nat], statement: ((breaksSignedLargerIsRight m old value) = false), proof: linear_arithmetic{definitions: [atomicPick, breaksSignedLargerIsRight, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignedSmallerIsRight, parameters: [m : Nat, old : Nat, value : Nat], result: Bool, body: ((old <? ((prim quotient m 2 0 : Nat) + (prim quotient m 2 0 : Nat))) && ((value <? ((prim quotient m 2 0 : Nat) + (prim quotient m 2 0 : Nat))) && (not ((atomicPick 5 m old value) =? (if (old <? (prim quotient m 2 0 : Nat)) then (if (value <? (prim quotient m 2 0 : Nat)) then (if (value <? old) then value else old) else value) else (if (value <? (prim quotient m 2 0 : Nat)) then old else (if (value <? old) then value else old)))))))}
+
+theorem{name: signedSmallerIsRight, parameters: [m : Nat, old : Nat, value : Nat], statement: ((breaksSignedSmallerIsRight m old value) = false), proof: linear_arithmetic{definitions: [atomicPick, breaksSignedSmallerIsRight, signedKey]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaksSignLineIsHalfTheWidth, parameters: [], result: Bool, body: (not (((atomicPick 4 256 127 128) =? 127) && (((atomicPick 4 256 128 127) =? 127) && (((atomicPick 5 256 127 128) =? 128) && (((atomicPick 5 256 128 127) =? 128) && (((atomicPick 4 65536 32767 32768) =? 32767) && (((atomicPick 4 65536 32768 32767) =? 32767) && (((atomicPick 5 65536 32767 32768) =? 32768) && (((atomicPick 5 65536 32768 32767) =? 32768) && (((atomicPick 4 4294967296 2147483647 2147483648) =? 2147483647) && (((atomicPick 4 4294967296 2147483648 2147483647) =? 2147483647) && (((atomicPick 5 4294967296 2147483647 2147483648) =? 2147483648) && (((atomicPick 5 4294967296 2147483648 2147483647) =? 2147483648) && (((atomicPick 4 18446744073709551616 9223372036854775807 9223372036854775808) =? 9223372036854775807) && (((atomicPick 4 18446744073709551616 9223372036854775808 9223372036854775807) =? 9223372036854775807) && (((atomicPick 5 18446744073709551616 9223372036854775807 9223372036854775808) =? 9223372036854775808) && ((atomicPick 5 18446744073709551616 9223372036854775808 9223372036854775807) =? 9223372036854775808)))))))))))))))))}
+
+theorem{name: signLineIsHalfTheWidth, parameters: [], statement: ((breaksSignLineIsHalfTheWidth) = false), proof: decide{}, axioms: [Quot.sound, propext]}
+\end{semanticmodule}
+\end{lexlean}
