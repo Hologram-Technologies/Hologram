@@ -45,19 +45,20 @@ export function steering({ decide, run, onDone = () => {}, onTaken = () => {} })
   async function loop(first) {
     let item = first;
     while (item) {
-      stopping = false;
-      again = false;
       let result = null, error = null;
       try { result = await run(item.text, { boundary, data: item.data }); } catch (e) { error = e; }
-      // Sent now, but the run ended before a boundary took it: it goes next, ahead of what is held.
-      held.unshift(...handed);
-      handed = [];
-      const stopped = stopping;
       try { await onDone({ id: item.id, text: item.text, data: item.data, result, error }); } catch { /* a listener's fault is not the run's */ }
-      item = stopped && !again ? null : held.shift() ?? null;
+      // The end of a run is one turn, so a message decided meanwhile is never left behind. Sent now, but the run ended
+      // before a boundary took it: it goes next, ahead of what is held.
+      item = await inTurn(() => {
+        held.unshift(...handed);
+        handed = [];
+        const next = stopping && !again ? null : held.shift() ?? null;
+        stopping = again = false;
+        running = next !== null;
+        return next;
+      });
     }
-    running = false;
-    stopping = false;
   }
   const inTurn = (work) => { const next = turn.then(work, work); turn = next.catch(() => {}); return next; };
 
@@ -68,7 +69,8 @@ export function steering({ decide, run, onDone = () => {}, onTaken = () => {} })
       if (kind !== "stop" && running && held.length + handed.length >= HELD_MOST) throw Object.assign(new Error(`at most ${HELD_MOST} messages wait at once`), { code: "agent.steer" });
       const outcome = await decide({ sender, run: running ? "running" : "idle", kind });
       if (outcome === "refuse") return { outcome, id: null };
-      if (outcome === "stop") { if (running) stopping = true; return { outcome, id: null }; }
+      // A stop is the last word: a message sent after an earlier stop no longer moves the line on.
+      if (outcome === "stop") { if (running) { stopping = true; again = false; } return { outcome, id: null }; }
       const message = { id: `m${seq += 1}`, text: String(text), data };
       if (outcome === "start") {
         // What was held when the person stopped is still ahead of this message, in the order shown.
