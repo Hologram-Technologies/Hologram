@@ -30,13 +30,14 @@ const tlog = kit.log();
 const signer = kit.leaf(ca);
 const keyless = kit.withBundles(v6, [kit.keylessBundle(kit.statementOf(v6), signer, tlog)]);
 const ed = generateKeyPairSync("ed25519");
+const edBundle = kit.keyedBundle(kit.statementOf(v6), ed.privateKey, ed.publicKey);
 const flipSig = (b) => { b.dsseEnvelope.signatures[0].sig = kit.flipped(b.dsseEnvelope.signatures[0].sig, 20); };
 const flipProof = (b) => { const p = b.verificationMaterial.tlogEntries[0].inclusionProof; p.hashes[0] = kit.flipped(p.hashes[0], 5); };
 const kitFiles = new Map(Object.entries({
   "keyed.holo": keyed,
   "keyed-flipped.holo": kit.rewritten(keyed, flipSig),
   "mismatch.holo": await file("fixtures/signed/PaymentApproval.mismatch.holo"),
-  "ed25519.holo": kit.withBundles(v6, [kit.keyedBundle(kit.statementOf(v6), ed.privateKey, ed.publicKey)]),
+  "ed25519.holo": kit.withBundles(v6, [edBundle]),
   "ed25519.pem": enc.encode(ed.publicKey.export({ type: "spki", format: "pem" })),
   "keyless.holo": keyless,
   "keyless-flipped.holo": kit.rewritten(keyless, flipSig),
@@ -82,7 +83,7 @@ async function judgeInPage(page) {
     const open = async (path, signing = {}) => {
       // The vectors are replayed on the page's thread: the replay worker is the library bundle's, not built for this test.
       const o = await openApp(await bytes(path), kernels, { signing, replayer: null });
-      return { verdict: o.verdict, signature: o.facts.signature, error: o.error, runs: typeof o.dispatch === "function", signers: o.signatures.map((s) => s.signer), codes: o.signatures.map((s) => s.code) };
+      return { verdict: o.verdict, signature: o.facts.signature, error: o.error, runs: typeof o.dispatch === "function", signers: o.signatures.map((s) => s.signer), codes: o.signatures.map((s) => s.code), problems: o.signatures.map((s) => s.problems) };
     };
     const out = {
       crypto: typeof crypto?.subtle?.verify,
@@ -148,7 +149,14 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(row(out.keyed), ["verified", "valid", null, true]);
       assert.equal(out.keyed.signers[0].keyId, "976acb5956ded30ee787ea0bf994f12cddbbff7b794ce141a54af859ec52cc31");
       // Ed25519 where the engine has it; where it does not, the signature cannot be judged here, and that blocks too.
-      if (out.ed25519Engine) assert.deepEqual(row(out.ed25519), ["verified", "valid", null, true]);
+      // The key and signature are made fresh for this run: on a failure they are printed, so the failure can be
+      // replayed with the same bytes, with the engine's own words for it.
+      if (out.ed25519Engine) {
+        try { assert.deepEqual(row(out.ed25519), ["verified", "valid", null, true]); } catch (error) {
+          console.log(`# ed25519 failed in ${name}: ${JSON.stringify({ codes: out.ed25519.codes, problems: out.ed25519.problems, key: ed.publicKey.export({ type: "spki", format: "der" }).toString("base64"), signature: edBundle.dsseEnvelope.signatures[0].sig })}`);
+          throw error;
+        }
+      }
       else assert.deepEqual([...row(out.ed25519), out.ed25519.codes], ["blocked", "unjudged", "signature.unjudged", false, ["signature.unavailable"]]);
       assert.deepEqual(row(out.keyless), ["verified", "valid", null, true]);
       assert.deepEqual([out.keyless.signers[0].identity, out.keyless.signers[0].issuer], [signer.identity, signer.issuer]);
