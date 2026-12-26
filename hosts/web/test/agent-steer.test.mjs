@@ -176,3 +176,75 @@ test("at most fifty messages wait at once and a message has a longest length: mo
   await r.go(1);
   await s.idle();
 });
+
+// The end of a run and a message decided at that moment (q-web-acts: a message sent just as Q finished waited for the
+// next one). `slowly` answers one decide only when let go, so the run can end while the message is being decided.
+function slowly() {
+  let armed = false, go = null, told = null;
+  const asked = new Promise((r) => { told = r; });
+  return {
+    decide: async (facts) => { if (armed) { armed = false; told(); await new Promise((r) => { go = r; }); } return decide(facts); },
+    arm() { armed = true; },
+    asked,
+    release() { go(); },
+  };
+}
+/** A run of "one" that ends when the test says, and any other run at once; `order` is what ran. */
+function ending() {
+  const order = [];
+  let end = null;
+  const run = async (text) => { order.push(text); if (text === "one") await new Promise((go) => { end = go; }); return { answer: text }; };
+  return { order, run, end: () => end() };
+}
+const ticks = () => new Promise((r) => setTimeout(r, 10));
+
+for (const [kind, outcome] of [["queue", "hold"], ["now", "interrupt"]]) {
+  test(`a message sent (${kind}) while the run ends is still sent, not left for the next one`, async () => {
+    const r = ending(), d = slowly();
+    const s = steering({ decide: d.decide, run: r.run });
+    await s.send({ text: "one" });
+    d.arm();
+    const sent = s.send({ text: "two", kind });
+    await d.asked;
+    r.end();
+    await ticks();
+    d.release();
+    assert.equal((await sent).outcome, outcome);
+    await s.idle();
+    assert.deepEqual(r.order, ["one", "two"]);
+    assert.deepEqual(s.held(), []);
+    assert.equal(s.running(), false);
+  });
+}
+
+test("a stop decided while the run ends still holds what waits", async () => {
+  const r = ending(), d = slowly();
+  const s = steering({ decide: d.decide, run: r.run });
+  await s.send({ text: "one" });
+  await s.send({ text: "two" });
+  d.arm();
+  const stopped = s.send({ kind: "stop" });
+  await d.asked;
+  r.end();
+  await ticks();
+  d.release();
+  assert.equal((await stopped).outcome, "stop");
+  await s.idle();
+  assert.deepEqual(r.order, ["one"]);
+  assert.deepEqual(s.held().map((m) => m.text), ["two"]);
+  assert.equal(s.running(), false);
+});
+
+test("stop, a message, stop again: the last word is stop, so the message stays held and nothing runs", async () => {
+  const r = ending();
+  const s = steering({ decide, run: r.run });
+  await s.send({ text: "one" });
+  await s.send({ kind: "stop" });
+  assert.equal((await s.send({ text: "two" })).outcome, "hold");
+  await s.send({ kind: "stop" });
+  r.end();
+  await s.idle();
+  assert.deepEqual(r.order, ["one"]);
+  assert.deepEqual(s.held().map((m) => m.text), ["two"]);
+  assert.equal(s.running(), false);
+});
