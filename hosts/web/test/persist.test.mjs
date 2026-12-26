@@ -146,8 +146,12 @@ test("nothing read back is trusted: changed bytes and a tree that is not one are
   map.set(blobPath(manifest.layers[0].digest), enc.encode("the fake content"));
   const victim = createVfs();
   victim.fs.writeFile("/mine.txt", "untouched");
-  await assert.rejects(persistTree(victim, store, "trust", { tree }).open(), { code: "store.corrupt" });
-  assert.equal(victim.fs.readFile("/mine.txt", "utf8"), "untouched", "a refused tree restores nothing");
+  const opened = persistTree(victim, store, "trust", { tree });
+  assert.equal(await opened.open(), null, "a damaged tree is not taken up");
+  assert.equal(opened.kept, "Your earlier work could not be read. It is kept aside, and you are starting fresh.", "it is kept aside, and the person is told (KN-53)");
+  assert.equal(await store.getTag("aside/livetree/trust", label.slice(7)), label, "under its own name");
+  assert.equal(victim.fs.readFile("/mine.txt", "utf8"), "untouched", "a damaged tree restores nothing");
+  await opened.close();
 
   // A tree whose folder contains itself is not a file system.
   const loop = enc.encode(JSON.stringify({ version: 1, inodes: [{ type: "dir", mode: 0o755, children: [["a", 1]] }, { type: "dir", mode: 0o755, children: [["b", 1]] }] }));

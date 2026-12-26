@@ -1,0 +1,72 @@
+\begin{lexlean}{Kappa.Unreadable}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: kindOf,
+  parameters: [code : Nat, usedBefore : Bool],
+  result: Nat,
+  body: (if ((1 <=? code) && (code <=? 13)) then 2 else (if (code =? 14) then 4 else (if ((code =? 15) || (code =? 16)) then (if usedBefore then 1 else 3) else 1))),
+  executable: true
+}
+
+definition{
+  name: afreshStep,
+  parameters: [kind : Nat, written : Bool, readBack : Bool],
+  result: Nat,
+  body: (if (written && readBack) then (if (kind =? 2) then 2 else (if (kind =? 4) then 4 else 1)) else 1),
+  executable: true
+}
+
+theorem{
+  name: KN_53_with_no_aside_written_nothing_starts_afresh,
+  parameters: [kind : Nat, readBack : Bool],
+  statement: ((afreshStep kind false readBack) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: KN_53_with_its_aside_not_read_back_nothing_starts_afresh,
+  parameters: [kind : Nat],
+  statement: ((afreshStep kind true false) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: KN_53_an_unknown_code_is_failed_now_and_never_starts_afresh,
+  parameters: [usedBefore : Bool],
+  statement: ((((kindOf 0 usedBefore) =? 1) && (((afreshStep (kindOf 0 usedBefore) true true) =? 1) && (((kindOf 17 usedBefore) =? 1) && (((kindOf 18 usedBefore) =? 1) && ((kindOf 19 usedBefore) =? 1))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: KN_53_damaged_is_kept_aside_and_never_answered_as_failed_now_or_as_another_place,
+  parameters: [usedBefore : Bool],
+  statement: ((((kindOf 1 usedBefore) =? 2) && (((kindOf 2 usedBefore) =? 2) && (((kindOf 3 usedBefore) =? 2) && (((kindOf 4 usedBefore) =? 2) && (((kindOf 5 usedBefore) =? 2) && (((kindOf 6 usedBefore) =? 2) && (((kindOf 7 usedBefore) =? 2) && (((kindOf 8 usedBefore) =? 2) && (((kindOf 9 usedBefore) =? 2) && (((kindOf 10 usedBefore) =? 2) && (((kindOf 11 usedBefore) =? 2) && (((kindOf 12 usedBefore) =? 2) && (((kindOf 13 usedBefore) =? 2) && (((kindOf 14 usedBefore) =? 4) && (((afreshStep 2 true true) =? 2) && ((afreshStep 4 true true) =? 4)))))))))))))))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: KN_53_a_kind_of_storage_used_before_is_never_passed_over,
+  parameters: [],
+  statement: ((((kindOf 15 true) =? 1) && (((kindOf 16 true) =? 1) && (((kindOf 15 false) =? 3) && ((kindOf 16 false) =? 3)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: KN_53_not_supported_never_starts_afresh_here,
+  parameters: [],
+  statement: ((((afreshStep 3 true true) =? 1) && (((afreshStep 1 true true) =? 1) && ((afreshStep 0 true true) =? 1))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

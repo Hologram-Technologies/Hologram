@@ -12,9 +12,13 @@
 // The browser's storage is durable but not trusted: it can be cleared, evicted or edited. Every blob
 // read is hashed again and the admission kernel is asked what to do with it; bytes that no longer
 // match their label are discarded, never returned. A missing item is an ordinary answer.
+//
+// A saved thing that cannot be read (KN-53) is one of three, and the storage rules say which by the refusal's code:
+// failed now (the refusal stands and nothing is written), damaged (the old one is kept aside under its own name and read
+// back, and only then may a new start be made), or not supported here. A code the rules do not know is failed now.
 import { blake3Hex } from "./hash.mjs";
 
-const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
+const refuse = (code, message, more) => { throw Object.assign(new Error(message), { code }, more); };
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const LABEL = /^blake3:[0-9a-f]{64}$/;
@@ -50,12 +54,17 @@ export { bestBacking, cacheBacking, idbBacking, memoryBacking, opfsBacking, serv
 
 /** The store over a backing. `kernels.admission` decides what a read may return. */
 /**
- * `discards` says whether this store may remove bytes that fail their label: the tab that writes the
- * store does, one that only reads never removes anything.
+ * `discards` says whether this store may write on finding damage: the tab that writes the store keeps bytes that fail
+ * their label under their own κ and keeps names aside; one that only reads writes nothing. Nothing is deleted for damage.
  */
 export function openStore(backing, kernels, { discards = () => true } = {}) {
   const emptyLabels = new Map(); // chunk size -> the label of that many zero bytes
   const present = new Set(); // labels this session has seen in the store, so they are not looked up again
+  // Labels this session found damaged in the store, their bad bytes kept under their own κ: the next put of the right
+  // bytes writes over the damaged place. Nothing is ever deleted for damage, so two reads at once cannot take away
+  // bytes put between them. Still open in this form: a later visit that puts without reading first does not know the
+  // place is damaged, and skips it until something reads it (KN-53).
+  const damaged = new Set();
   const emptyLabel = (size) => { if (!emptyLabels.has(size)) emptyLabels.set(size, labelOf(new Uint8Array(size))); return emptyLabels.get(size); };
 
   /** Keep bytes under their label; return the label and whether they were new to the store. */
@@ -63,14 +72,17 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const label = labelOf(bytes);
     if (present.has(label)) return { label, stored: false };
     const path = blobPath(label);
-    const had = await backing.has(path);
+    const had = !damaged.has(label) && (await backing.has(path));
     if (!had) await backing.put(path, bytes);
+    // The damage is forgotten only once the right bytes are written: a put that fails leaves it remembered.
+    damaged.delete(label);
     present.add(label);
     return { label, stored: !had };
   }
   /**
    * The bytes a label stands for, or null when the store does not hold them. Bytes that no longer hash
-   * to the label are refused by the admission kernel, removed, and reported as store.corrupt.
+   * to the label are refused by the admission kernel and reported as store.corrupt, with the bytes found. They are
+   * left where they are: what a damaged thing held is kept aside under its own κ (keepAside) before its name goes.
    */
   async function getBlob(label) {
     const path = blobPath(label);
@@ -79,10 +91,11 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     const found = labelOf(bytes);
     const answer = await kernels.admission.decide(`${found === label ? "matches" : "differs"} blake3 runtime none`);
     if (answer === "accept") return bytes;
-    // Only the tab that writes the store removes anything from it; one that only reads refuses the bytes and leaves them.
-    if (discards()) await backing.delete(path);
     present.delete(label);
-    refuse("store.corrupt", `what the store held under ${label} was not that content; it was ${discards() ? "discarded" : "refused"} (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`);
+    // In the tab that writes, the damaged bytes are kept under their own κ and read back whole; only then is the
+    // place remembered as damaged, so the right bytes put later are written there and read good (KN-53).
+    if (discards() && (await keptWhole(bytes))) damaged.add(label);
+    refuse("store.corrupt", `what the store held under ${label} was not that content; it was refused (${bytes.length} bytes hashing to ${found}; the admission kernel answered ${JSON.stringify(answer)})`, { held: label, found: [found], bytes });
   }
 
   /**
@@ -135,8 +148,8 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
    * once it is certain to be used, holding its real data in between and not its empty pages.
    */
   async function getObject(label, { lazy = false } = {}) {
-    const manifestBytes = await getBlob(label);
-    if (manifestBytes === null) return null;
+    // A label that is asked for is named somewhere: one the store does not hold is refused, never taken for none (KN-53).
+    const manifestBytes = await getNamed(label);
     let manifest;
     try { manifest = JSON.parse(dec.decode(manifestBytes)); } catch { refuse("store.manifest", `${label} is not a manifest`); }
     if (manifest?.schemaVersion !== 2 || manifest.mediaType !== MANIFEST_TYPE || !Array.isArray(manifest.layers) || !LABEL.test(manifest.config?.digest ?? "")) refuse("store.manifest", `${label} is not a manifest this store wrote`);
@@ -167,9 +180,67 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
     return { manifest: label, artifactType: manifest.artifactType, config: JSON.parse(dec.decode(configBytes)), size: total, bytes: lazy ? assemble : assemble() };
   }
 
+  /** Point a tag at a manifest. `expect` makes it conditional, as a registry's compare-and-set does: null means "only if absent". */
+  async function setTag(repository, tag, label, { expect } = {}) {
+    if (!LABEL.test(label)) refuse("store.label", `${label} is not a BLAKE3 κ-label`);
+    const path = tagPath(repository, tag);
+    if (expect !== undefined) {
+      const current = await backing.get(path);
+      const now = current === null ? null : dec.decode(current);
+      if (now !== expect) refuse("store.conflict", `${repository}:${tag} is ${now}, not ${expect}`);
+    }
+    await backing.put(path, enc.encode(label));
+  }
+  /** The label a tag points at, or null. A tag whose bytes are not a label is damage (KN-53), refused with what it held. */
+  async function getTag(repository, tag) {
+    const bytes = await backing.get(tagPath(repository, tag));
+    if (bytes === null) return null;
+    const label = dec.decode(bytes);
+    return LABEL.test(label) ? label : refuse("store.unlabelled", `${repository}:${tag} does not hold a BLAKE3 κ-label`, { held: label, found: [labelOf(bytes)], bytes });
+  }
+  /** The bytes a name holds: as getBlob, but bytes that are named and not in the store are refused (store.missing), never taken for none. */
+  async function getNamed(label) {
+    const bytes = await getBlob(label);
+    if (bytes === null) refuse("store.missing", `${label} is named but not in the store`, { held: label });
+    return bytes;
+  }
+  /** Writes bytes under their own κ, even when this session believes it has them, and says whether they read back whole. */
+  async function keptWhole(bytes) {
+    const own = blobPath(labelOf(bytes));
+    await backing.put(own, bytes);
+    const copy = await backing.get(own);
+    return copy !== null && labelOf(copy) === labelOf(bytes);
+  }
+  /**
+   * Keep what `repository:tag` held aside (KN-53), and the damaged bytes' own κ beside it: each under its own name in
+   * aside/<repository>, so a second damage never takes the first one's place, and each read back. The rules then say
+   * whether a new start may be made: the sentence the person is shown, or "failed now". A tab that only reads keeps
+   * nothing aside.
+   */
+  async function keepAside(repository, tag, { held, found = [], bytes = new Uint8Array(), code }) {
+    if (!discards()) refuse("store.reading", `only the tab that writes this store keeps ${repository}:${tag} aside`);
+    const aside = `aside/${repository}`;
+    const kept = [held, ...found].filter((label) => LABEL.test(String(label)));
+    for (const label of kept) await setTag(aside, label.slice(7), label);
+    const back = await Promise.all(kept.map((label) => getTag(aside, label.slice(7))));
+    const whole = (await keptWhole(bytes)) && String(back) === String(kept);
+    // With nothing to keep, nothing was written: the rules answer failed now.
+    const { ask } = await import("./kappa-decide.mjs");
+    return ask(Uint8Array.of(0x65, Math.min(kept.length, 1), Number(whole), ...enc.encode(code)));
+  }
+  /**
+   * After a new start (KN-53), the old name is taken away, here and nowhere else, and only while it still holds what was
+   * read, so the next visit does not meet the same damage again. It follows keepAside only, which a tab that only
+   * reads is refused.
+   */
+  async function dropAside(repository, tag, held) {
+    const now = await backing.get(tagPath(repository, tag));
+    if (now !== null && dec.decode(now) === String(held)) await backing.delete(tagPath(repository, tag));
+  }
   return Object.freeze({
     kind: backing.kind, durable: backing.durable,
     putBlob, getBlob, putObject, getObject,
+    getNamed,
     hasBlob: (label) => backing.has(blobPath(label)),
     /** The label of every blob held, in order. A backing that cannot list what it holds refuses (store.list). */
     async labels() {
@@ -182,23 +253,22 @@ export function openStore(backing, kernels, { discards = () => true } = {}) {
       const prefix = `${tagPath(repository, "x").slice(0, -1)}`;
       return (await backing.keys(prefix)).map((path) => path.slice(prefix.length)).filter((tag) => !tag.includes("/"));
     },
-    /** Point a tag at a manifest. `expect` makes it conditional, as a registry's compare-and-set does: null means "only if absent". */
-    async setTag(repository, tag, label, { expect } = {}) {
-      if (!LABEL.test(label)) refuse("store.label", `${label} is not a BLAKE3 κ-label`);
-      const path = tagPath(repository, tag);
-      if (expect !== undefined) {
-        const current = await backing.get(path);
-        const now = current === null ? null : dec.decode(current);
-        if (now !== expect) refuse("store.conflict", `${repository}:${tag} is ${now}, not ${expect}`);
-      }
-      await backing.put(path, enc.encode(label));
-    },
-    /** The label a tag points at, or null. A tag that does not hold a label is treated as absent. */
-    async getTag(repository, tag) {
-      const bytes = await backing.get(tagPath(repository, tag));
-      const label = bytes === null ? null : dec.decode(bytes);
-      return label !== null && LABEL.test(label) ? label : null;
-    },
+    setTag, getTag, keepAside, dropAside,
     deleteTag: (repository, tag) => backing.delete(tagPath(repository, tag)),
   });
+}
+
+/**
+ * What a saved thing that could not be read is, by the storage rules (KN-53). `held` is what `repository:tag` named. When
+ * the rules say damaged, it is kept aside and read back, the old name is taken away, and the sentence for the person is
+ * given: a new start may be made. Any other answer gives the refusal back unchanged, so nothing is written over it.
+ */
+export async function afresh(store, repository, tag, error, held = error?.held) {
+  const { ask } = await import("./kappa-decide.mjs");
+  const code = String(error?.code);
+  if (!(await ask(Uint8Array.of(0x75, 0, ...enc.encode(code)))).startsWith("damaged")) throw error;
+  const said = await store.keepAside(repository, tag, { held, found: error.found, bytes: error.bytes, code });
+  if (said === "failed now") throw error;
+  await store.dropAside(repository, tag, held);
+  return said;
 }

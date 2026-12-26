@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { FACT_REPOSITORY, FACT_SCHEMA, factBytes, machineKappa, qFacts, readFact } from "../q-facts.mjs";
-import { labelOf, memoryBacking, openStore } from "../store.mjs";
+import { blobPath, labelOf, memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
 
 const enc = new TextEncoder(), dec = new TextDecoder();
@@ -75,20 +75,44 @@ test("two looks of the same new screen at once write one fact; a reloaded page d
   assert.equal((await reloaded.walk("ubuntu")).length, 1);
 });
 
-test("a head whose object is gone starts the chain again, prev null and count 0, and never blocks the machine", async () => {
+test("planted: a head whose object is gone is kept aside by its name, then the chain starts again (KN-53)", async () => {
   const store = openStore(memoryBacking(new Map()), kernels);
   await store.setTag(FACT_REPOSITORY, machineKappa("ubuntu").slice(7), root(5));
   const facts = qFacts({ open: async () => store, lock: null });
   assert.deepEqual(await facts.walk("ubuntu"), [], "walk stops, it does not throw");
-  assert.ok(await facts.note("ubuntu", "machine.run", { command: "ls" }));
+  assert.ok(await facts.note("ubuntu", "machine.run", { command: "ls" }), JSON.stringify(facts.counts()));
+  assert.equal(await store.getTag(`aside/${FACT_REPOSITORY}`, root(5).slice(7)), root(5), "the old head's name is kept aside");
   assert.ok(await facts.note("ubuntu", "machine.run", { command: "pwd" }));
   const chain = await facts.walk("ubuntu");
   assert.deepEqual(chain.map((f) => [f.count, f.prev === null]), [[1, false], [0, true]]);
   assert.equal(facts.counts().failed, 0);
 });
 
-test("a head that cannot be read at all also starts the chain again", async () => {
-  const facts = qFacts({ open: async () => ({ getTag: async () => root(6), getObject: async () => { throw new Error("store.manifest"); }, putBlob: async () => {}, putObject: async () => ({ manifest: root(8) }), setTag: async () => {} }), lock: null });
-  assert.equal(await facts.note("ubuntu", "machine.run", { command: "ls" }), root(8));
-  assert.deepEqual(await facts.walk("ubuntu"), []);
+test("planted: a damaged head is kept aside under its own name, then the chain starts again (KN-53)", async () => {
+  const map = new Map();
+  const store = openStore(memoryBacking(map), kernels);
+  const facts = qFacts({ open: async () => store, lock: null });
+  const first = await facts.note("ubuntu", "machine.run", { command: "ls" });
+  // Someone edits the browser's storage, and the page is opened again.
+  map.set(blobPath(first), enc.encode("not the manifest"));
+  const again = qFacts({ open: async () => store, lock: null });
+  assert.ok(await again.note("ubuntu", "machine.run", { command: "pwd" }), JSON.stringify(again.counts()));
+  assert.equal(await store.getTag(`aside/${FACT_REPOSITORY}`, first.slice(7)), first, "the damaged head's name is kept aside");
+  assert.deepEqual((await again.walk("ubuntu")).map((f) => [f.count, f.prev]), [[0, null]]);
+});
+
+test("planted: a head that could not be read now writes nothing, and the next note goes on from it (KN-53)", async () => {
+  const store = openStore(memoryBacking(new Map()), kernels);
+  const first = await qFacts({ open: async () => store, lock: null }).note("ubuntu", "machine.run", { command: "ls" });
+  // The page is opened again while the store is busy for one read.
+  let busy = true;
+  const getObject = store.getObject;
+  const flaky = { ...store, getObject: async (label, options) => { if (busy) { busy = false; throw Object.assign(new Error("the store is busy"), { code: "store.busy" }); } return getObject(label, options); } };
+  const again = qFacts({ open: async () => flaky, lock: null });
+  assert.equal(await again.note("ubuntu", "machine.run", { command: "pwd" }), null, "no fact over a head that could not be read");
+  assert.equal(again.counts().failed, 1);
+  assert.equal(await store.getTag(FACT_REPOSITORY, machineKappa("ubuntu").slice(7)), first, "the head stays");
+  const next = await again.note("ubuntu", "machine.run", { command: "pwd" });
+  assert.ok(next, JSON.stringify(again.counts()));
+  assert.deepEqual((await again.walk("ubuntu")).map((f) => [f.count, f.prev]), [[1, first], [0, null]], "the chain goes on from the old head");
 });

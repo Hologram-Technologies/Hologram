@@ -419,8 +419,8 @@ const openSelf = () => (openingSelf ??= (async () => {
   }
   const space = await h.blank({ id: SELF_ID });
   // A project already here (this browser forgot its list and kept its store) is the person's as it stands: nothing
-  // of it is written over.
-  if ((await space.workspace.readDirectory("").catch(() => [])).length === 0) {
+  // of it is written over. A folder that cannot be read now is not an empty one: the refusal stands, and nothing is written.
+  if ((await space.workspace.readDirectory("")).length === 0) {
     say(`Writing ${read.files.length} files of Hologram${read.commit ? ` at ${read.commit.slice(0, 7)}` : ""}…`);
     await space.workspace.writeFiles(read.files.map(([path, bytes]) => [path, bytes]));
   }

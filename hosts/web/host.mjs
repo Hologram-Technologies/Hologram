@@ -6,6 +6,7 @@
 //   capability    read, write, network, secrets, exec, show   (guarantees 17 to 20)
 // State is in memory: this is the decision path, not yet a durable store.
 import { blake3, blake3Hex } from "./hash.mjs";
+import { afresh } from "./store.mjs";
 
 const enc = new TextEncoder();
 export const ARCHITECTURES = Object.freeze(["riscv64", "aarch64", "x86_64"]);
@@ -101,12 +102,15 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
   const keyHere = (space, key) => key.slice(space.id.length + 1);
 
   /** The durable state a holospace's tag points at, verified, or null. A state written for another identity is not this one's. */
-  async function durableState(space) {
+  async function durableState(space, read = {}) {
     if (!store) return null;
-    const label = await store.getTag(repositoryOf(space), "state");
-    if (label === null) return null;
-    const object = await store.getObject(label);
-    if (object === null || object.artifactType !== STATE_TYPE || object.config?.identity !== space.id) return null;
+    // `read.label` is what the tag named, so that what could not be read can be kept aside by its name (KN-53).
+    read.label = await store.getTag(repositoryOf(space), "state");
+    if (read.label === null) return null;
+    // A state that is named and not in the store is refused, never taken for none; so is one of another kind or another
+    // holospace, which a fresh start would otherwise write over (KN-53).
+    const object = await store.getObject(read.label);
+    if (object.artifactType !== STATE_TYPE || object.config?.identity !== space.id) refuse("store.foreign", `${read.label} is not this holospace's state`);
     return object;
   }
   async function persist(space, phase, entries) {
@@ -125,20 +129,24 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
     const draft = { id, arch, capabilities: Object.freeze([...capabilities]), scopes: Object.freeze({ ...scopes }), trusted };
     let from;
     let recovered = "fresh";
+    // The sentence for the person when the state was found damaged and kept aside, as the end of a line; else empty.
+    let aside = "";
+    const read = {};
     try {
-      const durable = await durableState(draft);
+      const durable = await durableState(draft, read);
       if (durable && (durable.config.phase === "suspended" || durable.config.phase === "terminated") && Number.isSafeInteger(durable.config.saved)) {
         from = { phase: durable.config.phase, saved: durable.config.saved };
         kept.set(id, { ...(durable.config.kept ?? {}) });
         recovered = "durable";
       }
     } catch (error) {
-      // Damaged storage is not trusted and not fatal: the holospace starts fresh, and says why.
-      recovered = error?.code ?? "unreadable";
+      // A state found damaged is not trusted and not fatal: it is kept aside under its own name and read back, and only
+      // then does the holospace start fresh, saying so. One that cannot be read now is refused, and nothing is saved over it (KN-53).
+      aside = `. ${await afresh(store, repositoryOf(draft), "state", error, read.label)}`;
     }
     if (spaces.has(id)) return spaces.get(id);
     // The number is given at the moment the holospace joins, so two provisioned at once never share one.
-    const space = Object.freeze({ ...draft, index: spaces.size, recovered, life: lifeOf(kernels, from) });
+    const space = Object.freeze({ ...draft, index: spaces.size, recovered, aside, life: lifeOf(kernels, from) });
     spaces.set(id, space);
     return space;
   }
@@ -214,7 +222,7 @@ export function createHost(kernels, { grants = { granted: () => false, denied: (
     // Kept bytes belong to a suspend: a running or ended holospace has none.
     if (!store || !label || space.life.state.phase !== "suspended") return null;
     const object = await store.getObject(label, { lazy });
-    if (object === null || object.artifactType !== KEPT_TYPE || object.config?.identity !== space.id || object.config?.saved !== space.life.state.saved) return null;
+    if (object.artifactType !== KEPT_TYPE || object.config?.identity !== space.id || object.config?.saved !== space.life.state.saved) return null;
     // With `lazy` this is a function: everything is verified, and the bytes are put together when it is called.
     return object.bytes;
   }

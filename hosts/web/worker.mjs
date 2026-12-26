@@ -4,7 +4,7 @@ import { onDemandOf, openKernels, sha256 } from "./kernel.mjs";
 import { openApp, fetchByName, nameOf } from "./open.mjs";
 import { viewFiles } from "./view.mjs";
 import { ARCHITECTURES, createHost } from "./host.mjs";
-import { bestBacking, labelOf, openStore } from "./store.mjs";
+import { afresh, bestBacking, labelOf, openStore } from "./store.mjs";
 import { asBytes, asText, roomIn, sessionAt, stepOf } from "./session.mjs";
 
 const enc = new TextEncoder();
@@ -65,20 +65,29 @@ const endSession = () => { if (session) session.close(); session = null; };
 let appName = null;
 // The Linux machine is a holospace too: its identity comes from the snapshot and emulator it is made of.
 let machineSpace = null;
-const stateOf = (s) => (s ? { id: s.id, arch: s.arch, recovered: s.recovered, ...s.life.state } : null);
+// The note the page shows after the machine's phase, whole: how it was found, then what was kept aside.
+const noteOf = (s, slot) => `${s.recovered === "durable" ? ", kept from an earlier visit" : ""}${s.aside}${asideOf.get(slot)}`;
+const stateOf = (s) => (s ? { id: s.id, arch: s.arch, recovered: s.recovered, note: noteOf(s, kindSlot[machineKind]), ...s.life.state } : null);
 // A holospace's definition carries an instance name, so that after one ends a new one can begin: terminated
 // is final for a holospace, not for the visitor. The current instance of a slot is a tag in the store.
 const slotRepository = (slot) => `shell/instance/${labelOf(enc.encode(slot)).slice(7, 39)}`;
 async function instanceOf(slot) {
-  const label = await store.getTag(slotRepository(slot), "current");
-  const held = label ? await store.getObject(label).catch(() => null) : null;
+  // An instance record found damaged or gone is kept aside under its own name, and its old name taken away, before a
+  // new instance takes the slot; one that cannot be read now is refused, and the slot keeps naming it (KN-53).
+  let label;
+  let held = null;
+  try {
+    label = await store.getTag(slotRepository(slot), "current");
+    held = label === null ? null : await store.getObject(label);
+  } catch (error) { asideOf.set(slot, `. ${await afresh(store, slotRepository(slot), "current", error, label)}`); }
   if (held?.config?.slot === slot && typeof held.config.instance === "string") return held.config.instance;
   const instance = [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const put = await store.putObject(new Uint8Array(), { artifactType: "application/vnd.holospace.instance.v1+json", config: { schema: "holospace/instance/1", slot, instance } });
   await store.setTag(slotRepository(slot), "current", put.manifest);
   return instance;
 }
-const retire = (slot) => store.deleteTag(slotRepository(slot), "current");
+// A slot's sentence is cleared when the slot is retired, so a second reading cannot take it away before it is seen.
+const retire = async (slot) => { asideOf.set(slot, ""); await store.deleteTag(slotRepository(slot), "current"); };
 const appSlot = (arch) => `app ${appName} ${arch}`;
 async function provisionApp(arch) {
   endSession();
@@ -151,11 +160,16 @@ const V64 = "v64-linux";
 const X64 = "x64-linux";
 const slotKind = { [X64]: "x64", [V64]: "v64", [HOLO]: "holo" };
 const kindSlot = { x64: X64, v64: V64, holo: HOLO, snapshot: "machine" };
+// By slot, the sentence for the person when the slot's instance was found damaged, kept aside and begun again (KN-53),
+// as the end of its state line; else empty. A machine's slot is cleared when it is retired, an app's when an app opens.
+const asideOf = new Map(Object.values(kindSlot).map((slot) => [slot, ""]));
 async function provisionMachine(kind = null) {
   machineBase ??= await json("./machine/base.json");
   if (kind === null) {
     kind = "snapshot";
-    for (const [slot, named] of Object.entries(slotKind)) if (await store.getTag(slotRepository(slot), "current")) { kind = named; break; }
+    // Which slot has a name is asked of the names alone, not read from what they hold: a damaged name is still a
+    // name. Reading that slot's instance then says what the name is, and refuses what cannot be read now (KN-53).
+    for (const [slot, named] of Object.entries(slotKind)) if ((await store.tagsOf(slotRepository(slot))).includes("current")) { kind = named; break; }
   }
   machineKind = kind;
   const emulator = machineBase.files["emulator.wasm"].sha256;
@@ -305,7 +319,7 @@ async function bootV64() {
   return { answer, holospace: stateOf(machineSpace), trail, fetchMs, ...run };
 }
 
-const spaceState = () => (space ? { id: space.id, arch: space.arch, ...space.life.state, journal: host.journalOf(space).length } : null);
+const spaceState = () => (space ? { id: space.id, arch: space.arch, note: noteOf(space, appSlot(space.arch)), ...space.life.state, journal: host.journalOf(space).length } : null);
 // Where a start's time goes, in ms from this worker's own beginning: its modules loaded, the kernel's
 // bytes fetched, the kernel checked and open, the store open.
 const timings = { modules: Math.round(performance.now()) };
@@ -402,6 +416,7 @@ async function open(data) {
     if (admitted?.checked) await store.setTag("alias/sha256", admitted.checked.slice(7), label);
     // The same app and architecture always name the same holospace; a fresh one is started.
     appName = await nameOf(bytes, "blake3");
+    for (const arch of ARCHITECTURES) asideOf.set(appSlot(arch), "");
     await provisionApp(ARCHITECTURES.includes(data.arch) ? data.arch : ARCHITECTURES[0]);
   }
   return {

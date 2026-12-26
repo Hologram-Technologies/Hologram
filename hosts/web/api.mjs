@@ -191,6 +191,9 @@ export class WebContainer {
     }
     this.#keeper = persistTree(this.#vfs, store, String(name), { tree: (line) => kernels.tree.decide(line), onError: (error) => this.#emit("error", { message: `the tree was not kept: ${error?.message ?? error}` }) });
     await this.#keeper.open();
+    // A kept tree found damaged was kept aside and begun empty (KN-53): its sentence goes out as "kept", for the page
+    // to show; empty when nothing was.
+    this.#emit("kept", this.#keeper.kept);
     // A kept tree from an earlier visit may predate this workdir.
     this.#vfs.fs.mkdir(this.#workdir, { recursive: true });
     // The last changes before a tab goes are written if the browser gives the time.

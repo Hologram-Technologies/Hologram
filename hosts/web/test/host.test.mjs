@@ -309,7 +309,7 @@ test("durable: damaged or misdirected storage is never resumed", async () => {
   const myTag = map.get(tagOf(mine));
   map.set(tagOf(mine), map.get(tagOf(theirs)));
   let space = await hostOver().provision({ app: "blake3:mine" }, "riscv64");
-  assert.deepEqual([space.recovered, space.life.state.phase], ["fresh", "provisioned"], "another holospace's state is not mine");
+  assert.deepEqual([space.recovered, space.aside, space.life.state.phase], ["fresh", ". " + "Your earlier work could not be read. It is kept aside, and you are starting fresh.", "provisioned"], "another holospace's state is not mine, and is kept aside before mine starts fresh (KN-53)");
   map.set(tagOf(mine), myTag);
 
   // Someone edits a byte of my stored state.
@@ -318,10 +318,14 @@ test("durable: damaged or misdirected storage is never resumed", async () => {
   const good = map.get(chunk);
   map.set(chunk, enc.encode(dec.decode(good).replace("my secret", "MY secret")));
   space = await hostOver().provision({ app: "blake3:mine" }, "riscv64");
-  assert.deepEqual([space.recovered, space.life.state.phase], ["store.corrupt", "provisioned"], "damaged state is discarded, and the holospace says why it is fresh");
+  assert.deepEqual([space.recovered, space.aside, space.life.state.phase], ["fresh", ". " + "Your earlier work could not be read. It is kept aside, and you are starting fresh.", "provisioned"], "damaged state is not trusted, and the holospace says why it is fresh");
+  // It is kept aside under its own name and read back before the fresh start (KN-53), so the next suspend loses nothing.
+  assert.equal(dec.decode(map.get(`tags/aside/holospace/${mine.id.slice(7)}/${dec.decode(myTag).slice(7)}`)), dec.decode(myTag));
 
+  assert.equal(map.has(tagOf(mine)), false, "the old name was taken away once its aside was read back");
   // The damage happens after the page loaded: the resume is refused before the kernel is even asked.
   map.set(chunk, good);
+  map.set(tagOf(mine), myTag);
   const host = hostOver();
   space = await host.provision({ app: "blake3:mine" }, "riscv64");
   assert.equal(space.life.state.phase, "suspended");
@@ -359,4 +363,44 @@ test("durable: what is kept beside a suspend comes back verified, shares unchang
   assert.ok((await host.keptOf(space, "machine")) === null, "the new suspend has nothing kept yet");
   const second = await host.keep(space, "machine", machine);
   assert.equal(second.stored, 1);
+});
+
+test("planted: a state that cannot be read now is refused, nothing is saved over it, and it is taken up once it reads", async () => {
+  const { memoryBacking, openStore } = await import("../store.mjs");
+  const map = new Map();
+  const first = createHost(kernels, { store: openStore(memoryBacking(map), kernels) });
+  const a = await first.provision({ app: "blake3:durable" }, "riscv64");
+  await first.lifecycle(a, "start");
+  await first.record(a, { request: "1", answer: "one" });
+  assert.equal(await first.lifecycle(a, "suspend"), "paused");
+  const tag = `tags/holospace/${a.id.slice(7)}/state`;
+  const before = map.get(tag);
+  const backing = memoryBacking(map);
+  let once = true;
+  const failing = { ...backing, get: async (at) => { if (once && at === tag) { once = false; throw Object.assign(new Error("not now"), { code: "store.busy" }); } return backing.get(at); } };
+  await assert.rejects(createHost(kernels, { store: openStore(failing, kernels) }).provision({ app: "blake3:durable" }, "riscv64"), { code: "store.busy" });
+  assert.deepEqual(map.get(tag), before, "nothing was saved over the state");
+  const again = await createHost(kernels, { store: openStore(memoryBacking(map), kernels) }).provision({ app: "blake3:durable" }, "riscv64");
+  assert.deepEqual([again.recovered, again.life.state], ["durable", { phase: "suspended", saved: 1 }]);
+  // An empty first start still works.
+  const blank = await createHost(kernels, { store: openStore(memoryBacking(), kernels) }).provision({ app: "blake3:durable" }, "riscv64");
+  assert.equal(blank.recovered, "fresh");
+});
+
+test("planted: a state named but gone keeps its name aside, the holospace says so, and the next visit is no lock-out", async () => {
+  const { memoryBacking, openStore, blobPath } = await import("../store.mjs");
+  const map = new Map();
+  const first = createHost(kernels, { store: openStore(memoryBacking(map), kernels) });
+  const a = await first.provision({ app: "blake3:gone" }, "riscv64");
+  await first.lifecycle(a, "start");
+  await first.record(a, { request: "1", answer: "one" });
+  await first.lifecycle(a, "suspend");
+  const tag = `tags/holospace/${a.id.slice(7)}/state`;
+  const old = new TextDecoder().decode(map.get(tag));
+  map.delete(blobPath(old));
+  const b = await createHost(kernels, { store: openStore(memoryBacking(map), kernels) }).provision({ app: "blake3:gone" }, "riscv64");
+  assert.deepEqual([b.recovered, b.aside], ["fresh", ". Your earlier work could not be found here. Its name is kept."]);
+  assert.equal(new TextDecoder().decode(map.get(`tags/aside/holospace/${a.id.slice(7)}/${old.slice(7)}`)), old);
+  const c = await createHost(kernels, { store: openStore(memoryBacking(map), kernels) }).provision({ app: "blake3:gone" }, "riscv64");
+  assert.equal(c.recovered, "fresh");
 });
