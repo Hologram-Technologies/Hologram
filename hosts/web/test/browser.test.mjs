@@ -1396,7 +1396,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // An app that answers each request alone runs as a container: its limits are the holospace's, and its own page answers through it.
       const contained = await page.evaluate(async () => ({ container: window.holospace.container, status: document.getElementById("container").textContent, runState: document.getElementById("run-state").textContent, frame: getComputedStyle(document.getElementById("view")).borderTopWidth }));
       assert.deepEqual(contained.container.limits, { memoryMaxBytes: 64 * 1024 * 1024, cpuTimePerEventMs: 2000, storageQuotaBytes: 64 * 1024 * 1024 });
-      assert.deepEqual([contained.container.recovered, contained.container.lost], [false, null]);
+      assert.deepEqual([contained.container.recovered, contained.container.lost], [false, ""]);
       // How it runs is said inside "This holospace", not above the app; the app's page has no box of ours around it.
       assert.equal(contained.status, "");
       assert.match(contained.runState, /^It runs as a container/);
@@ -1816,7 +1816,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const { labelOf } = await import("../store.mjs");
     const library = JSON.parse(await readFile(join(root, "library.json"), "utf8"));
     assert.equal(library.schema, "holospace/library/1");
-    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-fleet-kernel.holo", "kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"]);
+    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kappa-rules/kappa-storage.holo", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-fleet-kernel.holo", "kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"]);
     for (const file of library.files) {
       const bytes = new Uint8Array(await readFile(join(root, file.path)));
       assert.deepEqual([labelOf(bytes), bytes.length], [file.blake3, file.size], file.path);
@@ -2085,7 +2085,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.reload();
       await ready();
       const again = await page.evaluate(async () => ({ container: window.holospace.container, c: await window.holospace.ask("d") }));
-      assert.deepEqual([again.container.recovered, again.container.lost, again.c], [true, null, [n(3), "abcd"]]);
+      assert.deepEqual([again.container.recovered, again.container.lost, again.c], [true, "", [n(3), "abcd"]]);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });
