@@ -135,7 +135,6 @@ net-kernel.mjs
 network.mjs
 node
 node-host.mjs
-node-worker.bundle.mjs
 npm.mjs
 old-webview.js
 open-elsewhere.mjs
