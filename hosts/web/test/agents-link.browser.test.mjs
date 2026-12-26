@@ -164,13 +164,30 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.ok(asked >= 1, "Send asked the model");
       const before = asked;
 
-      // A second question, with nothing running: a new chat, its box holding the question, nothing sent or asked.
-      await page.evaluate((q) => { location.hash = `#ask=${encodeURIComponent(q)}`; }, ASKED[1]);
-      await holds(ASKED[1]);
+      // A second question, with nothing running and the person's own words in the box: a new chat, the words kept whole
+      // with the question under them, nothing sent or asked.
+      const DRAFT = "My own words, not sent yet.";
+      await box.fill(DRAFT);
+      const ask = (q) => page.evaluate((text) => { location.hash = `#ask=${encodeURIComponent(text)}`; }, q);
+      await ask(ASKED[1]);
+      await holds(`${DRAFT}\n\n${ASKED[1]}`);
       await page.waitForTimeout(5000);
       assert.equal(await count(".tab"), 2, "the second question waits in a chat of its own");
       assert.equal(await count(".msg.user"), 0, "the new chat holds no earlier message");
       assert.equal(asked, before, "the model was not asked again before Send");
+      // The same question again is not put under itself.
+      await ask(ASKED[1]);
+      await page.waitForFunction(() => location.hash === "", null, { polling: 100 });
+      await page.waitForTimeout(1000);
+      assert.equal(await box.inputValue(), `${DRAFT}\n\n${ASKED[1]}`);
+      // A draft near the box's 10,000 characters stays whole, and the question under it is cut; nothing is sent.
+      const LONG = "a".repeat(9990);
+      await box.fill(LONG);
+      await ask(ASKED[0]);
+      await holds(`${LONG}\n\n${ASKED[0]}`.slice(0, 10000));
+      await page.waitForTimeout(1000);
+      assert.equal(await count(".msg.user"), 0);
+      assert.equal(asked, before, "the model was not asked before Send");
 
       // A reload does not fill the box again.
       await page.reload();
