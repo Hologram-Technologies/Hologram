@@ -1,14 +1,16 @@
 # When a stored object may be deleted (KN-42): the general theorem, for lists of any length, checked by the full Lean
 # program. The rule itself is the hub's (Kappa.Sweep), taken from there for this run and never committed here. The hub's
 # own build shows the rule's worked examples; its proof finder does not cover the induction this theorem needs.
+# Then model/compute/kept-proofs: a kept end stands in for the work that made it, for any machine that handles one input
+# after another. prism-code 0.11.15 does not cover structures with parameters, which that proof uses.
 name: kappa sweep proofs
 
 on:
   push:
     branches: [main]
-    paths: [model/storage/keep-proofs/**, model/network/hub/app/src/Kappa/Sweep.lex.tex, .github/workflows/kappa-sweep-proofs.yml]
+    paths: [model/storage/keep-proofs/**, model/compute/kept-proofs/**, model/network/hub/app/src/Kappa/Sweep.lex.tex, .github/workflows/kappa-sweep-proofs.yml]
   pull_request:
-    paths: [model/storage/keep-proofs/**, model/network/hub/app/src/Kappa/Sweep.lex.tex, .github/workflows/kappa-sweep-proofs.yml]
+    paths: [model/storage/keep-proofs/**, model/compute/kept-proofs/**, model/network/hub/app/src/Kappa/Sweep.lex.tex, .github/workflows/kappa-sweep-proofs.yml]
   workflow_dispatch:
 
 permissions:
@@ -46,3 +48,6 @@ jobs:
       - name: Prove every theorem with Lean
         working-directory: model/storage/keep-proofs
         run: lexlean verify
+      - name: The same two for the kept ends
+        working-directory: model/compute/kept-proofs
+        run: lexlean lock --check && lexlean verify
