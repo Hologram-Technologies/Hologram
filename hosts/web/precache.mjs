@@ -46,7 +46,7 @@ const LATER_KERNELS = ["kernels/holospace-names-kernel.holo", "kernels/holospace
 // the desk's runtime only when asked. It is 1.2 MB, so it is kept when first used and not fetched before the page is up.
 // page is Hologram's home page (the frame's Browser tab opens page/index.html): 17 MB with its games and wallet, so it
 // is kept as it is first asked, and a first visit fetches none of it.
-const LATER = [...LATER_PAGES, ...LATER_KERNELS, "catalog.css", "catalog.lex.tex", "kernel-worker.bundle.mjs", "agent-page.bundle.mjs", "holospace.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "page", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
+const LATER = [...LATER_PAGES, ...LATER_KERNELS, "linux", "catalog.css", "catalog.lex.tex", "kernel-worker.bundle.mjs", "agent-page.bundle.mjs", "holospace.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "page", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";
