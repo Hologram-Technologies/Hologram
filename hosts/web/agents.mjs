@@ -252,13 +252,14 @@ async function branchFile(path) {
   if (!changed.some((f) => f.path === path)) return null;
   try { const bytes = project.ai.branch.vfs.fs.readFile(`/workspace/${path}`); return typeof bytes === "string" ? enc.encode(bytes) : bytes; } catch { return null; }
 }
-/** What is kept of a project is removed from this browser: its files, its conversation, its Library, its place in the list. */
+/** What is kept of a project is removed from this browser: its files, its conversation, its Library, its place in the list.
+ *  A delete that fails stops here, and the project stays in the list, so what is left of it can still be reached. */
 async function forgetProject(id) {
   const h = await library();
-  const space = await h.blank({ id }).catch(() => null);
-  if (space) for (const e of await walk(space.workspace, { path: "", limit: 20000 }).catch(() => [])) if (!e.dir) await space.workspace.delete(e.path).catch(() => null);
-  await h.store.deleteTag?.(`agent/${transcriptOf(id)}`, "head").catch?.(() => null);
-  await openLibrary({ store: h.store, key: id }).clear().catch(() => null);
+  const space = await h.blank({ id });
+  for (const e of await walk(space.workspace, { path: "", limit: 20000 })) if (!e.dir) await space.workspace.delete(e.path);
+  await h.store.deleteTag?.(`agent/${transcriptOf(id)}`, "head");
+  await openLibrary({ store: h.store, key: id }).clear();
   remember(remembered().filter((p) => p.id !== id));
   if (localStorage.getItem(LAST) === id) localStorage.removeItem(LAST);
 }

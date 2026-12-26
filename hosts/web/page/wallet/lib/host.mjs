@@ -124,7 +124,7 @@ export function makeHost({ networks, vault, signer, kappa, rules, fetch: fetchOf
         const j = await json(net.api + "/getWalletInformation?address=" + encodeURIComponent(from)); if (!j.ok) throw fail("network.refused");
         return { token: null, seqno: Number(j.result.seqno ?? 0) };
       },
-      async hand(net, raw) { const j = await json(net.api + "/sendBoc", { boc: raw }).catch(() => { throw fail("network.refused"); }); if (!j.ok) throw fail("network.refused", String(j.error ?? "").slice(0, 160)); return String(j.result?.hash ?? "sent"); },
+      async hand(net, raw) { const j = await json(net.api + "/sendBoc", { boc: raw }); if (!j.ok) throw fail("network.refused", String(j.error ?? "").slice(0, 160)); return String(j.result?.hash ?? "sent"); },
       balance: async (net, a) => { const j = await json(net.api + "/getAddressBalance?address=" + encodeURIComponent(a)); if (!j.ok) throw fail("network.refused"); return BigInt(j.result); },
     },
   };
@@ -157,14 +157,15 @@ export function makeHost({ networks, vault, signer, kappa, rules, fetch: fetchOf
     return { record: q.record, words: q.words, most: BigInt(q.most), feeSymbol: native.symbol, feeDecimals: native.decimals, digest: kappa(new TextEncoder().encode(q.record)), net };
   }
 
-  /** The person's touch releases the secret for this one record; the signer signs it; the network is given the bytes. */
+  /** The person's touch releases the secret for this one record; the signer signs it; the network is given the bytes.
+   *  Once the first bytes are on their way, no error says that nothing was sent: the network may have them. */
   async function send(quoted, digest) {
     if (!quoted?.record || digest !== quoted.digest || kappa(new TextEncoder().encode(quoted.record)) !== digest) throw fail("wallet.changed");
     const k = KIND[quoted.net.kind]; await k.same(quoted.net);
     const { raw, raws } = await vault.open(digest, (secret) => signer.call("sign", { secret, record: quoted.record }));
     await k.same(quoted.net);
-    let last = ""; for (const one of raws ?? [raw]) last = String(await k.hand(quoted.net, one));   // lending is two steps in order: allow, then lend
-    return last;
+    try { let last = ""; for (const one of raws ?? [raw]) last = String(await k.hand(quoted.net, one)); return last; }   // lending is two steps in order: allow, then lend
+    catch (error) { throw fail("wallet.unknown", error.message); }
   }
 
   // What came in, as each network's own record of this address tells it. It is shown, never counted: balances come from
