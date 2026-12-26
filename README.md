@@ -7,9 +7,7 @@
 
 <div align="center">
 
-<h2>Your sovereign intelligence</h2>
-
-<h3>Next-generation open virtual infrastructure for self-verifying intelligence.</h3>
+<h2>Next-gen open virtual infrastructure for self-verifying intelligence.</h2>
 
 </div>
 
@@ -33,9 +31,9 @@
 
 **Hologram** is a computer that opens in a browser tab: apps, files, a terminal, Linux, and Q, an AI agent. There is nothing to install.
 
-Its rules are written as models in LexLean, a language whose claims a computer can check. Lean, a proof checker, proves the claims marked as proved. Every app is one file, named by its κ: the BLAKE3 hash of its bytes. Change one byte and the name no longer fits.
+The line at the top is the aim: open infrastructure you run on your own devices, where every app and file is named by its κ, the BLAKE3 hash of its bytes, and anyone can check the rules marked as proved. Change one byte and the name no longer fits. Hologram is early, not yet a product.
 
-Hologram is early, not yet a product. The two lines at the top are the aim: an AI agent that is yours because you can check what it is and whose keys it obeys, on every device you own and in the cloud.
+Its rules are written as models in LexLean, a language whose claims a computer can check. Lean, a proof checker, proves the claims marked as proved.
 
 ## Try it
 
