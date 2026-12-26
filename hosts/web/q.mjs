@@ -322,7 +322,7 @@ export function startQ({ desktop, runtime }) {
         const parts = [facts.Processors && `${facts.Processors} cores`, facts.Memory && `${facts.Memory.replace(" or more", "+")} of memory`, facts.Display && `a ${facts.Display.split(",").slice(0, 2).join(" at").trim()} display`, facts.Graphics && facts.Graphics !== "Software" && `${facts.Graphics.split(",")[0]} graphics`].filter(Boolean);
         return parts.length ? `${parts.slice(0, -1).join(", ")}${parts.length > 1 ? ", and " : ""}${parts.at(-1)}. I use all of it.` : "This device doesn't say much about itself.";
       }
-      case "ask": windows.launch("assistant", `./agents.html#ask=${encodeURIComponent(act.text)}`); return act.say;
+      case "ask": windows.launch("assistant", `./agents.html#ask=${encodeURIComponent(act.text)}`); return "It's in Q's box. Press Send when it reads right.";
       case "dismiss": return act.say;
       default: return act.say ?? "";
     }

@@ -114,3 +114,88 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     } finally { await browser.close(); }
   });
 }
+
+// A question handed over in the address (#ask=…, as desktop Q opens this window): it waits in the message box, and
+// nothing reaches the model until Send is pressed: the provider is not asked, so nothing is spent. With nothing running
+// it waits in a new chat, with no earlier history behind it. The address is cleared, so a reload does not fill it again.
+const ASKED = ["Why is the sky blue?", "And why are sunsets red?"];
+const sse = (events) => events.map((d) => `event: ${d.type}\ndata: ${JSON.stringify(d)}\n\n`).join("");
+const ANSWER = sse([{ type: "message_start", message: { usage: { input_tokens: 10, output_tokens: 0 } } }, { type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text: "Light scatters." } }, { type: "content_block_stop", index: 0 }, { type: "message_delta", delta: { stop_reason: "end_turn" }, usage: { output_tokens: 5 } }]);
+for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
+  test(`${name}: a question in the address waits in the message box and asks the model nothing until Send; with nothing running it waits in a new chat`, { timeout: 300_000 }, async () => {
+    const browser = await playwright[name].launch();
+    try {
+      const context = await browser.newContext({ viewport: { width: 1200, height: 860 } });
+      let asked = 0;
+      await context.route("https://api.anthropic.com/**", async (route) => {
+        if (route.request().method() === "OPTIONS") return route.fulfill({ status: 204, headers: { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "POST" } });
+        asked += 1;
+        await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: ANSWER });
+      });
+      const page = await context.newPage();
+      const errors = [];
+      page.on("pageerror", (error) => errors.push(String(error)));
+      await page.goto(`${url}agents.html`);
+      await page.waitForFunction(() => globalThis.holospaceHome?.h && globalThis.holospaceHome?.ready, null, { timeout: 120_000, polling: 100 });
+      // The person's own key and model, as agents.browser.test.mjs gives them: a test value, to the secret worker alone.
+      await page.evaluate(async () => {
+        const { writeSettings, SETTINGS_SCHEMA } = await import("./agent-grants.mjs");
+        const home = globalThis.holospaceHome;
+        await home.vault.secrets.grant({ name: "anthropic", host: "api.anthropic.com", route: "/v1/", header: "x-api-key", value: "sk-test-not-real" });
+        await writeSettings(home.h.store, home.HOME, { schema: SETTINGS_SCHEMA, privacy: "open", allowed: "write", runMode: "auto", budget: { perDay: 1_000_000 }, mcp: [], secrets: ["anthropic"], models: [{ model: "m", provider: "anthropic", secret: "anthropic", providerClass: "standard" }] });
+      });
+      const chat = page.frameLocator("#chat");
+      const box = chat.locator("textarea");
+      const count = (selector) => chat.locator(selector).count();
+      const holds = async (text) => { for (let i = 0; i < 100 && (await box.inputValue()) !== text; i += 1) await page.waitForTimeout(100); assert.equal(await box.inputValue(), text); };
+
+      // The first question: in the box, nothing sent, the provider not asked, the address clear.
+      await page.evaluate((q) => { location.hash = `#ask=${encodeURIComponent(q)}`; }, ASKED[0]);
+      await holds(ASKED[0]);
+      await page.waitForTimeout(5000);
+      assert.equal(await count(".msg.user"), 0, "nothing was sent before Send");
+      assert.equal(asked, 0, "the model was not asked before Send");
+      assert.equal(await page.evaluate(() => location.hash), "", "the question left the address");
+
+      // Send: one message, and the model is asked.
+      await chat.locator("button.send").click();
+      for (let i = 0; i < 300 && !((await count(".msg.assistant")) && !(await chat.locator("button.send.stop").count())); i += 1) await page.waitForTimeout(100);
+      assert.equal(await count(".msg.user"), 1, "Send sent the question once");
+      assert.ok(asked >= 1, "Send asked the model");
+      const before = asked;
+
+      // A second question, with nothing running and the person's own words in the box: a new chat, the words kept whole
+      // with the question under them, nothing sent or asked.
+      const DRAFT = "My own words, not sent yet.";
+      await box.fill(DRAFT);
+      const ask = (q) => page.evaluate((text) => { location.hash = `#ask=${encodeURIComponent(text)}`; }, q);
+      await ask(ASKED[1]);
+      await holds(`${DRAFT}\n\n${ASKED[1]}`);
+      await page.waitForTimeout(5000);
+      assert.equal(await count(".tab"), 2, "the second question waits in a chat of its own");
+      assert.equal(await count(".msg.user"), 0, "the new chat holds no earlier message");
+      assert.equal(asked, before, "the model was not asked again before Send");
+      // The same question again is not put under itself.
+      await ask(ASKED[1]);
+      await page.waitForFunction(() => location.hash === "", null, { polling: 100 });
+      await page.waitForTimeout(1000);
+      assert.equal(await box.inputValue(), `${DRAFT}\n\n${ASKED[1]}`);
+      // A draft near the box's 10,000 characters stays whole, and the question under it is cut; nothing is sent.
+      const LONG = "a".repeat(9990);
+      await box.fill(LONG);
+      await ask(ASKED[0]);
+      await holds(`${LONG}\n\n${ASKED[0]}`.slice(0, 10000));
+      await page.waitForTimeout(1000);
+      assert.equal(await count(".msg.user"), 0);
+      assert.equal(asked, before, "the model was not asked before Send");
+
+      // A reload does not fill the box again.
+      await page.reload();
+      await page.waitForFunction(() => globalThis.holospaceHome?.ready, null, { timeout: 120_000, polling: 100 });
+      await page.waitForTimeout(1000);
+      assert.equal(await box.inputValue(), "");
+      assert.equal(asked, before);
+      assert.deepEqual(errors, []);
+    } finally { await browser.close(); }
+  });
+}
