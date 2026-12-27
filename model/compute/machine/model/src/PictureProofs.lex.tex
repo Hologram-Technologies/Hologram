@@ -1,0 +1,635 @@
+\begin{lexlean}{PictureProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{hv.titles@1.0.0}
+\importmodule{Picture}
+\title{Native machine policy proofs}
+\begin{semanticmodule}
+definition{
+  name: breaksTilesCoverTheSize,
+  parameters: [size : Nat],
+  result: Bool,
+  body: ((0 <? size) && (((prim multiply (Picture::picAcross size) 64 : Nat) <? size) || (not ((prim multiply (Picture::picAcross size) 64 : Nat) <? (size + 64)))))
+}
+
+theorem{
+  name: tilesCoverTheSize,
+  parameters: [size : Nat],
+  statement: ((breaksTilesCoverTheSize size) = false),
+  proof: linear_arithmetic{definitions: [Picture::picAcross, breaksTilesCoverTheSize]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksCodedNeedsAllItsFacts,
+  parameters: [changed : Nat, finished : Nat, coder : Nat, decoder : Nat, many : Nat, some : Nat],
+  result: Bool,
+  body: (((Picture::picCoded changed finished coder decoder many some) =? (Picture::pieceCoded)) && ((not (coder =? 1)) || ((not (decoder =? 1)) || ((not (some <? changed)) || ((not (many <? changed)) && (not (finished =? 0)))))))
+}
+
+theorem{
+  name: codedNeedsAllItsFacts,
+  parameters: [changed : Nat, finished : Nat, coder : Nat, decoder : Nat, many : Nat, some : Nat],
+  statement: ((breaksCodedNeedsAllItsFacts changed finished coder decoder many some) = false),
+  proof: linear_arithmetic{definitions: [Picture::picCoded, Picture::pieceCoded, Picture::pieceExact, breaksCodedNeedsAllItsFacts]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAQuietPlaceGetsItsTile,
+  parameters: [coded : Nat, extra : Nat, wait : Nat, taken : Nat, most : Nat],
+  result: Bool,
+  body: ((coded =? 1) && (((taken =? 0) || (taken <? most)) && ((Picture::picExactNow coded (wait + extra) wait taken most) =? 0)))
+}
+
+theorem{
+  name: aQuietPlaceGetsItsTile,
+  parameters: [coded : Nat, extra : Nat, wait : Nat, taken : Nat, most : Nat],
+  statement: ((breaksAQuietPlaceGetsItsTile coded extra wait taken most) = false),
+  proof: linear_arithmetic{definitions: [Picture::picExactNow, Picture::picRoom, breaksAQuietPlaceGetsItsTile]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksAMovingPlaceWaits,
+  parameters: [coded : Nat, quiet : Nat, wait : Nat, taken : Nat, most : Nat],
+  result: Bool,
+  body: (((Picture::picExactNow coded quiet wait taken most) =? 1) && ((not (coded =? 1)) || ((quiet <? wait) || (not (taken <? (Picture::picRoom most))))))
+}
+
+theorem{
+  name: aMovingPlaceWaits,
+  parameters: [coded : Nat, quiet : Nat, wait : Nat, taken : Nat, most : Nat],
+  statement: ((breaksAMovingPlaceWaits coded quiet wait taken most) = false),
+  proof: linear_arithmetic{definitions: [Picture::picExactNow, Picture::picRoom, breaksAMovingPlaceWaits]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: howMany,
+  parameters: [places : (List Nat)],
+  result: Nat,
+  body: (match places
+    | List.nil => 0
+    | List.cons extra rest => ((howMany rest) + 1)),
+  recursive_argument: places
+}
+
+definition{
+  name: takenInABeat,
+  parameters: [places : (List Nat), wait : Nat, most : Nat],
+  result: Nat,
+  body: (match places
+    | List.nil => 0
+    | List.cons extra rest => ((takenInABeat rest wait most) + (Picture::picExactNow 1 (wait + extra) wait (takenInABeat rest wait most) most))),
+  recursive_argument: places
+}
+
+definition{
+  name: smaller,
+  parameters: [count : Nat, room : Nat],
+  result: Nat,
+  body: (if (count <? room) then count else room)
+}
+
+theorem{
+  name: onePlaceMoreInABeat,
+  parameters: [count : Nat, extra : Nat, wait : Nat, most : Nat],
+  statement: (((smaller count (Picture::picRoom most)) + (Picture::picExactNow 1 (wait + extra) wait (smaller count (Picture::picRoom most)) most)) = (smaller (count + 1) (Picture::picRoom most))),
+  proof: linear_arithmetic{definitions: [Picture::picExactNow, smaller]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: aBeatTakesTheSmaller,
+  parameters: [places : (List Nat), wait : Nat, most : Nat],
+  statement: ((takenInABeat places wait most) = (smaller (howMany places) (Picture::picRoom most))),
+  proof: induction{
+    branches: [
+      {
+        proof: linear_arithmetic{definitions: [Picture::picRoom, howMany, smaller, takenInABeat]},
+        binders: [],
+        constructor: nil
+      },
+      {
+        proof: simplify{definitions: [howMany, hypothesis, onePlaceMoreInABeat, takenInABeat]},
+        binders: [extra, rest, hypothesis],
+        constructor: cons
+      }
+    ],
+    generalizing: [],
+    scrutinee: places
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: aBeatTakesAllItMay,
+  parameters: [places : (List Nat), wait : Nat, most : Nat],
+  statement: ((takenInABeat places wait most) = (if ((howMany places) <? (Picture::picRoom most)) then (howMany places) else (Picture::picRoom most))),
+  proof: simplify{definitions: [aBeatTakesTheSmaller, smaller]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: restWithoutTheSmaller,
+  parameters: [count : Nat, room : Nat],
+  statement: ((prim subtract count (smaller count room) : Nat) = (prim subtract count room : Nat)),
+  proof: linear_arithmetic{definitions: [smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aBeatLeavesAllButItsRoom,
+  parameters: [places : (List Nat), wait : Nat, most : Nat],
+  statement: ((prim subtract (howMany places) (takenInABeat places wait most) : Nat) = (prim subtract (howMany places) (Picture::picRoom most) : Nat)),
+  proof: simplify{definitions: [aBeatTakesTheSmaller, restWithoutTheSmaller]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: leftAfter,
+  parameters: [places : Nat, most : Nat, beats : Nat],
+  result: Nat,
+  body: (match beats
+    | Nat.zero => places
+    | Nat.succ earlier => (prim subtract (leftAfter places most earlier) (Picture::picRoom most) : Nat)),
+  recursive_argument: beats
+}
+
+definition{
+  name: roomIn,
+  parameters: [most : Nat, beats : Nat],
+  result: Nat,
+  body: (match beats
+    | Nat.zero => 0
+    | Nat.succ earlier => ((roomIn most earlier) + (Picture::picRoom most))),
+  recursive_argument: beats
+}
+
+theorem{
+  name: whatIsLeftAfterTheBeats,
+  parameters: [places : Nat, most : Nat, beats : Nat],
+  statement: ((leftAfter places most beats) = (prim subtract places (roomIn most beats) : Nat)),
+  proof: induction{
+    branches: [
+      {
+        proof: linear_arithmetic{definitions: [leftAfter, roomIn]},
+        binders: [],
+        constructor: zero
+      },
+      {
+        proof: linear_arithmetic{definitions: [Picture::picRoom, leftAfter, roomIn]},
+        binders: [earlier, hypothesis],
+        constructor: succ
+      }
+    ],
+    generalizing: [],
+    scrutinee: beats
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQuietPlacesRunOut,
+  parameters: [places : Nat, most : Nat, beats : Nat],
+  result: Bool,
+  body: ((0 <? (leftAfter places most beats)) && (places <? ((leftAfter places most beats) + beats)))
+}
+
+theorem{
+  name: quietPlacesRunOut,
+  parameters: [places : Nat, most : Nat, beats : Nat],
+  statement: ((breaksQuietPlacesRunOut places most beats) = false),
+  proof: induction{
+    branches: [
+      {
+        proof: linear_arithmetic{definitions: [breaksQuietPlacesRunOut, leftAfter]},
+        binders: [],
+        constructor: zero
+      },
+      {
+        proof: linear_arithmetic{definitions: [Picture::picRoom, breaksQuietPlacesRunOut, leftAfter]},
+        binders: [earlier, hypothesis],
+        constructor: succ
+      }
+    ],
+    generalizing: [],
+    scrutinee: beats
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksAChangeIsNeverLeftOut,
+  parameters: [unchanged : Nat, due : Nat, named : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  result: Bool,
+  body: (((Picture::picWord unchanged due named other coded shown sent) =? (Picture::wordSame)) && ((not (unchanged =? 1)) || (not (due =? 0))))
+}
+
+theorem{
+  name: aChangeIsNeverLeftOut,
+  parameters: [unchanged : Nat, due : Nat, named : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  statement: ((breaksAChangeIsNeverLeftOut unchanged due named other coded shown sent) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Picture::picWord,
+      Picture::wordAsSent,
+      Picture::wordCoded,
+      Picture::wordSame,
+      Picture::wordSent,
+      Picture::wordShown,
+      Picture::wordSwitch,
+      Picture::wordWait,
+      breaksAChangeIsNeverLeftOut
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAStillTileIsNeverCoded,
+  parameters: [unchanged : Nat, due : Nat, named : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  result: Bool,
+  body: (((Picture::picWord unchanged due named other coded shown sent) =? (Picture::wordCoded)) && ((not (unchanged =? 0)) || (not (due =? 0))))
+}
+
+theorem{
+  name: aStillTileIsNeverCoded,
+  parameters: [unchanged : Nat, due : Nat, named : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  statement: ((breaksAStillTileIsNeverCoded unchanged due named other coded shown sent) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Picture::picWord,
+      Picture::wordAsSent,
+      Picture::wordCoded,
+      Picture::wordSame,
+      Picture::wordSent,
+      Picture::wordShown,
+      Picture::wordSwitch,
+      Picture::wordWait,
+      breaksAStillTileIsNeverCoded
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoExactTileGoesWithoutItsName,
+  parameters: [unchanged : Nat, due : Nat, named : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  result: Bool,
+  body: ((not (named =? 1)) && (((Picture::picWord unchanged due named other coded shown sent) =? (Picture::wordSwitch)) || (((Picture::picWord unchanged due named other coded shown sent) =? (Picture::wordShown)) || (((Picture::picWord unchanged due named other coded shown sent) =? (Picture::wordAsSent)) || ((Picture::picWord unchanged due named other coded shown sent) =? (Picture::wordSent))))))
+}
+
+theorem{
+  name: noExactTileGoesWithoutItsName,
+  parameters: [unchanged : Nat, due : Nat, named : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  statement: ((breaksNoExactTileGoesWithoutItsName unchanged due named other coded shown sent) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Picture::picWord,
+      Picture::wordAsSent,
+      Picture::wordCoded,
+      Picture::wordSame,
+      Picture::wordSent,
+      Picture::wordShown,
+      Picture::wordSwitch,
+      Picture::wordWait,
+      breaksNoExactTileGoesWithoutItsName
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksANamedDueTileGoesExact,
+  parameters: [unchanged : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  result: Bool,
+  body: (((Picture::picWord unchanged 1 1 other coded shown sent) =? 0) || (4 <? (Picture::picWord unchanged 1 1 other coded shown sent)))
+}
+
+theorem{
+  name: aNamedDueTileGoesExact,
+  parameters: [unchanged : Nat, other : Nat, coded : Nat, shown : Nat, sent : Nat],
+  statement: ((breaksANamedDueTileGoesExact unchanged other coded shown sent) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Picture::picWord,
+      Picture::wordAsSent,
+      Picture::wordCoded,
+      Picture::wordSame,
+      Picture::wordSent,
+      Picture::wordShown,
+      Picture::wordSwitch,
+      Picture::wordWait,
+      breaksANamedDueTileGoesExact
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverTooManyOnTheWay,
+  parameters: [newest : Nat, last : Nat, onTheWay : Nat, most : Nat],
+  result: Bool,
+  body: (((Picture::picNext newest last onTheWay most) =? 1) && ((not (last <? newest)) || ((Picture::picRoom most) <? (onTheWay + 1))))
+}
+
+theorem{
+  name: neverTooManyOnTheWay,
+  parameters: [newest : Nat, last : Nat, onTheWay : Nat, most : Nat],
+  statement: ((breaksNeverTooManyOnTheWay newest last onTheWay most) = false),
+  proof: linear_arithmetic{definitions: [Picture::picNext, Picture::picRoom, breaksNeverTooManyOnTheWay]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheNewestIsNotHeldBack,
+  parameters: [newest : Nat, last : Nat, most : Nat],
+  result: Bool,
+  body: ((last <? newest) && ((Picture::picNext newest last 0 most) =? 0))
+}
+
+theorem{
+  name: theNewestIsNotHeldBack,
+  parameters: [newest : Nat, last : Nat, most : Nat],
+  statement: ((breaksTheNewestIsNotHeldBack newest last most) = false),
+  proof: linear_arithmetic{definitions: [Picture::picNext, Picture::picRoom, breaksTheNewestIsNotHeldBack]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverTwoDropsInARow,
+  parameters: [newer : Nat, allSent : Nat, droppedBefore : Nat],
+  result: Bool,
+  body: (((Picture::picDrop newer allSent droppedBefore) =? 1) && ((not (droppedBefore =? 0)) || ((not (allSent =? 0)) || (not (newer =? 1)))))
+}
+
+theorem{
+  name: neverTwoDropsInARow,
+  parameters: [newer : Nat, allSent : Nat, droppedBefore : Nat],
+  statement: ((breaksNeverTwoDropsInARow newer allSent droppedBefore) = false),
+  proof: linear_arithmetic{definitions: [Picture::picDrop, breaksNeverTwoDropsInARow]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTakenOnlyWhenItMatches,
+  parameters: [listed : Nat, whole : Nat, matches : Nat, base : Nat],
+  result: Bool,
+  body: (((Picture::picTake listed whole matches base) =? (Picture::pieceTake)) && ((not (listed =? 1)) || ((not (whole =? 1)) || ((not (matches =? 1)) || (not (base =? 1))))))
+}
+
+theorem{
+  name: takenOnlyWhenItMatches,
+  parameters: [listed : Nat, whole : Nat, matches : Nat, base : Nat],
+  statement: ((breaksTakenOnlyWhenItMatches listed whole matches base) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Picture::picTake,
+      Picture::pieceRefuse,
+      Picture::pieceTake,
+      Picture::pieceWait,
+      breaksTakenOnlyWhenItMatches
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaksKnownNeedsExactAndWhole,
+  parameters: [exact : Nat, whole : Nat],
+  result: Bool,
+  body: (((Picture::picKnown exact whole) =? 1) && ((not (exact =? 1)) || (not (whole =? 1))))
+}
+
+theorem{
+  name: knownNeedsExactAndWhole,
+  parameters: [exact : Nat, whole : Nat],
+  statement: ((breaksKnownNeedsExactAndWhole exact whole) = false),
+  proof: linear_arithmetic{definitions: [Picture::picKnown, breaksKnownNeedsExactAndWhole]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: knownByExample,
+  parameters: [],
+  statement: ((cons (Picture::picKnown 1 1) (cons (Picture::picKnown 0 1) (cons (Picture::picKnown 1 0) (cons (Picture::picKnown 9 1) (nil Nat))))) = (cons 1 (cons 0 (cons 0 (cons 0 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaksAMoveSendsNoPicture,
+  parameters: [sameNumbers : Nat, move : Nat, lastMove : Nat],
+  result: Bool,
+  body: ((Picture::picPointer 1 sameNumbers move lastMove) =? (Picture::pointerPicture))
+}
+
+theorem{
+  name: aMoveSendsNoPicture,
+  parameters: [sameNumbers : Nat, move : Nat, lastMove : Nat],
+  statement: ((breaksAMoveSendsNoPicture sameNumbers move lastMove) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Picture::picPointer,
+      Picture::pointerNothing,
+      Picture::pointerNumbers,
+      Picture::pointerPicture,
+      breaksAMoveSendsNoPicture
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnOldMoveNeverWins,
+  parameters: [sameName : Nat, sameNumbers : Nat, move : Nat, later : Nat],
+  result: Bool,
+  body: (not ((Picture::picPointer sameName sameNumbers move (move + (later + 1))) =? (Picture::pointerNothing)))
+}
+
+theorem{
+  name: anOldMoveNeverWins,
+  parameters: [sameName : Nat, sameNumbers : Nat, move : Nat, later : Nat],
+  statement: ((breaksAnOldMoveNeverWins sameName sameNumbers move later) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Picture::picPointer,
+      Picture::pointerNothing,
+      Picture::pointerNumbers,
+      Picture::pointerPicture,
+      breaksAnOldMoveNeverWins
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksANewShapeIsAlwaysSent,
+  parameters: [sameName : Nat, sameNumbers : Nat, lastMove : Nat, later : Nat],
+  result: Bool,
+  body: ((not (sameName =? 1)) && (not ((Picture::picPointer sameName sameNumbers (lastMove + later) lastMove) =? (Picture::pointerPicture))))
+}
+
+theorem{
+  name: aNewShapeIsAlwaysSent,
+  parameters: [sameName : Nat, sameNumbers : Nat, lastMove : Nat, later : Nat],
+  statement: ((breaksANewShapeIsAlwaysSent sameName sameNumbers lastMove later) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      Picture::picPointer,
+      Picture::pointerNothing,
+      Picture::pointerNumbers,
+      Picture::pointerPicture,
+      breaksANewShapeIsAlwaysSent
+    ]
+  },
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+theorem{
+  name: pointerAtItsLimits,
+  parameters: [],
+  statement: ((cons (Picture::picPointer 1 0 5 5) (cons (Picture::picPointer 0 1 5 5) (cons (Picture::picPointer 0 0 4 5) (cons (Picture::picPointer 1 0 6 5) (cons (Picture::picPointer 1 1 6 5) (nil Nat)))))) = (cons 0 (cons 2 (cons 0 (cons 1 (cons 0 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: pictureAtItsLimits,
+  parameters: [],
+  statement: ((cons (Picture::picAcross 1920) (cons (Picture::picAcross 1080) (cons (Picture::picAcross 1366) (cons (Picture::picCoded 101 1 1 1 100 20) (cons (Picture::picCoded 100 1 1 1 100 20) (cons (Picture::picCoded 21 0 1 1 100 20) (cons (Picture::picCoded 20 0 1 1 100 20) (cons (Picture::picCoded 510 1 9 1 100 20) (cons (Picture::picCoded 510 1 1 1 5 600) (nil Nat)))))))))) = (cons 30 (cons 17 (cons 22 (cons 1 (cons 0 (cons 1 (cons 0 (cons 0 (cons 0 (nil Nat))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: wordsByExample,
+  parameters: [],
+  statement: ((cons (Picture::picWord 1 0 1 1 1 1 1) (cons (Picture::picWord 0 0 1 1 1 1 1) (cons (Picture::picWord 0 0 1 0 1 1 1) (cons (Picture::picWord 0 0 0 0 0 1 1) (cons (Picture::picWord 0 0 1 0 0 1 1) (cons (Picture::picWord 0 0 1 0 0 0 1) (cons (Picture::picWord 0 0 1 0 0 0 0) (cons (Picture::picWord 1 1 1 0 1 0 0) (cons (Picture::picWord 9 0 1 0 1 0 0) (nil Nat)))))))))) = (cons 0 (cons 1 (cons 6 (cons 7 (cons 2 (cons 3 (cons 4 (cons 4 (cons 4 (nil Nat))))))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: codedIsReadAsOneInBothRules,
+  parameters: [],
+  statement: ((cons (Picture::picExactNow 1 100 10 0 1) (cons (Picture::picExactNow 9 100 10 0 1) (cons (Picture::picWord 0 0 1 0 1 0 0) (cons (Picture::picWord 0 0 1 0 9 0 0) (nil Nat))))) = (cons 1 (cons 0 (cons 6 (cons 4 (nil Nat)))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: plantedOnlyAfterADrawing,
+  parameters: [drawn : Nat, coded : Nat, quiet : Nat, wait : Nat],
+  result: Nat,
+  body: (if (drawn =? 1) then (Picture::picExactNow coded quiet wait 0 1) else 0),
+  executable: true
+}
+
+theorem{
+  name: waitingForADrawingAnswersOtherwise,
+  parameters: [],
+  statement: ((((plantedOnlyAfterADrawing 0 1 100 10) =? 0) && ((Picture::picExactNow 1 100 10 0 1) =? 1)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: plantedABeatWithoutRoom,
+  parameters: [taken : Nat, most : Nat],
+  result: Nat,
+  body: (if (taken <? most) then 1 else 0),
+  executable: true
+}
+
+theorem{
+  name: noRoomIsReadAsRoomForOne,
+  parameters: [],
+  statement: ((((plantedABeatWithoutRoom 0 0) =? 0) && ((Picture::picExactNow 1 10 10 0 0) =? 1)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: plantedTheWholeAreaMustBeQuiet,
+  parameters: [ownQuiet : Nat, areaQuiet : Nat, wait : Nat],
+  result: Nat,
+  body: (Picture::picExactNow 1 areaQuiet wait 0 1),
+  executable: true
+}
+
+theorem{
+  name: waitingForTheWholeAreaAnswersOtherwise,
+  parameters: [],
+  statement: ((((plantedTheWholeAreaMustBeQuiet 100 0 10) =? 0) && ((Picture::picExactNow 1 100 10 0 1) =? 1)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: plantedMatchLeftOut,
+  parameters: [leftOut : Nat, matches : Nat],
+  result: Nat,
+  body: (if (leftOut =? 1) then (Picture::pieceTake) else (Picture::picTake 1 1 matches 1)),
+  executable: true
+}
+
+theorem{
+  name: leavingOutTheMatchAnswersOtherwise,
+  parameters: [],
+  statement: ((((plantedMatchLeftOut 1 0) =? (Picture::pieceTake)) && ((Picture::picTake 1 1 0 1) =? (Picture::pieceRefuse))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: takeByExample,
+  parameters: [],
+  statement: ((cons (Picture::picTake 1 1 1 0) (cons (Picture::picTake 1 0 1 1) (cons (Picture::picTake 0 1 1 1) (cons (Picture::picTake 1 1 1 9) (cons (Picture::picTake 1 1 1 1) (nil Nat)))))) = (cons 2 (cons 1 (cons 2 (cons 2 (cons 0 (nil Nat))))))),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: plantedACodedPlaceCounts,
+  parameters: [whole : Nat],
+  result: Nat,
+  body: (if (whole =? 1) then 1 else 0),
+  executable: true
+}
+
+theorem{
+  name: aSwitchToACodedPlaceIsRefused,
+  parameters: [],
+  statement: ((((plantedACodedPlaceCounts 1) =? 1) && (((Picture::picKnown 0 1) =? 0) && ((Picture::picWord 0 0 1 (Picture::picKnown 0 1) 0 0 0) =? (Picture::wordSent)))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: plantedAlwaysDropForTheNewer,
+  parameters: [newer : Nat, allSent : Nat],
+  result: Nat,
+  body: (if ((newer =? 1) && (allSent =? 0)) then 1 else 0),
+  executable: true
+}
+
+theorem{
+  name: twoDropsInARowAreRefused,
+  parameters: [],
+  statement: ((((plantedAlwaysDropForTheNewer 1 0) =? 1) && (((Picture::picDrop 1 0 1) =? 0) && ((Picture::picDrop 1 0 0) =? 1))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: askAgainByExample,
+  parameters: [],
+  statement: ((cons (Picture::picAskAgain 1) (cons (Picture::picAskAgain 2) (cons (Picture::picAskAgain 3) (nil Nat)))) = (cons 1 (cons 0 (cons 0 (nil Nat))))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
