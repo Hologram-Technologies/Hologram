@@ -1,4 +1,4 @@
-// Differential test: R4's SIMD128 kernels against the scalar kernels UORust lifts, on random and edge inputs.
+// Differential test: R4's SIMD128 kernels against their scalar form, on random and edge inputs.
 // Usage: node differential.mjs <path to r4_kernels_wasm.wasm> [cases]
 import { readFileSync } from "node:fs";
 

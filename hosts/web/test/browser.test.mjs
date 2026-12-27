@@ -97,8 +97,10 @@ const standIn = await (async () => {
       // Its terminal is the holospace's shell: what is typed goes in as text, what the shell writes comes back as events.
       const term = await call("terminal.open", 80, 24);
       await call("terminal.input", term.id, "echo one shell" + String.fromCharCode(13));
-      for (let i = 0; i < 100 && !(out.events ?? []).some((e) => e.event === "terminal" && /^one shell/m.test(e.value.text ?? "")); i++) await new Promise((wait) => setTimeout(wait, 100));
-      out.terminal = { name: term.name, said: (out.events ?? []).filter((e) => e.event === "terminal" && e.value.id === term.id).map((e) => e.value.text).join("") };
+      const said = () => (out.events ?? []).filter((e) => e.event === "terminal" && e.value.id === term.id).map((e) => e.value.text ?? "").join("");
+      // The answer and then the prompt after it: they can come as two events.
+      for (let i = 0; i < 100 && !/one shell[^$]*one shell[^$]*[$] /.test(said()); i++) await new Promise((wait) => setTimeout(wait, 100));
+      out.terminal = { name: term.name, said: said() };
       await call("terminal.close", term.id);
       out.closed = await codeOf(call("terminal.input", term.id, "x"));
     } catch (error) { out.error = String(error?.code ?? error?.message ?? error); }
