@@ -286,7 +286,7 @@ def unproved(f, row, checked={}):
     """What is missing before a list counts as its model's, or None."""
     root, _, inner = str(row.get("from", "")).partition("/app/src/")
     theorem, larger, rule = (tuple(str(row.get(k, "")).rpartition(".")[::2]) for k in ("theorem", "larger", "rule"))
-    if not (root.startswith("model/") and inner.endswith(".lex.tex") and all((*theorem, *larger, *rule)) and inner[:-len(".lex.tex")].replace("/", ".") == theorem[0]): return "names its theorem and that theorem's module under model/ (from), the theorem of larger numbers (larger) and its rule (rule)"
+    if not (root.startswith("model/") and (ROOT / root).resolve() == ROOT / root and inner.endswith(".lex.tex") and all((*theorem, *larger, *rule)) and inner[:-len(".lex.tex")].replace("/", ".") == theorem[0]): return "names its theorem and that theorem's module under model/ (from), the theorem of larger numbers (larger) and its rule (rule)"
     shipped = raw_at(None, f) or b""
     form = re.fullmatch(rb"((?:0|[1-9][0-9]{0,3})(?: (?:0|[1-9][0-9]{0,3}))*)\n([0-9]+)", shipped)
     if not form: return "is not the last number listed for each input, a line end and one digit for each request"

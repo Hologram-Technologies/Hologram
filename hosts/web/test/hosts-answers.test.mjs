@@ -124,6 +124,7 @@ const refused = {
   "with two equal answers, each asked in the other's place": [{ digits: [digit(0, 1), digit(0, 0), digit(1, 0), digit(1, 1)] }, by("asked for its own request")],
   "that asks the rule once and types its answers behind the condition": [{ text: () => `(if ((Rule::judge 0 0) =? 9) then ${bytes("1 1\n9999")} else ${bytes(GOOD)})` }, by("asked for its own request")],
   "whose model is not under model/": [swapRow("model/m/app", "web/m/app"), by("under model/")],
+  "whose model is reached by a way out of model/": [{ ...swapRow("model/m/app", "model/../web/m/app"), last: async ({ at, model }) => cpSync(model, join(at, "web/m"), { recursive: true }) }, by("under model/")],
   "made before the rule changed": [{ rule: good.rule.replace("then 2", "then 3") }, by("says 2 for Rule\\.judge\\(1, 0\\), and the model does not")],
   "whose other theorem is about another rule": [{ ruleMore: define("other", AB, "Nat", "(a + b)"), plain: "(Rule::other a b)" }, by("does not say that Rule\\.judge answers the same")],
   "whose other theorem swaps two inputs": [{ plain: "(Rule::judge b a)" }, by("does not say that Rule\\.judge answers the same")],

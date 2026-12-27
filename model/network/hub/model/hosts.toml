@@ -542,7 +542,7 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 179
+branches = 180
 lines = 478
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
