@@ -30,6 +30,18 @@ What the rule does not forbid, and where each lives:
 
 Design detail is in the Hologram specification, sections 1.0b and 10.
 
+### G2. Everything Hologram shows has an address
+
+Stated by the owner on 2026-12-27: "every element rendered in hologram is a k addressed streaming object (BLAKE hash)" and "Public things share one address everywhere; personal content gets a private keyed name."
+
+1. Every element Hologram shows is an object addressed by its κ, the BLAKE3 hash of its bytes. It is streamed by that address, or by a keyed name where item 5 asks for one.
+2. Whoever receives an object checks its bytes against its address or keyed name before using it. An object that does not match is not shown.
+3. Rules of the LexLean model decide what is shown and how it is laid out.
+4. Every surface uses this one way in: a machine's screen, its serial console and the app's own views. An older way is removed once this one is measured to be better.
+5. The same bytes have the same address on every machine. The address of something private stays inside the person's own app on their own machine, because anyone who holds it can test a guess of the content. A page served from the web is outside the app. Private means a person's screen, console, input, memory pages and disk blocks. Outside the app a private object is named only by a keyed BLAKE3 hash. The key for something shown and gone is new for each machine and session. The key for something saved is one the person keeps.
+
+What is true today, said plainly: this is the design every change moves toward. The app still sends a machine's screen as raw pixels and its console as plain bytes. Keyed names are not in use, and the key a person keeps is not designed. The link between a person's own devices does not use keyed names yet; it is encrypted and reaches only that person's devices. No frame rate is claimed until it is measured on real Linux frames.
+
 ## Decisions
 The required review, decision, and approval process is NOT_ESTABLISHED.
 
