@@ -11,6 +11,8 @@ on:
   schedule:
     - cron: "23 2 * * *"
   pull_request:
+    # A draft starts nothing here (owner, 2026-12-27); marking it ready does.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "model/network/hub/**"
       - ".github/workflows/hub-model.yml"
@@ -51,6 +53,7 @@ jobs:
   # already passed whole: nothing is proved again, on a pull request or a push to main (.github/actions/kappa-pass). A
   # request always runs.
   plan:
+    if: ${{ github.event.pull_request.draft != true }}
     name: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5

@@ -13,6 +13,8 @@ on:
     branches: [main]
     paths: ["model/compute/machine/**", "hosts/web/hash.mjs", ".github/workflows/machine-model.yml", "hosts/web/hash/**"]
   pull_request:
+    # A draft starts nothing here (owner, 2026-12-27); marking it ready does.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: ["model/compute/machine/**", "hosts/web/hash.mjs", ".github/workflows/machine-model.yml", "hosts/web/hash/**"]
   workflow_dispatch:
 
@@ -27,6 +29,7 @@ jobs:
   # Inputs (the paths the pull_request filter above names) that a run of this workflow already passed whole: nothing
   # is run again, on a pull request or a push to main (.github/actions/kappa-pass). A request always runs.
   plan:
+    if: ${{ github.event.pull_request.draft != true }}
     name: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
