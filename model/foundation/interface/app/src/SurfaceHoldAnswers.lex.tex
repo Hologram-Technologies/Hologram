@@ -43,7 +43,7 @@ theorem{
   name: larger_numbers_change_no_hold,
   parameters: [parent : Nat, child : Nat],
   statement: ((breaksLargerHold parent child) = false),
-  proof: linear_arithmetic{definitions: [SurfaceAnswersText::atMost, SurfaceRules::fits, SurfaceRules::holdsKnown, SurfaceRules::known, SurfaceRules::mayHold, SurfaceRules::slotAlert, SurfaceRules::slotCard, SurfaceRules::slotCardContent, SurfaceRules::slotCardFooter, SurfaceRules::slotCardHeader, SurfaceRules::slotEmpty, SurfaceRules::slotForm, SurfaceRules::slotGroup, SurfaceRules::slotLabel, SurfaceRules::slotList, SurfaceRules::slotListItem, SurfaceRules::slotOption, SurfaceRules::slotPage, SurfaceRules::slotSelect, SurfaceRules::slotStat, SurfaceRules::slotToolbar, SurfaceRules::slotUnknown, SurfaceRules::takesKids, SurfaceRulesLast::lastSlot, breaksLargerHold]},
+  proof: linear_arithmetic{definitions: [SurfaceAnswersText::atMost, SurfaceRules::holdsKnown, SurfaceRules::known, SurfaceRules::mayHold, SurfaceRules::slotAlert, SurfaceRules::slotAlertTitle, SurfaceRules::slotButton, SurfaceRules::slotCardContent, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotForm, SurfaceRules::slotInput, SurfaceRules::slotOption, SurfaceRules::slotPage, SurfaceRules::slotSelect, SurfaceRules::slotSeparator, SurfaceRules::slotStat, SurfaceRules::slotStatLabel, SurfaceRules::slotUnknown, SurfaceRules::takesKids, SurfaceRulesLast::lastSlot, breaksLargerHold]},
   axioms: [Quot.sound, propext]
 }
 
@@ -58,7 +58,7 @@ theorem{
   name: an_unknown_hold_answers_no,
   parameters: [parent : Nat, child : Nat],
   statement: ((unknownHoldAnswered parent child) = false),
-  proof: linear_arithmetic{definitions: [SurfaceRules::fits, SurfaceRules::holdsKnown, SurfaceRules::known, SurfaceRules::mayHold, SurfaceRules::slotAlert, SurfaceRules::slotCard, SurfaceRules::slotCardContent, SurfaceRules::slotCardFooter, SurfaceRules::slotCardHeader, SurfaceRules::slotEmpty, SurfaceRules::slotForm, SurfaceRules::slotGroup, SurfaceRules::slotLabel, SurfaceRules::slotList, SurfaceRules::slotListItem, SurfaceRules::slotOption, SurfaceRules::slotPage, SurfaceRules::slotSelect, SurfaceRules::slotStat, SurfaceRules::slotToolbar, SurfaceRules::slotUnknown, SurfaceRules::takesKids, SurfaceRulesLast::lastSlot, unknownHoldAnswered]},
+  proof: linear_arithmetic{definitions: [SurfaceRules::holdsKnown, SurfaceRules::known, SurfaceRules::mayHold, SurfaceRules::slotAlert, SurfaceRules::slotAlertTitle, SurfaceRules::slotButton, SurfaceRules::slotCardContent, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotForm, SurfaceRules::slotInput, SurfaceRules::slotOption, SurfaceRules::slotPage, SurfaceRules::slotSelect, SurfaceRules::slotSeparator, SurfaceRules::slotStat, SurfaceRules::slotStatLabel, SurfaceRules::slotUnknown, SurfaceRules::takesKids, SurfaceRulesLast::lastSlot, unknownHoldAnswered]},
   axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}

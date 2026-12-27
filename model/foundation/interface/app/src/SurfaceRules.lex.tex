@@ -414,8 +414,8 @@ definition{
 definition{
   name: takesKids,
   parameters: [slot : Nat],
-  result: Bool,
-  body: ((slot =? (slotPage)) || ((slot =? (slotGroup)) || ((slot =? (slotToolbar)) || ((slot =? (slotCard)) || ((slot =? (slotCardHeader)) || ((slot =? (slotCardContent)) || ((slot =? (slotCardFooter)) || ((slot =? (slotList)) || ((slot =? (slotListItem)) || ((slot =? (slotForm)) || ((slot =? (slotLabel)) || ((slot =? (slotSelect)) || ((slot =? (slotStat)) || ((slot =? (slotAlert)) || (slot =? (slotEmpty)))))))))))))))),
+  result: Nat,
+  body: (if (slot <? (slotPage)) then 0 else (if (slot <? (slotCardTitle)) then 1 else (if (slot <? (slotCardContent)) then 0 else (if (slot <? (slotButton)) then 1 else (if (slot <? (slotForm)) then 0 else (if (slot <? (slotInput)) then 1 else (if (slot <? (slotSelect)) then 0 else (if (slot <? (slotOption)) then 1 else (if (slot <? (slotStat)) then 0 else (if (slot <? (slotStatLabel)) then 1 else (if (slot <? (slotAlert)) then 0 else (if (slot <? (slotAlertTitle)) then 1 else (if (slot <? (slotEmpty)) then 0 else (if (slot <? (slotSeparator)) then 1 else 0)))))))))))))),
   executable: true
 }
 
@@ -436,18 +436,10 @@ definition{
 }
 
 definition{
-  name: fits,
-  parameters: [parent : Nat, child : Nat],
-  result: Bool,
-  body: (if (parent =? (slotSelect)) then (child =? (slotOption)) else (not (child =? (slotOption)))),
-  executable: true
-}
-
-definition{
   name: holdsKnown,
   parameters: [parent : Nat, child : Nat],
-  result: Bool,
-  body: (if (parent =? 0) then (not (child =? (slotOption))) else ((takesKids parent) && (fits parent child))),
+  result: Nat,
+  body: (if (parent =? (slotSelect)) then (if (child =? (slotOption)) then 1 else 0) else (if (child =? (slotOption)) then 0 else (if (parent =? 0) then 1 else (takesKids parent)))),
   executable: true
 }
 
@@ -455,7 +447,7 @@ definition{
   name: mayHold,
   parameters: [parent : Nat, child : Nat],
   result: Nat,
-  body: (if ((known child) && (parent <? (slotUnknown))) then (if (holdsKnown parent child) then 1 else 0) else 0),
+  body: (if ((known child) && (parent <? (slotUnknown))) then (holdsKnown parent child) else 0),
   executable: true
 }
 
@@ -478,8 +470,8 @@ definition{
 definition{
   name: variantKnown,
   parameters: [slot : Nat, variant : Nat],
-  result: Bool,
-  body: (if (variant =? (variantNone)) then true else (if (slot =? (slotCard)) then ((variant =? (variantDefault)) || (variant =? (variantMuted))) else (if (slot =? (slotButton)) then ((variant =? (variantDefault)) || ((variant =? (variantDestructive)) || ((variant =? (variantOutline)) || ((variant =? (variantSecondary)) || ((variant =? (variantGhost)) || ((variant =? (variantLink)) || (variant =? (variantBrand)))))))) else (if (slot =? (slotInput)) then ((variant =? (variantText)) || ((variant =? (variantPassword)) || ((variant =? (variantNumber)) || ((variant =? (variantUrl)) || (variant =? (variantSearch)))))) else (if (slot =? (slotBadge)) then ((variant =? (variantDefault)) || ((variant =? (variantSecondary)) || ((variant =? (variantDestructive)) || ((variant =? (variantOutline)) || ((variant =? (variantGhost)) || ((variant =? (variantLink)) || ((variant =? (variantSuccess)) || ((variant =? (variantBrand)) || (variant =? (variantChip)))))))))) else (if (slot =? (slotStat)) then ((variant =? (variantDefault)) || ((variant =? (variantSuccess)) || ((variant =? (variantDestructive)) || (variant =? (variantBrand))))) else (if (slot =? (slotAlert)) then ((variant =? (variantDefault)) || ((variant =? (variantDestructive)) || (variant =? (variantSuccess)))) else false))))))),
+  result: Nat,
+  body: (if (variant =? (variantNone)) then 1 else (if (slot =? (slotCard)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantDestructive)) then 1 else 0)) else (if (slot =? (slotButton)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantMuted)) then 1 else (if (variant <? (variantDestructive)) then 0 else (if (variant <? (variantText)) then 1 else 0)))) else (if (slot =? (slotInput)) then (if (variant <? (variantText)) then 0 else (if (variant <? (variantSuccess)) then 1 else 0)) else (if (slot =? (slotBadge)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantMuted)) then 1 else (if (variant <? (variantDestructive)) then 0 else (if (variant <? (variantText)) then 1 else (if (variant <? (variantSuccess)) then 0 else (if (variant <? (variantUnknown)) then 1 else 0)))))) else (if (slot =? (slotStat)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantMuted)) then 1 else (if (variant <? (variantDestructive)) then 0 else (if (variant <? (variantOutline)) then 1 else (if (variant <? (variantBrand)) then 0 else (if (variant <? (variantText)) then 1 else (if (variant <? (variantSuccess)) then 0 else (if (variant <? (variantChip)) then 1 else 0)))))))) else (if (slot =? (slotAlert)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantMuted)) then 1 else (if (variant <? (variantDestructive)) then 0 else (if (variant <? (variantOutline)) then 1 else (if (variant <? (variantSuccess)) then 0 else (if (variant <? (variantChip)) then 1 else 0)))))) else 0))))))),
   executable: true
 }
 
@@ -487,7 +479,7 @@ definition{
   name: mayLook,
   parameters: [slot : Nat, variant : Nat],
   result: Nat,
-  body: (if ((known slot) && (variant <? (variantUnknown))) then (if (variantKnown slot variant) then 1 else 0) else 0),
+  body: (if ((known slot) && (variant <? (variantUnknown))) then (variantKnown slot variant) else 0),
   executable: true
 }
 \end{semanticmodule}
