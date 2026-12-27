@@ -35,11 +35,13 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
     (kernels.test.mjs, "each pinned kernel passes exactly as many of its own vectors as its pin records").
 JavaScript is generated only when a LexLean model prints it (owner, 2026-12-27: "Yes, with both proofs"). The gate does
 both itself, on every run, so no other job's skip, cache or label stands in for either: prism-code proves the whole model
-here, and the model's own answer is compared with the file's bytes. The theorem is held to one shape: the printed rule,
-read by the printed module, equals another module's rule for every input, and the printed module imports nothing that
-leads to that rule. Only the rule is the model's: text the model merely carries to the file (its string and byte
-literals) is still hand-written, so the decisions in it stay counted, here and at the base. What stays for review: that the printer writes what the reader reads. `node tools/place.mjs` puts
-the models' shared files in place first (hub-hosts.yml).
+here, and the model's own answer is compared with the file's bytes. The theorem is read from LexLean's own typed snapshot
+of the model, never from its text: the printed rule, read by the printed module, equals another module's rule for every
+input, and the printed module imports nothing that leads to that rule. Only the rule is the model's. The gate has the model
+print the rule alone, finds that text once in the file, and counts every decision in the rest as hand-written; so too what
+the printer writes for the smallest rule of the same type, since that much does not come from the rule. What stays for
+review: that the reader and the printer give the rule the same meaning. `node tools/place.mjs` puts the models' shared
+files in place first (hub-hosts.yml).
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
@@ -151,7 +153,7 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
     # The ledger holds the κ the gate checks; it is not shipped.
     shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p not in LEDGERS and p not in allowed]
     printed = printed_at(ref)
-    each = {p: carried(printed[p], ref) if p in printed else count_text(read(p), p) for p in outside}
+    each = {p: printed[p].get("branches", 0) if p in printed else count_text(read(p), p) for p in outside}
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
     return {"outside_files": len([p for p in outside if p not in printed]), "outside_branches": sum(each.values()),
@@ -244,57 +246,74 @@ def count_text(text, path):
     code = code_of(text, path)
     return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
 
-def reached(root, module, ref=None):
-    """The text of a model's module and of every module it imports, by name."""
-    out, todo = {}, [module]
-    while todo:
-        m = todo.pop()
-        if m in out: continue
-        out[m] = (raw_at(ref, f"{root}/app/src/{m.replace('.', '/')}.lex.tex") or b"").decode("utf-8")
-        todo += re.findall(r"\\importmodule\{([\w.]+)\}", out[m])
-    return out
-
-def carried(row, ref=None):
-    """The decisions in the text a model carries to a JavaScript file: its literals, each alone and all
-    joined, whichever shows more, so neither a split word nor two that touch hide one."""
-    root, _, inner = row["from"].partition("/app/src/")
-    text = "".join(reached(root, inner[:-len(".lex.tex")].replace("/", "."), ref).values())
-    out = []
-    for line, string, octets in re.findall(r'(\(line )?"((?:\\.|[^"\\])*)"|\b0x((?:[0-9a-fA-F]{2})+)\b', text):
-        out.append((bytes.fromhex(octets).decode("utf-8", "replace") if octets else json.loads(f'"{string}"')) + ("\n" if line else ""))
-    return max(sum(count_text(o, row["file"]) for o in out), count_text("".join(out), row["file"]))
-
 def prism(root, *args):
     """prism-code's own report for a command on the model at root, run now."""
     r = subprocess.run(["node", str(pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "bin" / "prism-code.mjs"), *args, "--json"], cwd=ROOT / root, capture_output=True, env={**os.environ, "PRISM_TELEMETRY": "0"})
     try: return json.loads(r.stdout.decode("utf-8"))
     except ValueError: return {"ok": False}
 
+def journey(module, js, given, *args):
+    """What a line of node says of one of prism-code's own modules, given JSON; None where it fails."""
+    lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "journey" / module
+    r = subprocess.run(["node", "-e", f"import(process.argv[1]).then({js}).then(v => console.log(JSON.stringify(v)))", lib.as_uri(), *args], input=json.dumps(given).encode(), capture_output=True)
+    return json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else None
+
+def terms(node):
+    """Every term of a typed term, itself first."""
+    if isinstance(node, dict): yield node
+    for part in node.values() if isinstance(node, dict) else node if isinstance(node, list) else (): yield from terms(part)
+
+def valued(snapshot, module, term):
+    """The text a closed term of a module has, run by prism-code's evaluator as the whole answer of the model's app."""
+    s = json.loads(json.dumps(snapshot))
+    held = {m["name"]: m["semantic"]["declarations"] for m in s["modules"]}
+    held[module].append({"kind": "definition", "name": "asked by the gate", "parameters": [], "result": {"kind": "bytes"}, "body": term})
+    next(d for d in held["App"] if d["name"] == "dispatch")["body"] = {"kind": "call", "function": {"module": module, "name": "asked by the gate"}, "arguments": []}
+    return journey("model-eval.mjs", "m => Buffer.from(m.modelProgram(JSON.parse(require('fs').readFileSync(0, 'utf8'))).dispatch(new Uint8Array())).toString()", s)
+
 def unprinted(f, row, checked={}):
     """What is missing before JavaScript counts as printed by its model, or None."""
     root, _, inner = str(row.get("from", "")).partition("/app/src/")
     where, _, name = str(row.get("theorem", "")).rpartition(".")
     if not (inner.endswith(".lex.tex") and where and name and row.get("prints")): return "names its module (from), its theorem and the request that prints it (prints)"
-    held = lambda p: (raw_at(None, f"{root}/{p}") or b"").decode("utf-8")
-    module = lambda m: held(f"app/src/{m.replace('.', '/')}.lex.tex")
     printed = inner[:-len(".lex.tex")].replace("/", ".")
-    register = tomllib.loads(held("model/ids.toml"))
-    if register.get("spec") != "template/2" or not any(i.get("level") == "build" and row["theorem"] in i.get("theorems", []) for i in register.get("id", [])):
-        return f"{row['theorem']} is no build ID's theorem in {root}/model/ids.toml"
-    stated = re.search(r"theorem\{\s*name: " + re.escape(name) + r",\s*parameters: \[([^\]]*)\],\s*statement: ([^\n]*),\n", module(where))
-    if not stated: return f"{where} states no theorem {name}"
-    inputs = [i.split(" : ")[0].strip() for i in stated[1].split(",") if i.strip()]
-    rule = re.fullmatch(rf"\(\({re.escape(printed)}::\w+ \({re.escape(printed)}::(\w+)\) ([\w ]+)\) = \(([\w.]+)::\w+ ([\w ]+)\)\)", stated[2])
-    if not rule or not inputs or rule[2].split() != inputs or rule[4].split() != inputs: return f"{row['theorem']} does not say that {printed}'s rule equals another module's rule for every input"
-    if rule[3] in reached(root, printed): return f"{printed} reaches {rule[3]}, so the theorem could compare that rule with itself"
-    text = re.search(r"definition\{\s*name: file,.*?\n\}", module(printed), re.S)
-    if not text or f"({rule[1]})" not in text[0]: return f"{printed}.file does not print {rule[1]}, the rule the theorem is about"
-    app = module("App")
-    if app.count(f'"{row["prints"]}"') != 1 or f'(prim utf8_encode "{row["prints"]}" : Bytes) : Bool) then ({printed}::file)' not in app: return f"{root}'s App does not answer {row['prints']!r} with {printed}.file"
+    snapshot = journey("lexlean-wasm.mjs", "m => m.wasmSnapshot(process.argv[2]).then(r => r.ok ? r.snapshot : null)", None, str(ROOT / root / "app"))
+    if not snapshot: return f"LexLean does not accept the model {root}"
+    held = {m["name"]: m for m in snapshot["modules"]}
+    named = lambda m, n: [d for d in held.get(m, {"semantic": {"declarations": []}})["semantic"]["declarations"] if d["name"] == n]
+    stated, file = named(where, name), named(printed, "file")
+    if len(stated) != 1 or stated[0]["kind"] != "theorem": return f"the model {root} builds no one theorem {row['theorem']}"
+    if len(file) != 1: return f"{printed} has no one definition named file"
+    said, inputs = stated[0]["statement"], stated[0]["parameters"]
+    if not set(stated[0].get("axioms", [])) <= {"propext", "Quot.sound", "Classical.choice"}: return f"{row['theorem']} rests on an axiom beyond Lean's three"
+    if not inputs or any(i["type"] not in ({"kind": "nat"}, {"kind": "bool"}) for i in inputs): return f"{row['theorem']} takes an input that is not a Nat or a Bool"
+    given = [{"kind": "var", "name": i["name"]} for i in inputs]
+    ours, theirs = said.get("left", {}), said.get("right", {})
+    data = (ours.get("arguments") or [{}])[0]
+    whole = said["kind"] == "eq" and [t.get("kind") for t in (ours, theirs, data)] == ["call"] * 3 and data["arguments"] == [] and ours["arguments"][1:] == given == theirs["arguments"]
+    if not whole or {ours["function"].get("module"), data["function"].get("module")} != {printed} or theirs["function"].get("module") in (None, printed): return f"{row['theorem']} does not say that {printed}'s rule equals another module's rule for every input"
+    reach, todo = set(), [printed]
+    while todo:
+        m = todo.pop()
+        if m not in reach: reach.add(m); todo += held[m]["imports"]
+    if theirs["function"]["module"] in reach: return f"{printed} reaches {theirs['function']['module']}, so the theorem could compare that rule with itself"
+    rule = data["function"]["name"]
+    is_rule = lambda t: isinstance(t, dict) and t.get("kind") == "call" and t["function"] in ({"name": rule}, data["function"])
+    prints = [t for t in terms(file[0]["body"]) if any(is_rule(a) for a in t.get("arguments", []))]
+    if len(prints) != 1: return f"{printed}.file does not print {rule}, the rule the theorem is about, in one place"
+    kind = named(printed, rule)[0]["result"]
+    leaves = [t for t in terms(held[printed]["semantic"]["declarations"]) if (t.get("kind") == "constructor" and t["constructor"]["name"].startswith(kind.get("member", {}).get("name", "?") + ".") or t.get("kind") == "nil" and kind == {"kind": "list", "element": t.get("element")}) and all(u.get("kind") != "var" for u in terms(t))]
+    if not leaves: return f"{printed} holds no smallest rule to print beside {rule}"
+    leaf = min(leaves, key=lambda t: len(json.dumps(t)))
+    alone, least = valued(snapshot, printed, prints[0]), valued(snapshot, printed, {**prints[0], "arguments": [leaf if is_rule(a) else a for a in prints[0]["arguments"]]})
+    if not alone or least is None: return f"{printed} does not print {rule} alone"
     if root not in checked: checked[root] = prism(root, "check").get("ok") is True
     if not checked[root]: return f"prism-code check, run here, does not prove {root}"
-    answers = prism(root, "eval", row["prints"]).get("summary", {}).get("answers", [])
-    if [a.get("response", "").encode("utf-8") for a in answers] != [raw_at(None, f)]: return f"its bytes are not what {root} prints for {row['prints']!r}, asked here"
+    text = (raw_at(None, f) or b"").decode("utf-8")
+    if [a.get("response") for a in prism(root, "eval", row["prints"]).get("summary", {}).get("answers", [])] != [text]: return f"its bytes are not what {root} prints for {row['prints']!r}, asked here"
+    if text.count(alone) != 1: return f"it does not hold the text of {rule}, the proved rule, once"
+    rest = max(count_text(text.replace(alone, ""), f), count_text(text, f) - count_text(alone, f)) + count_text(least, f)
+    if row.get("branches") != rest: return f"ledger {row.get('branches')} branches, but {rest} decisions are outside the proved rule and still hand-written"
     return None
 
 def branches(path):
@@ -321,7 +340,7 @@ def main():
     for f, (source, rev, h) in recorded_at(None).items():
         if not (source and rev and h): print(f"SOURCE   {f}: an imported file names its source, revision and SHA-256"); bad += 1
         if f.startswith(SCOPE): print(f"IMPORTED {f}: inside the hub's scope every file is the model's or counted"); bad += 1
-    counted = {f: (0 if is_test(f) else carried(rows[f]) if f in generated and f.endswith(JAVASCRIPT) else 0 if f in generated else branches(f)) for f in files}
+    counted = {f: (0 if is_test(f) else rows[f].get("branches", 0) if f in generated and f.endswith(JAVASCRIPT) else 0 if f in generated else branches(f)) for f in files}
     for f in sorted(generated):
         r, k = rows[f], kappa(f)
         check = ROOT / ".github" / "workflows" / str(r.get("checked_by", ""))
@@ -329,7 +348,6 @@ def main():
         if not (script_file or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, and JavaScript its model prints, are declared generated"); bad += 1
         why = unprinted(f, r) if script_file else None
         if why: print(f"UNPRINTED {f}: {why}"); bad += 1
-        elif script_file and r.get("branches") != carried(r): print(f"CARRIED  {f}: ledger {r.get('branches')}, but the model carries text with {carried(r)} decisions: they are still hand-written"); bad += 1
         if r.get("kappa") != k: print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {k}"); bad += 1
         if not script_file and (not check.is_file() or f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
             print(f"UNCHECKED {f}: checked_by must name a workflow that re-projects this file"); bad += 1
