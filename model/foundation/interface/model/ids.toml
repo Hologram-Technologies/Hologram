@@ -71,5 +71,5 @@ theorems = ["WindowDesk.the_left_half_keeps_a_gap_to_its_right", "WindowDesk.the
 id = "UI-05"
 level = "build"
 suite = "app"
-statement = "What a component of a surface may hold, what text and action it may carry and which variant it may have are three rules, each shipped as its complete list of answers, and a component or variant the model does not name gets the answer no"
+statement = "What a component of a surface may hold, what text and action it may carry and which variant it may have are three rules, each stated as its complete list of answers, and a component or variant the model does not name gets the answer no"
 theorems = ["SurfaceHoldAnswers.the_hold_list_is_every_answer", "SurfaceHoldAnswers.larger_numbers_change_no_hold", "SurfaceHoldAnswers.an_unknown_hold_answers_no", "SurfaceCarryAnswers.the_carry_list_is_every_answer", "SurfaceCarryAnswers.larger_numbers_change_no_carry", "SurfaceCarryAnswers.an_unknown_carry_answers_no", "SurfaceLookAnswers.the_look_list_is_every_answer", "SurfaceLookAnswers.larger_numbers_change_no_look", "SurfaceLookAnswers.an_unknown_look_answers_no"]

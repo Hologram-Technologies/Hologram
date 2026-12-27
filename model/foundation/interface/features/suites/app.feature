@@ -40,7 +40,7 @@ Feature: app
     And the shell's test window-desk holds shell/wm.mjs's snaps, apps and each answer the theorems state to the model
 
   @UI-05 @build
-  Scenario: What a component of a surface may hold, what text and action it may carry and which variant it may have are three rules, each shipped as its complete list of answers, and a component or variant the model does not name gets the answer no
+  Scenario: What a component of a surface may hold, what text and action it may carry and which variant it may have are three rules, each stated as its complete list of answers, and a component or variant the model does not name gets the answer no
     Given the model in app/src/SurfaceRules.lex.tex
     When prism-code check has Lean's kernel prove the three theorems of each of SurfaceHoldAnswers, SurfaceCarryAnswers and SurfaceLookAnswers
     Then each list is the rule's answer to every question, and a number past the last one listed changes no answer
