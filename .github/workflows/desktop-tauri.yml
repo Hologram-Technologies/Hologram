@@ -228,6 +228,9 @@ jobs:
 
   # The unsigned preview: a pre-release of its own, Windows x64 alone, with its SHA-256 in the text. It never touches
   # desktop-latest, which the site downloads, and never replaces a file it once published: a second try is a new version.
+  # It publishes only a commit on main on which desktop-installer-test has passed; that test is requested on main, after
+  # the merge and before the tag. While the version and the window's title say preview, no desktop-v tag is made: it
+  # would put the preview under the names the site downloads.
   preview:
     name: publish the preview
     if: startsWith(github.ref, 'refs/tags/desktop-preview-v')
@@ -236,6 +239,7 @@ jobs:
     timeout-minutes: 10
     permissions:
       contents: write
+      actions: read
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -250,10 +254,14 @@ jobs:
         run: |
           version=$(jq -r .version hosts/desktop/src-tauri/tauri.conf.json)
           test "$GITHUB_REF_NAME" = "desktop-preview-v$version"
+          where=$(gh api "repos/$GITHUB_REPOSITORY/compare/$GITHUB_SHA...main" --jq .status)
+          case "$where" in identical | ahead) ;; *) echo "::error::$GITHUB_SHA is not on main ($where)"; exit 1 ;; esac
+          tried=$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/desktop-installer-test.yml/runs?head_sha=$GITHUB_SHA&event=workflow_dispatch&status=success" --jq .total_count)
+          if [ "$tried" -lt 1 ]; then echo "::error::desktop-installer-test has not passed on $GITHUB_SHA: request it on main first"; exit 1; fi
           file=out/stable/Hologram-Preview-win-x64.exe
           sum=$(sha256sum "$file" | cut -d' ' -f1)
           cat > notes.md <<END
-          This is an early version, for Windows on Intel and AMD processors. It is made by Hologram Technologies Inc.
+          Hologram Preview is for Windows on Intel and AMD processors. It is made by Hologram Technologies Inc.
 
           Windows will probably warn you, because this app is not signed yet. The warning says "Windows protected your PC" and shows "Unknown publisher". That is expected for this file. It does not mean that Windows checked it and found it safe.
 
@@ -265,7 +273,7 @@ jobs:
 
           If the two differ, delete the file. You do not need to turn off any protection in Windows. If your PC blocks the file completely, wait for the signed version.
 
-          Files on Linux's own disk survive a restart, except those Linux had not finished writing, which needs some seconds of Linux running after the save. After a PC restart the shared folder goes back to Linux's last sleep. Keep a copy of files you cannot lose.
+          This is an early version. Files can be lost. Keep a copy of anything you cannot lose.
 
           Built from commit $GITHUB_SHA.
           END
