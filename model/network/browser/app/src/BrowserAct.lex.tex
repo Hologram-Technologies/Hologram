@@ -2,6 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
+\importmodule{BrowserActLast}
 \title{Text application model}
 \begin{semanticmodule}
 definition{name: whoPerson, parameters: [], result: Nat, body: 0}
@@ -67,10 +68,18 @@ definition{
 }
 
 definition{
-  name: actJudge,
+  name: actOf,
   parameters: [who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, publicRead : Nat],
   result: Nat,
   body: (if (12 <=? verb) then 2 else (if (who =? 0) then 0 else (agentAnswer verb granted tainted fresh publicRead))),
+  executable: true
+}
+
+definition{
+  name: actJudge,
+  parameters: [who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, publicRead : Nat],
+  result: Nat,
+  body: (actOf (BrowserActLast::atMost (BrowserActLast::lastWho) who) (BrowserActLast::atMost (BrowserActLast::lastVerb) verb) (BrowserActLast::atMost (BrowserActLast::lastGranted) granted) (BrowserActLast::atMost (BrowserActLast::lastTainted) tainted) (BrowserActLast::atMost (BrowserActLast::lastFresh) fresh) (BrowserActLast::atMost (BrowserActLast::lastPublicRead) publicRead)),
   executable: true
 }
 \end{semanticmodule}
