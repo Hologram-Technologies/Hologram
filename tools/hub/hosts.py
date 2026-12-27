@@ -33,12 +33,22 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
   - a kernel pin in hosts/web/kernels/kernel.json is not a typed hash where its entry's sha256 is the SHA-256 of the
     kernels/<name>.holo it names, computed here; the blake3 beside it is held to the same bytes by shell test
     (kernels.test.mjs, "each pinned kernel passes exactly as many of its own vectors as its pin records").
+A rule with few small inputs ships as its complete list of answers, a *.answers file: the last number listed for each
+input, a line end, one digit for each request. No such file ships without a row, of at most 1,024 answers. The gate reads
+LexLean's own typed snapshot of the model, never its text, and proves the model itself on every run, so no other job's skip,
+cache or label stands in. Lean proves two things: the file is the bytes one theorem states for a text of the model; and, for
+every whole number, one past the last listed gives the answer of the last. prism-code's evaluator tests two more: every digit
+is the rule's answer to its own request; and the text asks the rule, each request in its place (with the rule replaced by the
+place of its request, the text must give the places). These are tests, not proofs: a text built to pass them and still type
+its answers would pass, so a reviewer reads how a new list's text is made. JavaScript a model prints is hand-written: no
+proof reaches how a browser reads it. The reader of the lists is hand-written too, counted and reviewed. `node
+tools/place.mjs` puts the models' shared files in place first (hub-hosts.yml).
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
 are not counted. Hand-written Rust is counted like any host file. Exits 1 on any failure.
 Usage: python tools/hub/hosts.py [--base REF] [--write] [--repo]"""
-import hashlib, json, os, pathlib, re, subprocess, sys, tomllib
+import hashlib, itertools, json, os, pathlib, re, subprocess, sys, tomllib
 
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 LEDGER = ROOT / "model" / "network" / "hub" / "model" / "hosts.toml"
@@ -64,6 +74,7 @@ def stored(text, path, holo_of):
     return len(found)
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
+LIST, MOST = ".answers", 1024
 TARGET = 0
 # Third-party code kept byte-for-byte is imported, not ours to rewrite: it is cited, never counted.
 IMPORTED = ("/vendor/", "/node_modules/", "/.prism/", "/third_party/")
@@ -231,6 +242,100 @@ def count_text(text, path):
     code = code_of(text, path)
     return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
 
+def prism(module, js, given, *args):
+    """What a line of node says of one of prism-code's own modules, given JSON; None where it fails."""
+    lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / module
+    r = subprocess.run(["node", "-e", f"import(process.argv[1]).then({js}).then(v => console.log(JSON.stringify(v)))", lib.as_uri(), *args], input=json.dumps(given).encode(), capture_output=True)
+    return json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else None
+
+def proves(root):
+    """Whether prism-code check, run now, proves every theorem of the model in root's app: of that folder, and by no kept build."""
+    r = subprocess.run(["node", str(pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "bin" / "prism-code.mjs"), "check", "--project", "app", "--json"], cwd=ROOT / root, capture_output=True, env={**os.environ, "PRISM_TELEMETRY": "0"})
+    try: said = json.loads(r.stdout.decode("utf-8"))
+    except ValueError: return False
+    return r.returncode == 0 and said.get("ok") is True and "reused" not in said["summary"]
+
+def placed(node, module):
+    """A typed term, every function in it named with its module."""
+    if isinstance(node, list): return [placed(part, module) for part in node]
+    if not isinstance(node, dict): return node
+    return {k: {"module": module, **v} if k == "function" else placed(v, module) for k, v in node.items()}
+
+def valued(modules, term, swap=None):
+    """The bytes a closed term has, run by prism-code's evaluator as the whole answer of the model's app, whose entry must be App.dispatch; swap gives one function another body."""
+    s = json.loads(json.dumps(modules))
+    for m in s["modules"]:
+        for d in m["semantic"]["declarations"]:
+            if (m["name"], d["name"]) == ("App", "dispatch"): d["body"] = term
+            if swap and (m["name"], d["name"]) == swap[0]: d["body"] = swap[1]
+    out = prism("src/journey/model-eval.mjs", "m => { const p = m.modelProgram(JSON.parse(require('fs').readFileSync(0, 'utf8'))); return [p.entry, Buffer.from(p.dispatch(new Uint8Array())).toString('hex')]; }", s)
+    return bytes.fromhex(out[1]) if out and out[0] == "App::dispatch" else None
+
+nat = lambda n: {"kind": "nat", "value": str(n)}
+call = lambda at, args: {"kind": "call", "function": {"module": at[0], "name": at[1]}, "arguments": args}
+
+count = lambda name, *args: {"kind": "primitive", "operation": name, "arguments": list(args), "result": {"kind": "nat"}}
+
+def joined(parts):
+    """The bytes of the parts in order, as one term no deeper than it must be."""
+    if len(parts) == 1: return parts[0]
+    half = len(parts) // 2
+    return {"kind": "primitive", "operation": "append", "result": {"kind": "bytes"}, "arguments": [joined(parts[:half]), joined(parts[half:])]}
+
+def unproved(f, row, checked={}):
+    """What is missing before a list counts as its model's, or None."""
+    root, _, inner = str(row.get("from", "")).partition("/app/src/")
+    theorem, larger, rule = (tuple(str(row.get(k, "")).rpartition(".")[::2]) for k in ("theorem", "larger", "rule"))
+    if not (root.startswith("model/") and (ROOT / root).resolve() == ROOT / root and inner.endswith(".lex.tex") and all((*theorem, *larger, *rule)) and inner[:-len(".lex.tex")].replace("/", ".") == theorem[0]): return "names its theorem and that theorem's module under model/ (from), the theorem of larger numbers (larger) and its rule (rule)"
+    shipped = raw_at(None, f) or b""
+    form = re.fullmatch(rb"((?:0|[1-9][0-9]{0,3})(?: (?:0|[1-9][0-9]{0,3}))*)\n([0-9]+)", shipped)
+    if not form: return "is not the last number listed for each input, a line end and one digit for each request"
+    last, digits = [int(n) for n in form[1].split()], form[2].decode()
+    asked = list(itertools.islice(itertools.product(*(range(n + 1) for n in last)), MOST + 1))
+    if len(asked) > MOST: return f"lists more than {MOST} answers"
+    if len(asked) != len(digits): return f"holds {len(digits)} answers for {len(asked)} requests"
+    snapshot = prism("src/journey/lexlean-wasm.mjs", "m => m.wasmSnapshot(process.argv[2]).then(r => r.ok ? r.snapshot : null)", None, str(ROOT / root / "app"))
+    if not snapshot: return f"LexLean does not accept the model {root}"
+    held = {}
+    for m in snapshot["modules"]:
+        for d in placed(m["semantic"]["declarations"], m["name"]): held.setdefault((m["name"], d["name"]), []).append(d)
+    for at, kind in ((theorem, "theorem"), (larger, "theorem"), (rule, "definition")):
+        if [d["kind"] for d in held.get(at, [])] != [kind]: return f"the model {root} builds no one {kind} {'.'.join(at)}"
+    said, past, judge = (held[at][0] for at in (theorem, larger, rule))
+    if not set(said.get("axioms", []) + past.get("axioms", [])) <= {"propext", "Quot.sound", "Classical.choice"}: return "a theorem rests on an axiom beyond Lean's three"
+    if [p["type"] for p in judge["parameters"]] != [{"kind": "nat"}] * len(last) or judge["result"] != {"kind": "nat"}: return f"{row['rule']} is not {len(last)} whole numbers to a whole number"
+    text, stated = said["statement"].get("left", {}), said["statement"].get("right", {})
+    if said["parameters"] or said["statement"]["kind"] != "eq" or text != call((theorem[0], text.get("function", {}).get("name")), []) or stated.get("kind") != "bytes": return f"{row['theorem']} does not say that a text of its module is exactly some bytes"
+    if bytes.fromhex(stated["hex"]) != shipped: return f"its bytes are not the ones {row['theorem']} states"
+    # The other theorem, whole: breaks(x...) = false, where breaks is not(rule(atMost(last, x)...) = rule(x...)).
+    kept = held.get(tuple(past["statement"].get("left", {}).get("function", {}).values()), [{}])[0]
+    own = [{"kind": "var", "name": p["name"]} for p in kept.get("parameters", [])]
+    clamps = kept.get("body", {}).get("value", {}).get("left", {}).get("arguments", [])
+    numbers = [{"kind": "var", "name": p["name"]} for p in past["parameters"]]
+    whole = (len({n['name'] for n in numbers}) == len({n['name'] for n in own}) == len(numbers) == len(own) == len(clamps) == len(last) and all(p["type"] == {"kind": "nat"} for p in past["parameters"] + kept["parameters"])
+             and past["statement"] == {"kind": "eq", "left": call((larger[0], kept["name"]), numbers), "right": {"kind": "bool", "value": False}}
+             and kept["body"] == {"kind": "not", "value": {"kind": "beq", "left": call(rule, clamps), "right": call(rule, own)}})
+    if not whole: return f"{row['larger']} does not say that {row['rule']} answers the same with each number kept to the last listed"
+    for i, (clamp, n) in enumerate(zip(clamps, last), 1):
+        most = held.get(tuple(clamp.get("function", {}).values()), [{}])[0]
+        a, b = ([{"kind": "var", "name": p["name"]} for p in most.get("parameters", [])] + [None] * 2)[:2]
+        if most.get("body") != {"kind": "if", "condition": {"kind": "ble", "left": a, "right": b}, "then_value": a, "else_value": b} or a == b or clamp["arguments"][1:] != [own[i - 1]]: return f"{row['larger']} does not keep input {i} to a last number"
+        stop = clamp["arguments"][0]
+        stop = held.get(tuple(stop["function"].values()), [{}])[0].get("body") if stop["kind"] == "call" and not stop["arguments"] else stop
+        if stop != nat(n): return f"{row['larger']} keeps input {i} to another last number than the {n} listed"
+    if valued(snapshot, {"kind": "bytes", "hex": "31"}) != b"1": return f"prism-code cannot run the model {root} from App.dispatch, its app's entry"
+    # The rule replaced by one decimal digit of its request's place, ones first: no digit is typed, and each request stands in its place.
+    place = nat(0)
+    for p, n in zip(judge["parameters"], last): place = {"kind": "add", "left": count("multiply", place, nat(n + 1)), "right": {"kind": "var", "name": p["name"]}}
+    for ten in (10 ** k for k in range(len(str(len(asked) - 1)))):
+        if valued(snapshot, text, (rule, count("remainder", count("quotient", place, nat(ten), nat(0)), nat(10), nat(0)))) != form[1] + b"\n" + "".join(str(i // ten % 10) for i in range(len(asked))).encode(): return f"holds an answer that does not come from {row['rule']}, asked for its own request"
+    same = lambda given, d: {"kind": "if", "condition": {"kind": "beq", "left": call(rule, [nat(n) for n in given]), "right": nat(d)}, "then_value": {"kind": "bytes", "hex": "31"}, "else_value": {"kind": "bytes", "hex": "30"}}
+    agree = valued(snapshot, joined([same(given, d) for given, d in zip(asked, digits)]))
+    if agree is None or len(agree) != len(digits): return f"prism-code cannot run {row['rule']} on its requests"
+    if agree != b"1" * len(digits): at = next(i for i, b in enumerate(agree) if b != ord("1")); return f"says {digits[at]} for {row['rule']}{asked[at]}, and the model does not"
+    if root not in checked: checked[root] = proves(root)
+    return None if checked[root] else f"prism-code check, run here, does not prove {root}"
+
 def branches(path):
     return count_text((ROOT / path).read_text(encoding="utf-8"), path)
 
@@ -259,9 +364,12 @@ def main():
     for f in sorted(generated):
         r, k = rows[f], kappa(f)
         check = ROOT / ".github" / "workflows" / str(r.get("checked_by", ""))
-        if not f.endswith(".rs"): print(f"GENERATED {f}: only Rust is declared generated"); bad += 1
+        answers = f.endswith(LIST)
+        if not (answers or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, and a rule's list of answers, are declared generated"); bad += 1
+        why = unproved(f, r) if answers else None
+        if why: print(f"UNPROVED {f}: {why}"); bad += 1
         if r.get("kappa") != k: print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {k}"); bad += 1
-        if not check.is_file() or (f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
+        if not answers and (not check.is_file() or f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
             print(f"UNCHECKED {f}: checked_by must name a workflow that re-projects this file"); bad += 1
         if not r.get("from"): print(f"SOURCE   {f}: a generated file names the LexLean module it is projected from"); bad += 1
     if "--write" in sys.argv:
@@ -275,6 +383,8 @@ def main():
         if f not in rows: print(f"MISSING  {f}: no row in model/network/hub/model/hosts.toml"); bad += 1
         elif rows[f].get("branches") != counted[f]: print(f"DIFFERS  {f}: ledger {rows[f].get('branches')}, counted {counted[f]}"); bad += 1
         elif rows[f].get("lines") != len((ROOT / f).read_text(encoding="utf-8").splitlines()): print(f"LINES    {f}: ledger {rows[f].get('lines')} lines, file {len((ROOT / f).read_text(encoding='utf-8').splitlines())}"); bad += 1
+    for f in files_at(None)[0]:
+        if f.endswith(LIST) and f not in generated: print(f"MISSING  {f}: a list of answers ships only with a row that names its theorems"); bad += 1
     for f in rows:
         if f not in counted and not (f in generated and (ROOT / f).is_file()): print(f"STALE    {f}: in the ledger, not in the project"); bad += 1
     declared = tomllib.loads(LEDGER.read_text(encoding="utf-8")).get("capability", [])

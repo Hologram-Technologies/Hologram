@@ -469,7 +469,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await p.inputValue("textarea"), "Format the model and run check.");
       assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "send").length), 0);
       await p.evaluate(() => window.postMessage({ type: "fill", text: "Prove moves are legal." }, "*"));
-      await p.waitForFunction(() => document.querySelector("textarea").value === "Prove moves are legal.");
+      await p.waitForFunction(() => document.querySelector("textarea").value === "Format the model and run check.\n\nProve moves are legal.");
       await p.waitForTimeout(150);
       assert.equal(await p.evaluate(() => window.posted.filter((m) => m.type === "send").length), 0, "nothing is sent");
       assert.deepEqual(errors, []);
