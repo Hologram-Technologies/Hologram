@@ -66,11 +66,11 @@ someone opens them.
 
 | Step | What the person gets | It is done when | Waits for |
 |---|---|---|---|
-| The signed release | Saving, Hologram's own start, the checked screen | The release is signed and its written tests pass | Its own work |
+| The signed app | Saving, Hologram's own start, the checked screen | The app's release is signed and its written tests pass | Its own work |
 | Rules for screens | Nothing visible: one source for what a screen may be | Lean proves the rules in CI, and the hand-written count falls | The last proofs |
-| The Session tab follows its model | Change that tab and see it at once | The test passes in three browsers | The rules for screens, and leave under rule G1 for its small hand-written part |
+| The Session tab follows its model | Change that tab and see it at once | The test passes in three browsers | The rules for screens, and the owner's decision on its small hand-written part, which rule G1 does not allow |
 | One path to the screen | App and Linux screens look and check alike | Nothing unchecked is drawn, within one screen refresh | The checked Linux screen |
-| Moments and passes | Step back, continue elsewhere, hand over | The old separate formats are gone, and no one can open more than before. Handing over is always the person's yes, each time | One path to the screen, the signed release, and a proved rule for who may open a moment |
+| Moments and passes | Step back, continue elsewhere, hand over | The old separate formats are gone, and no one can open more than before. Handing over is always the person's yes, each time | One path to the screen, the signed app, and a proved rule for who may open a moment |
 | Editing by voice | Say a change and see it | To be set | The Session tab |
 
 ## 1. The idea
