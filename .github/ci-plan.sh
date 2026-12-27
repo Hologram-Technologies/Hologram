@@ -3,12 +3,14 @@
 # UOR-Foundation/lexlean's .github/ci-plan.sh, cut to what this repository needs. Writes to $GITHUB_OUTPUT:
 #
 #   tests=true|false     the shell's Node tests (the `node` and `shell` jobs)
-#   browsers=true|false  the three browser jobs and the cold-open measurement
+#   browsers=true|false  Chromium's jobs and the cold-open measurement
+#   others=true|false    Firefox's and WebKit's jobs: the daily run and a request alone
 #   docs=true|false      a pull request that changes documents alone: the self-edit browser test is all it runs
 #   why=<one line>       said in the job's summary
 #   kappa=blake3:<hex>   the κ of this run's inputs (.github/ci-kappa.mjs): the repository's tree and the runner image
 #   browsersKappa=...    the κ of what the browser tests read (browsers-tree.sh)
-#   whole=true|false     every job is asked for, or already passed on its inputs: a pass then keeps the whole mark
+#   whole=true|false     every job a push to main asks for is asked for, or already passed on its inputs: a pass then keeps
+#                        the whole mark
 #
 # - A draft pull request, or one whose base is not `main` (a stacked one: it cannot land on main, and the pull request
 #   that carries the stack into main runs everything), runs the Node tests alone. A head pushed again before it is
@@ -24,18 +26,23 @@
 #   browser test opens a file from there, and such a pull request answers to the hub's own checks (hub-model,
 #   hub-hosts, foundation-once). The engine's two folders, engine/ and kernels-trial/, are held the same way (owner,
 #   2026-12-14: "Yes, open that PR"): nothing under shell/ reads a file from them, and such a pull request answers
-#   to the engine's own workflow (r4-kernel-lift.yml), which runs on every pull request that touches them. One path
+#   to the engine's own workflow (r4-kernel-lift.yml), which runs on every ready pull request that touches them. One path
 #   anywhere else, shell/ or a project the shell builds from, runs everything.
 #   A signed release's files, deploy/releases/, are held the same way: no browser test reads them, and the release gate
 #   (tools/release-gate.mjs) judges them. The channel's pin, deploy/release-channel.json, is not: it runs everything.
-# - Any other ready pull request into `main`, and a request (workflow_dispatch), run everything.
+# - A draft that changes documents alone runs nothing: its Node tests read none of them, and marking it ready runs the
+#   self-edit browser test (owner, 2026-12-27).
+# - Any other ready pull request into `main` runs the Node tests and Chromium (owner, 2026-12-27: no need to test
+#   everything for every pull request).
+# - A request (workflow_dispatch) runs everything, Firefox and WebKit with it, nothing reused. One is made on the commit a
+#   release is cut from, since no mark below says a word about Firefox or WebKit.
 # - The daily run (schedule) is a request nobody has to make: everything, nothing reused.
 # - Any run but those two whose κ a run of this workflow already passed whole runs nothing: the inputs are the ones that
 #   run tested. The `qualification` job keeps the mark of a whole pass, an artifact named shell-test-pass-<κ hex>, which
 #   any later run of the repository finds, on a pull request, on main, after a squash or rebase merge or a re-push.
 # - The Node tests have a mark of their own, shell-node-pass-<κ hex>, kept when they pass whatever the browsers say: any
 #   run but a request and the daily one leaves them out when it finds it. pages.yml asks the same before it runs them on main.
-# - The browsers have one too, shell-browsers-pass-<κ hex>, over only the files a browser test may read (browsers-tree.sh:
+# - Chromium has one too, shell-browsers-pass-<κ hex>, over only the files a browser test may read (browsers-tree.sh:
 #   the tree less the folders named above). A pass outlives a change to the hub or the engine: a head brought
 #   up to a main that moved there, and main after that merge, do not run the browsers again.
 # - A push to `main` is held to the same marks and nothing else. A merge whose tree is the one its pull request's run
@@ -56,7 +63,7 @@ here=$(dirname "${BASH_SOURCE[0]}")
 browsers_kappa=${BROWSERS_KAPPA:-$(node "$here/ci-kappa.mjs" "$(bash "$here/browsers-tree.sh")")}
 
 emit() {
-  printf 'tests=%s\nbrowsers=%s\nwhy=%s\nkappa=%s\ndocs=%s\nbrowsersKappa=%s\nwhole=%s\n' "$1" "$2" "$3" "$kappa" "${4:-false}" "$browsers_kappa" "${5:-false}" >> "$out"
+  printf 'tests=%s\nbrowsers=%s\nwhy=%s\nkappa=%s\ndocs=%s\nbrowsersKappa=%s\nwhole=%s\nothers=%s\n' "$1" "$2" "$3" "$kappa" "${4:-false}" "$browsers_kappa" "${5:-false}" "${6:-false}" >> "$out"
   printf '%s\n' "$3" >> "$summary"
 }
 
@@ -158,13 +165,14 @@ refused_marks
 
 case "$event" in
   pull_request)
-    if [ "$draft" = true ]; then emit "$node" false "A draft pull request: the Node tests alone. Marking it ready runs the browsers.$kept"
+    if [ "$draft" = true ] && [ "$base" = main ] && documents_only; then emit false false "A draft pull request that changes documents alone: nothing. Marking it ready runs the self-edit browser test."
+    elif [ "$draft" = true ]; then emit "$node" false "A draft pull request: the Node tests alone. Marking it ready runs the browsers.$kept"
     elif [ "$base" != main ]; then emit "$node" false "A pull request into $base, not main: the Node tests alone. The pull request that carries it into main runs the browsers.$kept"
     elif documents_only; then emit false false "A ready pull request into main that changes documents alone: the self-edit browser test alone, which reads the whole tree." true
     elif hub_only; then emit "$node" false "A ready pull request into main that changes the hub project or the engine alone, or a signed release's files: the Node tests alone. Their own checks answer for it.$kept"
-    else emit "$node" "$engines" "A ready pull request into main: every job.$kept" false true
+    else emit "$node" "$engines" "A ready pull request into main: the Node tests and Chromium. Firefox and WebKit run daily and on a request.$kept" false true
     fi ;;
   push)
-    emit "$node" "$engines" "A push to main: every job.$kept" false true ;;
-  *) emit true true "A request or the daily run: every job, nothing reused." false true ;;
+    emit "$node" "$engines" "A push to main: the Node tests and Chromium. Firefox and WebKit run daily and on a request.$kept" false true ;;
+  *) emit true true "A request or the daily run: every job in every browser, nothing reused." false true true ;;
 esac

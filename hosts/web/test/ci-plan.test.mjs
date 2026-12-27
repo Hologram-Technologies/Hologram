@@ -1,6 +1,7 @@
 // What a run of `shell test` is, decided by .github/ci-plan.sh from the event: held here against planted events, in
-// a repository made for the test. A draft or stacked pull request costs the Node tests alone; a ready one into main,
-// a request, the daily run and a push to main run everything, less what a kept pass on the same inputs stands for.
+// a repository made for the test. A draft or stacked pull request costs the Node tests alone; a ready one into main
+// and a push to main run the Node tests and Chromium, less what a kept pass on the same inputs stands for; a request and
+// the daily run alone run Firefox and WebKit too, and reuse nothing.
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -30,7 +31,7 @@ writeFileSync(join(dir, "b"), "b\n"); git("add", "."); git("commit", "-q", "-m",
 const tested = plan({ EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: "b" }).kappa;
 git("checkout", "-q", "main"); git("merge", "-q", "--no-ff", "-m", "merge", "feature");
 
-test("a pull request: a draft or a stacked one runs the Node tests alone; a ready one into main runs everything", () => {
+test("a pull request: a draft or a stacked one runs the Node tests alone; a ready one into main runs Chromium too", () => {
   assert.deepEqual(Object.values(plan({ EVENT: "pull_request", DRAFT: "true", BASE: "main" })).slice(0, 2), ["true", "false"]);
   assert.deepEqual(Object.values(plan({ EVENT: "pull_request", DRAFT: "false", BASE: "phase1/home" })).slice(0, 2), ["true", "false"]);
   assert.deepEqual(Object.values(plan({ EVENT: "pull_request", DRAFT: "false", BASE: "main" })).slice(0, 2), ["true", "true"]);
@@ -78,8 +79,45 @@ test("a ready pull request into main that changes documents alone runs the self-
     const p = pr(changed);
     assert.deepEqual([p.tests, p.browsers, p.docs], ["true", "true", "false"], JSON.stringify(changed));
   }
-  // A draft that changes documents alone still runs the Node tests, as any draft does.
-  assert.deepEqual(Object.values(plan({ EVENT: "pull_request", DRAFT: "true", BASE: "main", CHANGED: "docs/A.md" })).slice(0, 2), ["true", "false"]);
+  // A draft that changes documents alone runs nothing; one file more, or a base that is not main, and it runs the Node tests.
+  const draft = (changed, base = "main") => { const p = plan({ EVENT: "pull_request", DRAFT: "true", BASE: base, CHANGED: changed }); return [p.tests, p.browsers, p.docs, p.whole, p.others]; };
+  assert.deepEqual(draft("docs/A.md"), ["false", "false", "false", "false", "false"]);
+  for (const args of [["docs/A.md\nhosts/web/x.mjs"], [""], ["docs/A.md", "phase1/home"]]) assert.deepEqual(draft(...args), ["true", "false", "false", "false", "false"], JSON.stringify(args));
+});
+
+test("Firefox and WebKit run on a request and daily alone, whatever passed; no pull request or push starts them", () => {
+  for (const kept of [{}, { PASSED: "1" }, { NODE_PASSED: "7", BROWSERS_PASSED: "8" }]) {
+    for (const event of ["workflow_dispatch", "schedule"]) { const p = plan({ EVENT: event, ...kept }); assert.deepEqual([p.tests, p.browsers, p.others], ["true", "true", "true"], event); }
+    for (const env of [{ EVENT: "push" }, { EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: "hosts/web/x.mjs" }, { EVENT: "pull_request", DRAFT: "false", BASE: "main", CHANGED: ".github/workflows/shell-test.yml" }, { EVENT: "pull_request", DRAFT: "true", BASE: "main", CHANGED: "hosts/web/x.mjs" }]) assert.equal(plan({ ...env, ...kept }).others, "false", JSON.stringify(env));
+  }
+  const workflow = readFileSync(new URL("../../../.github/workflows/shell-test.yml", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const job = (name) => workflow.slice(workflow.indexOf(`\n  ${name}:\n`) + 1).split(/\n(?= {2}[\w-]+:\n)/)[0];
+  const engines = (name) => [...new Set([...job(name).matchAll(/- \{ browser: (\w+)/g)].map((m) => m[1]))];
+  assert.deepEqual([engines("browsers"), engines("others")], [["chromium"], ["firefox", "webkit"]]);
+  assert.match(job("others"), /if: \$\{\{ needs\.plan\.outputs\.others == 'true' \}\}/);
+  assert.match(job("others"), /\n {4}steps: \*browser-steps\n/, "the same steps as Chromium's");
+  // The judge refuses a run whose Firefox or WebKit was asked for and did not pass, and asks nothing when it was not.
+  const [, text] = /name: Every job the plan asked for passed\n[\s\S]*?run: \|\n((?: {10}.*\n)+)/.exec(workflow);
+  const judge = (env) => { try { execFileSync(bash, ["-c", text.replace(/^ {10}/gm, "")], { stdio: "ignore", env: { ...process.env, PLAN: "success", NODE: "success", SHELL_JOB: "success", BROWSER_JOBS: "success", COLD: "success", TESTS: "true", BROWSERS: "true", DOCS: "false", SELF_EDIT: "skipped", ...env } }); return true; } catch { return false; } };
+  assert.equal(judge({ OTHERS: "false", OTHER_JOBS: "skipped" }), true);
+  assert.equal(judge({ OTHERS: "true", OTHER_JOBS: "success" }), true);
+  for (const result of ["failure", "skipped", "cancelled"]) assert.equal(judge({ OTHERS: "true", OTHER_JOBS: result }), false, result);
+});
+
+// The seven heavy workflows. A draft starts none of their jobs: each begins at a job that a draft skips, and no job past it
+// runs by `always()` without asking the same.
+test("a draft pull request starts no heavy workflow, and marking it ready does", () => {
+  for (const name of ["hub-model", "r4-kernel-lift", "desktop-tauri", "projections", "arm64-model", "machine-model", "hub-runner"]) {
+    const text = readFileSync(new URL(`../../../.github/workflows/${name}.yml`, import.meta.url), "utf8").replace(/\r\n/g, "\n");
+    assert.match(text, /\n {2}pull_request:\n(?: {4}#.*\n)* {4}types: \[opened, synchronize, reopened, ready_for_review\]\n/, name);
+    const jobs = text.slice(text.indexOf("\njobs:\n") + 7).split(/\n(?= {2}[\w-]+:\n)/).filter((job) => /^ {2}[\w-]+:\n/m.test(job));
+    for (const job of jobs) {
+      const [, own] = /^ {2}([\w-]+):\n/m.exec(job);
+      const cond = /^ {4}if: (.*)$/m.exec(job)?.[1] ?? "";
+      const asks = cond.includes("github.event.pull_request.draft != true") || /github\.event_name == 'schedule'/.test(cond);
+      if (!/^ {4}needs: /m.test(job) || /always\(\)|cancelled\(\)|failure\(\)/.test(cond)) assert.ok(asks, `${name}: ${own}`);
+    }
+  }
 });
 
 test("a ready pull request into main that changes the hub project or the engine alone runs the Node tests alone", () => {
@@ -106,14 +144,16 @@ test("only a pass at the first try is kept: not a re-run's, not one with a secon
     const said = execFileSync(bash, ["-c", `gh() { ${gh}; }\nGITHUB_OUTPUT=$(mktemp); GITHUB_STEP_SUMMARY=/dev/null; ATTEMPT=${attempt}; ARTIFACTS=x\n${text.replace(/^ {10}/gm, "")}\ncat "$GITHUB_OUTPUT"`], { encoding: "utf8" });
     return said.trim();
   };
-  assert.equal(keep(1, "echo"), "keep=true");
-  assert.equal(keep(2, "echo"), "keep=false", "failed, run again, passed");
-  assert.equal(keep(1, "echo flaky-firefox-2"), "keep=false", "a test passed on its second try");
-  assert.equal(keep(1, "return 1"), "keep=false", "GitHub did not answer");
-  // Every mark is asked of that step, and every job that gives a test a second try says when it did.
+  assert.equal(keep(1, "echo"), "keep=true\nnode=true");
+  assert.equal(keep(2, "echo"), "keep=false\nnode=false", "failed, run again, passed");
+  assert.equal(keep(1, "echo flaky-firefox-2"), "keep=false\nnode=true", "a browser test passed on its second try: the Node tests did not");
+  assert.equal(keep(1, "return 1"), "keep=false\nnode=true", "GitHub did not answer");
+  // Every mark is asked of that step, the Node tests' of the first attempt alone, and every job that gives a test a
+  // second try says when it did. No Node test is given one.
   const marks = [...workflow.matchAll(/- name: The κ of [^\n]*mark\n(?: {8}.*\n)*? {8}if: (.*)\n/g)].map((m) => m[1]);
   assert.equal(marks.length, 3);
-  for (const mark of marks) assert.match(mark, /steps\.first\.outputs\.keep == 'true'/);
+  assert.deepEqual(marks.map((mark) => /steps\.first\.outputs\.(\w+) == 'true'/.exec(mark)?.[1]), ["node", "keep", "keep"]);
+  assert.match(marks[0], /needs\.node\.result == 'success'/);
   assert.equal([...workflow.matchAll(/run: npm run test:browser/g)].length, [...workflow.matchAll(/FLAKY_FILE: /g)].length);
 });
 
@@ -150,6 +190,32 @@ const repository = () => {
   for (const path of [...unread, ...readable]) put(path, path);
   return { at, git, put, trim };
 };
+
+// The installer's own plan step (desktop-tauri.yml), run as it is written, over a repository made here.
+test("a ready pull request that changes hosts/web/ alone builds no installer; one file of the app's own, or main, does", () => {
+  const workflow = readFileSync(new URL("../../../.github/workflows/desktop-tauri.yml", import.meta.url), "utf8").replace(/\r\n/g, "\n");
+  const [, text] = / {6}- id: plan\n[\s\S]*?run: \|\n((?: {10}.*\n)+)/.exec(workflow);
+  const { at, git, put } = repository();
+  const build = (event, change, skip = "") => {
+    change();
+    const out = join(at, "..", `installer-${Math.random()}`);
+    execFileSync(bash, ["-e", "-o", "pipefail", "-c", text.replace(/^ {10}/gm, "")], { cwd: at, stdio: "ignore", env: { ...process.env, EVENT: event, REF: event === "push" ? "refs/heads/main" : "refs/pull/1/merge", SKIP: skip, PASSED: "", GITHUB_OUTPUT: out.replace(/\\/g, "/"), GITHUB_STEP_SUMMARY: "/dev/null" } });
+    const said = readFileSync(out, "utf8");
+    rmSync(out);
+    return { build: /^build=(.*)$/m.exec(said)[1], platforms: JSON.parse(/^matrix=(.*)$/m.exec(said)[1]).length };
+  };
+  const web = () => put("hosts/web/x", `web ${Math.random()}`);
+  assert.deepEqual(build("pull_request", web), { build: "false", platforms: 1 });
+  assert.deepEqual(build("push", web), { build: "true", platforms: 1 }, "main builds it after the merge");
+  assert.deepEqual(build("workflow_dispatch", web), { build: "true", platforms: 5 });
+  assert.deepEqual(build("push", web, "true"), { build: "false", platforms: 1 }, "inputs that passed");
+  const own = ["hosts/desktop/src-tauri/src/main.rs", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"];
+  for (const path of own) assert.equal(build("pull_request", () => put(path, `a long enough text for a move, ${path}\n`.repeat(4))).build, "true", path);
+  assert.equal(build("pull_request", () => { git("mv", "hosts/desktop/src-tauri/src/main.rs", "hosts/web/main.rs"); git("commit", "-q", "-m", "move"); }).build, "true", "a file moved out of the app");
+  // The filter names those paths and hosts/web/ and no other, so a path added to it is added to the step too.
+  const [, paths] = /\n {2}pull_request:\n[\s\S]*? {4}paths: (\[.*\])\n/.exec(workflow);
+  assert.deepEqual(JSON.parse(paths).sort(), ["hosts/desktop/**", "hosts/web/**", ...own.slice(1)].sort());
+});
 
 test("the browsers' κ moves with every file they may read, and only with those; the plan's paths are the same ones", () => {
   const { git, put, trim } = repository();
