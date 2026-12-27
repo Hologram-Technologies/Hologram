@@ -19,6 +19,7 @@ on:
       - "model/foundation/interface/app/src/HologramBrowser.lex.tex"
       - "hosts/desktop/src-tauri/generated/**"
       - "hosts/desktop/src-tauri/src/window_model.rs"
+      - "hosts/desktop/src-tauri/src/browser_model.rs"
       - ".github/workflows/projections.yml"
 
 concurrency:
