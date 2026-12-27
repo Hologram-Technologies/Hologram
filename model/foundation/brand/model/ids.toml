@@ -114,7 +114,7 @@ theorems = ["Brand.the_telegram_avatar_loops_inside_the_crop"]
 id = "RDM-01"
 level = "build"
 suite = "brand"
-statement = "The README is the brand model's: the request \"readme\" answers Hologram's README, its 92 lines, each ended by a newline"
+statement = "The README is the brand model's: the request \"readme\" answers Hologram's README, its 94 lines, each ended by a newline"
 theorems = ["Readme.RDM_01_the_readme_has_this_many_lines"]
 
 [[id]]

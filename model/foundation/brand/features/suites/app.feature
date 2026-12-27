@@ -98,7 +98,7 @@ Feature: wordmark
   Scenario: The README is the brand model's
     Given the model in app/src/Readme.lex.tex
     When prism-code check has Lean's kernel prove the README line count
-    Then the request "readme" answers the README's 92 lines, each ended by a newline
+    Then the request "readme" answers the README's 94 lines, each ended by a newline
 
   @RDM-02 @build
   Scenario: A model prints its own register

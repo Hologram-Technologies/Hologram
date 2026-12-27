@@ -126,6 +126,8 @@ definition{name: readmeRest, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "Bug reports and pull requests are welcome. Start with [Contributing](.github/CONTRIBUTING.md). [Governance](GOVERNANCE.md) names the owner and holds the rules.")
   (cons 0x
+  (cons (text "Past projects are kept in [Hologram Labs](https://github.com/hologram-labs).")
+  (cons 0x
   (cons (text "## Security")
   (cons 0x
   (cons (text "Found a security fault? Report it privately, never in an issue: [Security](SECURITY.md).")
@@ -133,7 +135,7 @@ definition{name: readmeRest, parameters: [], result: (List Bytes),
   (cons (text "## Licence")
   (cons 0x
   (cons (text "[Apache-2.0](LICENSE). Some parts by others keep their own licences, listed in [Licensing](LICENSING.md). Hologram is built on [LexLean](https://github.com/UOR-Foundation/lexlean) and [PrismPM](https://github.com/UOR-Foundation/prismpm) from the [UOR Foundation](https://uor.foundation).")
-  (nil Bytes)))))))))))))))))))))))))}
+  (nil Bytes)))))))))))))))))))))))))))}
 
 definition{name: securityLines, parameters: [], result: (List Bytes),
   body:
@@ -248,7 +250,7 @@ definition{name: securityFile, parameters: [], result: Bytes, body: (joined (sec
 
 definition{name: contributingFile, parameters: [], result: Bytes, body: (joined (contributingLines))}
 
-theorem{name: RDM_01_the_readme_has_this_many_lines, parameters: [], statement: (((lineCount (readmeTop)) + ((lineCount (rows (parts))) + (lineCount (readmeRest)))) = 92), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: RDM_01_the_readme_has_this_many_lines, parameters: [], statement: (((lineCount (readmeTop)) + ((lineCount (rows (parts))) + (lineCount (readmeRest)))) = 94), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: RDM_02_a_model_prints_rules_proved_and_its_own_register, parameters: [called : Bytes, does : Bytes, folder : Bytes], statement: ((row (record Part {called := called, does := does, host := false, folder := folder})) = (around (around (text "| ") called (text " | ")) (around does (text " | ") (around (text "[Rules proved](model/") folder (text "/CONFORMANCE.md)"))) (text " |"))), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
