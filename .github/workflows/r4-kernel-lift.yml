@@ -5,11 +5,13 @@ name: r4 kernel lift and engine (trial)
 on:
   push:
     branches: [ubuntu/r4-kernel-lift]
-    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex, model/compute/tensor/std/src/Blake3.lex.tex, model/compute/tensor/std/src/Sha256.lex.tex, model/network/hub/app/src/Kappa/Object.lex.tex, model/network/hub/app/src/Kappa/Record.lex.tex, .github/actions/integer-only-model/**]
+    paths: ["model/compute/engine/**", "tools/engine-harness/**", ".github/workflows/r4-kernel-lift.yml", "model/foundation/integer-only/**", "model/network/hub/app/src/IntegerOnly/**", "model/network/hub/app/src/Foundation/Text.lex.tex", "model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex", "model/compute/tensor/std/src/Blake3.lex.tex", "model/compute/tensor/std/src/Sha256.lex.tex", "model/network/hub/app/src/Kappa/Object.lex.tex", "model/network/hub/app/src/Kappa/Record.lex.tex", ".github/actions/integer-only-model/**", "hosts/web/hash.mjs", "hosts/web/hash/**", "hosts/web/kappa-blocks.mjs", "hosts/web/kappa-cid.mjs", "hosts/web/kappa-tree.mjs", "hosts/web/vendor/prism-code/**"]
   # The engine's own check on a change to it: `shell test` runs the Node tests alone for such a pull request
   # (.github/ci-plan.sh), so this workflow is what answers for it.
   pull_request:
-    paths: [model/compute/engine/**, tools/engine-harness/**, .github/workflows/r4-kernel-lift.yml, model/foundation/integer-only/**, model/network/hub/app/src/IntegerOnly/**, model/network/hub/app/src/Foundation/Text.lex.tex, model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex, model/compute/tensor/std/src/Blake3.lex.tex, model/compute/tensor/std/src/Sha256.lex.tex, model/network/hub/app/src/Kappa/Object.lex.tex, model/network/hub/app/src/Kappa/Record.lex.tex, .github/actions/integer-only-model/**]
+    # A draft starts nothing here (owner, 2026-12-27); marking it ready does.
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["model/compute/engine/**", "tools/engine-harness/**", ".github/workflows/r4-kernel-lift.yml", "model/foundation/integer-only/**", "model/network/hub/app/src/IntegerOnly/**", "model/network/hub/app/src/Foundation/Text.lex.tex", "model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex", "model/compute/tensor/std/src/Blake3.lex.tex", "model/compute/tensor/std/src/Sha256.lex.tex", "model/network/hub/app/src/Kappa/Object.lex.tex", "model/network/hub/app/src/Kappa/Record.lex.tex", ".github/actions/integer-only-model/**", "hosts/web/hash.mjs", "hosts/web/hash/**", "hosts/web/kappa-blocks.mjs", "hosts/web/kappa-cid.mjs", "hosts/web/kappa-tree.mjs", "hosts/web/vendor/prism-code/**"]
   workflow_dispatch:
 
 # One run per pull request: a newer head's run takes the place of the older one's. A push or a request keeps its run.
@@ -25,7 +27,32 @@ defaults:
     shell: bash -eo pipefail {0}
 
 jobs:
+  # Inputs (the paths the pull_request filter above names) that a run of this workflow already passed whole: nothing
+  # is run again, on a pull request or a push to main (.github/actions/kappa-pass). A request always runs.
+  plan:
+    if: ${{ github.event.pull_request.draft != true }}
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/r4-kernel-lift.yml
+          scope: r4-kernel-lift
+
   dot-i4:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     # Reproduce the DotI4 proofs with a pinned LexLean (0.4.6), not the hosted gateway.
     runs-on: ubuntu-latest
     timeout-minutes: 45
@@ -196,6 +223,8 @@ jobs:
           path: ${{ runner.temp }}/uor_kv_bytes
 
   lift:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -251,36 +280,6 @@ jobs:
         working-directory: tools/engine-harness
         run: node harness/differential.mjs r4-kernels-wasm/target/wasm32-unknown-unknown/release/r4_kernels_wasm.wasm 1000000 | tee "$RUNNER_TEMP/differential.json"
 
-      # elan is held to the SHA-256 written here; LexLean 0.4.0's archive is still checked against its release's own list.
-      - name: Lean (elan 4.5.0) and LexLean 0.4.0, the prover UORust v0.4.0's lock names
-        run: |
-          curl -fsSL https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz -o "$RUNNER_TEMP/elan.tar.gz"
-          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  $RUNNER_TEMP/elan.tar.gz" | sha256sum -c -
-          tar xzf "$RUNNER_TEMP/elan.tar.gz" -C "$RUNNER_TEMP" && "$RUNNER_TEMP/elan-init" -y --default-toolchain none
-          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.32.2 leanprover/lean4:v4.32.1
-          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
-          base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.0
-          mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
-          curl -fsSLO "$base/lexlean-0.4.0-binaries.tar.gz" && curl -fsSLO "$base/checksums.txt"
-          grep ' lexlean-0.4.0-binaries.tar.gz$' checksums.txt | sha256sum -c -
-          tar xzf lexlean-0.4.0-binaries.tar.gz
-          bin=$(find . -type f -name lexlean -path '*x86_64-unknown-linux*' | head -1)
-          chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
-          "$bin" --version
-
-      - name: Lift through MIR and prove each translation with lexlean verify
-        continue-on-error: true
-        working-directory: tools/engine-harness/r4-kernels
-        run: |
-          start=$(date +%s)
-          uorust mir . --out "$RUNNER_TEMP/mir" 2>&1 | tail -5
-          uorust prove . --out "$RUNNER_TEMP/lift-mir" --name r4-kernels --last-modified 2026-12-11T00:00:00Z \
-            --mir "$RUNNER_TEMP/mir" --verdicts "$RUNNER_TEMP/verdicts.toml" --scratch "$RUNNER_TEMP/scratch" 2>&1 | tee "$RUNNER_TEMP/prove.log" | tail -60
-          echo "prove seconds: $(( $(date +%s) - start ))"
-          echo "== verdicts"; cat "$RUNNER_TEMP/verdicts.toml" 2>/dev/null | head -80
-          f=$(find "$RUNNER_TEMP/lift-mir" -name frontier.toml | head -1)
-          echo "== frontier [lift] and rows"; [ -n "$f" ] && sed -n '/^\[lift\]/,$p' "$f" | head -80
-
       - name: Keep the evidence
         if: always()
         uses: actions/upload-artifact@v4
@@ -290,12 +289,10 @@ jobs:
             ${{ runner.temp }}/lift
             ${{ runner.temp }}/lift.log
             ${{ runner.temp }}/differential.json
-            ${{ runner.temp }}/mir
-            ${{ runner.temp }}/lift-mir
-            ${{ runner.temp }}/verdicts.toml
-            ${{ runner.temp }}/prove.log
 
   engine:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     # R4's integer runtime behind our C ABI, built for wasm32 with SIMD128, cut down to our exports,
     # then audited: the whole module must contain no floating point.
     runs-on: ubuntu-latest
@@ -477,8 +474,8 @@ jobs:
 
   tiny-e2e:
     # The drop-in end to end, nothing downloaded: a tiny Qwen3-shaped model with seeded weights on 127.0.0.1.
-    needs: engine
-    if: always()
+    needs: [plan, engine]
+    if: ${{ always() && github.event.pull_request.draft != true && needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -712,22 +709,15 @@ jobs:
           fresh = open(os.path.join(os.environ["RUNNER_TEMP"], "q8", "expect.txt")).read().split(); fixed = open(os.environ["QWEN_EXPECT"]).read().split()
           print(f"for reading: this run's llama.cpp agrees with the reference on {next((i for i, (a, b) in enumerate(zip(fresh, fixed)) if a != b), min(len(fresh), len(fixed)))} leading tokens of {len(fixed)}")
           PY
-          # A prompt near 4,000 tokens, where an error in a position would be largest: llama.cpp, the engine, and the engine
-          # with its old limit of 18 halvings, under which the slowest six of 64 turns never moved. A gate, at
+          # A prompt near 4,000 tokens, where an error in a position would be largest: llama.cpp and the engine. A gate, at
           # this step's end: the engine's tokens must be the ones llama.cpp gives in this same run.
           long="$RUNNER_TEMP/q8/long"; tok="$RUNNER_TEMP/q8/tokenizer.json"; py="$GITHUB_WORKSPACE/tools/engine-harness/test/long_prompt.py"
           python3 "$py" make "$tok" "$QWEN_LAYOUT" "$long"
           timeout 900 "$RUNNER_TEMP/llama/build/bin/llama-simple" -m "$QWEN_WEIGHTS" -n 16 -ngl 0 "$(cat "$long/prompt.txt")" > "$long/llama.out" 2> "$long/llama.err"
-          cp -r "$RUNNER_TEMP/forward/uor_generate_q8_fast" "$RUNNER_TEMP/forward/uor_generate_q8_before"
-          sed -i 's/for _ in 0\.\.24 { if n < 1/for _ in 0..18 { if n < 1/' "$RUNNER_TEMP/forward/uor_generate_q8_before/src/lib.rs"
-          grep -c "for _ in 0\.\.18 { if n < 1" "$RUNNER_TEMP/forward/uor_generate_q8_before/src/lib.rs"
-          for v in fast before; do
-            cd "$RUNNER_TEMP/forward/uor_generate_q8_$v"
-            QWEN_LAYOUT="$long/layout.txt" QWEN_COUNT=16 timeout 1200 cargo test --release forward -- --nocapture > "$long/$v.out" 2>&1
-            grep -E "^error|prompt tokens then|panicked|overflow|returned an error" "$long/$v.out" | cut -c1-300
-          done
           cd "$RUNNER_TEMP/forward/uor_generate_q8_fast"
-          python3 "$py" compare "$tok" "$long" "$long/llama.out" "now=$long/fast.out" "before=$long/before.out" 2>&1 | tee "$RUNNER_TEMP/long.out"
+          QWEN_LAYOUT="$long/layout.txt" QWEN_COUNT=16 timeout 1200 cargo test --release forward -- --nocapture > "$long/fast.out" 2>&1
+          grep -E "^error|prompt tokens then|panicked|overflow|returned an error" "$long/fast.out" | cut -c1-300
+          python3 "$py" compare "$tok" "$long" "$long/llama.out" "now=$long/fast.out" 2>&1 | tee "$RUNNER_TEMP/long.out"
           # Where the native 8-bit run spends its time, by generated function (perf), with each function's
           # signature so it can be matched to its LexLean definition.
           sudo apt-get install -y -qq linux-tools-common "linux-tools-$(uname -r)" 2>&1 | tail -2
@@ -981,6 +971,8 @@ jobs:
           done
 
   vtensor:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     # A measurement, not a gate: afflom/vTensor (a GGML backend modelled in LexLean, MIT or Apache-2.0) built as it
     # stands and loaded by the llama.cpp it pins, on Qwen3-0.6B from holohub.io, next to llama.cpp's own CPU
     # backend: does it load, does it give the same text, and how long does each take.
@@ -1030,6 +1022,8 @@ jobs:
           exit 0
 
   iroh:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     # Is a block's BLAKE3 (the digest its kappa names) the iroh-blobs hash unchanged, how fast is a verified
     # stream between two endpoints, and does iroh-blobs build for a browser tab (wasm32, no default features)?
     runs-on: ubuntu-latest
@@ -1063,3 +1057,19 @@ jobs:
           cargo add iroh-blobs@0.105 --no-default-features
           cargo build --release --target wasm32-unknown-unknown
           ls -l target/wasm32-unknown-unknown/release/ || true
+
+  # The mark of a whole pass on these inputs: a later run on them finds it (plan) and runs nothing.
+  mark:
+    name: mark the whole pass
+    needs: [plan, dot-i4, lift, engine, float-gate, tiny-e2e, native-e2e, q8-e2e, generated-source, vtensor, iroh]
+    if: ${{ needs.dot-i4.result == 'success' && needs.lift.result == 'success' && needs.engine.result == 'success' && needs.float-gate.result == 'success' && needs.tiny-e2e.result == 'success' && needs.native-e2e.result == 'success' && needs.q8-e2e.result == 'success' && needs.generated-source.result == 'success' && needs.vtensor.result == 'success' && needs.iroh.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}

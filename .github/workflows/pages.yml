@@ -762,6 +762,7 @@ jobs:
             echo 'site/net/app.holo'
             echo 'site/fleet/app.holo'
             echo 'site/names/app.holo'
+            echo 'site/door/app.holo'
             echo 'site/home/app.holo'
             echo 'EOF'
           } >> "$GITHUB_OUTPUT"
