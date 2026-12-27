@@ -6,6 +6,8 @@ name: arm64-model
 on:
   workflow_dispatch:
   pull_request:
+    # A draft starts nothing here (owner, 2026-12-27); marking it ready does.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - "model/compute/arm64/**"
       - "model/network/hub/app/src/Kappa/**"
@@ -40,6 +42,7 @@ jobs:
   # Inputs (the paths the pull_request filter above names) that a run of this workflow already passed whole: nothing
   # is run again, on a pull request or a push to main (.github/actions/kappa-pass). A request always runs.
   plan:
+    if: ${{ github.event.pull_request.draft != true }}
     name: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
