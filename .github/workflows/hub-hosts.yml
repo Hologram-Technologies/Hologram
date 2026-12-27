@@ -31,13 +31,13 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-      - name: prism-code at the pinned version, for its BLAKE3 and to prove and print the models of printed JavaScript
+      - name: prism-code at the pinned version, for its BLAKE3 and to prove the models of shipped answers
         run: |
           npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pc" "prism-code@$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")"
           echo "PRISM_CODE_DIR=$RUNNER_TEMP/pc/node_modules/prism-code" >> "$GITHUB_ENV"
-      - name: The gate refuses JavaScript whose model does not print it or prove it, by the real prism-code
-        run: node --test hosts/web/test/hosts-printed.test.mjs
-      # What the models share is placed in each, so the gate can prove one whose JavaScript the ledger calls generated.
+      - name: The gate refuses a list of answers its model does not state and prove, by the real prism-code
+        run: node --test hosts/web/test/hosts-answers.test.mjs
+      # What the models share is placed in each, so the gate can prove one whose answers ship.
       - run: node tools/place.mjs
       - name: Every host file is in the ledger, the ledger is exact, and the total does not rise
         env:
