@@ -1,0 +1,486 @@
+\begin{lexlean}{SurfaceRules}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{SurfaceRulesLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: slotPage,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  executable: true
+}
+
+definition{
+  name: slotGroup,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  executable: true
+}
+
+definition{
+  name: slotToolbar,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  executable: true
+}
+
+definition{
+  name: slotCard,
+  parameters: [],
+  result: Nat,
+  body: 4,
+  executable: true
+}
+
+definition{
+  name: slotCardHeader,
+  parameters: [],
+  result: Nat,
+  body: 5,
+  executable: true
+}
+
+definition{
+  name: slotCardTitle,
+  parameters: [],
+  result: Nat,
+  body: 6,
+  executable: true
+}
+
+definition{
+  name: slotCardDescription,
+  parameters: [],
+  result: Nat,
+  body: 7,
+  executable: true
+}
+
+definition{
+  name: slotCardContent,
+  parameters: [],
+  result: Nat,
+  body: 8,
+  executable: true
+}
+
+definition{
+  name: slotCardFooter,
+  parameters: [],
+  result: Nat,
+  body: 9,
+  executable: true
+}
+
+definition{
+  name: slotList,
+  parameters: [],
+  result: Nat,
+  body: 10,
+  executable: true
+}
+
+definition{
+  name: slotListItem,
+  parameters: [],
+  result: Nat,
+  body: 11,
+  executable: true
+}
+
+definition{
+  name: slotButton,
+  parameters: [],
+  result: Nat,
+  body: 12,
+  executable: true
+}
+
+definition{
+  name: slotForm,
+  parameters: [],
+  result: Nat,
+  body: 13,
+  executable: true
+}
+
+definition{
+  name: slotLabel,
+  parameters: [],
+  result: Nat,
+  body: 14,
+  executable: true
+}
+
+definition{
+  name: slotInput,
+  parameters: [],
+  result: Nat,
+  body: 15,
+  executable: true
+}
+
+definition{
+  name: slotSelect,
+  parameters: [],
+  result: Nat,
+  body: 16,
+  executable: true
+}
+
+definition{
+  name: slotOption,
+  parameters: [],
+  result: Nat,
+  body: 17,
+  executable: true
+}
+
+definition{
+  name: slotBadge,
+  parameters: [],
+  result: Nat,
+  body: 18,
+  executable: true
+}
+
+definition{
+  name: slotStat,
+  parameters: [],
+  result: Nat,
+  body: 19,
+  executable: true
+}
+
+definition{
+  name: slotStatLabel,
+  parameters: [],
+  result: Nat,
+  body: 20,
+  executable: true
+}
+
+definition{
+  name: slotStatValue,
+  parameters: [],
+  result: Nat,
+  body: 21,
+  executable: true
+}
+
+definition{
+  name: slotAlert,
+  parameters: [],
+  result: Nat,
+  body: 22,
+  executable: true
+}
+
+definition{
+  name: slotAlertTitle,
+  parameters: [],
+  result: Nat,
+  body: 23,
+  executable: true
+}
+
+definition{
+  name: slotAlertDescription,
+  parameters: [],
+  result: Nat,
+  body: 24,
+  executable: true
+}
+
+definition{
+  name: slotEmpty,
+  parameters: [],
+  result: Nat,
+  body: 25,
+  executable: true
+}
+
+definition{
+  name: slotSeparator,
+  parameters: [],
+  result: Nat,
+  body: 26,
+  executable: true
+}
+
+definition{
+  name: slotHeading,
+  parameters: [],
+  result: Nat,
+  body: 27,
+  executable: true
+}
+
+definition{
+  name: slotSubheading,
+  parameters: [],
+  result: Nat,
+  body: 28,
+  executable: true
+}
+
+definition{
+  name: slotText,
+  parameters: [],
+  result: Nat,
+  body: 29,
+  executable: true
+}
+
+definition{
+  name: slotRegion,
+  parameters: [],
+  result: Nat,
+  body: 30,
+  executable: true
+}
+
+definition{
+  name: slotUnknown,
+  parameters: [],
+  result: Nat,
+  body: (SurfaceRulesLast::lastSlot),
+  executable: true
+}
+
+definition{
+  name: variantNone,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  executable: true
+}
+
+definition{
+  name: variantDefault,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  executable: true
+}
+
+definition{
+  name: variantMuted,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  executable: true
+}
+
+definition{
+  name: variantDestructive,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  executable: true
+}
+
+definition{
+  name: variantOutline,
+  parameters: [],
+  result: Nat,
+  body: 4,
+  executable: true
+}
+
+definition{
+  name: variantSecondary,
+  parameters: [],
+  result: Nat,
+  body: 5,
+  executable: true
+}
+
+definition{
+  name: variantGhost,
+  parameters: [],
+  result: Nat,
+  body: 6,
+  executable: true
+}
+
+definition{
+  name: variantLink,
+  parameters: [],
+  result: Nat,
+  body: 7,
+  executable: true
+}
+
+definition{
+  name: variantBrand,
+  parameters: [],
+  result: Nat,
+  body: 8,
+  executable: true
+}
+
+definition{
+  name: variantText,
+  parameters: [],
+  result: Nat,
+  body: 9,
+  executable: true
+}
+
+definition{
+  name: variantPassword,
+  parameters: [],
+  result: Nat,
+  body: 10,
+  executable: true
+}
+
+definition{
+  name: variantNumber,
+  parameters: [],
+  result: Nat,
+  body: 11,
+  executable: true
+}
+
+definition{
+  name: variantUrl,
+  parameters: [],
+  result: Nat,
+  body: 12,
+  executable: true
+}
+
+definition{
+  name: variantSearch,
+  parameters: [],
+  result: Nat,
+  body: 13,
+  executable: true
+}
+
+definition{
+  name: variantSuccess,
+  parameters: [],
+  result: Nat,
+  body: 14,
+  executable: true
+}
+
+definition{
+  name: variantChip,
+  parameters: [],
+  result: Nat,
+  body: 15,
+  executable: true
+}
+
+definition{
+  name: variantUnknown,
+  parameters: [],
+  result: Nat,
+  body: (SurfaceRulesLast::lastVariant),
+  executable: true
+}
+
+definition{
+  name: slotNames,
+  parameters: [],
+  result: (List String),
+  body: (cons "page" (cons "group" (cons "toolbar" (cons "card" (cons "card-header" (cons "card-title" (cons "card-description" (cons "card-content" (cons "card-footer" (cons "list" (cons "list-item" (cons "button" (cons "form" (cons "label" (cons "input" (cons "select" (cons "option" (cons "badge" (cons "stat" (cons "stat-label" (cons "stat-value" (cons "alert" (cons "alert-title" (cons "alert-description" (cons "empty" (cons "separator" (cons "heading" (cons "subheading" (cons "text" (cons "region" (nil String)))))))))))))))))))))))))))))))
+}
+
+definition{
+  name: variantNames,
+  parameters: [],
+  result: (List String),
+  body: (cons "" (cons "default" (cons "muted" (cons "destructive" (cons "outline" (cons "secondary" (cons "ghost" (cons "link" (cons "brand" (cons "text" (cons "password" (cons "number" (cons "url" (cons "search" (cons "success" (cons "chip" (nil String)))))))))))))))))
+}
+
+definition{
+  name: known,
+  parameters: [slot : Nat],
+  result: Bool,
+  body: ((0 <? slot) && (slot <? (slotUnknown))),
+  executable: true
+}
+
+definition{
+  name: takesKids,
+  parameters: [slot : Nat],
+  result: Nat,
+  body: (if (slot <? (slotPage)) then 0 else (if (slot <? (slotCardTitle)) then 1 else (if (slot <? (slotCardContent)) then 0 else (if (slot <? (slotButton)) then 1 else (if (slot <? (slotForm)) then 0 else (if (slot <? (slotInput)) then 1 else (if (slot <? (slotSelect)) then 0 else (if (slot <? (slotOption)) then 1 else (if (slot <? (slotStat)) then 0 else (if (slot <? (slotStatLabel)) then 1 else (if (slot <? (slotAlert)) then 0 else (if (slot <? (slotAlertTitle)) then 1 else (if (slot <? (slotEmpty)) then 0 else (if (slot <? (slotSeparator)) then 1 else 0)))))))))))))),
+  executable: true
+}
+
+definition{
+  name: takesText,
+  parameters: [slot : Nat],
+  result: Bool,
+  body: ((slot =? (slotCardTitle)) || ((slot =? (slotCardDescription)) || ((slot =? (slotListItem)) || ((slot =? (slotButton)) || ((slot =? (slotLabel)) || ((slot =? (slotInput)) || ((slot =? (slotOption)) || ((slot =? (slotBadge)) || ((slot =? (slotStatLabel)) || ((slot =? (slotStatValue)) || ((slot =? (slotAlertTitle)) || ((slot =? (slotAlertDescription)) || ((slot =? (slotEmpty)) || ((slot =? (slotHeading)) || ((slot =? (slotSubheading)) || (slot =? (slotText))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: takesAction,
+  parameters: [slot : Nat],
+  result: Bool,
+  body: ((slot =? (slotButton)) || (slot =? (slotOption))),
+  executable: true
+}
+
+definition{
+  name: holdsKnown,
+  parameters: [parent : Nat, child : Nat],
+  result: Nat,
+  body: (if (parent =? (slotSelect)) then (if (child =? (slotOption)) then 1 else 0) else (if (child =? (slotOption)) then 0 else (if (parent =? 0) then 1 else (takesKids parent)))),
+  executable: true
+}
+
+definition{
+  name: mayHold,
+  parameters: [parent : Nat, child : Nat],
+  result: Nat,
+  body: (if ((known child) && (parent <? (slotUnknown))) then (holdsKnown parent child) else 0),
+  executable: true
+}
+
+definition{
+  name: fieldsKnown,
+  parameters: [slot : Nat, text : Nat, action : Nat],
+  result: Bool,
+  body: (((text =? 0) || (takesText slot)) && ((action =? 0) || (takesAction slot))),
+  executable: true
+}
+
+definition{
+  name: mayCarry,
+  parameters: [slot : Nat, text : Nat, action : Nat],
+  result: Nat,
+  body: (if (known slot) then (if (fieldsKnown slot text action) then 1 else 0) else 0),
+  executable: true
+}
+
+definition{
+  name: variantKnown,
+  parameters: [slot : Nat, variant : Nat],
+  result: Nat,
+  body: (if (variant =? (variantNone)) then 1 else (if (slot =? (slotCard)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantDestructive)) then 1 else 0)) else (if (slot =? (slotButton)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantMuted)) then 1 else (if (variant <? (variantDestructive)) then 0 else (if (variant <? (variantText)) then 1 else 0)))) else (if (slot =? (slotInput)) then (if (variant <? (variantText)) then 0 else (if (variant <? (variantSuccess)) then 1 else 0)) else (if (slot =? (slotBadge)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantMuted)) then 1 else (if (variant <? (variantDestructive)) then 0 else (if (variant <? (variantText)) then 1 else (if (variant <? (variantSuccess)) then 0 else (if (variant <? (variantUnknown)) then 1 else 0)))))) else (if (slot =? (slotStat)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantMuted)) then 1 else (if (variant <? (variantDestructive)) then 0 else (if (variant <? (variantOutline)) then 1 else (if (variant <? (variantBrand)) then 0 else (if (variant <? (variantText)) then 1 else (if (variant <? (variantSuccess)) then 0 else (if (variant <? (variantChip)) then 1 else 0)))))))) else (if (slot =? (slotAlert)) then (if (variant <? (variantDefault)) then 0 else (if (variant <? (variantMuted)) then 1 else (if (variant <? (variantDestructive)) then 0 else (if (variant <? (variantOutline)) then 1 else (if (variant <? (variantSuccess)) then 0 else (if (variant <? (variantChip)) then 1 else 0)))))) else 0))))))),
+  executable: true
+}
+
+definition{
+  name: mayLook,
+  parameters: [slot : Nat, variant : Nat],
+  result: Nat,
+  body: (if ((known slot) && (variant <? (variantUnknown))) then (variantKnown slot variant) else 0),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}
