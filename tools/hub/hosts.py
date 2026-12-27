@@ -33,6 +33,10 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
   - a kernel pin in hosts/web/kernels/kernel.json is not a typed hash where its entry's sha256 is the SHA-256 of the
     kernels/<name>.holo it names, computed here; the blake3 beside it is held to the same bytes by shell test
     (kernels.test.mjs, "each pinned kernel passes exactly as many of its own vectors as its pin records").
+JavaScript is generated only when a LexLean model prints it (owner, 2026-12-27: "Yes, with both proofs"): the workflow in
+checked_by builds that model, prints the file again and compares every byte, in steps nothing skips; and the model's
+register claims, as a `build` ID, the row's theorem, stated about the module that holds the printed rule. The build proves
+it. Whether that theorem says the printed rule is the model's rule is for review to read: the gate sees only its name.
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
@@ -231,6 +235,25 @@ def count_text(text, path):
     code = code_of(text, path)
     return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
 
+def unprinted(f, row, workflow):
+    """What is missing before JavaScript counts as printed by its model, or None."""
+    root, _, inner = str(row.get("from", "")).partition("/app/src/")
+    where, _, name = str(row.get("theorem", "")).rpartition(".")
+    if not (inner.endswith(".lex.tex") and where and name and row.get("prints")): return "names its module (from), its theorem and the request that prints it (prints)"
+    held = lambda p: (raw_at(None, p) or b"").decode("utf-8")
+    ids = tomllib.loads(held(f"{root}/model/ids.toml")).get("id", [])
+    if not any(i.get("level") == "build" and row["theorem"] in i.get("theorems", []) for i in ids): return f"{row['theorem']} is no build ID's theorem in {root}/model/ids.toml"
+    proof = held(f"{root}/app/src/{where.replace('.', '/')}.lex.tex")
+    printed = inner[:-len(".lex.tex")].replace("/", ".")
+    if not re.search(r"theorem\{\s*name: " + re.escape(name) + r",", proof): return f"{where} states no theorem {name}"
+    if where != printed and f"\\importmodule{{{printed}}}" not in proof: return f"{where} does not import {printed}, so its theorem is not about the printed rule"
+    # A step that is a comment, has a condition or may fail unseen proves nothing.
+    steps = re.split(r"\n\s*- ", re.sub(r"(?m)^\s*#.*\n", "", workflow))
+    here = [s for s in steps if re.search(rf"(?m)^\s*working-directory: {re.escape(root)}\s*$", s) and not re.search(r"(?m)^\s*(if|continue-on-error):", s)]
+    if not any(re.search(r"prism-code\S* build\b", s) for s in here): return f"checked_by has no unconditional step that builds {root}"
+    if not any(f'eval "{row["prints"]}"' in s and re.search(rf"\bcmp\b.*{re.escape(f)}(?![\w.])", s) for s in here): return f"checked_by has no unconditional step that prints {row['prints']!r} and compares it with this file"
+    return None
+
 def branches(path):
     return count_text((ROOT / path).read_text(encoding="utf-8"), path)
 
@@ -259,7 +282,10 @@ def main():
     for f in sorted(generated):
         r, k = rows[f], kappa(f)
         check = ROOT / ".github" / "workflows" / str(r.get("checked_by", ""))
-        if not f.endswith(".rs"): print(f"GENERATED {f}: only Rust is declared generated"); bad += 1
+        script_file = f.endswith((".mjs", ".js"))
+        if not (script_file or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, and JavaScript its model prints, are declared generated"); bad += 1
+        why = unprinted(f, r, check.read_text(encoding="utf-8") if check.is_file() else "") if script_file else None
+        if why: print(f"UNPRINTED {f}: {why}"); bad += 1
         if r.get("kappa") != k: print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {k}"); bad += 1
         if not check.is_file() or (f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
             print(f"UNCHECKED {f}: checked_by must name a workflow that re-projects this file"); bad += 1
