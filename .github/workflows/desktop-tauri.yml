@@ -14,6 +14,8 @@ on:
     paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
     tags: ["desktop-v*"]
   pull_request:
+    # A draft starts nothing here (owner, 2026-12-27); marking it ready does.
+    types: [opened, synchronize, reopened, ready_for_review]
     paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
   workflow_dispatch:
 
@@ -35,9 +37,12 @@ jobs:
   # What this run builds, decided before a runner that costs anything starts (.github/actions/kappa-pass):
   # - a pull request or a push to main: Linux x86-64 alone (owner, 2026-12-21), which builds the release, the installer
   #   and opens it; nothing when these inputs (every path the filter above names) already passed.
+  # - a ready pull request that changes hosts/web/ alone: nothing (owner, 2026-12-27). Main builds the installer after its
+  #   merge, on the inputs the filter names; the filter keeps hosts/web/, since those paths are the kept pass's inputs.
   # - a tag or a request: all five platforms, always, since a tag publishes what it builds. A fault only Windows, macOS
   #   or arm64 has is met there, not before.
   plan:
+    if: ${{ github.event.pull_request.draft != true }}
     name: plan
     runs-on: ubuntu-24.04
     timeout-minutes: 5
@@ -52,6 +57,8 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          # The pull request's merge and its base, for the paths it changes.
+          fetch-depth: 2
       - id: all
         uses: ./.github/actions/kappa-pass
         with:
@@ -73,6 +80,8 @@ jobs:
             {"os":"linux-arm64","runner":"ubuntu-24.04-arm","bundles":"appimage","target":"aarch64-unknown-linux-gnu","stable":"Hologram-linux-arm64.AppImage","probe":true}]'
           if [ "$SKIP" = true ]; then
             build=false; matrix="[$linux]"; why="These inputs passed in run $PASSED: nothing is built again."
+          elif [ "$EVENT" = pull_request ] && changed=$(git diff --name-only --no-renames HEAD^1 HEAD) && [ -n "$changed" ] && ! grep -qE '^(hosts/desktop/|model/foundation/interface/app/src/Hologram(Window|Browser)\.lex\.tex$|\.github/workflows/desktop-tauri\.yml$)' <<< "$changed"; then
+            build=false; matrix="[$linux]"; why="No file of the app's own changed: main builds the installer after the merge."
           elif [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; then
             build=true; matrix="[$linux]"; why="Linux x86-64 alone; a tag or a request builds all five platforms."
           else
