@@ -93,6 +93,8 @@ Gate 2: no row of the map at absent or partial without an owner's decision besid
 
 Gate 3: every row at its target or beside a recorded decision, and the README saying about projection only what the evidence supports.
 
+The order of work for screens that follow their model, and for handing a moment to someone else, is in [OBJECT-INTERNET.md](OBJECT-INTERNET.md), section 0. This plan covers the editor.
+
 | # | Step | Waits on | Size |
 |---|---|---|---|
 | 3.1 | `project` (HK-75): the word, and the label on every derived file: `projected` (the compiler's text on an edit, uncertified), `certified` (the same labels found in a replayed bundle, saying whether integrity or the proofs were checked here), `bindings` | Q2 answered 2026-12-03 (bindings only, Rust the only target): the body built on the local branch is that answer, every derived file "not projected" and a typed client "bindings". Left: the outcome names, once LexLean publishes production project's document; the word placed in the kernel | L |
