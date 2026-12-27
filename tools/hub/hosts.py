@@ -37,7 +37,8 @@ A rule with few small inputs ships as its complete list of answers, a *.answers 
 input, a line end, one digit for each request. No such file ships without a row, of at most 1,024 answers. The gate reads
 LexLean's own typed snapshot of the model, never its text, and proves the model itself on every run, so no other job's skip,
 cache or label stands in. Lean proves two things: the file is the bytes one theorem states for a text of the model; and, for
-every whole number, one past the last listed gives the answer of the last. prism-code's evaluator tests two more: every digit
+every whole number, the rule answers from each number kept to the last listed. The gate reads what keeping is, and that kept
+twice is kept once, so one past the last gets the answer of the last. prism-code's evaluator tests two more: every digit
 is the rule's answer to its own request; and the text asks the rule, each request in its place (with the rule replaced by the
 place of its request, the text must give the places). These are tests, not proofs: a text built to pass them and still type
 its answers would pass, so a reviewer reads how a new list's text is made. JavaScript a model prints is hand-written: no
@@ -285,8 +286,8 @@ def joined(parts):
 def unproved(f, row, checked={}):
     """What is missing before a list counts as its model's, or None."""
     root, _, inner = str(row.get("from", "")).partition("/app/src/")
-    theorem, larger, rule = (tuple(str(row.get(k, "")).rpartition(".")[::2]) for k in ("theorem", "larger", "rule"))
-    if not (root.startswith("model/") and (ROOT / root).resolve() == ROOT / root and inner.endswith(".lex.tex") and all((*theorem, *larger, *rule)) and inner[:-len(".lex.tex")].replace("/", ".") == theorem[0]): return "names its theorem and that theorem's module under model/ (from), the theorem of larger numbers (larger) and its rule (rule)"
+    theorem, kept, rule = (tuple(str(row.get(k, "")).rpartition(".")[::2]) for k in ("theorem", "kept", "rule"))
+    if not (root.startswith("model/") and (ROOT / root).resolve() == ROOT / root and inner.endswith(".lex.tex") and all((*theorem, *kept, *rule)) and inner[:-len(".lex.tex")].replace("/", ".") == theorem[0]): return "names its theorem and that theorem's module under model/ (from), the theorem of the numbers kept (kept) and its rule (rule)"
     shipped = raw_at(None, f) or b""
     form = re.fullmatch(rb"((?:0|[1-9][0-9]{0,3})(?: (?:0|[1-9][0-9]{0,3}))*)\n([0-9]+)", shipped)
     if not form: return "is not the last number listed for each input, a line end and one digit for each request"
@@ -299,30 +300,28 @@ def unproved(f, row, checked={}):
     held = {}
     for m in snapshot["modules"]:
         for d in placed(m["semantic"]["declarations"], m["name"]): held.setdefault((m["name"], d["name"]), []).append(d)
-    for at, kind in ((theorem, "theorem"), (larger, "theorem"), (rule, "definition")):
+    for at, kind in ((theorem, "theorem"), (kept, "theorem"), (rule, "definition")):
         if [d["kind"] for d in held.get(at, [])] != [kind]: return f"the model {root} builds no one {kind} {'.'.join(at)}"
-    said, past, judge = (held[at][0] for at in (theorem, larger, rule))
+    said, past, judge = (held[at][0] for at in (theorem, kept, rule))
     if not set(said.get("axioms", []) + past.get("axioms", [])) <= {"propext", "Quot.sound", "Classical.choice"}: return "a theorem rests on an axiom beyond Lean's three"
     if [p["type"] for p in judge["parameters"]] != [{"kind": "nat"}] * len(last) or judge["result"] != {"kind": "nat"}: return f"{row['rule']} is not {len(last)} whole numbers to a whole number"
     text, stated = said["statement"].get("left", {}), said["statement"].get("right", {})
     if said["parameters"] or said["statement"]["kind"] != "eq" or text != call((theorem[0], text.get("function", {}).get("name")), []) or stated.get("kind") != "bytes": return f"{row['theorem']} does not say that a text of its module is exactly some bytes"
     if bytes.fromhex(stated["hex"]) != shipped: return f"its bytes are not the ones {row['theorem']} states"
-    # The other theorem, whole: breaks(x...) = false, where breaks is not(rule(atMost(last, x)...) = rule(x...)).
-    kept = held.get(tuple(past["statement"].get("left", {}).get("function", {}).values()), [{}])[0]
-    own = [{"kind": "var", "name": p["name"]} for p in kept.get("parameters", [])]
-    clamps = kept.get("body", {}).get("value", {}).get("left", {}).get("arguments", [])
+    # The other theorem, whole: rule(x...) = table(atMost(last, x)...). Keeping a number twice is keeping it once, so whatever the table, a larger number gets the last one's answer.
     numbers = [{"kind": "var", "name": p["name"]} for p in past["parameters"]]
-    whole = (len({n['name'] for n in numbers}) == len({n['name'] for n in own}) == len(numbers) == len(own) == len(clamps) == len(last) and all(p["type"] == {"kind": "nat"} for p in past["parameters"] + kept["parameters"])
-             and past["statement"] == {"kind": "eq", "left": call((larger[0], kept["name"]), numbers), "right": {"kind": "bool", "value": False}}
-             and kept["body"] == {"kind": "not", "value": {"kind": "beq", "left": call(rule, clamps), "right": call(rule, own)}})
-    if not whole: return f"{row['larger']} does not say that {row['rule']} answers the same with each number kept to the last listed"
+    table = past["statement"].get("right", {})
+    clamps = table.get("arguments", [])
+    whole = (len({n["name"] for n in numbers}) == len(numbers) == len(clamps) == len(last) and all(p["type"] == {"kind": "nat"} for p in past["parameters"])
+             and past["statement"] == {"kind": "eq", "left": call(rule, numbers), "right": call(tuple(table.get("function", {}).values()), clamps)})
+    if not whole: return f"{row['kept']} does not say that {row['rule']} answers from each number kept to the last listed"
     for i, (clamp, n) in enumerate(zip(clamps, last), 1):
         most = held.get(tuple(clamp.get("function", {}).values()), [{}])[0]
         a, b = ([{"kind": "var", "name": p["name"]} for p in most.get("parameters", [])] + [None] * 2)[:2]
-        if most.get("body") != {"kind": "if", "condition": {"kind": "ble", "left": a, "right": b}, "then_value": a, "else_value": b} or a == b or clamp["arguments"][1:] != [own[i - 1]]: return f"{row['larger']} does not keep input {i} to a last number"
+        if most.get("body") != {"kind": "if", "condition": {"kind": "ble", "left": a, "right": b}, "then_value": a, "else_value": b} or a == b or clamp["arguments"][1:] != [numbers[i - 1]]: return f"{row['kept']} does not keep input {i} to a last number"
         stop = clamp["arguments"][0]
         stop = held.get(tuple(stop["function"].values()), [{}])[0].get("body") if stop["kind"] == "call" and not stop["arguments"] else stop
-        if stop != nat(n): return f"{row['larger']} keeps input {i} to another last number than the {n} listed"
+        if stop != nat(n): return f"{row['kept']} keeps input {i} to another last number than the {n} listed"
     if valued(snapshot, {"kind": "bytes", "hex": "31"}) != b"1": return f"prism-code cannot run the model {root} from App.dispatch, its app's entry"
     # The rule replaced by one decimal digit of its request's place, ones first: no digit is typed, and each request stands in its place.
     place = nat(0)
