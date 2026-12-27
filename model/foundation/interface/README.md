@@ -78,6 +78,15 @@ form and label (13, 14), select (16), stat (19), alert (22), empty (25).
 A wrong range changes an answer, and then the proof of the answer list fails. That guard is lost if someone
 regenerates the list without reading what changed in it.
 
+## Numbers past the last one listed
+
+What fixes the answers: for the numbers listed, the complete list; for all other numbers, the statement that every answer
+is given at listed numbers. Each rule first keeps its numbers to the last one listed (`SurfaceRulesLast::atMost`), and
+then answers. Lean proves both, and that keeping a number twice is keeping it once.
+
+It follows that a larger number gets the answer of the last one listed. That last step is the reader's: no single theorem
+states it.
+
 ## For coding agents
 
 [AGENTS.md](AGENTS.md) holds the rules R1 to R6 and the required order of work.

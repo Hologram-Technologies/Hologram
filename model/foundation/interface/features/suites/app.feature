@@ -43,5 +43,5 @@ Feature: app
   Scenario: What a component of a surface may hold, what text and action it may carry and which variant it may have are three rules, each stated as its complete list of answers, and a component or variant the model does not name gets the answer no
     Given the model in app/src/SurfaceRules.lex.tex
     When prism-code check has Lean's kernel prove the three theorems of each of SurfaceHoldAnswers, SurfaceCarryAnswers and SurfaceLookAnswers
-    Then each list is the rule's answer to every question, and a number past the last one listed changes no answer
+    Then each list is the rule's answer to every question, and each rule keeps every number to the last one listed before it answers
     And the shell's test surface-rules holds the names and digits of surface.mjs to the model, and asks the page every question

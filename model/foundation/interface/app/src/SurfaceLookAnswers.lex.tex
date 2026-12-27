@@ -32,19 +32,12 @@ theorem{
   axioms: []
 }
 
-definition{
-  name: breaksLargerLook,
-  parameters: [slot : Nat, variant : Nat],
-  result: Bool,
-  body: (not ((SurfaceRules::mayLook (SurfaceAnswersText::atMost (SurfaceRulesLast::lastSlot) slot) (SurfaceAnswersText::atMost (SurfaceRulesLast::lastVariant) variant)) =? (SurfaceRules::mayLook slot variant)))
-}
-
 theorem{
-  name: larger_numbers_change_no_look,
+  name: every_look_is_answered_at_listed_numbers,
   parameters: [slot : Nat, variant : Nat],
-  statement: ((breaksLargerLook slot variant) = false),
-  proof: linear_arithmetic{definitions: [SurfaceAnswersText::atMost, SurfaceRules::known, SurfaceRules::mayLook, SurfaceRules::slotAlert, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCard, SurfaceRules::slotInput, SurfaceRules::slotStat, SurfaceRules::slotUnknown, SurfaceRules::variantBrand, SurfaceRules::variantChip, SurfaceRules::variantDefault, SurfaceRules::variantDestructive, SurfaceRules::variantKnown, SurfaceRules::variantMuted, SurfaceRules::variantNone, SurfaceRules::variantOutline, SurfaceRules::variantSuccess, SurfaceRules::variantText, SurfaceRules::variantUnknown, SurfaceRulesLast::lastSlot, SurfaceRulesLast::lastVariant, breaksLargerLook]},
-  axioms: [Quot.sound, propext]
+  statement: ((SurfaceRules::mayLook slot variant) = (SurfaceRules::lookOf (SurfaceRulesLast::atMost (SurfaceRulesLast::lastSlot) slot) (SurfaceRulesLast::atMost (SurfaceRulesLast::lastVariant) variant))),
+  proof: reflexivity{},
+  axioms: []
 }
 
 definition{
@@ -58,7 +51,7 @@ theorem{
   name: an_unknown_look_answers_no,
   parameters: [slot : Nat, variant : Nat],
   statement: ((unknownLookAnswered slot variant) = false),
-  proof: linear_arithmetic{definitions: [SurfaceRules::known, SurfaceRules::mayLook, SurfaceRules::slotAlert, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCard, SurfaceRules::slotInput, SurfaceRules::slotStat, SurfaceRules::slotUnknown, SurfaceRules::variantBrand, SurfaceRules::variantChip, SurfaceRules::variantDefault, SurfaceRules::variantDestructive, SurfaceRules::variantKnown, SurfaceRules::variantMuted, SurfaceRules::variantNone, SurfaceRules::variantOutline, SurfaceRules::variantSuccess, SurfaceRules::variantText, SurfaceRules::variantUnknown, SurfaceRulesLast::lastSlot, SurfaceRulesLast::lastVariant, unknownLookAnswered]},
+  proof: linear_arithmetic{definitions: [SurfaceRules::known, SurfaceRules::lookOf, SurfaceRules::mayLook, SurfaceRules::slotAlert, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCard, SurfaceRules::slotInput, SurfaceRules::slotStat, SurfaceRules::slotUnknown, SurfaceRules::variantBrand, SurfaceRules::variantChip, SurfaceRules::variantDefault, SurfaceRules::variantDestructive, SurfaceRules::variantKnown, SurfaceRules::variantMuted, SurfaceRules::variantNone, SurfaceRules::variantOutline, SurfaceRules::variantSuccess, SurfaceRules::variantText, SurfaceRules::variantUnknown, SurfaceRulesLast::atMost, SurfaceRulesLast::lastSlot, SurfaceRulesLast::lastVariant, unknownLookAnswered]},
   axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}

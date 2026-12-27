@@ -444,10 +444,18 @@ definition{
 }
 
 definition{
-  name: mayHold,
+  name: holdOf,
   parameters: [parent : Nat, child : Nat],
   result: Nat,
   body: (if ((known child) && (parent <? (slotUnknown))) then (holdsKnown parent child) else 0),
+  executable: true
+}
+
+definition{
+  name: mayHold,
+  parameters: [parent : Nat, child : Nat],
+  result: Nat,
+  body: (holdOf (SurfaceRulesLast::atMost (SurfaceRulesLast::lastSlot) parent) (SurfaceRulesLast::atMost (SurfaceRulesLast::lastSlot) child)),
   executable: true
 }
 
@@ -460,10 +468,18 @@ definition{
 }
 
 definition{
-  name: mayCarry,
+  name: carryOf,
   parameters: [slot : Nat, text : Nat, action : Nat],
   result: Nat,
   body: (if (known slot) then (if (fieldsKnown slot text action) then 1 else 0) else 0),
+  executable: true
+}
+
+definition{
+  name: mayCarry,
+  parameters: [slot : Nat, text : Nat, action : Nat],
+  result: Nat,
+  body: (carryOf (SurfaceRulesLast::atMost (SurfaceRulesLast::lastSlot) slot) (SurfaceRulesLast::atMost (SurfaceRulesLast::lastField) text) (SurfaceRulesLast::atMost (SurfaceRulesLast::lastField) action)),
   executable: true
 }
 
@@ -476,10 +492,18 @@ definition{
 }
 
 definition{
-  name: mayLook,
+  name: lookOf,
   parameters: [slot : Nat, variant : Nat],
   result: Nat,
   body: (if ((known slot) && (variant <? (variantUnknown))) then (variantKnown slot variant) else 0),
+  executable: true
+}
+
+definition{
+  name: mayLook,
+  parameters: [slot : Nat, variant : Nat],
+  result: Nat,
+  body: (lookOf (SurfaceRulesLast::atMost (SurfaceRulesLast::lastSlot) slot) (SurfaceRulesLast::atMost (SurfaceRulesLast::lastVariant) variant)),
   executable: true
 }
 \end{semanticmodule}
