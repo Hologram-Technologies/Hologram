@@ -31,6 +31,48 @@ The owner's test for all of it, 2026-12-07: "we aim to abstract complexity and d
 So the person sees one box, one name and one line that says whether it can be used. The addresses, the evidence and
 the linked data are there for whoever opens them, and are never needed to get the answer.
 
+### Where Hologram is going: live screens
+
+The aim, added 2026-12-27, is that Hologram shows every app and every screen as a live picture of its model. The next
+table says what exists today.
+
+1. **Everything is an object.** An app, a screen, a saved moment: each is named by its own contents, so any device can
+   check that it has the right one.
+2. **Change the model and the screen follows.** By voice, by touch, or by asking Q. A change that does not hold is put
+   back, and the person is told.
+3. **Pick up anywhere.** The same workspace opens on any of the person's devices. They can step back through what
+   happened, moment by moment.
+4. **Hand it over.** Stuck on a game level or a coding task? Pass that moment to a person or an agent. They finish it
+   and send it back. The person chooses who, what they may do, and until when.
+5. **Yours stays yours.** Public things share one name everywhere. Personal things get a private name, and nothing goes
+   to another person unless the person they belong to says yes.
+
+The person sees four actions: step back, continue, share, hand over. Names, proofs and checks stay out of the way until
+someone opens them.
+
+**Where each part stands, 2026-12-27**
+
+| Part | Today |
+|---|---|
+| Some screens stated in the model and drawn from it | On main: AI settings and the agents' panels |
+| AI settings redraws when a change to its model is kept | On main. A version that lacks a needed part is put back, and the person is told |
+| What a screen part may hold, carry and look like, as rules in the model | In review (pull request #678), not merged, not yet fully proved. The page's lists are compared byte for byte with the model's by a test, not by the hosts gate. How the page reads them is tested, not proved |
+| The Session tab follows its model too | Planned. A draft outside this repository passes its test in Chromium, Firefox and WebKit |
+| App screens and the Linux screen through one checked path | Planned |
+| Step back, continue, hand over | Planned. On main, the game player already records each play's inputs; nothing plays them back yet |
+| Editing by voice | Planned, not designed |
+
+**Order of work**
+
+| Step | What the person gets | It is done when | Waits for |
+|---|---|---|---|
+| The signed release | Saving, Hologram's own start, the checked screen | The release is signed and its written tests pass | Its own work |
+| Rules for screens | Nothing visible: one source for what a screen may be | Lean proves the rules in CI, and the hand-written count falls | The last proofs |
+| The Session tab follows its model | Change that tab and see it at once | The test passes in three browsers | The rules for screens, and leave under rule G1 for its small hand-written part |
+| One path to the screen | App and Linux screens look and check alike | Nothing unchecked is drawn, within one screen refresh | The checked Linux screen |
+| Moments and passes | Step back, continue elsewhere, hand over | The old separate formats are gone, and no one can open more than before. Handing over is always the person's yes, each time | One path to the screen, the signed release, and a proved rule for who may open a moment |
+| Editing by voice | Say a change and see it | To be set | The Session tab |
+
 ## 1. The idea
 
 One record ties everything together, and it is the record Phase 1 already made: the **binding**.
