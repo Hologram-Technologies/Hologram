@@ -16,3 +16,15 @@ Feature: entry
     When prism-code build replays the two new vectors
     Then each answer is the bytes the vector states
     And this is replay, not proof: how a browser behaves is not shown, and the loader and its pin file stand behind the signed release
+
+  @AE-03 @build
+  Scenario: gethologram.ai and holohub.io draw one mark: each front page takes its circles from the model's one list of dots, and only whether a circle carries its size's class differs
+    Given the model in app/src/Sites.lex.tex and app/src/EntryProofs.lex.tex
+    When prism-code check proves its theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+
+  @AE-04 @open
+  Scenario: The two sites' front pages are the model's answers. Each committed page is compared with its answer byte for byte. The rest of a page's text, with the scripts inside it, is carried by the model as text: nothing is proved about it
+    Given the model in app/src/Sites.lex.tex
+    When pages.yml asks the built holo for each page
+    Then the committed page is that answer, byte for byte, or the run is refused
