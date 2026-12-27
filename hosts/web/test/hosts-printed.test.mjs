@@ -91,3 +91,27 @@ for (const [name, [change, says]] of Object.entries(cases)) test(`JavaScript ${n
   assert.equal(ok, says === null, out);
   if (says) assert.match(out, says);
 });
+
+// A printed file outside the hub's folders is in the repository's count. Were its carried decisions also in the hub's
+// total at the base alone, a hub file could gain as many unseen.
+test("the decisions a printed file carries leave no room for a hub file to grow", async (t) => {
+  const at = mkdtempSync(join(tmpdir(), "hosts-printed-"));
+  t.after(() => rmSync(at, { recursive: true, force: true }));
+  const put = (path, text) => { mkdirSync(dirname(join(at, path)), { recursive: true }); writeFileSync(join(at, path), text); };
+  const git = (...a) => run("git", ["-c", "core.autocrlf=false", "-c", "user.name=t", "-c", "user.email=t@example.invalid", ...a], { cwd: at });
+  const HUB = "tools/hub/x.mjs", hub = (n) => "if (a) b();\n".repeat(n);
+  const ledger = (n) => `[[capability]]\nid = "c"\n\n[[host]]\nfile = "${SELF}"\nbranches = ${self.branches}\nlines = ${self.lines}\nneeds = ["c"]\n\n[[host]]\nfile = "${HUB}"\nbranches = ${n}\nlines = ${n}\nneeds = ["c"]\n\n${rowOf(JS, (r) => r.replace("branches = 0", "branches = 1"))}`;
+  put("pc/package.json", '{"type":"module"}');
+  put("pc/src/blake3.mjs", `export * from ${JSON.stringify(blake3)};\n`);
+  put("pc/bin/prism-code.mjs", `console.log(JSON.stringify(process.argv[2] === "check" ? { ok: true } : { ok: true, summary: { answers: [{ response: ${JSON.stringify(JS)} }] } }));\n`);
+  mkdirSync(join(at, "tools/hub"), { recursive: true });
+  copyFileSync(gate, join(at, SELF));
+  for (const [path, text] of [[FILE, JS], ["m/app/src/Text.lex.tex", `${good.text}(line "if (a) b();")\n`], ["m/app/src/Rule.lex.tex", ""], ["m/app/src/Proofs.lex.tex", good.proofs], ["m/app/src/App.lex.tex", good.app], ["m/model/ids.toml", good.ids], [HUB, hub(1)], ["model/network/hub/model/hosts.toml", ledger(1)]]) put(path, text);
+  await git("init", "-q");
+  await git("add", "tools", "web", "m", "model");
+  await git("commit", "-qm", "base");
+  put(HUB, hub(2)); put("model/network/hub/model/hosts.toml", ledger(2));
+  const { stdout, code } = await run(python, ["-I", join(at, SELF), "--base", "HEAD"], { cwd: at, env: { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf8", PRISM_CODE_DIR: join(at, "pc") } }).catch((e) => e);
+  assert.equal(code, 1, stdout);
+  assert.match(stdout, /^ROSE {5}host branches 1 at HEAD, 2 now/m);
+});

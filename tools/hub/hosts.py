@@ -367,8 +367,9 @@ def main():
             # The gate itself is listed and counted exactly, but kept out of the total: it must grow when the owner's
             # rules do, and every change to it is a change to the gate that review sees.
             # Both sides are classified by this change's ledger: a file it newly marks generated is left out of the base
-            # too, so the reclassification moves nothing by itself and every branch added anywhere still shows.
-            was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF and (f not in generated or f.endswith(JAVASCRIPT)))
+            # too, so the reclassification moves nothing by itself and every branch added anywhere still shows. A
+            # generated file outside the hub is in repo_counts, on both sides, and in neither side here.
+            was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF and (f.startswith(SCOPE) or not r.get("generated")) and (f not in generated or f.endswith(JAVASCRIPT)))
             now = sum(n for f, n in counted.items() if f != SELF)
             if now > was: print(f"ROSE     host branches {was} at {ref}, {now} now: move the decision into LexLean"); bad += 1
             else: print(f"total    {now} host branches ({was} at {ref}; target {TARGET}, {now - TARGET} to go)")
