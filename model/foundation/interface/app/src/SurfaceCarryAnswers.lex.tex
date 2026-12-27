@@ -1,0 +1,65 @@
+\begin{lexlean}{SurfaceCarryAnswers}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{SurfaceAnswersText}
+\importmodule{SurfaceRules}
+\importmodule{SurfaceRulesLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: answersCarryFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (SurfaceAnswersText::digitText (SurfaceRules::mayCarry (prim quotient (prim quotient i ((SurfaceRulesLast::lastField) + 1) 0 : Nat) ((SurfaceRulesLast::lastField) + 1) 0 : Nat) (prim remainder (prim quotient i ((SurfaceRulesLast::lastField) + 1) 0 : Nat) ((SurfaceRulesLast::lastField) + 1) 0 : Nat) (prim remainder i ((SurfaceRulesLast::lastField) + 1) 0 : Nat))) (answersCarryFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: answersCarry,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim append (SurfaceAnswersText::numberText (SurfaceRulesLast::lastSlot)) (prim append 0x20 (prim append (SurfaceAnswersText::numberText (SurfaceRulesLast::lastField)) (prim append 0x20 (prim append (SurfaceAnswersText::numberText (SurfaceRulesLast::lastField)) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (answersCarryFrom 128 0) : Bytes),
+  axioms: []
+}
+
+theorem{
+  name: the_carry_list_is_every_answer,
+  parameters: [],
+  statement: ((answersCarry) = 0x3331203120310a3030303031303030313030303130303031303030313030303130313031303130313030303130303031303030313031303131313131303030313031303130313031303030313131313130313031303030313031303130313031303030313031303130313031303130313030303130313031303130313031303130303030303030),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaksLargerCarry,
+  parameters: [slot : Nat, text : Nat, action : Nat],
+  result: Bool,
+  body: (not ((SurfaceRules::mayCarry (SurfaceAnswersText::atMost (SurfaceRulesLast::lastSlot) slot) (SurfaceAnswersText::atMost (SurfaceRulesLast::lastField) text) (SurfaceAnswersText::atMost (SurfaceRulesLast::lastField) action)) =? (SurfaceRules::mayCarry slot text action)))
+}
+
+theorem{
+  name: larger_numbers_change_no_carry,
+  parameters: [slot : Nat, text : Nat, action : Nat],
+  statement: ((breaksLargerCarry slot text action) = false),
+  proof: linear_arithmetic{definitions: [SurfaceAnswersText::atMost, SurfaceRules::fieldsKnown, SurfaceRules::known, SurfaceRules::mayCarry, SurfaceRules::slotAlertDescription, SurfaceRules::slotAlertTitle, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCardDescription, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotHeading, SurfaceRules::slotInput, SurfaceRules::slotLabel, SurfaceRules::slotListItem, SurfaceRules::slotOption, SurfaceRules::slotStatLabel, SurfaceRules::slotStatValue, SurfaceRules::slotSubheading, SurfaceRules::slotText, SurfaceRules::slotUnknown, SurfaceRules::takesAction, SurfaceRules::takesText, SurfaceRulesLast::lastField, SurfaceRulesLast::lastSlot, breaksLargerCarry]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: unknownCarryAnswered,
+  parameters: [slot : Nat, text : Nat, action : Nat],
+  result: Bool,
+  body: (((SurfaceRulesLast::lastSlot) <=? slot) && (not ((SurfaceRules::mayCarry slot text action) =? 0)))
+}
+
+theorem{
+  name: an_unknown_carry_answers_no,
+  parameters: [slot : Nat, text : Nat, action : Nat],
+  statement: ((unknownCarryAnswered slot text action) = false),
+  proof: linear_arithmetic{definitions: [SurfaceRules::fieldsKnown, SurfaceRules::known, SurfaceRules::mayCarry, SurfaceRules::slotAlertDescription, SurfaceRules::slotAlertTitle, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCardDescription, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotHeading, SurfaceRules::slotInput, SurfaceRules::slotLabel, SurfaceRules::slotListItem, SurfaceRules::slotOption, SurfaceRules::slotStatLabel, SurfaceRules::slotStatValue, SurfaceRules::slotSubheading, SurfaceRules::slotText, SurfaceRules::slotUnknown, SurfaceRules::takesAction, SurfaceRules::takesText, SurfaceRulesLast::lastSlot, unknownCarryAnswered]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
