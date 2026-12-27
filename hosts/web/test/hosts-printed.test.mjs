@@ -18,7 +18,7 @@ const python = process.platform === "win32" ? "python" : "python3";
 const run = promisify(execFile);
 const SELF = "tools/hub/hosts.py", FILE = "web/rule.mjs";
 const JS = "export const rule = (a) => (a > 1 ? 2 : 3);\n"; // one branch, the model's
-const rowOf = (js, change = (x) => x) => change(`[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "m/app/src/Text.lex.tex"\ntheorem = "Proofs.same"\nprints = "file rule.mjs"\nkappa = "${kappa(new TextEncoder().encode(js))}"\n`);
+const rowOf = (js, change = (x) => x) => change(`[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "m/app/src/Text.lex.tex"\ntheorem = "Proofs.same"\nprints = "file rule.mjs"\nbranches = 0\nkappa = "${kappa(new TextEncoder().encode(js))}"\n`);
 const theorem = (statement) => `\\importmodule{Rule}\n\\importmodule{Text}\ntheorem{\n  name: same,\n  parameters: [a : Nat, b : Nat],\n  statement: ${statement},\n  proof: reflexivity{}\n}\n`;
 
 const good = {
@@ -66,6 +66,12 @@ const cases = {
   "edited by hand, its new hash written in the ledger, is refused": [{ js: JS.replace("> 1", "> 2"), row: rowOf(JS.replace("> 1", "> 2")) }, by("its bytes are not what m prints")],
   // The second condition alone is missing: the model is not proved now.
   "whose model prism-code does not prove is refused": [{ proved: false }, by("does not prove m")],
+  // Hand-written code carried through the model as text is not the model's.
+  "carrying a hand-written decision as text is refused at the count of none": [{ text: `${good.text}definition{\n  name: foot,\n  body: (line "if (a) b();")\n}\n` }, /^CARRIED {2}web\/rule\.mjs: ledger 0, but the model carries text with 1 decisions/m],
+  "carrying one as bytes is refused the same way": [{ text: `${good.text}definition{\n  name: foot,\n  body: 0x${Buffer.from("if (a) b();\n").toString("hex")}\n}\n` }, /^CARRIED {2}web\/rule\.mjs: ledger 0, but the model carries text with 1 decisions/m],
+  "carrying one through a module it imports is refused the same way": [{ text: `\\importmodule{App}\n${good.text}`, app: `${good.app}(line "while (a) b();")\n` }, /^CARRIED {2}web\/rule\.mjs: ledger 0, but the model carries text with 1 decisions/m],
+  "carrying one cut in two is refused the same way": [{ text: `${good.text}definition{\n  name: foot,\n  body: (cat "whi" "le (a) b();")\n}\n` }, /^CARRIED {2}web\/rule\.mjs: ledger 0, but the model carries text with 1 decisions/m],
+  "carrying one that the ledger counts is accepted": [{ text: `${good.text}(line "if (a) b();")\n`, row: rowOf(JS, (r) => r.replace("branches = 0", "branches = 1")) }, null],
   // A label in place of either.
   "with no theorem named is refused": [{ row: rowOf(JS, (r) => r.replace(/theorem.*\n/, "")) }, by("names its module")],
   "whose theorem the register does not claim is refused": [{ ids: 'spec = "template/2"\n' }, by("is no build ID's theorem")],

@@ -37,7 +37,8 @@ JavaScript is generated only when a LexLean model prints it (owner, 2026-12-27: 
 both itself, on every run, so no other job's skip, cache or label stands in for either: prism-code proves the whole model
 here, and the model's own answer is compared with the file's bytes. The theorem is held to one shape: the printed rule,
 read by the printed module, equals another module's rule for every input, and the printed module imports nothing that
-leads to that rule. What stays for review: that the printer writes what the reader reads. `node tools/place.mjs` puts
+leads to that rule. Only the rule is the model's: text the model merely carries to the file (its string and byte
+literals) is still hand-written, so the decisions in it stay counted, here and at the base. What stays for review: that the printer writes what the reader reads. `node tools/place.mjs` puts
 the models' shared files in place first (hub-hosts.yml).
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
@@ -70,6 +71,7 @@ def stored(text, path, holo_of):
     return len(found)
 SELF = "tools/hub/hosts.py"
 HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
+JAVASCRIPT = (".mjs", ".js")
 TARGET = 0
 # Third-party code kept byte-for-byte is imported, not ours to rewrite: it is cited, never counted.
 IMPORTED = ("/vendor/", "/node_modules/", "/.prism/", "/third_party/")
@@ -128,8 +130,12 @@ def area(p):
     parts = p.split("/")
     return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "model", "hosts", "services", "plugins") and len(parts) > 2 else parts[0]
 
+def printed_at(ref):
+    """The JavaScript the ledger at ref calls generated, by file: its rows."""
+    return {r["file"]: r for r in ledger_at(ref).get("host", []) if r.get("generated") and r["file"].endswith(JAVASCRIPT)}
+
 def held_at(ref, imported):
-    return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
+    return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated") and not r["file"].endswith(JAVASCRIPT)} | set(imported)
 
 def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset()):
     """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
@@ -144,10 +150,11 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
     cited = [p for p in imported if p.endswith(HOST) and mine(p)]
     # The ledger holds the κ the gate checks; it is not shipped.
     shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p not in LEDGERS and p not in allowed]
-    each = {p: count_text(read(p), p) for p in outside}
+    printed = printed_at(ref)
+    each = {p: carried(printed[p], ref) if p in printed else count_text(read(p), p) for p in outside}
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
-    return {"outside_files": len(outside), "outside_branches": sum(each.values()),
+    return {"outside_files": len([p for p in outside if p not in printed]), "outside_branches": sum(each.values()),
             "stored_kappa": sum(stored(read(p), p, lambda q: raw_at(ref, q)) for p in shipped),
             "imported_files": len(cited), "imported_branches": sum(count_text(read(p), p) for p in cited)}
 
@@ -237,6 +244,26 @@ def count_text(text, path):
     code = code_of(text, path)
     return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
 
+def reached(root, module, ref=None):
+    """The text of a model's module and of every module it imports, by name."""
+    out, todo = {}, [module]
+    while todo:
+        m = todo.pop()
+        if m in out: continue
+        out[m] = (raw_at(ref, f"{root}/app/src/{m.replace('.', '/')}.lex.tex") or b"").decode("utf-8")
+        todo += re.findall(r"\\importmodule\{([\w.]+)\}", out[m])
+    return out
+
+def carried(row, ref=None):
+    """The decisions in the text a model carries to a JavaScript file: its literals, each alone and all
+    joined, whichever shows more, so neither a split word nor two that touch hide one."""
+    root, _, inner = row["from"].partition("/app/src/")
+    text = "".join(reached(root, inner[:-len(".lex.tex")].replace("/", "."), ref).values())
+    out = []
+    for line, string, octets in re.findall(r'(\(line )?"((?:\\.|[^"\\])*)"|\b0x((?:[0-9a-fA-F]{2})+)\b', text):
+        out.append((bytes.fromhex(octets).decode("utf-8", "replace") if octets else json.loads(f'"{string}"')) + ("\n" if line else ""))
+    return max(sum(count_text(o, row["file"]) for o in out), count_text("".join(out), row["file"]))
+
 def prism(root, *args):
     """prism-code's own report for a command on the model at root, run now."""
     r = subprocess.run(["node", str(pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "bin" / "prism-code.mjs"), *args, "--json"], cwd=ROOT / root, capture_output=True, env={**os.environ, "PRISM_TELEMETRY": "0"})
@@ -250,7 +277,6 @@ def unprinted(f, row, checked={}):
     if not (inner.endswith(".lex.tex") and where and name and row.get("prints")): return "names its module (from), its theorem and the request that prints it (prints)"
     held = lambda p: (raw_at(None, f"{root}/{p}") or b"").decode("utf-8")
     module = lambda m: held(f"app/src/{m.replace('.', '/')}.lex.tex")
-    imports = lambda m: re.findall(r"\\importmodule\{([\w.]+)\}", module(m))
     printed = inner[:-len(".lex.tex")].replace("/", ".")
     register = tomllib.loads(held("model/ids.toml"))
     if register.get("spec") != "template/2" or not any(i.get("level") == "build" and row["theorem"] in i.get("theorems", []) for i in register.get("id", [])):
@@ -260,11 +286,7 @@ def unprinted(f, row, checked={}):
     inputs = [i.split(" : ")[0].strip() for i in stated[1].split(",") if i.strip()]
     rule = re.fullmatch(rf"\(\({re.escape(printed)}::\w+ \({re.escape(printed)}::(\w+)\) ([\w ]+)\) = \(([\w.]+)::\w+ ([\w ]+)\)\)", stated[2])
     if not rule or not inputs or rule[2].split() != inputs or rule[4].split() != inputs: return f"{row['theorem']} does not say that {printed}'s rule equals another module's rule for every input"
-    reach, todo = set(), [printed]
-    while todo:
-        m = todo.pop()
-        if m not in reach: reach.add(m); todo += imports(m)
-    if rule[3] in reach: return f"{printed} reaches {rule[3]}, so the theorem could compare that rule with itself"
+    if rule[3] in reached(root, printed): return f"{printed} reaches {rule[3]}, so the theorem could compare that rule with itself"
     text = re.search(r"definition\{\s*name: file,.*?\n\}", module(printed), re.S)
     if not text or f"({rule[1]})" not in text[0]: return f"{printed}.file does not print {rule[1]}, the rule the theorem is about"
     app = module("App")
@@ -299,14 +321,15 @@ def main():
     for f, (source, rev, h) in recorded_at(None).items():
         if not (source and rev and h): print(f"SOURCE   {f}: an imported file names its source, revision and SHA-256"); bad += 1
         if f.startswith(SCOPE): print(f"IMPORTED {f}: inside the hub's scope every file is the model's or counted"); bad += 1
-    counted = {f: (0 if is_test(f) or f in generated else branches(f)) for f in files}
+    counted = {f: (0 if is_test(f) else carried(rows[f]) if f in generated and f.endswith(JAVASCRIPT) else 0 if f in generated else branches(f)) for f in files}
     for f in sorted(generated):
         r, k = rows[f], kappa(f)
         check = ROOT / ".github" / "workflows" / str(r.get("checked_by", ""))
-        script_file = f.endswith((".mjs", ".js"))
+        script_file = f.endswith(JAVASCRIPT)
         if not (script_file or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, and JavaScript its model prints, are declared generated"); bad += 1
         why = unprinted(f, r) if script_file else None
         if why: print(f"UNPRINTED {f}: {why}"); bad += 1
+        elif script_file and r.get("branches") != carried(r): print(f"CARRIED  {f}: ledger {r.get('branches')}, but the model carries text with {carried(r)} decisions: they are still hand-written"); bad += 1
         if r.get("kappa") != k: print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {k}"); bad += 1
         if not script_file and (not check.is_file() or f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
             print(f"UNCHECKED {f}: checked_by must name a workflow that re-projects this file"); bad += 1
@@ -345,7 +368,7 @@ def main():
             # rules do, and every change to it is a change to the gate that review sees.
             # Both sides are classified by this change's ledger: a file it newly marks generated is left out of the base
             # too, so the reclassification moves nothing by itself and every branch added anywhere still shows.
-            was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF and f not in generated)
+            was = sum(r.get("branches", 0) for f, r in ledger(base.stdout).items() if f != SELF and (f not in generated or f.endswith(JAVASCRIPT)))
             now = sum(n for f, n in counted.items() if f != SELF)
             if now > was: print(f"ROSE     host branches {was} at {ref}, {now} now: move the decision into LexLean"); bad += 1
             else: print(f"total    {now} host branches ({was} at {ref}; target {TARGET}, {now - TARGET} to go)")
