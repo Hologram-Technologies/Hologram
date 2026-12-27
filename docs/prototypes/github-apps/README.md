@@ -4,6 +4,9 @@ A prototype, kept as a document. It registers no capability and claims none: not
 kernel judged any of it, and its results are measurements, not proofs. Where a model's output is used it is
 "projected", never "proved".
 
+The scripts and pages named here were removed on 2026-12-27. They are in git's history, last at commit
+`f4efa695a3a764a95099cf8108234cf8c912fad8`. The notes and results stay.
+
 ## What it does
 
 Given `owner/repo`, it reads the repository's files from GitHub in the tab, names each piece by its κ address
