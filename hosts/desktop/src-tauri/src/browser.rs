@@ -44,10 +44,13 @@ const PROFILE: [u8; 16] = *b"hologram-web-tab";
 pub(crate) struct Failure {
     pub(crate) code: String,
     pub(crate) message: String,
+    /// The sentence and the step the page shows for a machine's refusal, by number (`machine::told`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub(crate) said: Option<[u64; 2]>,
 }
 
 pub(crate) fn fail(code: &str, message: impl Into<String>) -> Failure {
-    Failure { code: code.into(), message: message.into() }
+    Failure { code: code.into(), message: message.into(), said: None }
 }
 
 type Done = Result<Value, Failure>;

@@ -11,14 +11,18 @@
 // machine, this plugin (hologram-hv keeps one record of the tiles shown per display): `machine_look` hands the page the
 // changed tiles as bytes, and a new viewer asks for the whole screen first.
 //
+// Each machine also has a name, the κ of its birth object (32 random bytes in the store), and its disk is saved in its
+// own folder under that name: on the guest's sync and before a sleep. A cold start, after the PC restarts too, opens at
+// the last save; a wake is checked against it. A guest that never syncs loses its unsaved writes if the app is killed.
+//
 // Where hologram-hv has no engine yet (anything but Linux on x86-64 today; Windows through WHP is hologram-compute
 // PR 202), every call is refused as `machine.failed` with that reason, never answered by a stand-in.
 
 use std::collections::HashMap;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Condvar, Mutex};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
 use tauri::{AppHandle, Manager, Runtime, Webview};
@@ -32,10 +36,26 @@ pub const COMMANDS: &[&str] = &[
     "machine_list", "machine_state", "machine_wake", "machine_sleep", "machine_stop", "machine_run", "machine_type",
     "machine_console", "machine_files", "machine_read", "machine_write", "machine_remove", "machine_look",
     "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward", "machine_prepare",
-    "machine_watch", "machine_watched", "machine_unwatch",
+    "machine_watch", "machine_watched", "machine_unwatch", "machine_start_without_sleep",
 ];
 
 type Done = Result<Value, Failure>;
+
+/// This app's own refusals: each one's name and its number in the table of `hvSay`. The engine numbers its own.
+pub const ABSENT: (&str, u64) = ("machine.absent", 3);
+pub const LIST: (&str, u64) = ("machine.list", 4);
+pub const FOLDER: (&str, u64) = ("machine.folder", 5);
+pub const IMAGE: (&str, u64) = ("machine.image", 6);
+pub const NETWORK: (&str, u64) = ("machine.network", 18);
+
+/// What is known of a refused start before there is a machine: Linux had not run, no try before, its image not known.
+pub const NO_MACHINE: [u64; 3] = [0, 0, 2];
+
+/// A refusal with the numbers of the sentence and the step the page shows, as hologram-hv's rules give them.
+pub(crate) fn told((code, number): (&str, u64), [ran, tries, image]: [u64; 3], message: impl Into<String>) -> Failure {
+    let sentence = hologram_hv_policy::hv_say::run(number, ran, tries);
+    Failure { said: Some([sentence, hologram_hv_policy::hv_say_step::run(sentence, image)]), ..fail(code, message) }
+}
 
 /// The backend that sleeps and wakes machines here: a snapshot carries its name, and wakes only on the same one.
 const BACKEND: &str = if cfg!(all(target_os = "linux", target_arch = "x86_64")) { "kvm" } else if cfg!(all(windows, target_arch = "x86_64")) { "whp" } else { "none" };
@@ -51,6 +71,17 @@ pub struct Record {
     /// When the host last started, as it was at the sleep (see `host_boot`).
     #[serde(default)]
     pub host_boot: Option<String>,
+    /// The machine's name: the κ of its birth object, 32 bytes from the system's random source kept in the store. A
+    /// record made before names is named once, on its first open; its identity dates from then. Its disk is saved
+    /// in its own folder under this name (`disk_dir`).
+    #[serde(default)]
+    pub name: Option<String>,
+    /// Sleeps Linux was started fresh over, oldest first: named so they are never lost, and not woken by themselves.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub left: Vec<String>,
+    /// Whether Linux answered, before its last sleep, that its files were written to its disk.
+    #[serde(default)]
+    pub written_out: bool,
 }
 
 /// When this host last started: Linux's boot id, or on Windows the start's time in seconds since 1970 (now less the
@@ -91,7 +122,106 @@ pub struct Machines {
     records: Mutex<HashMap<String, Record>>,
     live: Mutex<HashMap<String, Arc<Mutex<engine::Handle>>>>,
     watches: Mutex<HashMap<String, Arc<Watch>>>,
+    /// When the window was asked to close while a machine was still awake.
+    closing: Mutex<Option<Instant>>,
 }
+
+/// How long a second request to close changes nothing: a double click must not lose what is being saved.
+const ASK_AGAIN: Duration = Duration::from_secs(3);
+
+/// The longest a closing window is held: the time Linux has to write its files, and the sleep itself.
+const CLOSE_LIMIT: Duration = Duration::from_secs(45);
+
+/// Whether a closing window is held so that each machine still awake is put to sleep, or the app ends now, as
+/// hologram-hv's rule `hvClosing` says. `waited`: how long ago closing was first asked for; `again`: asked once more.
+pub fn hold_closing(awake: usize, waited: Option<Duration>, again: bool) -> bool {
+    let (late, early) = (waited.is_some_and(|t| t >= CLOSE_LIMIT), waited.is_some_and(|t| t < ASK_AGAIN));
+    hologram_hv_policy::hv_closing::run(awake as u64, late.into(), again.into(), early.into()) == 1
+}
+
+/// The machines not asleep. One that is busy, or being made, counts: nobody can say it is asleep.
+fn awake(machines: &Machines) -> usize {
+    let Ok(live) = machines.live.try_lock() else { return 1 };
+    live.values().filter(|h| h.try_lock().map_or(true, |m| m.state() != "asleep")).count()
+}
+
+/// The window was asked to close: whether it may. While a machine is awake it may not: the window says so, each
+/// machine is put to sleep, and the app then ends by itself, at the latest when the limit has passed.
+pub fn may_close<R: Runtime>(app: &AppHandle<R>) -> bool {
+    let machines = app.state::<Machines>();
+    let mut since = machines.closing.lock().unwrap_or_else(|e| e.into_inner());
+    let (up, waited) = (awake(&machines), since.map(|t| t.elapsed()));
+    if !hold_closing(up, waited, waited.is_some()) {
+        if up > 0 {
+            end_now();
+        }
+        return true;
+    }
+    if waited.is_some() {
+        return false;
+    }
+    *since = Some(Instant::now());
+    drop(since);
+    if let Some(main) = app.get_webview_window("main") {
+        let _ = main.set_title(CLOSING_WORDS);
+        let _ = main.eval(&format!("document.body.append(Object.assign(document.createElement('div'),{{role:'status',textContent:{},style:'position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;background:#1f1f1e;color:#eee;font:16px system-ui;white-space:pre-line;text-align:center'}}));setTimeout(()=>document.body.lastElementChild.textContent+='\\n'+{},{})", json!(CLOSING_WORDS), json!(CLOSING_AGAIN), ASK_AGAIN.as_millis()));
+    }
+    // The limit's own clock. It asks nothing and waits for nothing: neither the sleep, a lock nor the page can hold it.
+    std::thread::spawn(|| {
+        std::thread::sleep(CLOSE_LIMIT);
+        end_now();
+    });
+    let app = app.clone();
+    std::thread::spawn(move || {
+        let machines = app.state::<Machines>();
+        let live: Vec<_> = machines.live.lock().unwrap_or_else(|e| e.into_inner()).iter().map(|(id, h)| (id.clone(), h.clone())).collect();
+        for (id, h) in live {
+            let app = app.clone();
+            std::thread::spawn(move || {
+                unwatch(&app, &id);
+                let mut m = h.lock().unwrap_or_else(|e| e.into_inner());
+                if m.state() == "asleep" {
+                    return;
+                }
+                // A sleep that fails leaves the machine awake, so the window is held until the limit.
+                if let Ok(slept) = m.sleep(true) {
+                    let _ = remember(&app, &id, &slept);
+                }
+            });
+        }
+        loop {
+            std::thread::sleep(Duration::from_millis(100));
+            let since = *machines.closing.lock().unwrap_or_else(|e| e.into_inner());
+            if !hold_closing(awake(&machines), since.map(|t| t.elapsed()), false) {
+                app.exit(0);
+                return;
+            }
+        }
+    });
+    false
+}
+
+/// Ends the program at once. The system ends every thread, whatever it waits for; an ordinary exit first runs the
+/// program's own ending, which a thread held in a disk write can hold too. Every save in the store and the disk folder
+/// is made whole by a rename, so a stop here leaves the last whole one.
+fn end_now() -> ! {
+    #[cfg(windows)]
+    {
+        extern "system" {
+            fn GetCurrentProcess() -> *mut std::ffi::c_void;
+            fn TerminateProcess(process: *mut std::ffi::c_void, code: u32) -> i32;
+        }
+        // SAFETY: the first gives this process's own constant handle; the second takes it and an exit code.
+        unsafe { TerminateProcess(GetCurrentProcess(), 0) };
+    }
+    std::process::exit(0)
+}
+
+/// What a closing window says while Linux is put to sleep.
+const CLOSING_WORDS: &str = "Saving Linux. This window closes by itself.";
+
+/// What it adds once a second request ends it.
+const CLOSING_AGAIN: &str = "Press close again to stop waiting. What is not saved is then lost.";
 
 /// One page watching a machine's screen (`machine_watch`): `stop` ends it; `taken` is whether the page has taken the
 /// last look sent, so at most one is on its way and a slow page gets the newest tiles, never a queue of old ones.
@@ -134,46 +264,102 @@ fn unwatch<R: Runtime>(app: &AppHandle<R>, id: &str) {
     }
 }
 
-/// The snapshot to wake from: the one the page names, else the record's own when this backend made it. The record's
-/// own is not woken when the host has started again since its sleep (`boot`, this start's `host_boot`): the machine
-/// then boots from its base.
-pub fn wake_from(record: &Record, asked: Option<&str>, backend: &str, boot: Option<&str>) -> Result<Option<String>, Failure> {
-    let restarted = matches!((record.host_boot.as_deref(), boot), (Some(then), Some(now)) if !same_boot(then, now));
-    if restarted && (asked.is_none() || asked == record.snapshot.as_deref()) {
-        return Ok(None);
+/// The sleep to wake, or none and the number of the sentence that says why Linux starts from its disk although it had
+/// slept (0: it had not). hologram-hv's rules decide: `hvWake` from whose sleep it is and whether this computer
+/// restarted since (`boot`, this start's `host_boot`), then `hvWakeDo` with what the page named.
+pub fn wake_from(record: &Record, asked: Option<&str>, backend: &str, boot: Option<&str>) -> Result<(Option<String>, u64), Failure> {
+    if record.snapshot.is_none() && asked.is_none() {
+        return Ok((None, 0));
     }
-    if let Some(asked) = asked {
-        if record.snapshot.as_deref() == Some(asked) && record.backend.as_deref().is_some_and(|b| b != backend) {
-            return Err(fail("machine.failed", format!("{asked} was slept by {}, and this computer wakes with {backend}", record.backend.as_deref().unwrap_or("?"))));
-        }
-        return Ok(Some(asked.to_string()));
+    let named = asked.map_or(0, |a| if record.snapshot.as_deref() == Some(a) { 1 } else { 2 });
+    let restarted = record.host_boot.as_deref().zip(boot).map_or(2, |(then, now)| u64::from(!same_boot(then, now)));
+    let answer = hologram_hv_policy::hv_wake::run(u64::from(record.backend.as_deref() == Some(backend)), restarted);
+    match hologram_hv_policy::hv_wake_do::run(named, answer) {
+        0 => Ok((record.snapshot.clone(), 0)),
+        1 => Ok((None, answer)),
+        _ => Err(fail("machine.call", "a sleep was named that is not this machine's last")),
     }
-    Ok(match (&record.snapshot, &record.backend) {
-        (Some(s), Some(b)) if b == backend => Some(s.clone()),
-        _ => None,
-    })
 }
 
 fn folder<R: Runtime>(app: &AppHandle<R>) -> Result<PathBuf, Failure> {
-    let dir = app.path().app_data_dir().map_err(|e| fail("machine.failed", format!("no data folder: {e}")))?.join("machines");
-    std::fs::create_dir_all(dir.join("store")).map_err(|e| fail("machine.failed", format!("{}: {e}", dir.display())))?;
+    let dir = app.path().app_data_dir().map_err(|e| told(FOLDER, NO_MACHINE, format!("no data folder: {e}")))?.join("machines");
+    std::fs::create_dir_all(dir.join("store")).map_err(|e| told(FOLDER, NO_MACHINE, format!("{}: {e}", dir.display())))?;
     Ok(dir)
+}
+
+/// A machine's own disk folder, in the app's data folder (`machines`, never the cache), under its name.
+pub fn disk_folder(machines: &Path, name: &str) -> PathBuf {
+    machines.join("disks").join(name.replace(':', "-"))
+}
+
+/// The one sentence the person sees when their machines can't be read: nothing was changed, so trying again is safe.
+const KEPT: &str = "Your Linux files could not be opened. Nothing was changed.";
+
+/// The records kept at `path`: none when there is no list yet. A list that is there but can't be read is refused and
+/// left exactly as it is: read as empty, the next save would write over the person's machines and their sleeps.
+fn read_records(path: &Path) -> Result<HashMap<String, Record>, Failure> {
+    match std::fs::read(path) {
+        Err(e) if e.kind() == std::io::ErrorKind::NotFound => Ok(HashMap::new()),
+        Err(_) => Err(told(LIST, NO_MACHINE, KEPT)),
+        Ok(bytes) => serde_json::from_slice(&bytes).map_err(|_| told(LIST, NO_MACHINE, KEPT)),
+    }
+}
+
+/// Writes the records beside the list, makes them durable, then puts them in its place with one rename: a stop at any
+/// moment leaves either the old list whole or the new one whole.
+fn write_records(path: &Path, records: &HashMap<String, Record>) -> Result<(), Failure> {
+    use std::io::Write;
+    let bytes = serde_json::to_vec_pretty(records).map_err(|e| told(FOLDER, NO_MACHINE, e.to_string()))?;
+    let beside = path.with_extension("json.new");
+    let failed = |e: std::io::Error| told(FOLDER, NO_MACHINE, format!("{}: {e}", path.display()));
+    let mut file = std::fs::File::create(&beside).map_err(failed)?;
+    file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(failed)?;
+    drop(file);
+    std::fs::rename(&beside, path).map_err(failed)
+}
+
+/// Names `base` as the record's base. A record that holds a sleep is never replaced: its sleep names the person's
+/// Linux, so another base is refused and the record kept as it is.
+fn rebase(record: &mut Record, base: &str) -> Result<(), Failure> {
+    match (record.base == base, record.snapshot.is_some()) {
+        (true, _) => Ok(()),
+        (false, true) => {
+            eprintln!("hologram machine: kept on its base {}, not {base}", record.base);
+            Err(told(("sleep.image", 11), NO_MACHINE, "This Linux was made from another version, so it was not opened. Nothing was changed, and your files are still stored on this computer. You can choose another Linux from the menu."))
+        }
+        (false, false) => {
+            *record = Record { base: base.to_string(), ..Record::default() };
+            Ok(())
+        }
+    }
+}
+
+/// The record `id` wakes from, made from `asked` (the base the page names) only when there is none yet. A machine
+/// that has a record opens from its own base: the page names the release's base on every call, which is no choice by
+/// the person, so a newer release never replaces a person's Linux. Starting fresh from another base is its own word,
+/// which no page sends yet (`rebase`).
+fn record_for(records: &mut HashMap<String, Record>, id: &str, asked: Option<&str>) -> Result<Record, Failure> {
+    let record = records.entry(id.to_string()).or_default();
+    if let (true, Some(base)) = (record.base.is_empty(), asked) {
+        rebase(record, base)?;
+    }
+    if record.base.is_empty() {
+        records.remove(id);
+        return Err(fail("machine.call", format!("machine {id} has no base: name its base κ")));
+    }
+    Ok(record.clone())
 }
 
 fn load_records<R: Runtime>(app: &AppHandle<R>, machines: &Machines) -> Result<(), Failure> {
     let mut records = machines.records.lock().unwrap();
     if records.is_empty() {
-        if let Ok(bytes) = std::fs::read(folder(app)?.join("machines.json")) {
-            *records = serde_json::from_slice(&bytes).unwrap_or_default();
-        }
+        *records = read_records(&folder(app)?.join("machines.json"))?;
     }
     Ok(())
 }
 
 fn save_records<R: Runtime>(app: &AppHandle<R>, machines: &Machines) -> Result<(), Failure> {
-    let path = folder(app)?.join("machines.json");
-    let bytes = serde_json::to_vec_pretty(&*machines.records.lock().unwrap()).map_err(|e| fail("machine.failed", e.to_string()))?;
-    std::fs::write(&path, bytes).map_err(|e| fail("machine.failed", format!("{}: {e}", path.display())))
+    write_records(&folder(app)?.join("machines.json"), &machines.records.lock().unwrap())
 }
 
 /// Whether the caller is Hologram's own window: the model, not this function, decides what that means for the call.
@@ -211,25 +397,29 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     let machines = app.state::<Machines>();
     load_records(app, &machines)?;
     let id = id_of(body)?;
-    if let Some(h) = machines.live.lock().unwrap().get(&id) {
+    // Held from the question, through the making, to the answer: two first calls for one machine at the same moment
+    // make one engine, not two. The list changes only at the end, so a call that broke off leaves it whole.
+    let mut live = machines.live.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some(h) = live.get(&id) {
         return Ok((id, h.clone()));
     }
-    let record = {
-        let mut records = machines.records.lock().unwrap();
-        let record = records.entry(id.clone()).or_default();
-        if let Some(base) = text(body, "base") {
-            if record.base != base {
-                *record = Record { base: base.to_string(), ..Record::default() };
-            }
-        }
-        if record.base.is_empty() {
-            records.remove(&id);
-            return Err(fail("machine.call", format!("machine {id} has no base: name its base κ")));
-        }
-        record.clone()
-    };
-    let snapshot = wake_from(&record, text(body, "snapshot"), BACKEND, host_boot().as_deref())?;
+    let record = record_for(&mut machines.records.lock().unwrap(), &id, text(body, "base"))?;
+    let (snapshot, from_disk) = wake_from(&record, text(body, "snapshot"), BACKEND, host_boot().as_deref())?;
     let dir = folder(app)?;
+    // `hvName`: a machine keeps its name, one without gets it now, and a name that is no κ is refused, never a path.
+    let has = record.name.as_deref().map_or(0, |n| if n.strip_prefix("blake3:").is_some_and(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit())) { 1 } else { 2 });
+    let name = match (hologram_hv_policy::hv_name::run(has), record.name) {
+        (0, Some(name)) => name,
+        (1, _) => {
+            let name = engine::born(&dir.join("store"))?;
+            if let Some(r) = machines.records.lock().unwrap().get_mut(&id) {
+                r.name = Some(name.clone());
+            }
+            save_records(app, &machines)?;
+            name
+        }
+        _ => return Err(told(LIST, NO_MACHINE, KEPT)),
+    };
     // A base the release publishes is opened as the one this app's import made of it (machine_prepare).
     #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
     let opened = crate::machine_base::local_of(&dir, &record.base).unwrap_or_else(|| record.base.clone());
@@ -242,8 +432,11 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     let made = engine::Handle::new(Settings {
         store: dir.join("store"),
         scratch: app.path().app_cache_dir().map(|d| d.join("machines")).unwrap_or_else(|_| std::env::temp_dir()),
+        disk_dir: disk_folder(&dir, &name),
+        last_sleep: record.snapshot.clone(),
         base: opened,
         snapshot,
+        from_disk,
         memory_mib: number(body, "memory").unwrap_or(2048),
         vcpus: number(body, "vcpus").unwrap_or(4) as u32,
         display: size,
@@ -259,7 +452,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
         }
     }))?;
     let h = Arc::new(Mutex::new(made));
-    machines.live.lock().unwrap().insert(id.clone(), h.clone());
+    live.insert(id.clone(), h.clone());
     save_records(app, &machines)?;
     Ok((id, h))
 }
@@ -281,10 +474,17 @@ async fn with<R: Runtime, T: Send + 'static>(
     .map_err(|e| fail("machine.failed", e.to_string()))?
 }
 
-fn remember<R: Runtime>(app: &AppHandle<R>, id: &str, snapshot: &str) -> Result<(), Failure> {
+/// Keeps `snapshot` as the machine's last sleep. When Linux had been started fresh over an earlier sleep (`left`), that
+/// sleep's name is kept beside it: its objects are still in the store, so it can be offered later.
+fn remember<R: Runtime>(app: &AppHandle<R>, id: &str, slept: &Value) -> Result<(), Failure> {
     let machines = app.state::<Machines>();
+    let Some(snapshot) = slept.get("snapshot").and_then(Value::as_str) else { return Ok(()) };
+    let said = |what: &str| slept.get(what) == Some(&Value::Bool(true));
     if let Some(r) = machines.records.lock().unwrap().get_mut(id) {
+        let earlier = r.snapshot.take().filter(|old| hologram_hv_policy::hv_sleep_kept::run(said("left").into(), u64::from(old == snapshot)) == 1);
+        r.left.extend(earlier);
         r.snapshot = Some(snapshot.to_string());
+        r.written_out = said("written_out");
         r.backend = Some(BACKEND.to_string());
         r.host_boot = host_boot();
     }
@@ -312,7 +512,7 @@ pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, b
 pub async fn machine_prepare<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, body: Value) -> Done {
     if !engine::available() {
         let (_, why) = engine::engine(false, true);
-        return Err(fail("machine.failed", why.unwrap_or("no hypervisor here")));
+        return Err(told(ABSENT, NO_MACHINE, why.unwrap_or("no hypervisor here")));
     }
     prepare(app, body).await
 }
@@ -348,15 +548,20 @@ pub async fn machine_wake<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
     with(app, webview, body, |m, own, _| m.wake(own)).await.map(|(_, w)| w)
 }
 
+/// Linux started from its disk after its last sleep was refused, on the person's word: hologram-hv's `hvStartWithout`
+/// decides whether that may be done.
+#[tauri::command]
+pub async fn machine_start_without_sleep<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
+    with(app, webview, body, |m, own, _| m.start_without_sleep(own)).await.map(|(_, w)| w)
+}
+
 #[tauri::command]
 pub async fn machine_sleep<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
     if let Ok(id) = id_of(&body) {
         unwatch(&app, &id);
     }
     let (id, slept) = with(app.clone(), webview, body, |m, own, _| m.sleep(own)).await?;
-    if let Some(label) = slept.get("snapshot").and_then(Value::as_str) {
-        remember(&app, &id, label)?;
-    }
+    remember(&app, &id, &slept)?;
     Ok(slept)
 }
 
@@ -560,8 +765,15 @@ pub async fn machine_unforward<R: Runtime>(app: AppHandle<R>, webview: Webview<R
 pub struct Settings {
     pub store: PathBuf,
     pub scratch: PathBuf,
+    /// The machine's own disk folder: its last saved disk (the mark), saved on the guest's sync and before a sleep.
+    /// hologram-hv opens a cold start at that save and checks a wake against it.
+    pub disk_dir: PathBuf,
+    /// The machine's last sleep: a disk folder with no save yet opens as that sleep left the disk.
+    pub last_sleep: Option<String>,
     pub base: String,
     pub snapshot: Option<String>,
+    /// The sentence for a start from the disk although it had slept (`wake_from`); 0 for none.
+    pub from_disk: u64,
     pub memory_mib: u64,
     pub vcpus: u32,
     pub display: Option<(u32, u32)>,
@@ -588,10 +800,11 @@ mod engine {
     use hologram_hv::{Input, Machine, MachineError, Snapshot, Window};
     use serde_json::{json, Value};
 
-    use super::{fail, Failure, Settings};
+    use super::{fail, told, Failure, Settings, NO_MACHINE};
 
-    fn failed(e: MachineError) -> Failure {
-        fail(e.code(), e.to_string())
+    /// The engine's refusal, with what its machine knows of it (read right after the refusal).
+    fn failed(m: &NativeMachine, e: MachineError) -> Failure {
+        told((e.code(), e.number()), [m.refused_ran, m.refused_tries, m.refused_image], e.to_string())
     }
 
     fn window(own: bool) -> Window {
@@ -604,9 +817,9 @@ mod engine {
 
     /// Why the hypervisor cannot be used, as the person can act on it.
     #[cfg(target_os = "linux")]
-    const ABSENT: &str = "no hypervisor here: /dev/kvm is missing or not open to this user (the kvm group)";
+    const ABSENT: &str = "This computer cannot run Linux yet: /dev/kvm is missing, or this user may not open it (the kvm group).";
     #[cfg(windows)]
-    const ABSENT: &str = "no hypervisor here: turn on Windows Hypervisor Platform in Windows Features, then restart";
+    const ABSENT: &str = "This computer cannot run Linux yet: turn on Windows Hypervisor Platform in Windows Features, then restart.";
 
     pub fn available() -> bool {
         #[cfg(target_os = "linux")]
@@ -624,7 +837,19 @@ mod engine {
         }
     }
 
-    pub struct Handle(NativeMachine);
+    /// A new machine's name: 32 bytes from the system's random source (never a clock, a count or a process id), put in
+    /// the store and named by the BLAKE3 of the whole bytes.
+    pub fn born(store: &std::path::Path) -> Result<String, Failure> {
+        let mut bytes = [0u8; 32];
+        getrandom::fill(&mut bytes).map_err(|e| fail("machine.failed", format!("no random source: {e}")))?;
+        let digest = *blake3::hash(&bytes).as_bytes();
+        let pack = hologram_hv::pack::PackStore::open(store).map_err(|e| fail("machine.failed", format!("{}: {e}", store.display())))?;
+        pack.put_hashed(&digest, &bytes).map_err(|e| fail("machine.failed", format!("birth object: {e:?}")))?;
+        Ok(format!("blake3:{}", blake3::Hash::from(digest).to_hex()))
+    }
+
+    /// The machine, and the sentence for this app's start of it from its disk though it had slept (`wake_from`), or 0.
+    pub struct Handle(NativeMachine, u64);
 
     /// Whether the guest has finished a frame (hologram-hv's screen, waited on).
     pub struct Frames(hologram_hv::virtio::gpu::Display);
@@ -638,14 +863,17 @@ mod engine {
     impl Handle {
         pub fn new(s: Settings) -> Result<Self, Failure> {
             if !available() {
-                return Err(fail("machine.failed", ABSENT));
+                return Err(told(super::ABSENT, NO_MACHINE, ABSENT));
             }
-            let base = hv::load_base(&s.store, &label(&s.base)?).map_err(failed)?;
-            let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, display: s.display, allow: s.allow, ..Config::default() };
-            Ok(Self(match s.snapshot {
+            let base = hv::load_base(&s.store, &label(&s.base)?).map_err(|e| told((e.code(), e.number()), NO_MACHINE, e.to_string()))?;
+            // The image is this machine's own: its disk folder carries its name, and another base makes a new record, with
+            // a new name and so a new folder (`rebase`).
+            let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, disk_dir: Some(s.disk_dir), last_sleep: s.last_sleep.as_deref().map(label).transpose()?, image: Some(base.disk), display: s.display, allow: s.allow, ..Config::default() };
+            let machine = match s.snapshot {
                 Some(snap) => NativeMachine::from_snapshot(cfg, base, label(&snap)?),
                 None => NativeMachine::new(cfg, base),
-            }))
+            };
+            Ok(Self(machine, s.from_disk))
         }
 
         pub fn state(&self) -> String {
@@ -659,38 +887,48 @@ mod engine {
         }
 
         pub fn wake(&mut self, own: bool) -> Result<Value, Failure> {
-            let w = self.0.wake(window(own), None).map_err(failed)?;
-            Ok(json!({ "restored": w.restored, "ms": w.ms }))
+            let asleep = self.0.state() == State::Asleep;
+            let w = self.0.wake(window(own), None).map_err(|e| failed(&self.0, e))?;
+            // Why Linux was started from its disk though it had slept: the engine's words, or the number of the app's.
+            let from_disk = asleep && !w.restored;
+            Ok(json!({ "restored": w.restored, "ms": w.ms, "fresh": self.0.fresh.filter(|_| from_disk), "from_disk": if from_disk { self.1 } else { 0 } }))
+        }
+
+        pub fn start_without_sleep(&mut self, own: bool) -> Result<Value, Failure> {
+            let w = self.0.start_without_sleep(window(own)).map_err(|e| failed(&self.0, e))?;
+            Ok(json!({ "restored": w.restored, "ms": w.ms, "fresh": self.0.fresh, "from_disk": 0 }))
         }
 
         pub fn sleep(&mut self, own: bool) -> Result<Value, Failure> {
-            let s = self.0.sleep(window(own)).map_err(failed)?;
-            Ok(json!({ "snapshot": s.label.as_str(), "ms": s.ms, "bytes_written": s.stats.bytes_written, "pages_hashed": s.stats.pages_hashed }))
+            let left = self.0.fresh.is_some() || self.1 != 0;
+            let s = self.0.sleep(window(own)).map_err(|e| failed(&self.0, e))?;
+            self.1 = 0;
+            Ok(json!({ "snapshot": s.label.as_str(), "left": left, "written_out": self.0.written_out, "ms": s.ms, "bytes_written": s.stats.bytes_written, "pages_hashed": s.stats.pages_hashed }))
         }
 
         pub fn stop(&mut self, own: bool) -> Result<(), Failure> {
-            self.0.stop(window(own)).map_err(failed)
+            self.0.stop(window(own)).map_err(|e| failed(&self.0, e))
         }
 
         pub fn run(&mut self, own: bool, command: &str, cwd: &str, timeout_ms: u64) -> Result<Value, Failure> {
-            let o = self.0.run(window(own), command, cwd, Duration::from_millis(timeout_ms)).map_err(failed)?;
+            let o = self.0.run(window(own), command, cwd, Duration::from_millis(timeout_ms)).map_err(|e| failed(&self.0, e))?;
             Ok(json!({ "stdout": String::from_utf8_lossy(&o.stdout), "stderr": String::from_utf8_lossy(&o.stderr), "code": o.exit_code }))
         }
 
         pub fn type_keys(&mut self, own: bool, bytes: &[u8]) -> Result<(), Failure> {
-            self.0.type_keys(window(own), bytes).map_err(failed)
+            self.0.type_keys(window(own), bytes).map_err(|e| failed(&self.0, e))
         }
 
         pub fn console(&mut self, own: bool) -> Result<Vec<u8>, Failure> {
-            self.0.console(window(own)).map_err(failed)
+            self.0.console(window(own)).map_err(|e| failed(&self.0, e))
         }
 
         pub fn listen(&self, own: bool, listener: hologram_hv::Listener) -> Result<u64, Failure> {
-            self.0.listen(window(own), listener).map_err(failed)
+            self.0.listen(window(own), listener).map_err(|e| failed(&self.0, e))
         }
 
         pub fn list_files(&mut self, own: bool, path: &str) -> Result<Value, Failure> {
-            let entries = self.0.list_files(window(own), path).map_err(failed)?;
+            let entries = self.0.list_files(window(own), path).map_err(|e| failed(&self.0, e))?;
             Ok(match entries {
                 Some(es) => Value::Array(es.into_iter().map(|e| json!({ "name": e.name, "dir": e.dir, "bytes": e.bytes })).collect()),
                 None => Value::Null,
@@ -698,19 +936,19 @@ mod engine {
         }
 
         pub fn read_file(&mut self, own: bool, path: &str) -> Result<Option<Vec<u8>>, Failure> {
-            self.0.read_file(window(own), path).map_err(failed)
+            self.0.read_file(window(own), path).map_err(|e| failed(&self.0, e))
         }
 
         pub fn write_file(&mut self, own: bool, path: &str, data: &[u8]) -> Result<(), Failure> {
-            self.0.write_file(window(own), path, data).map_err(failed)
+            self.0.write_file(window(own), path, data).map_err(|e| failed(&self.0, e))
         }
 
         pub fn remove_file(&mut self, own: bool, path: &str) -> Result<bool, Failure> {
-            self.0.remove_file(window(own), path).map_err(failed)
+            self.0.remove_file(window(own), path).map_err(|e| failed(&self.0, e))
         }
 
         pub fn look(&mut self, own: bool, whole: bool) -> Result<Vec<u8>, Failure> {
-            let f = self.0.look(window(own), whole).map_err(failed)?;
+            let f = self.0.look(window(own), whole).map_err(|e| failed(&self.0, e))?;
             let mut out = Vec::with_capacity(52 + f.rects.len() * 16 + f.pixels.len());
             let p = f.pointer;
             for n in [f.width, f.height, f.format, f.rects.len() as u32, u32::from(p.visible), p.x, p.y, p.hot_x, p.hot_y] {
@@ -728,7 +966,7 @@ mod engine {
         }
 
         pub fn pointer_image(&mut self, own: bool) -> Result<Vec<u8>, Failure> {
-            self.0.pointer_image(window(own)).map_err(failed)
+            self.0.pointer_image(window(own)).map_err(|e| failed(&self.0, e))
         }
 
         /// The running machine's frame signal, held apart from the handle so a wait never holds its lock.
@@ -745,7 +983,7 @@ mod engine {
         }
 
         pub fn screen(&mut self, own: bool, width: u32, height: u32) -> Result<(), Failure> {
-            self.0.screen(window(own), width, height).map_err(failed)
+            self.0.screen(window(own), width, height).map_err(|e| failed(&self.0, e))
         }
 
         pub fn input(&mut self, own: bool, b: &Value) -> Result<(), Failure> {
@@ -760,15 +998,15 @@ mod engine {
                 _ => None,
             }
             .ok_or_else(|| fail("machine.call", "an input event is a key, button, move or wheel with its numbers"))?;
-            self.0.input(window(own), input).map_err(failed)
+            self.0.input(window(own), input).map_err(|e| failed(&self.0, e))
         }
 
         pub fn forward(&mut self, own: bool, guest: u16, host: u16) -> Result<u16, Failure> {
-            self.0.forward(window(own), guest, host).map_err(failed)
+            self.0.forward(window(own), guest, host).map_err(|e| failed(&self.0, e))
         }
 
         pub fn unforward(&mut self, own: bool, host: u16) -> Result<bool, Failure> {
-            self.0.unforward(window(own), host).map_err(failed)
+            self.0.unforward(window(own), host).map_err(|e| failed(&self.0, e))
         }
     }
 }
@@ -789,6 +1027,10 @@ mod engine {
         ("none", Some(WHY))
     }
 
+    pub fn born(_: &std::path::Path) -> Result<String, Failure> {
+        Err(fail("machine.failed", WHY))
+    }
+
     pub enum Handle {}
 
     pub struct Frames;
@@ -807,6 +1049,9 @@ mod engine {
             match *self {}
         }
         pub fn wake(&mut self, _: bool) -> Result<Value, Failure> {
+            match *self {}
+        }
+        pub fn start_without_sleep(&mut self, _: bool) -> Result<Value, Failure> {
             match *self {}
         }
         pub fn sleep(&mut self, _: bool) -> Result<Value, Failure> {
@@ -875,7 +1120,7 @@ pub fn bridge(home: &tauri::Url) -> String {
 pub const BRIDGE: &str = r#"(() => {
   if (location.origin !== __HOME__ || !window.__TAURI_INTERNALS__) return;
   const call = (name) => (body = {}) => window.__TAURI_INTERNALS__.invoke("machine_" + name, { body });
-  const names = ["list", "prepare", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward"];
+  const names = ["list", "prepare", "state", "wake", "sleep", "stop", "run", "type", "console", "files", "read", "write", "remove", "look", "pointer", "screen", "input", "forward", "unforward", "start_without_sleep"];
   // The console as it is written, by machine: the core calls __hologramMachineHeard(id, text).
   const heard = new Map();
   Object.defineProperty(window, "__hologramMachineHeard", { value: (id, text) => { for (const listener of heard.get(id) ?? []) listener(text); } });
@@ -914,29 +1159,125 @@ mod tests {
     use super::*;
 
     fn record(snapshot: Option<&str>, backend: Option<&str>) -> Record {
-        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None }
+        Record { base: "b".into(), snapshot: snapshot.map(str::to_string), backend: backend.map(str::to_string), host_boot: None, name: None, left: Vec::new(), written_out: false }
+    }
+
+    #[test]
+    fn a_closing_window_waits_for_a_machine_awake_and_never_for_ever() {
+        let s = |n| Some(Duration::from_secs(n));
+        assert!(!hold_closing(0, None, false) && !hold_closing(0, s(50), true), "nothing awake: it closes");
+        assert!(hold_closing(1, None, false) && hold_closing(3, s(44), false), "one awake: it is held");
+        assert!(!hold_closing(1, s(45), false), "past the limit: it closes");
+        assert!(hold_closing(1, s(2), true) && !hold_closing(1, s(3), true), "a double click changes nothing, a later press ends it");
+    }
+
+    #[test]
+    fn each_machine_has_its_own_lasting_disk_folder() {
+        let data = std::path::Path::new("data").join("machines");
+        let cache = std::path::Path::new("cache").join("machines");
+        let (a, b) = (disk_folder(&data, &format!("blake3:{}", "a".repeat(64))), disk_folder(&data, &format!("blake3:{}", "b".repeat(64))));
+        assert_ne!(a, b);
+        assert!(a.starts_with(data.join("disks")) && !a.starts_with(&cache));
+        assert_eq!(a.file_name().and_then(|n| n.to_str()), Some(format!("blake3-{}", "a".repeat(64)).as_str()));
     }
 
     #[test]
     fn a_sleep_from_before_the_host_restarted_is_not_woken() {
+        let woken = |s: &str| (Some(s.to_string()), 0);
         let slept = Record { host_boot: Some("1000".into()), ..record(Some("s"), Some("whp")) };
-        assert_eq!(wake_from(&slept, None, "whp", Some("1060")).unwrap(), Some("s".to_string()));
-        assert_eq!(wake_from(&slept, None, "whp", Some("9000")).unwrap(), None);
-        assert_eq!(wake_from(&slept, Some("s"), "whp", Some("9000")).unwrap(), None);
-        assert_eq!(wake_from(&slept, None, "whp", None).unwrap(), Some("s".to_string()));
+        assert_eq!(wake_from(&slept, None, "whp", Some("1060")).unwrap(), woken("s"));
+        assert_eq!(wake_from(&slept, None, "whp", Some("9000")).unwrap(), (None, 21));
+        assert_eq!(wake_from(&slept, Some("s"), "whp", Some("9000")).unwrap(), (None, 21));
+        assert_eq!(wake_from(&slept, None, "whp", None).unwrap(), (None, 22), "not known is not the same start");
         let linux = Record { host_boot: Some("ab-cd".into()), ..record(Some("s"), Some("kvm")) };
-        assert_eq!(wake_from(&linux, None, "kvm", Some("ab-cd")).unwrap(), Some("s".to_string()));
-        assert_eq!(wake_from(&linux, None, "kvm", Some("ef-01")).unwrap(), None);
+        assert_eq!(wake_from(&linux, None, "kvm", Some("ab-cd")).unwrap(), woken("s"));
+        assert_eq!(wake_from(&linux, None, "kvm", Some("ef-01")).unwrap(), (None, 21));
         assert!(host_boot().is_some() || !cfg!(any(windows, target_os = "linux")));
     }
 
     #[test]
     fn a_machine_wakes_from_its_own_backend_s_sleep_only() {
-        assert_eq!(wake_from(&record(Some("s"), Some("kvm")), None, "kvm", None).unwrap(), Some("s".to_string()));
-        assert_eq!(wake_from(&record(Some("s"), Some("whp")), None, "kvm", None).unwrap(), None);
-        assert_eq!(wake_from(&record(None, None), None, "kvm", None).unwrap(), None);
-        assert_eq!(wake_from(&record(Some("s"), Some("whp")), Some("s"), "kvm", None).unwrap_err().code, "machine.failed");
-        assert_eq!(wake_from(&record(Some("s"), Some("kvm")), Some("t"), "kvm", None).unwrap(), Some("t".to_string()));
+        let slept = |by: &str| Record { host_boot: Some("1000".into()), ..record(Some("s"), Some(by)) };
+        assert_eq!(wake_from(&slept("kvm"), None, "kvm", Some("1000")).unwrap(), (Some("s".to_string()), 0));
+        assert_eq!(wake_from(&slept("whp"), None, "kvm", Some("1000")).unwrap(), (None, 20));
+        assert_eq!(wake_from(&slept("whp"), Some("s"), "kvm", Some("1000")).unwrap(), (None, 20));
+        assert_eq!(wake_from(&record(None, None), None, "kvm", None).unwrap(), (None, 0), "never slept: nothing to say");
+        assert_eq!(wake_from(&slept("kvm"), Some("t"), "kvm", Some("1000")).unwrap_err().code, "machine.call");
+    }
+
+    /// A folder of its own for one test, empty.
+    fn scratch(name: &str) -> PathBuf {
+        let dir = std::env::temp_dir().join(format!("hologram-machines-{name}-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        dir
+    }
+
+    #[test]
+    fn a_damaged_list_is_refused_and_left_as_it_is() {
+        let dir = scratch("damaged");
+        let path = dir.join("machines.json");
+        assert!(read_records(&path).unwrap().is_empty(), "no list yet is no machines");
+        let mut kept = HashMap::new();
+        kept.insert("debian".to_string(), record(Some("s"), Some("whp")));
+        write_records(&path, &kept).unwrap();
+        assert_eq!(read_records(&path).unwrap(), kept);
+        // A save stopped part way: the list's first half.
+        let whole = std::fs::read(&path).unwrap();
+        std::fs::write(&path, &whole[..whole.len() / 2]).unwrap();
+        let refused = read_records(&path).unwrap_err();
+        assert_eq!((refused.code.as_str(), refused.said), ("machine.list", Some([4, 1])));
+        assert_eq!(refused.message, "Your Linux files could not be opened. Nothing was changed.");
+        assert_eq!(std::fs::read(&path).unwrap(), &whole[..whole.len() / 2], "the damaged list is kept as it was");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_save_is_written_beside_the_list_then_put_in_its_place() {
+        let dir = scratch("beside");
+        let path = dir.join("machines.json");
+        let mut kept = HashMap::new();
+        kept.insert("debian".to_string(), record(Some("s"), Some("whp")));
+        write_records(&path, &kept).unwrap();
+        // A stop after the new list was begun beside it, before the rename: the old list still reads whole.
+        std::fs::write(dir.join("machines.json.new"), b"{\"half").unwrap();
+        assert_eq!(read_records(&path).unwrap(), kept);
+        let mut next = kept.clone();
+        next.insert("alpine".to_string(), record(None, None));
+        write_records(&path, &next).unwrap();
+        assert_eq!(read_records(&path).unwrap(), next);
+        assert!(!dir.join("machines.json.new").exists(), "nothing is left beside it");
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn a_record_with_a_sleep_keeps_it_when_another_base_is_named() {
+        let mut slept = record(Some("s"), Some("whp"));
+        let refused = rebase(&mut slept, "another").unwrap_err();
+        assert_eq!((refused.code.as_str(), refused.said), ("sleep.image", Some([11, 3])));
+        assert_eq!(slept, record(Some("s"), Some("whp")), "the sleep and its base are kept");
+        let mut fresh = Record { name: Some("n".into()), ..record(None, None) };
+        rebase(&mut fresh, "another").unwrap();
+        assert_eq!(fresh, Record { base: "another".into(), ..Record::default() }, "a new record: no old name, so no old disk folder");
+        let mut same = record(Some("s"), Some("whp"));
+        rebase(&mut same, "b").unwrap();
+        assert_eq!(same, record(Some("s"), Some("whp")));
+    }
+
+    #[test]
+    fn a_person_s_linux_opens_from_its_own_base_whatever_the_release_names() {
+        let mut records = HashMap::new();
+        records.insert("debian".to_string(), record(Some("s"), Some("whp")));
+        // A new release's page names its newer base for the same machine: the recorded one is used, nothing lost.
+        let woken = record_for(&mut records, "debian", Some("newer")).unwrap();
+        assert_eq!(woken, record(Some("s"), Some("whp")));
+        assert_eq!(records["debian"], record(Some("s"), Some("whp")));
+        assert_eq!(wake_from(&woken, None, "whp", None).unwrap(), (None, 22));
+        // A machine with no record yet is made from the base the page names.
+        assert_eq!(record_for(&mut records, "fresh", Some("newer")).unwrap().base, "newer");
+        // And with none named and no record, it is refused and nothing is kept.
+        assert_eq!(record_for(&mut records, "none", None).unwrap_err().code, "machine.call");
+        assert!(!records.contains_key("none"));
     }
 
     #[test]
@@ -960,6 +1301,6 @@ mod tests {
         for name in COMMANDS {
             assert!(source.contains(&format!("pub async fn {name}<")), "{name}");
         }
-        assert_eq!(COMMANDS.len(), 22);
+        assert_eq!(COMMANDS.len(), 23);
     }
 }

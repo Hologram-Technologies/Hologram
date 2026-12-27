@@ -24,6 +24,7 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use crate::browser::{fail, Failure};
+use crate::machine::{told, FOLDER, IMAGE, NETWORK, NO_MACHINE};
 
 /// Where the published files may come from: this repository's releases.
 pub const RELEASES: &str = "https://github.com/Hologram-Technologies/Hologram/releases/download/";
@@ -157,10 +158,10 @@ fn hex(b: &[u8]) -> String {
 /// The early answer for a file: its length and SHA-256 as the manifest names them.
 pub fn check(what: &str, got: (u64, String), want: (u64, &str)) -> Result<(), Failure> {
     if got.0 != want.0 {
-        return Err(fail("machine.failed", format!("{what} is {} bytes, not the {} the manifest names", got.0, want.0)));
+        return Err(told(IMAGE, NO_MACHINE, format!("{what} is {} bytes, not the {} the manifest names", got.0, want.0)));
     }
     if got.1 != want.1 {
-        return Err(fail("machine.failed", format!("{what} has SHA-256 {}, not the manifest's {}", got.1, want.1)));
+        return Err(told(IMAGE, NO_MACHINE, format!("{what} has SHA-256 {}, not the manifest's {}", got.1, want.1)));
     }
     Ok(())
 }
@@ -176,7 +177,7 @@ fn remember(dir: &Path, published: &str, local: &str) -> Result<(), Failure> {
     let mut map: BTreeMap<String, String> = fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
     map.insert(published.to_string(), local.to_string());
     let tmp = path.with_extension("json.part");
-    fs::write(&tmp, serde_json::to_vec_pretty(&map).unwrap()).and_then(|_| fs::rename(&tmp, &path)).map_err(|e| fail("machine.failed", format!("{}: {e}", path.display())))
+    fs::write(&tmp, serde_json::to_vec_pretty(&map).unwrap()).and_then(|_| fs::rename(&tmp, &path)).map_err(|e| told(FOLDER, NO_MACHINE, format!("{}: {e}", path.display())))
 }
 
 /// Progress told to the page at most ten times a second, and always at a stage's end.
@@ -201,15 +202,15 @@ impl<'a> Progress<'a> {
 /// One prepare at a time: a second asks after the first has finished, and finds its answer.
 static ONE: Mutex<()> = Mutex::new(());
 
-fn failed<E: std::fmt::Display>(what: &'static str) -> impl Fn(E) -> Failure {
-    move |e| fail("machine.failed", format!("{what}: {e}"))
+fn failed<E: std::fmt::Display>(code: (&'static str, u64), what: &'static str) -> impl Fn(E) -> Failure {
+    move |e| told(code, NO_MACHINE, format!("{what}: {e}"))
 }
 
 fn get(url: &str) -> Result<impl Read, Failure> {
     // ring, the provider that builds with cc alone; rustls marks it deprecated for lacking post-quantum key exchange.
     #[allow(deprecated)]
     let _ = rustls::crypto::ring::default_provider().install_default();
-    let response = ureq::get(url).call().map_err(failed("fetch"))?;
+    let response = ureq::get(url).call().map_err(failed(NETWORK, "fetch"))?;
     Ok(response.into_body().into_reader())
 }
 
@@ -228,28 +229,28 @@ pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, F
         }
     }
     let mut progress = Progress::new(say);
-    fs::create_dir_all(&image).map_err(failed("image folder"))?;
+    fs::create_dir_all(&image).map_err(failed(FOLDER, "image folder"))?;
 
     // The boot files: a tar of about 15 MB, held whole, checked, then unpacked (tar refuses a path outside its folder).
     let boot_dir = image.join("boot");
     let total = m.boot.bytes;
     let mut reader = Counted::new(get(&m.boot.url)?, total, |n| progress.tell("boot", n, total));
     let mut tar = Vec::with_capacity(total as usize);
-    reader.read_to_end(&mut tar).map_err(failed("boot files"))?;
+    reader.read_to_end(&mut tar).map_err(failed(NETWORK, "boot files"))?;
     check("the boot files", reader.finish(), (m.boot.bytes, &m.boot.sha256))?;
     let _ = fs::remove_dir_all(&boot_dir);
-    tar::Archive::new(&tar[..]).unpack(&boot_dir).map_err(failed("unpack the boot files"))?;
+    tar::Archive::new(&tar[..]).unpack(&boot_dir).map_err(failed(FOLDER, "unpack the boot files"))?;
 
     // The disk: unpacked from zstd as it arrives, both sides counted and hashed, then put in place by rename.
     let total = m.packed.bytes;
     let mut progress = Progress::new(say);
     let packed = Counted::new(get(&m.packed.url)?, PACKED_MOST.min(total), |n| progress.tell("disk", n, total));
-    let decoder = zstd::stream::read::Decoder::new(packed).map_err(failed("zstd"))?;
+    let decoder = zstd::stream::read::Decoder::new(packed).map_err(failed(FOLDER, "zstd"))?;
     let mut unpacked = Counted::new(decoder, m.unpacked.0, |_| {});
     let part = image.join("disk.img.part");
-    let mut out = BufWriter::with_capacity(1 << 20, File::create(&part).map_err(failed("disk file"))?);
-    io::copy(&mut unpacked, &mut out).map_err(failed("unpack the disk"))?;
-    out.flush().map_err(failed("write the disk"))?;
+    let mut out = BufWriter::with_capacity(1 << 20, File::create(&part).map_err(failed(FOLDER, "disk file"))?);
+    io::copy(&mut unpacked, &mut out).map_err(failed(FOLDER, "unpack the disk"))?;
+    out.flush().map_err(failed(FOLDER, "write the disk"))?;
     drop(out);
     let decoder = {
         let Counted { inner, sha, done, .. } = unpacked;
@@ -257,15 +258,15 @@ pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, F
         inner
     };
     check("the packed disk", decoder.finish().into_inner().finish(), (m.packed.bytes, &m.packed.sha256))?;
-    fs::rename(&part, &disk).map_err(failed("disk file"))?;
+    fs::rename(&part, &disk).map_err(failed(FOLDER, "disk file"))?;
 
     // hologram-hv's import decides: the parts it gives must be the ones the manifest names.
     say(json!({ "stage": "import", "done": 0, "total": 1 }));
     let (local, base) = hologram_hv::base::import(&store, &boot_dir.join(&m.vmlinuz), &boot_dir.join(&m.agent), &boot_dir.join(&m.modules), &disk)
-        .map_err(|e| fail("machine.failed", format!("import: {e}")))?;
+        .map_err(|e| told(IMAGE, NO_MACHINE, format!("import: {e}")))?;
     for (what, got, want) in [("kernel", base.kernel.to_string(), &m.kernel), ("initrd", base.initrd.to_string(), &m.initrd), ("disk", base.disk.to_string(), &m.disk)] {
         if &got != want {
-            return Err(fail("machine.failed", format!("the image's {what} imports as {got}, not the manifest's {want}: it is not used")));
+            return Err(told(IMAGE, NO_MACHINE, format!("the image's {what} imports as {got}, not the manifest's {want}: it is not used")));
         }
     }
     let local = local.to_string();

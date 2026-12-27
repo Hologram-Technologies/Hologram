@@ -287,11 +287,17 @@ export async function warmUp(machine, id, command, { wait = (ms) => new Promise(
   return { ran: false, why: "the desktop session did not start" };
 }
 
-export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, memory, vcpus, manifest = null, onProgress = null, onFail = null } = {}) {
+export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, memory, vcpus, manifest = null, onProgress = null, onFail = null, withoutSleep = false } = {}) {
   // The release's machine/native-base.json, when given: the core fetches and imports the published image once
   // (machine_prepare, held to its κ), telling `onProgress` { stage, done, total } as it goes; after that it answers at
   // once. The machine then wakes by the published base's κ.
-  if (manifest && typeof machine.prepare === "function") {
+  // A machine this device already has opens from its own base, so a release that names another is not fetched for it:
+  // the person's own Linux never waits for, or fails on, a download it does not use.
+  let own = null;
+  if (manifest) try { own = (await machine.list?.({}))?.machines?.[id]?.base ?? null; } catch { /* not told: as a first start */ }
+  const kept = own !== null && own !== "" && own !== manifest?.base;
+  if (kept) base ??= own;
+  else if (manifest && typeof machine.prepare === "function") {
     const off = onProgress ? machine.onProgress?.(onProgress) : null;
     try { await machine.prepare({ manifest }); } finally { off?.(); }
     base ??= manifest.base;
@@ -309,11 +315,12 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
     // `memory` (MiB) and `vcpus`, when given, are the machine's size at its first boot; left out, the engine's own.
     const sized = { ...(Number.isSafeInteger(memory) ? { memory } : {}), ...(Number.isSafeInteger(vcpus) ? { vcpus } : {}) };
     timed("holo:linux:wake-asked", { id });
-    woke = await machine.wake({ id, base, allow, width: w, height: h, ...sized });
+    // On the person's word only, after a refusal that offered it: Linux starts from its disk without its last sleep.
+    woke = await machine[withoutSleep ? "start_without_sleep" : "wake"]({ id, base, allow, width: w, height: h, ...sized });
     // The engine's own time for the wake (`ms`) beside the page's clock, so a start can be judged from the page's
     // record with no stopwatch: wake-asked to wake-answered is the call as the page saw it, first-pixels is the
     // first picture of the screen arriving, and `engineMs` says how much of that was the engine restoring or booting.
-    timed("holo:linux:wake-answered", { id, restored: woke.restored === true, engineMs: Number.isFinite(woke.ms) ? woke.ms : null });
+    timed("holo:linux:wake-answered", { id, restored: woke.restored === true, engineMs: Number.isFinite(woke.ms) ? woke.ms : null, ...(woke.fresh || woke.from_disk ? { fresh: woke.fresh || woke.from_disk } : {}) });
   } catch (error) {
     unhear?.();
     throw error;
@@ -322,12 +329,14 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
   let lastLook = null;
   // A first cold boot of a disk that needs its warm-up gets it, behind the desktop; the first sleep waits for it, so
   // the snapshot every later start wakes carries it.
-  const warmCommand = !woke.restored && manifest ? WARM_UPS[manifest.parts?.disk] : null;
+  const warmCommand = !woke.restored && manifest && !kept ? WARM_UPS[manifest.parts?.disk] : null;
   const warmed = warmCommand ? warmUp(machine, id, warmCommand) : Promise.resolve({ ran: false, why: "nothing to warm" });
   const missing = (error) => (error?.code === "machine.call" ? undefined : Promise.reject(error));
   return {
     warmed,
     native: true,
+    /** Why Linux was started from its disk although it had slept here: the engine's words or a sentence's number, else null. */
+    fresh: woke.fresh || woke.from_disk || null,
     restored: woke.restored,
     loadMs: woke.ms,
     resumeMs: woke.ms,
