@@ -1,0 +1,66 @@
+# A trial, never merged: the first build of the interface project, timed on three versions of Hologram in each browser
+# (hosts/web/test/first-builds.trial.mjs). It runs on a push to its own branch only.
+name: trial first builds
+on:
+  push:
+    branches: [trial/cheaper-proofs-first-builds]
+permissions:
+  contents: read
+env:
+  BEFORE_SHA: "1f10c46669b360bc6db5d7e1084542dcd196992e"
+  SLOW_SHA: "f4efa695a3a764a95099cf8108234cf8c912fad8"
+  HEAD_SHA: "0cf4930e917046830e1ac6411ae7d75e9d9b9203"
+jobs:
+  first-builds:
+    name: first builds, ${{ matrix.browser }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 230
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, firefox, webkit]
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: trial, persist-credentials: false }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: before, ref: "${{ env.BEFORE_SHA }}", persist-credentials: false }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: slow, ref: "${{ env.SLOW_SHA }}", persist-credentials: false }
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with: { path: head, ref: "${{ env.HEAD_SHA }}", persist-credentials: false }
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with: { node-version: 22 }
+      - name: The pinned toolchain, as last kept
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: hosts/web/test/.toolchain
+          key: toolchain-${{ hashFiles('head/hosts/web/toolchain-pin.mjs') }}
+      - name: The pinned editor, as last kept
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: /tmp/holospace-real-ide
+          key: real-ide-${{ hashFiles('head/hosts/web/ide.json') }}
+      # A kept copy comes back at the path it was kept from; the script reads it in the head's own folder.
+      - name: The kept toolchain, where the script reads it
+        run: if [ -d hosts/web/test/.toolchain ]; then mv hosts/web/test/.toolchain head/hosts/web/test/.toolchain; fi
+      - name: Install the browser
+        run: |
+          npm install -g playwright@1.56.1
+          npx playwright install --with-deps ${{ matrix.browser }}
+      - name: Build the three sites
+        run: |
+          for at in before slow head; do (cd "$at/hosts/web" && node frame/build.mjs && node bundle.mjs && node precache.mjs); done
+      - name: One build that does not count; it stops the job only when nothing could be measured
+        env: { BROWSER: "${{ matrix.browser }}", BEFORE_ROOT: before, SLOW_ROOT: slow, HEAD_ROOT: head, ROUNDS: "1", COUNTED: "no" }
+        run: node trial/hosts/web/test/first-builds.trial.mjs
+      - name: Five builds of each, turn by turn
+        timeout-minutes: 190
+        env: { BROWSER: "${{ matrix.browser }}", BEFORE_ROOT: before, SLOW_ROOT: slow, HEAD_ROOT: head, ROUNDS: "5" }
+        run: |
+          set -o pipefail
+          node trial/hosts/web/test/first-builds.trial.mjs | tee counted.txt
+      - name: What came of the fifteen counted builds
+        if: ${{ always() }}
+        run: |
+          n=$(grep -c "^BUILD " counted.txt || true)
+          { echo "${{ matrix.browser }}: ${n:-0} of 15 counted builds printed a line; each one missing is a miss."; echo; echo '```'; grep -E "^(BUILD|EDIT|#) " counted.txt || true; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
