@@ -66,3 +66,10 @@ level = "build"
 suite = "app"
 statement = "The desk's windows snap to halves, quarters and thirds with a gap between them, a dropped window is fitted to the desk at least 360 by 260, an app opens one window, and closing the front window focuses the next"
 theorems = ["WindowDesk.the_left_half_keeps_a_gap_to_its_right", "WindowDesk.the_right_half_keeps_a_gap_to_its_left", "WindowDesk.a_corner_wins_over_an_edge", "WindowDesk.the_top_edge_maximises", "WindowDesk.the_middle_snaps_nowhere", "WindowDesk.a_fitted_window_is_never_narrower_than_its_least", "WindowDesk.a_fitted_window_is_never_shorter_than_its_least", "WindowDesk.a_launched_app_opens_one_maximised_window", "WindowDesk.launching_an_open_app_opens_no_second_window", "WindowDesk.closing_the_only_window_leaves_the_desk_empty", "WindowDesk.closing_the_front_window_focuses_the_next", "WindowDesk.a_window_dropped_on_the_left_edge_shows_the_left_half", "WindowDesk.a_narrow_screen_shows_every_window_whole"]
+
+[[id]]
+id = "UI-05"
+level = "build"
+suite = "app"
+statement = "What a component of a surface may hold, what text and action it may carry and which variant it may have are three rules, each stated as its complete list of answers, and a component or variant the model does not name gets the answer no"
+theorems = ["SurfaceHoldAnswers.the_hold_list_is_every_answer", "SurfaceHoldAnswers.larger_numbers_change_no_hold", "SurfaceHoldAnswers.an_unknown_hold_answers_no", "SurfaceCarryAnswers.the_carry_list_is_every_answer", "SurfaceCarryAnswers.larger_numbers_change_no_carry", "SurfaceCarryAnswers.an_unknown_carry_answers_no", "SurfaceLookAnswers.the_look_list_is_every_answer", "SurfaceLookAnswers.larger_numbers_change_no_look", "SurfaceLookAnswers.an_unknown_look_answers_no"]

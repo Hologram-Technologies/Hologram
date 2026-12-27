@@ -151,7 +151,7 @@ jobs:
           curl -fsS --retry 5 https://holohub.io/_hologram/publish/statement -o "$kept/statement.json"
           curl -fsS --retry 5 https://holohub.io/_hologram/publish/bundle -o "$kept/bundle.json"
           held=""
-          for signer in Hologram/.github/workflows/hub-pages.yml model/network/hub/.github/workflows/pages.yml; do
+          for signer in Hologram/.github/workflows/hub-pages.yml hub/.github/workflows/pages.yml; do
             if gh attestation verify "$kept/statement.json" --bundle "$kept/bundle.json" --owner Hologram-Technologies \
               --predicate-type https://hologram.foundation/hub/site/v1 \
               --cert-identity "https://github.com/Hologram-Technologies/$signer@refs/heads/main" >/dev/null 2>&1; then held=$signer; break; fi

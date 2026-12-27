@@ -56,7 +56,7 @@ someone opens them.
 |---|---|
 | Some screens stated in the model and drawn from it | On main: AI settings and the agents' panels |
 | AI settings redraws when a change to its model is kept | On main. A version that lacks a needed part is put back, and the person is told |
-| What a screen part may hold, carry and look like, as rules in the model | In review (pull request #678), not merged, not yet fully proved. The page's lists are compared byte for byte with the model's by a test, not by the hosts gate. How the page reads them is tested, not proved |
+| What a screen part may hold, carry and look like, as rules in the model | On main (pull request #678). Lean proves the rules and their lists of answers. The page's lists are compared byte for byte with the model's by a test, not by the hosts gate. How the page reads them is tested, not proved |
 | The Session tab follows its model too | Planned. A draft outside this repository passes its test in Chromium, Firefox and WebKit |
 | App screens and the Linux screen through one checked path | Planned |
 | Step back, continue, hand over | Planned. On main, the game player already records each play's inputs; nothing plays them back yet |
@@ -67,7 +67,7 @@ someone opens them.
 | Step | What the person gets | It is done when | Waits for |
 |---|---|---|---|
 | The signed app | Saving, Hologram's own start, the checked screen | The app's release is signed and its written tests pass | Its own work |
-| Rules for screens | Nothing visible: one source for what a screen may be | Lean proves the rules in CI, and the hand-written count falls | The last proofs |
+| Rules for screens | Nothing visible: one source for what a screen may be | Lean proves the rules in CI, and the hand-written count falls | Done with pull request #678 |
 | The Session tab follows its model | Change that tab and see it at once | The test passes in three browsers | The rules for screens, and the owner's decision on its small hand-written part, which rule G1 does not allow |
 | One path to the screen | App and Linux screens look and check alike | Nothing unchecked is drawn, within one screen refresh | The checked Linux screen |
 | Moments and passes | Step back, continue elsewhere, hand over | The old separate formats are gone, and no one can open more than before. Handing over is always the person's yes, each time | One path to the screen, the signed app, and a proved rule for who may open a moment |

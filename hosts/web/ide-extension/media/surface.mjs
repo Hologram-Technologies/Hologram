@@ -14,48 +14,113 @@
 
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 
+// What a component may hold, carry and look like is the model's (model/foundation/interface/app/src/SurfaceRules.lex.tex).
+// Each rule is here as its complete list of answers: the last number listed for each input, a line end, then one digit a
+// question, 1 for yes. The model states each list beside the rule, and test/surface-rules.test.mjs holds these names and
+// digits equal to the model's. A name's place is its number; the number after the last name stands for any other name.
+export const SLOTS = Object.freeze(["",
+  "page", "group", "toolbar", "card", "card-header", "card-title", "card-description", "card-content",
+  "card-footer", "list", "list-item", "button", "form", "label", "input", "select", "option", "badge", "stat",
+  "stat-label", "stat-value", "alert", "alert-title", "alert-description", "empty", "separator", "heading",
+  "subheading", "text", "region",
+]);
+export const VARIANTS = Object.freeze([
+  "", "default", "muted", "destructive", "outline", "secondary", "ghost", "link", "brand", "text", "password",
+  "number", "url", "search", "success", "chip",
+]);
+export const ANSWERS = Object.freeze({
+  // [the parent, or 0 for the root; the child]
+  hold:
+    "31 31\n" +
+    "01111111111111111011111111111110011111111111111110111111111111100111111111111111101111111111111001111111111111" +
+    "11101111111111111001111111111111111011111111111110011111111111111110111111111111100000000000000000000000000000" +
+    "00000000000000000000000000000000000001111111111111111011111111111110011111111111111110111111111111100111111111" +
+    "11111110111111111111100111111111111111101111111111111000000000000000000000000000000000011111111111111110111111" +
+    "11111110011111111111111110111111111111100000000000000000000000000000000000000000000000000100000000000000000000" +
+    "00000000000000000000000000000000000000000000000000000000000111111111111111101111111111111000000000000000000000" +
+    "00000000000000000000000000000000000000000000011111111111111110111111111111100000000000000000000000000000000000" +
+    "00000000000000000000000000000001111111111111111011111111111110000000000000000000000000000000000000000000000000" +
+    "00000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000" +
+    "0000000000000000000000000000000000",
+  // [the component; whether it has text; whether it has an action]
+  carry:
+    "31 1 1\n" +
+    "00001000100010001000100010101010100010001000101011111000101010101000111110101000101010101000101010101010100010" +
+    "101010101010000000",
+  // [the component; the variant]
+  look:
+    "31 16\n" +
+    "00000000000000000100000000000000001000000000000000010000000000000000111000000000000001000000000000000010000000" +
+    "00000000010000000000000000100000000000000001000000000000000010000000000000000100000000000000001101111110000000" +
+    "01000000000000000010000000000000000100000000111110001000000000000000010000000000000000110111111000001101101000" +
+    "01000001001000000000000000010000000000000000110100000000001001000000000000000010000000000000000100000000000000" +
+    "00100000000000000001000000000000000010000000000000000100000000000000001000000000000000000000000000000000",
+});
+
+/** A name's number in `names`; any name not there has the number after the last. */
+function numbering(names) {
+  const at = new Map(names.map((name, i) => [name, i]));
+  return (name) => at.get(name) ?? names.length;
+}
+/** The rule a list of answers is: a number past the last one listed gets the same answer as the last. */
+function rule(list) {
+  const [head, digits] = list.split("\n");
+  const last = head.split(" ").map(Number);
+  return (...asked) => digits[asked.reduce((at, n, i) => at * (last[i] + 1) + Math.min(n, last[i]), 0)] === "1";
+}
+const slotNo = numbering(SLOTS), variantNo = numbering(VARIANTS);
+const mayHold = rule(ANSWERS.hold), mayCarry = rule(ANSWERS.carry), mayLook = rule(ANSWERS.look);
+
 /**
- * The components a surface may use: Prism's catalogue names, the element each is drawn as (one the catalogue allows
- * for it), the attribute its variant sets and the variants it has, and whether it may hold children, text or an action.
+ * How each component is drawn: the element (one Prism's catalogue allows for it) and the attribute its variant sets.
  * Two plain elements, heading and text, are the page's own words in the catalogue's typography.
  */
-export const CATALOG = Object.freeze({
-  page: { tag: "main", kids: true },
+const DRAWN = Object.freeze({
+  page: { tag: "main" },
   // A plain container, for a screen drawn inside a page that already has its <main> (a settings pane, a dialog's body).
-  group: { tag: "div", kids: true, plain: true },
-  toolbar: { tag: "header", kids: true },
-  card: { tag: "section", kids: true, attr: "data-variant", variants: ["default", "muted"] },
-  "card-header": { tag: "div", kids: true },
-  "card-title": { tag: "h3", text: true },
-  "card-description": { tag: "p", text: true },
-  "card-content": { tag: "div", kids: true },
-  "card-footer": { tag: "div", kids: true },
-  list: { tag: "ul", kids: true },
-  "list-item": { tag: "li", text: true, kids: true },
-  button: { tag: "button", text: true, action: true, dom: true, attr: "data-variant", variants: ["default", "destructive", "outline", "secondary", "ghost", "link", "brand"] },
+  group: { tag: "div", plain: true },
+  toolbar: { tag: "header" },
+  card: { tag: "section", attr: "data-variant" },
+  "card-header": { tag: "div" },
+  "card-title": { tag: "h3" },
+  "card-description": { tag: "p" },
+  "card-content": { tag: "div" },
+  "card-footer": { tag: "div" },
+  list: { tag: "ul" },
+  "list-item": { tag: "li" },
+  button: { tag: "button", dom: true, attr: "data-variant" },
   // Forms: the page's controls in the catalogue's words. A control's element id is its DOM id too, so a label, a test
   // or the host finds it by name. A button with no action inside a form submits that form; the host answers the submit.
-  form: { tag: "form", kids: true, plain: true, dom: true },
-  label: { tag: "label", text: true, kids: true },
-  input: { tag: "input", text: true, placeholder: true, dom: true, attr: "type", variants: ["text", "password", "number", "url", "search"] },
-  select: { tag: "select", kids: true, dom: true, only: "option" },
-  option: { tag: "option", text: true, action: true, value: true, plain: true, within: "select" },
-  badge: { tag: "span", text: true, attr: "data-variant", variants: ["default", "secondary", "destructive", "outline", "ghost", "link", "success", "brand", "chip"] },
-  stat: { tag: "div", kids: true, attr: "data-tone", variants: ["default", "success", "destructive", "brand"] },
-  "stat-label": { tag: "p", text: true },
-  "stat-value": { tag: "p", text: true },
-  alert: { tag: "div", kids: true, attr: "data-variant", variants: ["default", "destructive", "success"] },
-  "alert-title": { tag: "p", text: true },
-  "alert-description": { tag: "p", text: true },
-  empty: { tag: "div", text: true, kids: true },
+  form: { tag: "form", plain: true, dom: true },
+  label: { tag: "label" },
+  input: { tag: "input", placeholder: true, dom: true, attr: "type" },
+  select: { tag: "select", dom: true },
+  option: { tag: "option", value: true, plain: true },
+  badge: { tag: "span", attr: "data-variant" },
+  stat: { tag: "div", attr: "data-tone" },
+  "stat-label": { tag: "p" },
+  "stat-value": { tag: "p" },
+  alert: { tag: "div", attr: "data-variant" },
+  "alert-title": { tag: "p" },
+  "alert-description": { tag: "p" },
+  empty: { tag: "div" },
   separator: { tag: "hr" },
-  heading: { tag: "h2", text: true, plain: true },
-  subheading: { tag: "h3", text: true, plain: true },
-  text: { tag: "p", text: true, plain: true },
+  heading: { tag: "h2", plain: true },
+  subheading: { tag: "h3", plain: true },
+  text: { tag: "p", plain: true },
   // Where the page's host draws what it owns and the model does not yet hold (a live form, a list of the person's
   // keys): the surface places it, names it by its id, and never draws into it; a redraw leaves what is in it alone.
   region: { tag: "div", plain: true },
 });
+
+/** The components a surface may use: how each is drawn, and what the model lets it hold, carry and look like. */
+export const CATALOG = Object.freeze(Object.fromEntries(Object.entries(DRAWN).map(([slot, drawn]) => {
+  const no = slotNo(slot), variants = VARIANTS.slice(1).filter((v) => mayLook(no, variantNo(v)));
+  return [slot, Object.freeze({
+    ...drawn, kids: SLOTS.some((child) => mayHold(no, slotNo(child))), text: mayCarry(no, 1, 0), action: mayCarry(no, 0, 1),
+    ...(variants.length ? { variants } : {}),
+  })];
+})));
 
 const ID = /^[a-z][a-z0-9-]{0,47}$/;
 const MODULE = /^[A-Z][A-Za-z0-9]{0,62}$/;
@@ -70,20 +135,26 @@ function literal(s) {
 }
 const unliteral = (s) => s.replace(/\\(["\\n])/g, (_, c) => (c === "n" ? "\n" : c));
 
+/** The number of an element's component, refused when the model has no such component. */
+function known(e) {
+  const no = slotNo(e.slot);
+  if (!mayCarry(no, 0, 0)) refuse("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${SLOTS.slice(1).join(", ")}`);
+  return no;
+}
+/** What a component holds, in words, for a refusal. */
+const held = (parent) => `it holds ${SLOTS.filter((child) => mayHold(slotNo(parent), slotNo(child))).join(", ") || "no elements"}`;
+
 /** Checks a surface's elements: one root, every parent before its children, the catalogue's rules. Gives them. */
 export function checkSurface(elements) {
   if (!Array.isArray(elements) || elements.length === 0) refuse("surface.empty", "a surface has at least its root");
   const seen = new Map();
   elements.forEach((e, i) => {
-    for (const f of FIELDS) if (typeof e?.[f] !== "string") refuse("surface.field", `element ${i} has no ${f}`);
+    checkFields(e, i);
     if (!ID.test(e.id)) refuse("surface.id", `${JSON.stringify(e.id)} is not an element id (a-z, 0-9 and -, from a letter)`);
     if (seen.has(e.id)) refuse("surface.id", `${e.id} is there twice`);
-    const c = CATALOG[e.slot] ?? refuse("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
     if (i === 0 ? e.parent !== "" : !seen.has(e.parent)) refuse("surface.parent", i === 0 ? "the first element is the root, with no parent" : `${e.id}'s parent ${JSON.stringify(e.parent)} is not before it`);
-    if (i > 0 && !CATALOG[seen.get(e.parent).slot].kids) refuse("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds no elements`);
-    if (i > 0 && CATALOG[seen.get(e.parent).slot].only && CATALOG[seen.get(e.parent).slot].only !== e.slot) refuse("surface.parent", `${seen.get(e.parent).slot} ${e.parent} holds only ${CATALOG[seen.get(e.parent).slot].only}s`);
-    if (c.within && seen.get(e.parent)?.slot !== c.within) refuse("surface.parent", `${e.slot} ${e.id} belongs in a ${c.within}`);
-    checkFields(e, i);
+    const parent = seen.get(e.parent)?.slot ?? "";
+    if (!mayHold(slotNo(parent), slotNo(e.slot))) refuse("surface.parent", `${e.slot} ${e.id} may not be ${parent ? `in ${parent} ${e.parent}` : "the root"}: ${held(parent)}`);
     seen.set(e.id, e);
   });
   return elements;
@@ -95,11 +166,12 @@ export function checkSurface(elements) {
  */
 export function checkFields(e, i) {
   for (const f of FIELDS) if (typeof e?.[f] !== "string") refuse("surface.field", `element ${i} has no ${f}`);
-  const c = CATALOG[e.slot] ?? refuse("surface.slot", `${JSON.stringify(e.slot)} is not a component a surface may use: ${Object.keys(CATALOG).join(", ")}`);
-  if (e.text !== "" && !c.text) refuse("surface.text", `${e.slot} ${e.id} holds no text`);
+  const no = known(e), { variants } = CATALOG[e.slot];
+  if (!mayCarry(no, Number(e.text !== ""), 0)) refuse("surface.text", `${e.slot} ${e.id} holds no text`);
   if (e.text.length > TEXT_MOST) refuse("surface.text", `${e.id}'s text is over ${TEXT_MOST} characters`);
-  if (e.variant !== "" && !(c.variants ?? []).includes(e.variant)) refuse("surface.variant", `${e.slot} has ${c.variants ? `the variants ${c.variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
-  if (e.action !== "" && !(c.action && ACTION.test(e.action))) refuse("surface.action", c.action ? `${e.id}'s action is one request line` : `${e.slot} ${e.id} takes no action`);
+  if (!mayLook(no, variantNo(e.variant))) refuse("surface.variant", `${e.slot} has ${variants ? `the variants ${variants.join(", ")}` : "no variant"}, not ${JSON.stringify(e.variant)}`);
+  if (!mayCarry(no, 0, Number(e.action !== ""))) refuse("surface.action", `${e.slot} ${e.id} takes no action`);
+  if (e.action !== "" && !ACTION.test(e.action)) refuse("surface.action", `${e.id}'s action is one request line`);
   return e;
 }
 

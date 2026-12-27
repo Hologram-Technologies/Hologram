@@ -1,0 +1,65 @@
+\begin{lexlean}{SurfaceLookAnswers}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{SurfaceAnswersText}
+\importmodule{SurfaceRules}
+\importmodule{SurfaceRulesLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: answersLookFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (SurfaceAnswersText::digitText (SurfaceRules::mayLook (prim quotient i ((SurfaceRulesLast::lastVariant) + 1) 0 : Nat) (prim remainder i ((SurfaceRulesLast::lastVariant) + 1) 0 : Nat))) (answersLookFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: answersLook,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim append (SurfaceAnswersText::numberText (SurfaceRulesLast::lastSlot)) (prim append 0x20 (prim append (SurfaceAnswersText::numberText (SurfaceRulesLast::lastVariant)) 0x0a : Bytes) : Bytes) : Bytes) (answersLookFrom 544 0) : Bytes),
+  axioms: []
+}
+
+theorem{
+  name: the_look_list_is_every_answer,
+  parameters: [],
+  statement: ((answersLook) = 0x33312031360a30303030303030303030303030303030303130303030303030303030303030303030313030303030303030303030303030303031303030303030303030303030303030303131313030303030303030303030303030313030303030303030303030303030303031303030303030303030303030303030303130303030303030303030303030303030313030303030303030303030303030303031303030303030303030303030303030303130303030303030303030303030303030313030303030303030303030303030303031313031313131313130303030303030303130303030303030303030303030303030313030303030303030303030303030303031303030303030303031313131313030303130303030303030303030303030303030313030303030303030303030303030303031313031313131313130303030303131303131303130303030313030303030313030313030303030303030303030303030303031303030303030303030303030303030303131303130303030303030303030313030313030303030303030303030303030303031303030303030303030303030303030303130303030303030303030303030303030313030303030303030303030303030303031303030303030303030303030303030303130303030303030303030303030303030313030303030303030303030303030303031303030303030303030303030303030303030303030303030303030303030303030),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaksLargerLook,
+  parameters: [slot : Nat, variant : Nat],
+  result: Bool,
+  body: (not ((SurfaceRules::mayLook (SurfaceAnswersText::atMost (SurfaceRulesLast::lastSlot) slot) (SurfaceAnswersText::atMost (SurfaceRulesLast::lastVariant) variant)) =? (SurfaceRules::mayLook slot variant)))
+}
+
+theorem{
+  name: larger_numbers_change_no_look,
+  parameters: [slot : Nat, variant : Nat],
+  statement: ((breaksLargerLook slot variant) = false),
+  proof: linear_arithmetic{definitions: [SurfaceAnswersText::atMost, SurfaceRules::known, SurfaceRules::mayLook, SurfaceRules::slotAlert, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCard, SurfaceRules::slotInput, SurfaceRules::slotStat, SurfaceRules::slotUnknown, SurfaceRules::variantBrand, SurfaceRules::variantChip, SurfaceRules::variantDefault, SurfaceRules::variantDestructive, SurfaceRules::variantKnown, SurfaceRules::variantMuted, SurfaceRules::variantNone, SurfaceRules::variantOutline, SurfaceRules::variantSuccess, SurfaceRules::variantText, SurfaceRules::variantUnknown, SurfaceRulesLast::lastSlot, SurfaceRulesLast::lastVariant, breaksLargerLook]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: unknownLookAnswered,
+  parameters: [slot : Nat, variant : Nat],
+  result: Bool,
+  body: ((((SurfaceRulesLast::lastSlot) <=? slot) || ((SurfaceRulesLast::lastVariant) <=? variant)) && (not ((SurfaceRules::mayLook slot variant) =? 0)))
+}
+
+theorem{
+  name: an_unknown_look_answers_no,
+  parameters: [slot : Nat, variant : Nat],
+  statement: ((unknownLookAnswered slot variant) = false),
+  proof: linear_arithmetic{definitions: [SurfaceRules::known, SurfaceRules::mayLook, SurfaceRules::slotAlert, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCard, SurfaceRules::slotInput, SurfaceRules::slotStat, SurfaceRules::slotUnknown, SurfaceRules::variantBrand, SurfaceRules::variantChip, SurfaceRules::variantDefault, SurfaceRules::variantDestructive, SurfaceRules::variantKnown, SurfaceRules::variantMuted, SurfaceRules::variantNone, SurfaceRules::variantOutline, SurfaceRules::variantSuccess, SurfaceRules::variantText, SurfaceRules::variantUnknown, SurfaceRulesLast::lastSlot, SurfaceRulesLast::lastVariant, unknownLookAnswered]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
