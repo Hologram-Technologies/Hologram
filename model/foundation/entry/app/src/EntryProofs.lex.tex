@@ -2,6 +2,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{HologramEntry}
+\importmodule{Sites}
 \title{Text application model}
 \begin{semanticmodule}
 theorem{
@@ -40,6 +41,26 @@ theorem{
   statement: ((HologramEntry::holohubJson) = (prim append (HologramEntry::holohubJsonHead) (HologramEntry::jsonTail) : Bytes)),
   proof: simplify{
     definitions: [HologramEntry::holohubJson]
+  },
+  axioms: []
+}
+
+theorem{
+  name: hologramDrawsTheOneMark,
+  parameters: [],
+  statement: ((Sites::mark (Sites::hologram)) = (Sites::circles true (Sites::markDots))),
+  proof: simplify{
+    definitions: [Sites::hologram, Sites::mark]
+  },
+  axioms: []
+}
+
+theorem{
+  name: holohubDrawsTheOneMark,
+  parameters: [],
+  statement: ((Sites::mark (Sites::holohub)) = (Sites::circles false (Sites::markDots))),
+  proof: simplify{
+    definitions: [Sites::holohub, Sites::mark]
   },
   axioms: []
 }
