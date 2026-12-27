@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Deploy the publish service at one exact commit of Hologram, on the holohub.io VPS (HK-57).
 #
-#   holohub/deploy/publish/deploy.sh <commit or ref>        run on the VPS, from /root/hub-publish
+#   services/holohub/deploy/publish/deploy.sh <commit or ref>        run on the VPS, from /root/hub-publish
 #
-# The image is built from that commit's holohub/deploy/publish/Dockerfile and tagged with the commit, so the running service
+# The image is built from that commit's services/holohub/deploy/publish/Dockerfile and tagged with the commit, so the running service
 # names the source it came from. The new container must answer what it publishes before the old one is forgotten;
 # otherwise the previous image is put back. Routing is deploy/caddy/holohub.io.caddy.
 set -euo pipefail
@@ -23,11 +23,11 @@ git -C src fetch -q --depth 1 origin "$REF"
 git -C src checkout -q FETCH_HEAD
 rev=$(git -C src rev-parse --short=12 HEAD)
 image=hub-publish:$rev
-docker build -q -f src/holohub/deploy/publish/Dockerfile -t "$image" src >/dev/null
+docker build -q -f src/services/holohub/deploy/publish/Dockerfile -t "$image" src >/dev/null
 
 previous=$(sed -n 's/^PUBLISH_IMAGE=//p' .env 2>/dev/null || true)
 echo "PUBLISH_IMAGE=$image" > .env
-cp src/holohub/deploy/publish/docker-compose.yml docker-compose.yml
+cp src/services/holohub/deploy/publish/docker-compose.yml docker-compose.yml
 docker compose up -d >/dev/null
 
 for _ in $(seq 1 30); do
