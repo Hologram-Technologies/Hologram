@@ -1,0 +1,17 @@
+\begin{lexlean}{BrowserActTextProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{BrowserAct}
+\importmodule{BrowserActText}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: the_printed_rule_is_the_judge,
+  parameters: [who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, publicRead : Nat],
+  statement: ((BrowserActText::answerOf (BrowserActText::judge) who verb granted tainted fresh publicRead) = (BrowserAct::actJudge who verb granted tainted fresh publicRead)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

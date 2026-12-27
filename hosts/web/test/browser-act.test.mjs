@@ -1,4 +1,4 @@
-// The shell's copy of the Browser's judge (browser-act.mjs) against its model (model/network/browser/app/src/).
+// The Browser's judge as its model prints it for the shell (browser-act.mjs), against that model (model/network/browser/app/src/).
 import assert from "node:assert/strict";
 import test from "node:test";
 import { readFile } from "node:fs/promises";

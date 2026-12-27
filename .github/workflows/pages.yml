@@ -46,6 +46,7 @@ on:
       - "README.md"
       - "SECURITY.md"
       - ".github/CONTRIBUTING.md"
+      - "hosts/web/browser-act.mjs"
   workflow_dispatch:
 
 permissions:
@@ -440,6 +441,11 @@ jobs:
       - name: Verify the Browser
         working-directory: model/network/browser
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      - name: The shell's copy of the Browser's judge is the one its model prints
+        working-directory: model/network/browser
+        run: |
+          npx -y "prism-code@${PRISM_CODE}" eval "file browser-act.mjs" --json > "$RUNNER_TEMP/browser-act.json"
+          node -e 'process.stdout.write(JSON.parse(require("fs").readFileSync(0,"utf8")).summary.answers[0].response)' < "$RUNNER_TEMP/browser-act.json" | cmp - "$GITHUB_WORKSPACE/hosts/web/browser-act.mjs" || { echo "::error::hosts/web/browser-act.mjs is not what the Browser's model prints"; exit 1; }
       # The homepage's boot, in home/: the splash step and when the greeter appears (HOME-01 to HOME-04). The same gates, there.
       # The boot app's model is the one model's Home folder (model/network/hub/app/src/Home), placed here for the build.
       - name: Build the boot app

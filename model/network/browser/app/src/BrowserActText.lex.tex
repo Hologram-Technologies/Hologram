@@ -1,0 +1,249 @@
+\begin{lexlean}{BrowserActText}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+inductive{
+  name: Fact,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: who, fields: []}, {name: verb, fields: []}, {name: granted, fields: []}, {name: tainted, fields: []}, {name: fresh, fields: []}, {name: publicRead, fields: []}]
+}
+
+inductive{
+  name: Among,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: one, fields: [Nat]}, {name: more, fields: [Among, Among]}]
+}
+
+inductive{
+  name: Test,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: is, fields: [Fact, Nat]}, {name: atLeast, fields: [Fact, Nat]}, {name: among, fields: [Fact, Among]}, {name: both, fields: [Test, Test]}, {name: either, fields: [Test, Test]}]
+}
+
+inductive{
+  name: Rule,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: answer, fields: [Nat]}, {name: when, fields: [Test, Rule, Rule]}]
+}
+
+definition{
+  name: factOf,
+  parameters: [fact : Fact, who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, publicRead : Nat],
+  result: Nat,
+  body: (match fact | Fact.who => who | Fact.verb => verb | Fact.granted => granted | Fact.tainted => tainted | Fact.fresh => fresh | Fact.publicRead => publicRead)
+}
+
+definition{
+  name: isAmong,
+  parameters: [numbers : Among, value : Nat],
+  result: Bool,
+  body: (match numbers
+    | Among.one n => (value =? n)
+    | Among.more left right => ((isAmong left value) || (isAmong right value))),
+  recursive_argument: numbers
+}
+
+definition{
+  name: holds,
+  parameters: [test : Test, who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, publicRead : Nat],
+  result: Bool,
+  body: (match test
+    | Test.is fact n => ((factOf fact who verb granted tainted fresh publicRead) =? n)
+    | Test.atLeast fact n => (n <=? (factOf fact who verb granted tainted fresh publicRead))
+    | Test.among fact numbers => (isAmong numbers (factOf fact who verb granted tainted fresh publicRead))
+    | Test.both one two => ((holds one who verb granted tainted fresh publicRead) && (holds two who verb granted tainted fresh publicRead))
+    | Test.either one two => ((holds one who verb granted tainted fresh publicRead) || (holds two who verb granted tainted fresh publicRead))),
+  recursive_argument: test
+}
+
+definition{
+  name: answerOf,
+  parameters: [rule : Rule, who : Nat, verb : Nat, granted : Nat, tainted : Nat, fresh : Nat, publicRead : Nat],
+  result: Nat,
+  body: (match rule
+    | Rule.answer n => n
+    | Rule.when test yes no => (if (holds test who verb granted tainted fresh publicRead) then (answerOf yes who verb granted tainted fresh publicRead) else (answerOf no who verb granted tainted fresh publicRead))),
+  recursive_argument: rule
+}
+
+definition{
+  name: reads,
+  parameters: [],
+  result: Test,
+  body: (ctor Test.among (ctor Fact.verb) (ctor Among.more (ctor Among.more (ctor Among.one 1) (ctor Among.one 2)) (ctor Among.more (ctor Among.more (ctor Among.one 3) (ctor Among.one 4)) (ctor Among.one 8))))
+}
+
+definition{
+  name: acts,
+  parameters: [],
+  result: Test,
+  body: (ctor Test.among (ctor Fact.verb) (ctor Among.more (ctor Among.one 5) (ctor Among.more (ctor Among.one 6) (ctor Among.one 7))))
+}
+
+definition{
+  name: files,
+  parameters: [],
+  result: Test,
+  body: (ctor Test.among (ctor Fact.verb) (ctor Among.more (ctor Among.one 9) (ctor Among.one 10)))
+}
+
+definition{
+  name: agentRule,
+  parameters: [],
+  result: Rule,
+  body: (ctor Rule.when (ctor Test.is (ctor Fact.granted) 0)
+    (ctor Rule.when (ctor Test.both (ctor Test.is (ctor Fact.publicRead) 1) (ctor Test.either (ctor Test.is (ctor Fact.verb) 0) (reads)))
+    (ctor Rule.when (ctor Test.both (ctor Test.is (ctor Fact.verb) 0) (ctor Test.is (ctor Fact.tainted) 1))
+    (ctor Rule.answer 1)
+    (ctor Rule.answer 0))
+    (ctor Rule.answer 2))
+    (ctor Rule.when (ctor Test.is (ctor Fact.verb) 11)
+    (ctor Rule.when (ctor Test.is (ctor Fact.fresh) 0)
+    (ctor Rule.answer 3)
+    (ctor Rule.answer 1))
+    (ctor Rule.when (files)
+    (ctor Rule.answer 1)
+    (ctor Rule.when (reads)
+    (ctor Rule.answer 0)
+    (ctor Rule.when (ctor Test.both (acts) (ctor Test.is (ctor Fact.fresh) 0))
+    (ctor Rule.answer 3)
+    (ctor Rule.when (ctor Test.is (ctor Fact.tainted) 1)
+    (ctor Rule.answer 1)
+    (ctor Rule.answer 0)))))))
+}
+
+definition{
+  name: judge,
+  parameters: [],
+  result: Rule,
+  body: (ctor Rule.when (ctor Test.atLeast (ctor Fact.verb) 12)
+    (ctor Rule.answer 2)
+    (ctor Rule.when (ctor Test.is (ctor Fact.who) 0)
+    (ctor Rule.answer 0)
+    (agentRule)))
+}
+
+definition{
+  name: cat,
+  parameters: [parts : (List Bytes)],
+  result: Bytes,
+  body: (match parts | List.nil => 0x | List.cons head tail => (prim append head (cat tail) : Bytes)),
+  axioms: [Quot.sound, propext],
+  recursive_argument: parts
+}
+
+definition{
+  name: line,
+  parameters: [text : String],
+  result: Bytes,
+  body: (prim append (prim utf8_encode text : Bytes) 0x0a : Bytes),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: digit,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else (if (n =? 5) then 0x35 else (if (n =? 6) then 0x36 else (if (n =? 7) then 0x37 else (if (n =? 8) then 0x38 else 0x39))))))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: number,
+  parameters: [fuel : Nat, n : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => 0x
+    | Nat.succ rest => (if (n <? 10) then (digit n) else (prim append (number rest (prim quotient n 10 0 : Nat)) (digit (prim remainder n 10 0 : Nat)) : Bytes))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: factText,
+  parameters: [fact : Fact],
+  result: Bytes,
+  body: (match fact | Fact.who => (prim utf8_encode "who" : Bytes) | Fact.verb => (prim utf8_encode "verb" : Bytes) | Fact.granted => (prim utf8_encode "granted" : Bytes) | Fact.tainted => (prim utf8_encode "tainted" : Bytes) | Fact.fresh => (prim utf8_encode "fresh" : Bytes) | Fact.publicRead => (prim utf8_encode "publicRead" : Bytes)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: numbersText,
+  parameters: [numbers : Among],
+  result: Bytes,
+  body: (match numbers
+    | Among.one n => (number 20 n)
+    | Among.more left right => (cat (cons (numbersText left) (cons (prim utf8_encode ", " : Bytes) (cons (numbersText right) (nil Bytes)))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: numbers
+}
+
+definition{
+  name: testText,
+  parameters: [test : Test],
+  result: Bytes,
+  body: (match test
+    | Test.is fact n => (cat (cons (factText fact) (cons (prim utf8_encode " === " : Bytes) (cons (number 20 n) (nil Bytes)))))
+    | Test.atLeast fact n => (cat (cons (factText fact) (cons (prim utf8_encode " >= " : Bytes) (cons (number 20 n) (nil Bytes)))))
+    | Test.among fact numbers => (cat (cons (prim utf8_encode "[" : Bytes) (cons (numbersText numbers) (cons (prim utf8_encode "].includes(" : Bytes) (cons (factText fact) (cons (prim utf8_encode ")" : Bytes) (nil Bytes)))))))
+    | Test.both one two => (cat (cons (prim utf8_encode "(" : Bytes) (cons (testText one) (cons (prim utf8_encode " && " : Bytes) (cons (testText two) (cons (prim utf8_encode ")" : Bytes) (nil Bytes)))))))
+    | Test.either one two => (cat (cons (prim utf8_encode "(" : Bytes) (cons (testText one) (cons (prim utf8_encode " || " : Bytes) (cons (testText two) (cons (prim utf8_encode ")" : Bytes) (nil Bytes)))))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: test
+}
+
+definition{
+  name: condition,
+  parameters: [test : Test],
+  result: Bytes,
+  body: (match test
+    | Test.is fact n => (cat (cons (prim utf8_encode "(" : Bytes) (cons (testText test) (cons (prim utf8_encode ")" : Bytes) (nil Bytes)))))
+    | Test.atLeast fact n => (cat (cons (prim utf8_encode "(" : Bytes) (cons (testText test) (cons (prim utf8_encode ")" : Bytes) (nil Bytes)))))
+    | Test.among fact numbers => (cat (cons (prim utf8_encode "(" : Bytes) (cons (testText test) (cons (prim utf8_encode ")" : Bytes) (nil Bytes)))))
+    | Test.both one two => (testText test)
+    | Test.either one two => (testText test)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: ruleText,
+  parameters: [rule : Rule, indent : Bytes],
+  result: Bytes,
+  body: (match rule
+    | Rule.answer n => (cat (cons indent (cons (prim utf8_encode "return " : Bytes) (cons (number 20 n) (cons (line ";") (nil Bytes))))))
+    | Rule.when test yes no => (cat (cons indent (cons (prim utf8_encode "if " : Bytes) (cons (condition test) (cons (line " {") (cons (ruleText yes (prim append indent (prim utf8_encode "  " : Bytes) : Bytes)) (cons indent (cons (line "}") (cons (ruleText no indent) (nil Bytes))))))))))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: rule
+}
+
+definition{
+  name: top,
+  parameters: [],
+  result: Bytes,
+  body: (cat (cons (line "// Printed from Hologram's Browser model (model/network/browser/app/src/BrowserActText.lex.tex): never edit by hand.") (cons (line "// Change the rule in the model and print this file again: npx prism-code eval \"file browser-act.mjs\", in model/network/browser.") (cons (line "// CI prints it again and refuses any difference (pages.yml). Lean proves that the rule printed as actJudge gives the") (cons (line "// answer of BrowserAct's actJudge for every request; the printing itself, and the words around it, are tested, not proved.") (cons (line "//") (cons (line "// A request: who (person or agent), the action, whether the person granted the site, whether the agent has read text it") (cons (line "// cannot trust, whether the agent's snapshot of the page is current, and whether public read is on. The answer: go, ask") (cons (line "// the person, refused, or take a new snapshot first.") (cons (line "export const VERBS = Object.freeze([\"open\", \"read\", \"snapshot\", \"extract\", \"screenshot\", \"click\", \"type\", \"scroll\", \"pdf\", \"download\", \"upload\", \"submit\"]);") (cons (line "export const ANSWERS = Object.freeze([\"go\", \"ask\", \"refuse\", \"snapshot again\"]);") (cons (line "") (cons (line "/** The model's actJudge on its six numbers: 0 go, 1 ask, 2 refused, 3 snapshot again. */") (cons (line "export function actJudge(who, verb, granted, tainted, fresh, publicRead = 0) {") (nil Bytes))))))))))))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: foot,
+  parameters: [],
+  result: Bytes,
+  body: (cat (cons (line "}") (cons (line "") (cons (line "/** The same, in words: { who: \"person\"|\"agent\", verb: one of VERBS, granted, tainted, fresh } → one of ANSWERS. */") (cons (line "export function browserAct({ who, verb, granted, tainted, fresh, publicRead = false }) {") (cons (line "  const n = VERBS.indexOf(verb);") (cons (line "  return ANSWERS[actJudge(who === \"person\" ? 0 : 1, n < 0 ? 12 : n, granted ? 1 : 0, tainted ? 1 : 0, fresh ? 1 : 0, publicRead ? 1 : 0)];") (cons (line "}") (cons (line "") (cons (line "/** The app's dispatch: six bytes in, one answer byte out, or the refusal text. */") (cons (line "export const REFUSED_SHAPE = \"refused: a request is six bytes: who, action, host granted, page untrusted, snapshot current, public read\";") (cons (line "export function dispatch(bytes) {") (cons (line "  if (bytes.length !== 6) return new TextEncoder().encode(REFUSED_SHAPE);") (cons (line "  return Uint8Array.of(actJudge(...bytes));") (cons (line "}") (nil Bytes)))))))))))))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: file,
+  parameters: [],
+  result: Bytes,
+  body: (cat (cons (top) (cons (ruleText (judge) (prim utf8_encode "  " : Bytes)) (cons (foot) (nil Bytes))))),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

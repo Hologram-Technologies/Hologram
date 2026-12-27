@@ -109,3 +109,10 @@ statement = "A request that is not six bytes is refused"
 theorems = ["BrowserActProofs.an_action_outside_the_set_is_refused"]
 failure = "refused: a request is six bytes: who, action, host granted, page untrusted, snapshot current, public read"
 negative = "BROWSER-09"
+
+[[id]]
+id = "BROWSER-12"
+level = "build"
+suite = "browser"
+statement = "The rule printed for the web shell gives the judge's answer for every request"
+theorems = ["BrowserActTextProofs.the_printed_rule_is_the_judge"]

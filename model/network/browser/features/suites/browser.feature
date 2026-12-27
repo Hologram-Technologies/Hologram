@@ -80,3 +80,10 @@ Feature: browser
     Given the model in app/src/App.lex.tex
     When the request is four bytes
     Then the answer is the refusal that names the six bytes a request is
+
+  @BROWSER-12 @build
+  Scenario: The rule printed for the web shell gives the judge's answer for every request
+    Given the rule in app/src/BrowserActText.lex.tex, which prints hosts/web/browser-act.mjs
+    When prism-code check has Lean's kernel prove BrowserActTextProofs.the_printed_rule_is_the_judge
+    Then the rule that is printed answers as BrowserAct.actJudge does, for every six numbers
+    And CI asks the model for "file browser-act.mjs" and refuses a file that differs by one byte
