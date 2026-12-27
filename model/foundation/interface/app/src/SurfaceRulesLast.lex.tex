@@ -27,5 +27,21 @@ definition{
   body: 1,
   executable: true
 }
+
+definition{
+  name: atMost,
+  parameters: [most : Nat, n : Nat],
+  result: Nat,
+  body: (if (most <=? n) then most else n),
+  executable: true
+}
+
+theorem{
+  name: keeping_twice_is_keeping_once,
+  parameters: [most : Nat, n : Nat],
+  statement: ((atMost most (atMost most n)) = (atMost most n)),
+  proof: linear_arithmetic{definitions: [atMost]},
+  axioms: [Quot.sound, propext]
+}
 \end{semanticmodule}
 \end{lexlean}

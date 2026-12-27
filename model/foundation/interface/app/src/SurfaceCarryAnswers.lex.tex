@@ -32,19 +32,12 @@ theorem{
   axioms: []
 }
 
-definition{
-  name: breaksLargerCarry,
-  parameters: [slot : Nat, text : Nat, action : Nat],
-  result: Bool,
-  body: (not ((SurfaceRules::mayCarry (SurfaceAnswersText::atMost (SurfaceRulesLast::lastSlot) slot) (SurfaceAnswersText::atMost (SurfaceRulesLast::lastField) text) (SurfaceAnswersText::atMost (SurfaceRulesLast::lastField) action)) =? (SurfaceRules::mayCarry slot text action)))
-}
-
 theorem{
-  name: larger_numbers_change_no_carry,
+  name: every_carry_is_answered_at_listed_numbers,
   parameters: [slot : Nat, text : Nat, action : Nat],
-  statement: ((breaksLargerCarry slot text action) = false),
-  proof: linear_arithmetic{definitions: [SurfaceAnswersText::atMost, SurfaceRules::fieldsKnown, SurfaceRules::known, SurfaceRules::mayCarry, SurfaceRules::slotAlertDescription, SurfaceRules::slotAlertTitle, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCardDescription, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotHeading, SurfaceRules::slotInput, SurfaceRules::slotLabel, SurfaceRules::slotListItem, SurfaceRules::slotOption, SurfaceRules::slotStatLabel, SurfaceRules::slotStatValue, SurfaceRules::slotSubheading, SurfaceRules::slotText, SurfaceRules::slotUnknown, SurfaceRules::takesAction, SurfaceRules::takesText, SurfaceRulesLast::lastField, SurfaceRulesLast::lastSlot, breaksLargerCarry]},
-  axioms: [Quot.sound, propext]
+  statement: ((SurfaceRules::mayCarry slot text action) = (SurfaceRules::carryOf (SurfaceRulesLast::atMost (SurfaceRulesLast::lastSlot) slot) (SurfaceRulesLast::atMost (SurfaceRulesLast::lastField) text) (SurfaceRulesLast::atMost (SurfaceRulesLast::lastField) action))),
+  proof: reflexivity{},
+  axioms: []
 }
 
 definition{
@@ -58,7 +51,7 @@ theorem{
   name: an_unknown_carry_answers_no,
   parameters: [slot : Nat, text : Nat, action : Nat],
   statement: ((unknownCarryAnswered slot text action) = false),
-  proof: linear_arithmetic{definitions: [SurfaceRules::fieldsKnown, SurfaceRules::known, SurfaceRules::mayCarry, SurfaceRules::slotAlertDescription, SurfaceRules::slotAlertTitle, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCardDescription, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotHeading, SurfaceRules::slotInput, SurfaceRules::slotLabel, SurfaceRules::slotListItem, SurfaceRules::slotOption, SurfaceRules::slotStatLabel, SurfaceRules::slotStatValue, SurfaceRules::slotSubheading, SurfaceRules::slotText, SurfaceRules::slotUnknown, SurfaceRules::takesAction, SurfaceRules::takesText, SurfaceRulesLast::lastSlot, unknownCarryAnswered]},
+  proof: linear_arithmetic{definitions: [SurfaceRules::carryOf, SurfaceRules::fieldsKnown, SurfaceRules::known, SurfaceRules::mayCarry, SurfaceRules::slotAlertDescription, SurfaceRules::slotAlertTitle, SurfaceRules::slotBadge, SurfaceRules::slotButton, SurfaceRules::slotCardDescription, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotHeading, SurfaceRules::slotInput, SurfaceRules::slotLabel, SurfaceRules::slotListItem, SurfaceRules::slotOption, SurfaceRules::slotStatLabel, SurfaceRules::slotStatValue, SurfaceRules::slotSubheading, SurfaceRules::slotText, SurfaceRules::slotUnknown, SurfaceRules::takesAction, SurfaceRules::takesText, SurfaceRulesLast::atMost, SurfaceRulesLast::lastSlot, unknownCarryAnswered]},
   axioms: [Quot.sound, propext]
 }
 \end{semanticmodule}

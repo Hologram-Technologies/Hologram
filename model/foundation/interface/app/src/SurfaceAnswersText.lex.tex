@@ -19,12 +19,5 @@ definition{
   body: (if (n <? 10) then (digitText n) else (prim append (digitText (prim quotient n 10 0 : Nat)) (digitText (prim remainder n 10 0 : Nat)) : Bytes)),
   axioms: []
 }
-
-definition{
-  name: atMost,
-  parameters: [most : Nat, n : Nat],
-  result: Nat,
-  body: (if (most <=? n) then most else n)
-}
 \end{semanticmodule}
 \end{lexlean}
