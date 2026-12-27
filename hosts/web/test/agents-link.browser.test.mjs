@@ -175,11 +175,6 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await count(".tab"), 2, "the second question waits in a chat of its own");
       assert.equal(await count(".msg.user"), 0, "the new chat holds no earlier message");
       assert.equal(asked, before, "the model was not asked again before Send");
-      // The same question again is not put under itself.
-      await ask(ASKED[1]);
-      await page.waitForFunction(() => location.hash === "", null, { polling: 100 });
-      await page.waitForTimeout(1000);
-      assert.equal(await box.inputValue(), `${DRAFT}\n\n${ASKED[1]}`);
       // A draft near the box's 10,000 characters stays whole, and the question under it is cut; nothing is sent.
       const LONG = "a".repeat(9990);
       await box.fill(LONG);

@@ -664,8 +664,8 @@
     }
     if (m.type === "extensions") { const ok = (e) => /^[a-z0-9][a-z0-9._-]{0,47}$/.test(e?.name ?? ""); projectExtras = [...(Array.isArray(m.skills) ? m.skills : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "skill", name: e.name }, does: String(e.description ?? "").slice(0, 120) })), ...(Array.isArray(m.agents) ? m.agents : []).filter(ok).map((e) => ({ name: `/${e.name}`, use: { kind: "agent", name: e.name }, does: String(e.description ?? "").slice(0, 120) }))].slice(0, 60); }
     // Whoever fills the box never takes the person's own words out of it: a draft stays whole, with the text under it
-    // (cut to the box's 10,000 characters), and text the box already ends with is not put under itself again.
-    else if (m.type === "fill") { if (typeof m.text === "string") { const draft = input.value.trimEnd(); if (!draft || !draft.endsWith(m.text.trimEnd())) input.value = (draft ? `${draft}\n\n${m.text}` : m.text).slice(0, Math.max(10000, draft.length)); paint(); input.focus(); } }
+    // (cut to the box's 10,000 characters). An empty box holds the text alone.
+    else if (m.type === "fill") { if (typeof m.text === "string") { const draft = input.value.trimEnd(); input.value = `${draft}\n\n${m.text}`.replace(/^\n\n/, "").slice(0, Math.max(10000, draft.length)); paint(); input.focus(); } }
     else if (m.type === "restore") { restoreChats(m.chats, m.note, m.replace === true, typeof m.stopped === "string" ? m.stopped : ""); }
     else if (m.type === "new") { reset(); if (typeof m.prompt === "string" && m.prompt.trim()) { input.value = m.prompt; paint(); submit(); } }
     // Cursor's keys pressed outside this panel (the extension's commands): cancel what is running; the next mode.

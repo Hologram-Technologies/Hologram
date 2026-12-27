@@ -572,14 +572,13 @@ async function restoreChats() {
 }
 
 // A question handed over in the address (#ask=…): the desktop's Q hands over what it cannot do itself here. It waits
-// in the message box, and nothing is sent until the person presses Send: that press is their yes. With nothing running
-// it waits in a new chat, with no earlier history behind it; while an answer runs it goes in the open chat, where the
-// person sees the running answer and its Stop button. The address is cleared so a reload does not fill the box again.
+// in the message box of a new chat, with no earlier history behind it, and nothing is sent until the person presses
+// Send: that press is their yes. The address is cleared so a reload does not fill the box again.
 function askFromAddress() {
   const asked = new URLSearchParams(location.hash.slice(1)).get("ask");
   if (!asked?.trim() || !state.ready) return;
   history.replaceState(null, "", location.pathname + location.search);
-  if (state.working.size === 0) post({ type: "new" });
+  post({ type: "new" });
   post({ type: "fill", text: asked.trim().slice(0, 4000) });
 }
 window.addEventListener("hashchange", askFromAddress);
