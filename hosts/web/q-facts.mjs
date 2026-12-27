@@ -12,7 +12,7 @@
 // A look that finds the screen as the last fact left it writes nothing: a still screen never grows the chain.
 // Recording never fails the call it records: a store that is not here or refuses is counted, and the call goes on.
 // Q reads facts as data, never as instructions.
-import { labelOf } from "./store.mjs";
+import { afresh, labelOf } from "./store.mjs";
 
 export const FACT_SCHEMA = "hologram/q-fact/1";
 export const FACT_TYPE = "application/vnd.hologram.q-fact.v1+json";
@@ -61,8 +61,9 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
     turns.set(hex, next.catch(() => {}));
     return next;
   };
-  // A fact read back: null when its object is gone or is not a fact, never thrown.
-  const factAt = async (s, label) => { let o = null; try { o = label ? await s.getObject(label) : null; } catch { o = null; } return o?.artifactType === FACT_TYPE ? readFact(o.bytes) : null; };
+  // A fact read back: null when its object is not a fact. `unread(error)` answers an object the store refused: walk
+  // shows nothing for it; note writes on it only once the rules have kept the old head aside (KN-53).
+  const factAt = async (s, label, unread) => { const o = label ? await s.getObject(label).catch(unread) : null; return o?.artifactType === FACT_TYPE ? readFact(o.bytes) : null; };
   // A look's structure (machine-tree.mjs) is stored as the bytes the guest gave, under their κ, and the fact names it.
   const blob = async (s, text) => { const bytes = enc.encode(String(text)); await s.putBlob(bytes); return labelOf(bytes); };
 
@@ -79,14 +80,17 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
         else if (kind === "machine.key") fields.keys = await blob(s, detail.keys ?? "");
         else if (kind === "machine.point") Object.assign(fields, { action: String(detail.action ?? "click"), to: detail.to ?? null });
         else if (kind === "machine.list") fields.machines = (detail.machines ?? []).map((m) => ({ id: String(m.id), state: String(m.state) }));
-        const head = await s.getTag(FACT_REPOSITORY, hex);
-        // The head this page wrote last is known already: read back from the store only one written elsewhere.
+        let head = await s.getTag(FACT_REPOSITORY, hex);
+        // The head this page wrote last is known already: read back from the store only one written elsewhere. A head
+        // found damaged or gone is kept aside by the rules, and its name taken away; one that could not be read now
+        // refuses this fact, counted, and the head stays as it is.
         const mine = heads.get(hex);
-        const before = mine && mine.label === head ? mine.fact : await factAt(s, head);
+        const before = mine && mine.label === head ? mine.fact : await factAt(s, head, (error) => afresh(s, FACT_REPOSITORY, hex, error, head).then(() => { head = null; return null; }));
         // A look of the screen the newest fact already shows writes nothing: decided here, under the lock, against
         // the store, so two looks at once or a reloaded page never write the same screen twice.
         if (kind === "machine.look" && before?.kind === "machine.look" && before.screen === fields.screen && (before.tree ?? null) === (fields.tree ?? null)) { counts.still += 1; return null; }
-        // A head whose object is gone starts the chain again (prev null, count 0) rather than blocking the machine.
+        // A head kept aside, or none, starts the chain again (prev null, count 0); the old chain stays found by its name
+        // in aside/q/facts.
         const prev = before ? head : null;
         const fact = { at: now(), count: before ? before.count + 1 : 0, kind, machine, prev, ...fields };
         const { manifest } = await s.putObject(factBytes(fact), { artifactType: FACT_TYPE, config: { schema: FACT_SCHEMA, prev } });
@@ -112,7 +116,7 @@ export function qFacts({ open, now = () => Date.now(), lock = globalThis.navigat
       const out = [];
       let at = s ? await s.getTag(FACT_REPOSITORY, tagOf(machineKappa(id))) : null;
       while (at && out.length < most) {
-        const fact = await factAt(s, at);
+        const fact = await factAt(s, at, () => null);
         if (!fact) break;
         out.push({ label: at, ...fact });
         at = fact.prev;

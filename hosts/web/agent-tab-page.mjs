@@ -14,7 +14,8 @@ try {
   const { outcomeOf, wireName } = await import("./agent-surface.mjs");
   const tab = await openAgentTab();
   resolve(tab);
-  said(`Ready in ${Math.round(performance.now() - t0)} ms: holospace "${tab.space}". Call hologram.mcp(message).`);
+  // What the first open found damaged and kept aside is said with it; empty when nothing was (KN-53).
+  said(`Ready in ${Math.round(performance.now() - t0)} ms: holospace "${tab.space}". Call hologram.mcp(message). ${tab.kept}`.trim());
   // WebMCP, where the browser has it: each tool offered to the browser's own agent, called as an outside agent calls it.
   const context = globalThis.navigator?.modelContext;
   if (context && typeof context.registerTool === "function") {
