@@ -29,7 +29,7 @@ export const gatewayRefused = (error) => texts(error).some((text) => GATEWAY_REF
 // with the refusal left unhandled. Nothing of the page failed: the lock is refused and the editor works on. Temporary:
 // it is taken only from that one IDE build, by its κ in the stack, and page-errors.test.mjs fails once ide.json pins
 // another build, so this goes when the IDE that handles its own refusal (UOR-Foundation/PrismPM) is pinned.
-export const IDE_LOCK_KAPPA = "a07140cb1d1e90aa55050d715d84f2bb092099b59009cd09d7cedec9e48266aa";
+export const IDE_LOCK_KAPPA = "793423ba8d789bd40987e4b4b0efd9691a445ca3e8c7abf5820cbc7bde5dd55a";
 const IDE_LOCK = /^InvalidStateError: Failed to execute 'lock' on 'Keyboard': lock\(\) must be called from a primary top-level browsing context\.$/;
 
 /** Whether `error` is the pinned IDE's refused keyboard lock, and that build's alone. */

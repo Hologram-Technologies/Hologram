@@ -1,9 +1,9 @@
 {
  "schema": "holospace/toolchain/2",
  "prismCode": {
-  "version": "0.11.15",
-  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.15.tgz",
-  "integrity": "sha512-l07/+Riy8bp6+HtJoLSBX1+6Rf7ByfnzabazV+5eKLkDePxY4AnU/b0uuYsDDdbLv3EAszdn/gWcFdey+EPBxQ=="
+  "version": "0.11.21",
+  "tarball": "https://registry.npmjs.org/prism-code/-/prism-code-0.11.21.tgz",
+  "integrity": "sha512-X8B7v8JKx8I+nYNQoGvzBBj7Kh6sngSg3eTG6NS+rVEHb62flqKHvosrtnlxzb4hKS1dpJ+9ByNXx2ipC5OV5w=="
  },
  "source": "https://uor-foundation.github.io/prismpm/",
  "store": "kappa/",
@@ -45,8 +45,8 @@
    "own": true
   },
   "skill/SKILL.md": {
-   "kappa": "blake3:922d693ed8a95406a2842fde68c0eba2deda1ae4d3d8d7f6e59ba612e3638dee",
-   "bytes": 42450,
+   "kappa": "blake3:c4c937aee9d8565f03625fdb3ac8b01529077a1e011f8edafb1199a2f8fb1ef8",
+   "bytes": 24639,
    "own": true
   },
   "skill/references/apps/booking.md": {
@@ -69,11 +69,6 @@
    "bytes": 185904,
    "own": true
   },
-  "skill/references/apps/klondike.md": {
-   "kappa": "blake3:7e6c960611e7d75da2f68c4e4d601796ef77701b549bbc2f37389f073878ee5c",
-   "bytes": 67832,
-   "own": true
-  },
   "skill/references/apps/messenger.md": {
    "kappa": "blake3:17c9d24fac575d153a3580edf67ed6239f7549ce27c7f86dec54282562a2b665",
    "bytes": 53555,
@@ -85,17 +80,17 @@
    "own": true
   },
   "skill/references/lexlean-1.2.md": {
-   "kappa": "blake3:cc3ee98f00e7b290754f6c99dfc182ca677192cb05c55187254add759cfc0954",
-   "bytes": 4828,
+   "kappa": "blake3:b06893864d3a93b57fb22bcfa9a1e57aac97f7ada861a13524cf4a86781bc3e2",
+   "bytes": 4871,
    "own": true
   },
   "skill/references/template-contract.md": {
-   "kappa": "blake3:84529c258df8d7b98b623a451c6f3dd8f80b7bbbaf86fdeab528559b3e0fa58d",
-   "bytes": 5424,
+   "kappa": "blake3:faea5e932882cd3dae8329d8edb6027bdafc2cb39a34de2a881f305e7c8303d0",
+   "bytes": 5444,
    "own": true
   },
   "skill/skills.json": {
-   "kappa": "blake3:938727d0212064296be2c66a8e807586a98b761b4e5a875f8c7793033a1a2cbd",
+   "kappa": "blake3:09950eea952d5eeb80a0b18a010eb6c43f9e00c3e0bb2a8d527bffe1fec46227",
    "bytes": 254,
    "own": true
   },
@@ -115,8 +110,8 @@
    "own": true
   },
   "src/brief.mjs": {
-   "kappa": "blake3:c38064603551fd25670a7247bcb60d461e2b34da1c69a657c056888bb642bbc7",
-   "bytes": 10277,
+   "kappa": "blake3:a65064f81aa8afe7dcb282cdfbd5c4b40309f4e708cabe55ad874518f0d266be",
+   "bytes": 12201,
    "own": true
   },
   "src/canonical/index.js": {
@@ -145,8 +140,8 @@
    "own": true
   },
   "src/contract.mjs": {
-   "kappa": "blake3:3b0bedc90a143b16fc5d5603b9c6d9ffbaa687ea0341321982d027bdb2a94489",
-   "bytes": 11615,
+   "kappa": "blake3:8bb32c57fb9a4de5f79f27b2dca2133a6681add7be89f0c456c867340f069c68",
+   "bytes": 11417,
    "own": true
   },
   "src/core.mjs": {
@@ -215,8 +210,8 @@
    "own": true
   },
   "src/errors.mjs": {
-   "kappa": "blake3:6cfa5480fc4d14570cea8586ab3328d1bc08c67633c8ba0c17504b53a5a7fc8c",
-   "bytes": 20972,
+   "kappa": "blake3:de72de056bbb4b4d925c41af2803025f7bec7fbf3f7aa33aae2462c0e2bbc6d0",
+   "bytes": 21244,
    "own": true
   },
   "src/generate/core-wasm.wit": {
@@ -254,9 +249,19 @@
    "bytes": 3091,
    "own": true
   },
+  "src/home.mjs": {
+   "kappa": "blake3:e2d479da42e0d59904f8ec4128fc7506f12aa01070f6e5a988c84f61e98df762",
+   "bytes": 1976,
+   "own": true
+  },
   "src/index.mjs": {
    "kappa": "blake3:a409f5f17e7ceba62a5d9b87475fdbbb2cf75c6f8614ad35ff7f3d394d61645f",
    "bytes": 29611,
+   "own": true
+  },
+  "src/init.mjs": {
+   "kappa": "blake3:a1fc6c1a851d7f87d4e8aa3d63a3c6be212923653e32b251eee216700ab44021",
+   "bytes": 9254,
    "own": true
   },
   "src/inspect.mjs": {
@@ -265,13 +270,28 @@
    "own": true
   },
   "src/journey/app-view.mjs": {
-   "kappa": "blake3:40391fe271c1fd26164d35016e472735f4146594118ed184c9fee13fc4d91ff4",
-   "bytes": 8734,
+   "kappa": "blake3:7eb36a920580e309e0f242d752feb1df8c68990648865a3e6a9c54f22c7c6815",
+   "bytes": 9336,
+   "own": true
+  },
+  "src/journey/build-cache.mjs": {
+   "kappa": "blake3:5fbf03f60037c9464d835734f042246a26c0a155a5b1999fe70c94d7042f4e8e",
+   "bytes": 8317,
    "own": true
   },
   "src/journey/build-core.mjs": {
    "kappa": "blake3:caf431a062fdb32c6ce6ef2651a2540b73fab3c85b5c7e9c2980265bacb3965c",
    "bytes": 13934,
+   "own": true
+  },
+  "src/journey/canonical-rules.mjs": {
+   "kappa": "blake3:90571cb8a2b140c10551895bbd8c432c04d9be03aa8eeafb961fcb1082b59aea",
+   "bytes": 3555,
+   "own": true
+  },
+  "src/journey/car.mjs": {
+   "kappa": "blake3:b730f84afd84deb9b97251cd540352f0ee93106ddef3e2122c9ff7a62539c205",
+   "bytes": 5667,
    "own": true
   },
   "src/journey/frontend.mjs": {
@@ -284,14 +304,49 @@
    "bytes": 31476,
    "own": true
   },
+  "src/journey/hosts.mjs": {
+   "kappa": "blake3:a3b049c82f61babd23ffaa0467b3731f43cdef68fb180cbbf3644b7c539b53f2",
+   "bytes": 4987,
+   "own": true
+  },
+  "src/journey/ipfs.mjs": {
+   "kappa": "blake3:94416862d4a03f6e55eec53f24f20e35ee756bf05bd4207d468278053bcb6964",
+   "bytes": 7979,
+   "own": true
+  },
+  "src/journey/kappa-opfs.mjs": {
+   "kappa": "blake3:3a5bf4593778a9f5615acd232d94e3d34e4c32ac703f53d618824f222c132097",
+   "bytes": 7040,
+   "own": true
+  },
+  "src/journey/kappa-rules.mjs": {
+   "kappa": "blake3:3e0ee480f89742908f937c526cc58ba774224028beca1bdfb2891a24ad3fd121",
+   "bytes": 4863,
+   "own": true
+  },
+  "src/journey/kappa-store.mjs": {
+   "kappa": "blake3:714e78063d7aa8380d4b862e0f3d7ec71cd8a42d1104409d2125992953d34fe9",
+   "bytes": 9260,
+   "own": true
+  },
+  "src/journey/kernel-image.mjs": {
+   "kappa": "blake3:f7c533fd67d7feb7774d6acacf8fa3311fba0456265cc6924532ff4145840185",
+   "bytes": 5693,
+   "own": true
+  },
   "src/journey/lexlean-core.mjs": {
    "kappa": "blake3:74ad7128e75573795587c7ad543b7b23c922ecc1da4bc2512ff3e52127f19b75",
    "bytes": 8492,
    "own": true
   },
+  "src/journey/lexlean-wasm.mjs": {
+   "kappa": "blake3:48e945d6e1f246bd5141af42cbd414c7194f0771a2ec5d8fa6652c777c9dc497",
+   "bytes": 13935,
+   "own": true
+  },
   "src/journey/model-eval.mjs": {
-   "kappa": "blake3:01022100859ca4f1307b58dcb0f495e80596570a6ab05cbce837c0141eddaf9e",
-   "bytes": 28229,
+   "kappa": "blake3:cc6d57c91f36e16f0b6ae0477f4f78365a6c26d8e7d7a85fa28b4afd01806e3b",
+   "bytes": 28745,
    "own": true
   },
   "src/journey/model-guest.mjs": {
@@ -300,13 +355,28 @@
    "own": true
   },
   "src/journey/model-holo.mjs": {
-   "kappa": "blake3:224fa329f6cea057c6b25c2769f3bbe1667b54c6415578f70cf7e8a626f9b0bc",
-   "bytes": 13708,
+   "kappa": "blake3:5aab0c96e1690cc982c3e6faa6a49c7fdd6aaa9a532967f5cab48e05e49202f7",
+   "bytes": 14529,
+   "own": true
+  },
+  "src/journey/model-kernel-pins.mjs": {
+   "kappa": "blake3:cd8172633ec1d3e7cba05ccdcfcfac6dc971db9c52fee421eeb70214ffad0073",
+   "bytes": 1714,
    "own": true
   },
   "src/journey/module-source.mjs": {
    "kappa": "blake3:89b40a3cbe594f44ab153f1bb93c78f95887c1c677977da6621a22a44cd34c29",
    "bytes": 1066,
+   "own": true
+  },
+  "src/journey/one-text.mjs": {
+   "kappa": "blake3:cb12198ca46e5ef84326fc3dea914ea5802f402055665bb30598929b25fd2303",
+   "bytes": 4238,
+   "own": true
+  },
+  "src/journey/project.mjs": {
+   "kappa": "blake3:50216bc80e2d3fbacd1290af4fec58b052f8049c11cff4d7049cbb696703d429",
+   "bytes": 10643,
    "own": true
   },
   "src/journey/proof-cache.mjs": {
@@ -315,8 +385,8 @@
    "own": true
   },
   "src/journey/proof-hints.mjs": {
-   "kappa": "blake3:f972e9349ca0685663e3b8099a5d9570bac4647ef7af4ceb7889e22887888afc",
-   "bytes": 3055,
+   "kappa": "blake3:36faab50f334651f1172bf5f1bc6901072fad4e521ac435c68f92b09d1e081f1",
+   "bytes": 8182,
    "own": true
   },
   "src/journey/proof-record.mjs": {
@@ -324,14 +394,39 @@
    "bytes": 16580,
    "own": true
   },
+  "src/journey/proof-term.mjs": {
+   "kappa": "blake3:3ba8d5b6a39804c10c40bce77479aa28e9889348170f815d8f382ae5a434da21",
+   "bytes": 6319,
+   "own": true
+  },
   "src/journey/prove-core.mjs": {
-   "kappa": "blake3:dea33df3060f71e7af7f29153ca14af3fd9c43e926fc4f02a8f1740b856226eb",
-   "bytes": 29014,
+   "kappa": "blake3:b4bc7ca748797c5d47e3a8353a1ab539f126c090e4500ec98522155b4f3a9085",
+   "bytes": 40700,
+   "own": true
+  },
+  "src/journey/refute.mjs": {
+   "kappa": "blake3:fb11e10f1107c193e2ec74036906154b74cc46edcac459446f85b1330340fe2d",
+   "bytes": 16842,
    "own": true
   },
   "src/journey/relock.mjs": {
-   "kappa": "blake3:f540d16fe74425d5f6fcef63e2a38853a70b9ccdb851668798545bb987e6eb48",
-   "bytes": 11954,
+   "kappa": "blake3:9e613fb8d51706ef365a48c015298a093cbdf5565d7e533e0453d7703e258ebf",
+   "bytes": 14453,
+   "own": true
+  },
+  "src/journey/report-facts.mjs": {
+   "kappa": "blake3:1090150b0c13338b01fd0d1b2818e2c4370d35117d25b7c9930ec4c4bc981e8b",
+   "bytes": 5755,
+   "own": true
+  },
+  "src/journey/report-rules.mjs": {
+   "kappa": "blake3:1533bbd1a84c09aa7f5c9373d1ee0d65a99e8388c8703735d9233e6f3485edd8",
+   "bytes": 1368,
+   "own": true
+  },
+  "src/journey/template.mjs": {
+   "kappa": "blake3:83365bd1390d8dffa0c5cdf83f4a132f1a8530a61711c05a692d43b3a58bf73a",
+   "bytes": 9264,
    "own": true
   },
   "src/journey/text-view.mjs": {
@@ -342,6 +437,11 @@
   "src/journey/toolchain.mjs": {
    "kappa": "blake3:beb5367f28258e68efb2c7d6339ec7e61a494ff7ef39c790f9cbbbb05889c7f8",
    "bytes": 7263,
+   "own": true
+  },
+  "src/journey/verdict.mjs": {
+   "kappa": "blake3:d2e04533d72948e9a269c4c3abf2ee5a4dc9bc9db5cb32c596d8350d77f26ae0",
+   "bytes": 3958,
    "own": true
   },
   "src/journey/wasi-memory.mjs": {
@@ -460,7 +560,7 @@
    "own": true
   },
   "src/version.mjs": {
-   "kappa": "blake3:190c30c9663aac5e3d60b602174cd6e1d17d557786830dae6fd5f1c9a6be90d7",
+   "kappa": "blake3:e6fbcc08f6c70a51a3e9b2940c7fbf3d422fc6d707acf0ab0ab3f4137fc33c5f",
    "bytes": 342,
    "own": true
   },
@@ -475,8 +575,8 @@
    "own": true
   },
   "templates/canonical/index.json": {
-   "kappa": "blake3:95e2451d94a7b262a8bf8b83ff75c91b622cd62ba82dc432ac51f55648e663dc",
-   "bytes": 6944,
+   "kappa": "blake3:fbf15e06966a92bd390983e84c944bfbdcd54f2d2333861aa77873d258ef83e3",
+   "bytes": 7059,
    "own": true
   },
   "templates/canonical/objects/004fb5c2892c81cebeb36089f6fe7fa166005a215c914456b2f284583c73e6fd": {
@@ -487,16 +587,6 @@
   "templates/canonical/objects/08caae8b8b501db289a2397e957cd4919e2b7a9f3b896f432e850ca63c1dee59": {
    "kappa": "blake3:08caae8b8b501db289a2397e957cd4919e2b7a9f3b896f432e850ca63c1dee59",
    "bytes": 360,
-   "own": true
-  },
-  "templates/canonical/objects/092b67653262ea9a15c0c69527be1304f9d3e6830fd0b6ced1d0950b1936f33f": {
-   "kappa": "blake3:092b67653262ea9a15c0c69527be1304f9d3e6830fd0b6ced1d0950b1936f33f",
-   "bytes": 1878,
-   "own": true
-  },
-  "templates/canonical/objects/0bcfc8900c4b21d5d15d659e06d3f301caa0fe7e6831ae950a8f5f96709b16af": {
-   "kappa": "blake3:0bcfc8900c4b21d5d15d659e06d3f301caa0fe7e6831ae950a8f5f96709b16af",
-   "bytes": 916,
    "own": true
   },
   "templates/canonical/objects/0e8899379d88cad0125f7d89621b42a427800900823fab8dcc518a9f2250df2e": {
@@ -522,11 +612,6 @@
   "templates/canonical/objects/29f53b734d0bbfef6d18632545e0d443290f493d2388d65f07bb150eac170231": {
    "kappa": "blake3:29f53b734d0bbfef6d18632545e0d443290f493d2388d65f07bb150eac170231",
    "bytes": 328,
-   "own": true
-  },
-  "templates/canonical/objects/2b44a18aa9f7236fcb2671bdb6c4386f21a30ba878c8f393e3d5f96aa3cbe6ce": {
-   "kappa": "blake3:2b44a18aa9f7236fcb2671bdb6c4386f21a30ba878c8f393e3d5f96aa3cbe6ce",
-   "bytes": 2505,
    "own": true
   },
   "templates/canonical/objects/334787dad37c6e98362807e80325838b8ec882b14a7dca4d674f4525ce408830": {
@@ -559,11 +644,6 @@
    "bytes": 1825,
    "own": true
   },
-  "templates/canonical/objects/41641d08691f440a5f6ac61e69bce5a831c69306eca3651efacd39482622aef0": {
-   "kappa": "blake3:41641d08691f440a5f6ac61e69bce5a831c69306eca3651efacd39482622aef0",
-   "bytes": 498,
-   "own": true
-  },
   "templates/canonical/objects/43c48d94ac315d5856828421b75313ac07a19c04db3bf15e4ec2e42a94166ee9": {
    "kappa": "blake3:43c48d94ac315d5856828421b75313ac07a19c04db3bf15e4ec2e42a94166ee9",
    "bytes": 336,
@@ -572,11 +652,6 @@
   "templates/canonical/objects/43fb9df6162cbbd269740235fb4f5eb6cd975aac6de4bdc943882db6aa6492c8": {
    "kappa": "blake3:43fb9df6162cbbd269740235fb4f5eb6cd975aac6de4bdc943882db6aa6492c8",
    "bytes": 367,
-   "own": true
-  },
-  "templates/canonical/objects/4407b00cacaf29e1853b5e8d62e91f1b2cc501f29e29fb528ddfb71b4907f411": {
-   "kappa": "blake3:4407b00cacaf29e1853b5e8d62e91f1b2cc501f29e29fb528ddfb71b4907f411",
-   "bytes": 320,
    "own": true
   },
   "templates/canonical/objects/443cfcdcefd04524e5e698c362a4b3899cea3f09b2b384817f73bdf20a551f32": {
@@ -589,9 +664,9 @@
    "bytes": 356,
    "own": true
   },
-  "templates/canonical/objects/4f4152fa0d6669a67d1b0649af9532e2cb4c51f10fbdc61b2cdf62985158ece8": {
-   "kappa": "blake3:4f4152fa0d6669a67d1b0649af9532e2cb4c51f10fbdc61b2cdf62985158ece8",
-   "bytes": 1735,
+  "templates/canonical/objects/4feaa9c96f67f6252fb15ded7937946bfe5422cf513e5359000f96342c4900cc": {
+   "kappa": "blake3:4feaa9c96f67f6252fb15ded7937946bfe5422cf513e5359000f96342c4900cc",
+   "bytes": 1619,
    "own": true
   },
   "templates/canonical/objects/52950b3b48641290ee98f3c8c51ad3b559a95af4b0cbbffc91413d76a4887702": {
@@ -624,19 +699,9 @@
    "bytes": 734,
    "own": true
   },
-  "templates/canonical/objects/73bfa3aa33d5d071a600fa8984d0b4426cbf9c310fbd03fe415f677a8b9854da": {
-   "kappa": "blake3:73bfa3aa33d5d071a600fa8984d0b4426cbf9c310fbd03fe415f677a8b9854da",
-   "bytes": 1818,
-   "own": true
-  },
   "templates/canonical/objects/7abe000eb73c98209fc1a121e8f56668c6f6229f8ff8a47b14e12fa2364df9d3": {
    "kappa": "blake3:7abe000eb73c98209fc1a121e8f56668c6f6229f8ff8a47b14e12fa2364df9d3",
    "bytes": 303,
-   "own": true
-  },
-  "templates/canonical/objects/7b7df17684b772cb73d597b9b5fa3466dfeaa2910238fa61a1800830328aa6c2": {
-   "kappa": "blake3:7b7df17684b772cb73d597b9b5fa3466dfeaa2910238fa61a1800830328aa6c2",
-   "bytes": 514,
    "own": true
   },
   "templates/canonical/objects/81a1cf00c70c6495e3e2a349b3eb04d61ed2db2ec2b396e529d2b463485e06e1": {
@@ -644,9 +709,9 @@
    "bytes": 4138,
    "own": true
   },
-  "templates/canonical/objects/82937e4094f09f3d965366ab89bcc78485e1b174e474d1df7f5aa47e8584866a": {
-   "kappa": "blake3:82937e4094f09f3d965366ab89bcc78485e1b174e474d1df7f5aa47e8584866a",
-   "bytes": 5571,
+  "templates/canonical/objects/85c8a184f9a7b1271246e1b50926bc400154046e5c9992a4f911dcdf65a74b6e": {
+   "kappa": "blake3:85c8a184f9a7b1271246e1b50926bc400154046e5c9992a4f911dcdf65a74b6e",
+   "bytes": 850,
    "own": true
   },
   "templates/canonical/objects/8c30c3bf8c69ffa7d1a9b674d7b7ad74c04aaecba35b2410fd3b1225c0911c9f": {
@@ -674,19 +739,24 @@
    "bytes": 1494,
    "own": true
   },
+  "templates/canonical/objects/a8e76dd41b5e5218dbaf012ad8cdbb13e7c0ec623502009147b2a3d892d2c272": {
+   "kappa": "blake3:a8e76dd41b5e5218dbaf012ad8cdbb13e7c0ec623502009147b2a3d892d2c272",
+   "bytes": 514,
+   "own": true
+  },
   "templates/canonical/objects/a97821a267801086f27c546268ed08ab29cf5a2d15de1258094c5f95ace394aa": {
    "kappa": "blake3:a97821a267801086f27c546268ed08ab29cf5a2d15de1258094c5f95ace394aa",
    "bytes": 25,
    "own": true
   },
+  "templates/canonical/objects/ace56bf5e00c1227a2588e1a3780d1ce025806ff85a57700c92cfbfc23d2a079": {
+   "kappa": "blake3:ace56bf5e00c1227a2588e1a3780d1ce025806ff85a57700c92cfbfc23d2a079",
+   "bytes": 1309,
+   "own": true
+  },
   "templates/canonical/objects/af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262": {
    "kappa": "blake3:af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262",
    "bytes": 0,
-   "own": true
-  },
-  "templates/canonical/objects/b689eb5aecd8df58980c4862af0a7cd412e2505f457fa11f90bbc04102da9c32": {
-   "kappa": "blake3:b689eb5aecd8df58980c4862af0a7cd412e2505f457fa11f90bbc04102da9c32",
-   "bytes": 4659,
    "own": true
   },
   "templates/canonical/objects/b69ffb95eab6bc1d61698824a061e7588b51a328c4abc17e1aabb5f8206b53f9": {
@@ -697,11 +767,6 @@
   "templates/canonical/objects/b91625c04c95724a03265184da547f9d3767f9d2e9c7b8e301a78a23252cb6dc": {
    "kappa": "blake3:b91625c04c95724a03265184da547f9d3767f9d2e9c7b8e301a78a23252cb6dc",
    "bytes": 360,
-   "own": true
-  },
-  "templates/canonical/objects/bc4ef869b4d73eba0a35aeafa7a606e2dec0c1c383e5ab3a47e3bab77f008768": {
-   "kappa": "blake3:bc4ef869b4d73eba0a35aeafa7a606e2dec0c1c383e5ab3a47e3bab77f008768",
-   "bytes": 775,
    "own": true
   },
   "templates/canonical/objects/bc6887937582c55467774bc4d215f25fd122351040fb6c1c1279e9c518723583": {
@@ -719,6 +784,11 @@
    "bytes": 331,
    "own": true
   },
+  "templates/canonical/objects/cdb253c47f0b2e39e3af4c761fde52d28b2b3a5db72fceb6ff308b54b340d010": {
+   "kappa": "blake3:cdb253c47f0b2e39e3af4c761fde52d28b2b3a5db72fceb6ff308b54b340d010",
+   "bytes": 581,
+   "own": true
+  },
   "templates/canonical/objects/d418633e309b95d421cf787e713798dfdf6bf5b155b3bd2cda98b43cb538be70": {
    "kappa": "blake3:d418633e309b95d421cf787e713798dfdf6bf5b155b3bd2cda98b43cb538be70",
    "bytes": 1739,
@@ -727,6 +797,11 @@
   "templates/canonical/objects/d542a5f258efab7fbab10dd0d63e808b2687e9588034aebc5f5e3a9fc7f144c6": {
    "kappa": "blake3:d542a5f258efab7fbab10dd0d63e808b2687e9588034aebc5f5e3a9fc7f144c6",
    "bytes": 305,
+   "own": true
+  },
+  "templates/canonical/objects/d5e7acb8967752ce16b84a73bf252044e2192b26eca1f6505b38d87d68339d61": {
+   "kappa": "blake3:d5e7acb8967752ce16b84a73bf252044e2192b26eca1f6505b38d87d68339d61",
+   "bytes": 2124,
    "own": true
   },
   "templates/canonical/objects/d859d7c0aec3441cfc083ae2b996e1127d1a28fe2633c730752338496e54254a": {
@@ -739,9 +814,14 @@
    "bytes": 329,
    "own": true
   },
-  "templates/canonical/objects/e1372441556c1a0147c6c310c80c5a69e935c41bca6bba2719fcb76e78395532": {
-   "kappa": "blake3:e1372441556c1a0147c6c310c80c5a69e935c41bca6bba2719fcb76e78395532",
-   "bytes": 1206,
+  "templates/canonical/objects/dd48b908050969f7680ad35ce134080a71c2bf4678e2175943053778e6e443c7": {
+   "kappa": "blake3:dd48b908050969f7680ad35ce134080a71c2bf4678e2175943053778e6e443c7",
+   "bytes": 1937,
+   "own": true
+  },
+  "templates/canonical/objects/de89433c22f490d80f75458edb92c7e16d2730bda66e7aa5fa3449da2888c1e0": {
+   "kappa": "blake3:de89433c22f490d80f75458edb92c7e16d2730bda66e7aa5fa3449da2888c1e0",
+   "bytes": 3692,
    "own": true
   },
   "templates/canonical/objects/e385f4f76623755744c71504260115fe27440b26f0a14ad4cc4c727319bd8bd3": {
@@ -752,6 +832,26 @@
   "templates/canonical/objects/e4aae1723653d9946c612c6db3200b8a44a96028afa777658a25e57e8bb4bb14": {
    "kappa": "blake3:e4aae1723653d9946c612c6db3200b8a44a96028afa777658a25e57e8bb4bb14",
    "bytes": 317,
+   "own": true
+  },
+  "templates/canonical/objects/e78b3f15260baa281c02055bae034eaaff769fb6cafbc8c1bbac243e244a75ae": {
+   "kappa": "blake3:e78b3f15260baa281c02055bae034eaaff769fb6cafbc8c1bbac243e244a75ae",
+   "bytes": 5337,
+   "own": true
+  },
+  "templates/canonical/objects/eb5f48bc10e0c22ebc0d90b72401142f812ff998d8107c18dc572adc562fde08": {
+   "kappa": "blake3:eb5f48bc10e0c22ebc0d90b72401142f812ff998d8107c18dc572adc562fde08",
+   "bytes": 11,
+   "own": true
+  },
+  "templates/canonical/objects/edd3d9b032c49435559dc84096e606e896a1e7741645c5740bbfc8c2630fc187": {
+   "kappa": "blake3:edd3d9b032c49435559dc84096e606e896a1e7741645c5740bbfc8c2630fc187",
+   "bytes": 180,
+   "own": true
+  },
+  "templates/canonical/objects/f6bf06f0a9c93c048a863cbd17a0c7e631cd2a8cd29a20103f89dad8e73cb38c": {
+   "kappa": "blake3:f6bf06f0a9c93c048a863cbd17a0c7e631cd2a8cd29a20103f89dad8e73cb38c",
+   "bytes": 3481,
    "own": true
   },
   "templates/canonical/objects/fb32df41e2a4b6e46491965e6077d6c9015510b1455b7ef3e261941a7e83f65e": {
@@ -770,8 +870,8 @@
    "own": true
   },
   "templates/view/index.html": {
-   "kappa": "blake3:c77fffe4d29fa02dc76bb0640a53427710e01d2a9fc14e83e590e1e294903a79",
-   "bytes": 3172,
+   "kappa": "blake3:155d7506df046f04b8bb4fe0d824308e95f023d815ebfcafb3ff5ade2c99d395",
+   "bytes": 3155,
    "own": true
   }
  }

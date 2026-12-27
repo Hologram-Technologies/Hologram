@@ -10,8 +10,8 @@
 // from changes nothing: each is held to the label the listing gives it. Lean's kernel is not taken from the release:
 // the shell proves with its own (lean-kernel/, reprove.mjs), the same kernel prism-code pins.
 export const TOOLCHAIN = Object.freeze({
-  label: "blake3:2b5b37d9d7efaee51f55fba3923cf6c08b6d881037a52c1ae2d1b1c6bb6b1d5b",
-  prismCode: "0.11.15",
+  label: "blake3:67e43c6f2bc0e9e283f9a3a4f0824e153191a076c35861785baa7d4cb1f5f873",
+  prismCode: "0.11.21",
   listing: "toolchain/listing.json",
   kept: "toolchain/kappa/",
   source: "https://uor-foundation.github.io/prismpm/",
@@ -19,5 +19,5 @@ export const TOOLCHAIN = Object.freeze({
   // The release's Prism skill, SKILL.md's label (listing.json's skill/SKILL.md): the one skill that may become an
   // agent's instruction (agent-rules.mjs) and that an outside agent is handed (agent-mcp.mjs). toolchain/pin.mjs
   // writes it with the rest.
-  skill: "blake3:922d693ed8a95406a2842fde68c0eba2deda1ae4d3d8d7f6e59ba612e3638dee",
+  skill: "blake3:c4c937aee9d8565f03625fdb3ac8b01529077a1e011f8edafb1199a2f8fb1ef8",
 });
