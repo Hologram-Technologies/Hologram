@@ -1,73 +1,87 @@
-// The hosts gate (tools/hub/hosts.py) on JavaScript a LexLean model prints: it counts as generated only when CI prints it
-// again and compares it, and the model's register claims a theorem about the printed rule. Each case is a small
-// repository made here, judged by the gate's own bytes; each planted defect takes away one thing the rule asks for.
+// The hosts gate (tools/hub/hosts.py) on JavaScript a LexLean model prints: it counts as generated only when the gate
+// itself has the model proved and printed, now, and the theorem says that the printed rule is the model's. Each case is a
+// small repository made here, judged by the gate's own bytes, and takes away one thing alone. prism-code is stood in for,
+// so a case can say "the proof failed" with everything else in place; hub-hosts.yml runs the real one.
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { execFile } from "node:child_process";
+import { promisify } from "node:util";
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { kappa } from "../hash.mjs";
 
 const gate = fileURLToPath(new URL("../../../tools/hub/hosts.py", import.meta.url));
-const prism = fileURLToPath(new URL("../vendor/prism-code", import.meta.url));
+const blake3 = pathToFileURL(fileURLToPath(new URL("../vendor/prism-code/src/blake3.mjs", import.meta.url))).href;
 const python = process.platform === "win32" ? "python" : "python3";
-const env = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf8", PRISM_CODE_DIR: prism };
+const run = promisify(execFile);
 const SELF = "tools/hub/hosts.py", FILE = "web/rule.mjs";
 const JS = "export const rule = (a) => (a > 1 ? 2 : 3);\n"; // one branch, the model's
-const own = readFileSync(gate, "utf8").split("\n").length - 1;
+const rowOf = (js, change = (x) => x) => change(`[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "m/app/src/Text.lex.tex"\ntheorem = "Proofs.same"\nprints = "file rule.mjs"\nkappa = "${kappa(new TextEncoder().encode(js))}"\n`);
+const theorem = (statement) => `\\importmodule{Rule}\n\\importmodule{Text}\ntheorem{\n  name: same,\n  parameters: [a : Nat, b : Nat],\n  statement: ${statement},\n  proof: reflexivity{}\n}\n`;
 
 const good = {
-  file: JS,
-  row: `[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "m/app/src/Text.lex.tex"\ntheorem = "Proofs.same"\nprints = "file rule.mjs"\nkappa = "${kappa(new TextEncoder().encode(JS))}"\nchecked_by = "w.yml"\n`,
-  ids: '[[id]]\nid = "R-1"\nlevel = "build"\ntheorems = ["Proofs.same"]\n',
-  proof: "\\importmodule{Text}\ntheorem{\n  name: same,\n}\n",
-  build: "      - name: build\n        working-directory: m\n        run: npx prism-code@1 build\n",
-  print: `      - name: print\n        working-directory: m\n        run: |\n          npx prism-code@1 eval "file rule.mjs" --json > a.json\n          node x < a.json | cmp - "$W/${FILE}" || exit 1\n`,
+  js: JS,
+  row: rowOf(JS),
+  ids: 'spec = "template/2"\n\n[[id]]\nid = "R-1"\nlevel = "build"\ntheorems = ["Proofs.same"]\n',
+  proofs: theorem("((Text::read (Text::rule) a b) = (Rule::judge a b))"),
+  text: "definition{\n  name: file,\n  body: (print (rule))\n}\n",
+  app: '(if (prim equal request (prim utf8_encode "file rule.mjs" : Bytes) : Bool) then (Text::file) else 0x)\n',
+  proved: true, // what `prism-code check` finds
+  answer: JS, // what the model answers
 };
 
-const judge = (change = {}) => {
+const judge = async (t, change) => {
   const c = { ...good, ...change };
   const at = mkdtempSync(join(tmpdir(), "hosts-printed-"));
-  test.after(() => rmSync(at, { recursive: true, force: true }));
+  t.after(() => rmSync(at, { recursive: true, force: true }));
   const put = (path, text) => { mkdirSync(dirname(join(at, path)), { recursive: true }); writeFileSync(join(at, path), text); };
-  const git = (...args) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@t", "-c", "core.autocrlf=false", ...args], { cwd: at, stdio: ["ignore", "pipe", "ignore"] });
-  git("init", "-q");
+  const env = { ...process.env, PYTHONUTF8: "1", PYTHONIOENCODING: "utf8", PRISM_CODE_DIR: join(at, "pc") };
+  put("pc/package.json", '{"type":"module"}');
+  put("pc/src/blake3.mjs", `export * from ${JSON.stringify(blake3)};\n`);
+  put("pc/bin/prism-code.mjs", `const [verb, request] = process.argv.slice(2);
+if (!process.cwd().endsWith("m")) process.exit(2);
+console.log(JSON.stringify(verb === "check" ? { ok: ${c.proved} } : { ok: true, summary: { answers: [{ request, response: ${JSON.stringify(c.answer)} }] } }));\n`);
   mkdirSync(join(at, "tools/hub"), { recursive: true });
-  cpSync(gate, join(at, SELF));
-  put("model/network/hub/model/hosts.toml", "");
-  git("add", "-A");
-  const self = spawnSync(python, ["-I", join(at, SELF), "--write"], { cwd: at, encoding: "utf8", env }).stdout.match(/(\d+) tools\/hub\/hosts\.py/)[1];
-  put("model/network/hub/model/hosts.toml", `[[capability]]\nid = "c"\n\n[[host]]\nfile = "${SELF}"\nbranches = ${self}\nlines = ${own}\nneeds = ["c"]\n\n${c.row}`);
-  put(FILE, c.file); put("m/app/src/Text.lex.tex", ""); put("m/app/src/Proofs.lex.tex", c.proof); put("m/model/ids.toml", c.ids);
-  put(".github/workflows/w.yml", `jobs:\n  a:\n    steps:\n${c.build}${c.print}`);
-  git("add", "-A");
-  const { status, stdout, stderr } = spawnSync(python, ["-I", join(at, SELF)], { cwd: at, encoding: "utf8", env });
+  copyFileSync(gate, join(at, SELF));
+  await run("git", ["init", "-q"], { cwd: at });
+  const ledger = (branches, lines) => `[[capability]]\nid = "c"\n\n[[host]]\nfile = "${SELF}"\nbranches = ${branches}\nlines = ${lines}\nneeds = ["c"]\n\n${c.row}`;
+  put("model/network/hub/model/hosts.toml", ledger(self.branches, self.lines));
+  put(FILE, c.js); put("m/app/src/Text.lex.tex", c.text); put("m/app/src/Rule.lex.tex", ""); put("m/app/src/Proofs.lex.tex", c.proofs); put("m/app/src/App.lex.tex", c.app); put("m/model/ids.toml", c.ids);
+  await run("git", ["-c", "core.autocrlf=false", "add", "tools", "web", "m", "model"], { cwd: at });
+  const { code, stdout, stderr } = await run(python, ["-I", join(at, SELF)], { cwd: at, env }).then((r) => ({ code: 0, ...r }), (e) => e);
   assert.equal(stderr, "");
-  return { ok: status === 0, out: stdout };
+  return { ok: code === 0, out: stdout };
 };
+// The gate's own row, as the real ledger has it: hub-hosts holds that row to the gate's bytes.
+const mine = readFileSync(new URL("../../../model/network/hub/model/hosts.toml", import.meta.url), "utf8").match(/file = "tools\/hub\/hosts\.py"\nbranches = (\d+)\nlines = (\d+)/);
+const self = { branches: Number(mine[1]), lines: Number(mine[2]) };
 
-test("JavaScript its model prints, compared in CI and with its theorem registered, is generated", () => {
-  const { ok, out } = judge();
-  assert.ok(ok, out);
-});
-
-const defects = {
-  "edited by hand": [{ file: JS.replace("> 1", "> 2") }, /^KAPPA/m],
-  "with no theorem named": [{ row: good.row.replace(/theorem.*\n/, "") }, /^UNPRINTED.*names its module/m],
-  "whose theorem the register does not claim": [{ ids: "" }, /^UNPRINTED.*is no build ID's theorem/m],
-  "whose theorem is only an open claim": [{ ids: good.ids.replace("build", "open") }, /^UNPRINTED.*is no build ID's theorem/m],
-  "whose theorem is not stated": [{ proof: "\\importmodule{Text}\n" }, /^UNPRINTED.*states no theorem same/m],
-  "whose theorem is about another module": [{ proof: good.proof.replace("{Text}", "{Other}") }, /^UNPRINTED.*does not import Text/m],
-  "whose model CI does not build": [{ build: "" }, /^UNPRINTED.*no unconditional step that builds m/m],
-  "that CI does not print again": [{ print: "" }, /^UNPRINTED.*no unconditional step that prints/m],
-  "whose check is a comment": [{ print: good.print.replace(/^/gm, "#") }, /^UNPRINTED.*no unconditional step that prints/m],
-  "whose check may be skipped": [{ print: good.print.replace("        run:", "        if: ${{ false }}\n        run:") }, /^UNPRINTED.*no unconditional step that prints/m],
-  "whose check compares another file": [{ print: good.print.replace(`${FILE}"`, 'web/other.mjs"') }, /^UNPRINTED.*no unconditional step that prints/m],
+const by = (says) => new RegExp(`^UNPRINTED ${FILE}: .*${says}`, "m");
+const cases = {
+  "with every condition met is accepted": [{}, null],
+  // The first condition alone is missing: the file is not what the model prints now.
+  "the model does not print is refused": [{ answer: JS.replace("> 1", "> 2") }, by("its bytes are not what m prints")],
+  "edited by hand, its new hash written in the ledger, is refused": [{ js: JS.replace("> 1", "> 2"), row: rowOf(JS.replace("> 1", "> 2")) }, by("its bytes are not what m prints")],
+  // The second condition alone is missing: the model is not proved now.
+  "whose model prism-code does not prove is refused": [{ proved: false }, by("does not prove m")],
+  // A label in place of either.
+  "with no theorem named is refused": [{ row: rowOf(JS, (r) => r.replace(/theorem.*\n/, "")) }, by("names its module")],
+  "whose theorem the register does not claim is refused": [{ ids: 'spec = "template/2"\n' }, by("is no build ID's theorem")],
+  "whose theorem is only an open claim is refused": [{ ids: good.ids.replace("build", "open") }, by("is no build ID's theorem")],
+  "whose theorem is not stated is refused": [{ proofs: "" }, by("states no theorem same")],
+  "whose theorem is true of anything is refused": [{ proofs: theorem("(true = true)") }, by("does not say that Text's rule equals")],
+  "whose theorem compares the printed rule with itself is refused": [{ proofs: theorem("((Text::read (Text::rule) a b) = (Text::judge a b))") }, by("could compare that rule with itself")],
+  "whose theorem covers one input only is refused": [{ proofs: theorem("((Text::read (Text::rule) a 1) = (Rule::judge a 1))") }, by("for every input")],
+  "whose theorem swaps two inputs is refused": [{ proofs: theorem("((Text::read (Text::rule) a b) = (Rule::judge b a))") }, by("for every input")],
+  "whose printed module leans on the rule it is compared with is refused": [{ text: `\\importmodule{Rule}\n${good.text}` }, by("could compare that rule with itself")],
+  "that prints another rule than the theorem's is refused": [{ text: good.text.replace("(rule)", "(other)") }, by("does not print rule")],
+  "the app answers from elsewhere is refused": [{ app: good.app.replace("(Text::file)", "(Other::file)") }, by("does not answer")],
+  "the app answers in two places is refused": [{ app: `${good.app}${good.app}` }, by("does not answer")],
 };
-for (const [name, [change, says]] of Object.entries(defects)) test(`JavaScript ${name} is refused`, () => {
-  const { ok, out } = judge(change);
-  assert.equal(ok, false, out);
-  assert.match(out, says);
+for (const [name, [change, says]] of Object.entries(cases)) test(`JavaScript ${name}`, async (t) => {
+  const { ok, out } = await judge(t, change);
+  assert.equal(ok, says === null, out);
+  if (says) assert.match(out, says);
 });

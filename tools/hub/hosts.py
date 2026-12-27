@@ -33,10 +33,12 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
   - a kernel pin in hosts/web/kernels/kernel.json is not a typed hash where its entry's sha256 is the SHA-256 of the
     kernels/<name>.holo it names, computed here; the blake3 beside it is held to the same bytes by shell test
     (kernels.test.mjs, "each pinned kernel passes exactly as many of its own vectors as its pin records").
-JavaScript is generated only when a LexLean model prints it (owner, 2026-12-27: "Yes, with both proofs"): the workflow in
-checked_by builds that model, prints the file again and compares every byte, in steps nothing skips; and the model's
-register claims, as a `build` ID, the row's theorem, stated about the module that holds the printed rule. The build proves
-it. Whether that theorem says the printed rule is the model's rule is for review to read: the gate sees only its name.
+JavaScript is generated only when a LexLean model prints it (owner, 2026-12-27: "Yes, with both proofs"). The gate does
+both itself, on every run, so no other job's skip, cache or label stands in for either: prism-code proves the whole model
+here, and the model's own answer is compared with the file's bytes. The theorem is held to one shape: the printed rule,
+read by the printed module, equals another module's rule for every input, and the printed module imports nothing that
+leads to that rule. What stays for review: that the printer writes what the reader reads. `node tools/place.mjs` puts
+the models' shared files in place first (hub-hosts.yml).
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
@@ -235,23 +237,42 @@ def count_text(text, path):
     code = code_of(text, path)
     return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
 
-def unprinted(f, row, workflow):
+def prism(root, *args):
+    """prism-code's own report for a command on the model at root, run now."""
+    r = subprocess.run(["node", str(pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "bin" / "prism-code.mjs"), *args, "--json"], cwd=ROOT / root, capture_output=True, env={**os.environ, "PRISM_TELEMETRY": "0"})
+    try: return json.loads(r.stdout.decode("utf-8"))
+    except ValueError: return {"ok": False}
+
+def unprinted(f, row, checked={}):
     """What is missing before JavaScript counts as printed by its model, or None."""
     root, _, inner = str(row.get("from", "")).partition("/app/src/")
     where, _, name = str(row.get("theorem", "")).rpartition(".")
     if not (inner.endswith(".lex.tex") and where and name and row.get("prints")): return "names its module (from), its theorem and the request that prints it (prints)"
-    held = lambda p: (raw_at(None, p) or b"").decode("utf-8")
-    ids = tomllib.loads(held(f"{root}/model/ids.toml")).get("id", [])
-    if not any(i.get("level") == "build" and row["theorem"] in i.get("theorems", []) for i in ids): return f"{row['theorem']} is no build ID's theorem in {root}/model/ids.toml"
-    proof = held(f"{root}/app/src/{where.replace('.', '/')}.lex.tex")
+    held = lambda p: (raw_at(None, f"{root}/{p}") or b"").decode("utf-8")
+    module = lambda m: held(f"app/src/{m.replace('.', '/')}.lex.tex")
+    imports = lambda m: re.findall(r"\\importmodule\{([\w.]+)\}", module(m))
     printed = inner[:-len(".lex.tex")].replace("/", ".")
-    if not re.search(r"theorem\{\s*name: " + re.escape(name) + r",", proof): return f"{where} states no theorem {name}"
-    if where != printed and f"\\importmodule{{{printed}}}" not in proof: return f"{where} does not import {printed}, so its theorem is not about the printed rule"
-    # A step that is a comment, has a condition or may fail unseen proves nothing.
-    steps = re.split(r"\n\s*- ", re.sub(r"(?m)^\s*#.*\n", "", workflow))
-    here = [s for s in steps if re.search(rf"(?m)^\s*working-directory: {re.escape(root)}\s*$", s) and not re.search(r"(?m)^\s*(if|continue-on-error):", s)]
-    if not any(re.search(r"prism-code\S* build\b", s) for s in here): return f"checked_by has no unconditional step that builds {root}"
-    if not any(f'eval "{row["prints"]}"' in s and re.search(rf"\bcmp\b.*{re.escape(f)}(?![\w.])", s) for s in here): return f"checked_by has no unconditional step that prints {row['prints']!r} and compares it with this file"
+    register = tomllib.loads(held("model/ids.toml"))
+    if register.get("spec") != "template/2" or not any(i.get("level") == "build" and row["theorem"] in i.get("theorems", []) for i in register.get("id", [])):
+        return f"{row['theorem']} is no build ID's theorem in {root}/model/ids.toml"
+    stated = re.search(r"theorem\{\s*name: " + re.escape(name) + r",\s*parameters: \[([^\]]*)\],\s*statement: ([^\n]*),\n", module(where))
+    if not stated: return f"{where} states no theorem {name}"
+    inputs = [i.split(" : ")[0].strip() for i in stated[1].split(",") if i.strip()]
+    rule = re.fullmatch(rf"\(\({re.escape(printed)}::\w+ \({re.escape(printed)}::(\w+)\) ([\w ]+)\) = \(([\w.]+)::\w+ ([\w ]+)\)\)", stated[2])
+    if not rule or not inputs or rule[2].split() != inputs or rule[4].split() != inputs: return f"{row['theorem']} does not say that {printed}'s rule equals another module's rule for every input"
+    reach, todo = set(), [printed]
+    while todo:
+        m = todo.pop()
+        if m not in reach: reach.add(m); todo += imports(m)
+    if rule[3] in reach: return f"{printed} reaches {rule[3]}, so the theorem could compare that rule with itself"
+    text = re.search(r"definition\{\s*name: file,.*?\n\}", module(printed), re.S)
+    if not text or f"({rule[1]})" not in text[0]: return f"{printed}.file does not print {rule[1]}, the rule the theorem is about"
+    app = module("App")
+    if app.count(f'"{row["prints"]}"') != 1 or f'(prim utf8_encode "{row["prints"]}" : Bytes) : Bool) then ({printed}::file)' not in app: return f"{root}'s App does not answer {row['prints']!r} with {printed}.file"
+    if root not in checked: checked[root] = prism(root, "check").get("ok") is True
+    if not checked[root]: return f"prism-code check, run here, does not prove {root}"
+    answers = prism(root, "eval", row["prints"]).get("summary", {}).get("answers", [])
+    if [a.get("response", "").encode("utf-8") for a in answers] != [raw_at(None, f)]: return f"its bytes are not what {root} prints for {row['prints']!r}, asked here"
     return None
 
 def branches(path):
@@ -284,10 +305,10 @@ def main():
         check = ROOT / ".github" / "workflows" / str(r.get("checked_by", ""))
         script_file = f.endswith((".mjs", ".js"))
         if not (script_file or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, and JavaScript its model prints, are declared generated"); bad += 1
-        why = unprinted(f, r, check.read_text(encoding="utf-8") if check.is_file() else "") if script_file else None
+        why = unprinted(f, r) if script_file else None
         if why: print(f"UNPRINTED {f}: {why}"); bad += 1
         if r.get("kappa") != k: print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {k}"); bad += 1
-        if not check.is_file() or (f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
+        if not script_file and (not check.is_file() or f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
             print(f"UNCHECKED {f}: checked_by must name a workflow that re-projects this file"); bad += 1
         if not r.get("from"): print(f"SOURCE   {f}: a generated file names the LexLean module it is projected from"); bad += 1
     if "--write" in sys.argv:

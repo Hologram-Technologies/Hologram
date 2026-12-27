@@ -4,9 +4,9 @@
 # Rust is a projection: a generated file has generated = true, kappa (BLAKE3 of its bytes), from (the LexLean module)
 # and checked_by (the workflow that holds it equal to a fresh projection); its branches are the model's. Hand-written
 # Rust is counted like any host file, and only I/O shells (sockets, TLS, files, clock) may stay hand-written.
-# JavaScript is generated only when its model prints it. Its row adds theorem (Module.name, a build ID's theorem about
-# the printed rule) and prints (the request the model answers with the file); checked_by must build the model, print the
-# file and compare it. The theorem covers the rule, not the printing or the text around the rule: comparison and tests do.
+# JavaScript is generated only when its model prints it. Its row has theorem (Module.name, a build ID's: the printed rule
+# equals the model's rule for every input) and prints (the request the model answers with the file) in place of
+# checked_by: the gate itself proves the model and compares the file on every run. The printing is compared, not proved.
 # Owner: all code is generated from LexLean, never hand-written. Each hand-written row names in needs the LexLean
 # capabilities that would let it be generated; [[capability]] is the closed list, and the requests to afflom.
 # declared_for names the session ledgers (in the shared notes) that use a capability no file here needs yet.
@@ -541,8 +541,8 @@ removed_by = "Accounts answering each frame message with a plan the frame only e
 
 [[host]]
 file = "tools/hub/hosts.py"
-branches = 155
-lines = 394
+branches = 164
+lines = 415
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches. Outside code is moved, not new, when its bytes were at the base and no base path still holds them: a rename passes, a second copy does not."
