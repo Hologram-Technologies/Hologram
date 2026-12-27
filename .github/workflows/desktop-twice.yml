@@ -1,0 +1,123 @@
+# Is the Windows app the same program each time it is built? desktop-tauri.yml's Windows build, run four times on
+# machines of their own, and the programs compared byte for byte:
+#   as shipped    the exact build, twice, in the same folder;
+#   fixed         the same build with the linker's clock and the folder names left out, twice, in two folders.
+# It says which pairs are equal and how many bytes differ. It publishes nothing and is not a required check: a red run
+# is the answer "not yet the same".
+name: desktop, built twice
+
+on:
+  workflow_dispatch:
+  pull_request:
+    paths: [".github/workflows/desktop-twice.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-twice-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  # desktop-tauri.yml's own versions.
+  RUST_TOOLCHAIN: 1.97.1
+  TAURI_CLI: 2.10.1
+  TARGET: x86_64-pc-windows-msvc
+
+jobs:
+  build:
+    name: Windows, ${{ matrix.name }}
+    runs-on: windows-latest
+    timeout-minutes: 75
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: shipped-1, at: one, fixed: false }
+          - { name: shipped-2, at: one, fixed: false }
+          - { name: fixed-1, at: one, fixed: true }
+          - { name: fixed-2, at: another/deeper/folder, fixed: true }
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ matrix.at }}/hosts/desktop/src-tauri
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          path: ${{ matrix.at }}
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The shell release
+        run: |
+          (cd ../../web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node ../release.mjs
+      - name: Rust, pinned
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustup target add "$TARGET"
+          rustc --version
+      - name: Build the Tauri CLI, pinned
+        run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
+      - name: Leave out the linker's clock and the folder names
+        if: matrix.fixed
+        run: |
+          here=$(cygpath -w "$GITHUB_WORKSPACE/${{ matrix.at }}")
+          cargo=$(cygpath -w "${CARGO_HOME:-$HOME/.cargo}")
+          # Separated by cargo's own unit separator, so a folder name with a space stays one argument.
+          printf 'CARGO_ENCODED_RUSTFLAGS=%s\x1f%s\x1f%s\n' "--remap-path-prefix=$here=src" "--remap-path-prefix=$cargo=cargo" "-Clink-arg=/Brepro" >> "$GITHUB_ENV"
+      - name: The installer, as desktop-tauri.yml builds it
+        run: ~/.tauri-cli/bin/cargo-tauri build --target "$TARGET" --bundles nsis -- --locked
+      - name: Keep the program, its installer, its page list and what built them
+        run: |
+          out="$GITHUB_WORKSPACE/out"
+          mkdir -p "$out"
+          cp "target/$TARGET/release/hologram-desktop.exe" "$out/hologram-desktop.exe"
+          cp target/$TARGET/release/bundle/nsis/*.exe "$out/installer.exe"
+          cp ../dist/release.json "$out/release.json"
+          { rustc -vV; echo "runner image $ImageOS $ImageVersion"; ls "/c/Program Files/Microsoft Visual Studio/"*/*/VC/Tools/MSVC || true; } > "$out/built-with.txt"
+          (cd "$out" && sha256sum * && cat built-with.txt)
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: twice-${{ matrix.name }}
+          path: out
+          if-no-files-found: error
+
+  compare:
+    name: the same bytes
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: twice-*
+          path: got
+      - name: Compare each pair
+        run: |
+          cd got
+          differ=0
+          {
+            echo "| Pair | File | Equal | Bytes, first and second | Bytes that differ |"
+            echo "|---|---|---|---|---|"
+          } > table.md
+          for pair in shipped fixed; do
+            for f in built-with.txt release.json hologram-desktop.exe installer.exe; do
+              a="twice-$pair-1/$f"; b="twice-$pair-2/$f"
+              test -s "$a" && test -s "$b"
+              if cmp -s "$a" "$b"; then said=yes; n=0; else
+                said=no
+                n=$( (cmp -l "$a" "$b" 2>/dev/null || true) | wc -l)
+                echo "$pair $f: the first places that differ (place, first, second)"
+                (cmp -l "$a" "$b" || true) | head -40
+                if [ "$f" = hologram-desktop.exe ]; then differ=1; fi
+              fi
+              echo "| $pair | $f | $said | $(stat -c %s "$a"), $(stat -c %s "$b") | $n |" >> table.md
+            done
+          done
+          { cat table.md; echo; echo '```'; sha256sum twice-*/*; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+          # Red unless both pairs of programs are the same.
+          exit "$differ"
