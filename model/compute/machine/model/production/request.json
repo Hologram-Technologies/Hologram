@@ -3,14 +3,134 @@
   "roots": [
     {
       "package": {
+        "name": "pic_across",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picAcross",
+      "targets": [
+        {
+          "id": "rust-core",
+          "digest": "blake3:299bf4d61f9acd8d4208c8416aa14b15fc2f888bb38f5b813324e986e48cf40e"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_ask_again",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picAskAgain",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_coded",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picCoded",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_drop",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picDrop",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_exact_now",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picExactNow",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_known",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picKnown",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_next",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picNext",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_pointer",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picPointer",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_take",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picTake",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "pic_word",
+        "version": "1.0.0"
+      },
+      "root": "HvPolicy.Picture.picWord",
+      "targets": [
+        {
+          "id": "rust-core"
+        }
+      ]
+    },
+    {
+      "package": {
         "name": "hv_call",
         "version": "3.0.0"
       },
       "root": "HvPolicy.Policy.hvCall",
       "targets": [
         {
-          "id": "rust-core",
-          "digest": "blake3:299bf4d61f9acd8d4208c8416aa14b15fc2f888bb38f5b813324e986e48cf40e"
+          "id": "rust-core"
         }
       ]
     },
