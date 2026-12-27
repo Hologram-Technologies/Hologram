@@ -36,9 +36,11 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
 A rule with few small inputs ships as its complete list of answers, a *.answers file: the last number listed for each
 input, a line end, one digit for each request. No such file ships without a row, of at most 1,024 answers. The gate reads
 LexLean's own typed snapshot of the model, never its text, and proves the model itself on every run, so no other job's skip,
-cache or label stands in. The file is the bytes one theorem states for a text of the model; every digit of that text comes
-from the rule, and is the rule's answer to its own request; and the other theorem says, for every whole number, that one past
-the last listed gives the answer of the last. JavaScript a model prints is hand-written: no proof reaches how a browser reads
+cache or label stands in. The file is the bytes one theorem states for a text of the model; every digit is the rule's answer
+to its own request; and the other theorem says, for every whole number, that one past the last listed gives the answer of the
+last. That the text asks the rule, each request in its place, is a test, not a proof: with the rule replaced by the place of
+its own request, the text must give the places. A text built to pass that test and still type its answers would pass, so a
+reviewer reads how a new list's text is made. JavaScript a model prints is hand-written: no proof reaches how a browser reads
 it. What stays for review: the reader of the lists, which is counted. `node tools/place.mjs` puts the models' shared files in
 place first (hub-hosts.yml).
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
@@ -271,6 +273,8 @@ def valued(modules, term, swap=None):
 nat = lambda n: {"kind": "nat", "value": str(n)}
 call = lambda at, args: {"kind": "call", "function": {"module": at[0], "name": at[1]}, "arguments": args}
 
+count = lambda name, *args: {"kind": "primitive", "operation": name, "arguments": list(args), "result": {"kind": "nat"}}
+
 def joined(parts):
     """The bytes of the parts in order, as one term no deeper than it must be."""
     if len(parts) == 1: return parts[0]
@@ -281,7 +285,7 @@ def unproved(f, row, checked={}):
     """What is missing before a list counts as its model's, or None."""
     root, _, inner = str(row.get("from", "")).partition("/app/src/")
     theorem, larger, rule = (tuple(str(row.get(k, "")).rpartition(".")[::2]) for k in ("theorem", "larger", "rule"))
-    if not (inner.endswith(".lex.tex") and all((*theorem, *larger, *rule)) and inner[:-len(".lex.tex")].replace("/", ".") == theorem[0]): return "names its theorem and that theorem's module (from), the theorem of larger numbers (larger) and its rule (rule)"
+    if not (root.startswith("model/") and inner.endswith(".lex.tex") and all((*theorem, *larger, *rule)) and inner[:-len(".lex.tex")].replace("/", ".") == theorem[0]): return "names its theorem and that theorem's module under model/ (from), the theorem of larger numbers (larger) and its rule (rule)"
     shipped = raw_at(None, f) or b""
     form = re.fullmatch(rb"((?:0|[1-9][0-9]{0,3})(?: (?:0|[1-9][0-9]{0,3}))*)\n([0-9]+)", shipped)
     if not form: return "is not the last number listed for each input, a line end and one digit for each request"
@@ -318,8 +322,11 @@ def unproved(f, row, checked={}):
         stop = clamp["arguments"][0]
         stop = held.get(tuple(stop["function"].values()), [{}])[0].get("body") if stop["kind"] == "call" and not stop["arguments"] else stop
         if stop != nat(n): return f"{row['larger']} keeps input {i} to another last number than the {n} listed"
-    # A rule that only ever says 9 must leave nothing but nines, so no digit is typed; then each digit is the rule's own.
-    if valued(snapshot, text, (rule, nat(9))) != form[1] + b"\n" + b"9" * len(digits): return f"holds an answer that does not come from {row['rule']}"
+    # The rule replaced by one decimal digit of its request's place, ones first: no digit is typed, and each request stands in its place.
+    place = nat(0)
+    for p, n in zip(judge["parameters"], last): place = {"kind": "add", "left": count("multiply", place, nat(n + 1)), "right": {"kind": "var", "name": p["name"]}}
+    for ten in (10 ** k for k in range(len(str(len(asked) - 1)))):
+        if valued(snapshot, text, (rule, count("remainder", count("quotient", place, nat(ten), nat(0)), nat(10), nat(0)))) != form[1] + b"\n" + "".join(str(i // ten % 10) for i in range(len(asked))).encode(): return f"holds an answer that does not come from {row['rule']}, asked for its own request"
     same = lambda given, d: {"kind": "if", "condition": {"kind": "beq", "left": call(rule, [nat(n) for n in given]), "right": nat(d)}, "then_value": {"kind": "bytes", "hex": "31"}, "else_value": {"kind": "bytes", "hex": "30"}}
     agree = valued(snapshot, joined([same(given, d) for given, d in zip(asked, digits)]))
     if agree is None or len(agree) != len(digits): return f"prism-code cannot run {row['rule']} on its requests"

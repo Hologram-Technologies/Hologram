@@ -59,26 +59,26 @@ const project = async (t, change) => {
   const put = (path, body) => { mkdirSync(dirname(join(at, path)), { recursive: true }); writeFileSync(join(at, path), body); };
   // The model of prism-code's own template, without the template's rules for an app that ships.
   await run(process.execPath, [tool, "init", "made", "--no-skill", "--name", "m"], at);
-  mkdirSync(join(at, "m"));
-  for (const kept of ["app", "prism.toml"]) cpSync(join(at, "made", kept), join(at, "m", kept), { recursive: true });
-  const src = (name) => `m/app/src/${name}.lex.tex`;
+  mkdirSync(join(at, "model/m"), { recursive: true });
+  for (const kept of ["app", "prism.toml"]) cpSync(join(at, "made", kept), join(at, "model/m", kept), { recursive: true });
+  const src = (name) => `model/m/app/src/${name}.lex.tex`;
   put(src("Rule"), module("Rule", [], define("judge", AB, "Nat", c.rule) + c.ruleMore));
-  put(src("Answers"), module("Answers", ["Rule"], define("digit", "n : Nat", "Bytes", "(if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else 0x39)))")
+  put(src("Answers"), module("Answers", ["Rule"], define("digit", "n : Nat", "Bytes", "(if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else 0x39))))")
     + define("object", "", "Bytes", c.text(join2(bytes("1 1\n"), ...c.digits))) + claim("every_answer", "", c.said(bytes(c.states)), "reflexivity{}") + c.answersMore));
   put(src("Larger"), module("Larger", ["Rule"], define("atMost", "most : Nat, n : Nat", "Nat", c.most) + define("breaksLarger", AB, "Bool", `(not (${c.kept} =? ${c.plain}))`)
     + claim("larger_changes_nothing", AB, "((breaksLarger a b) = false)", "linear_arithmetic{definitions: [Rule::judge, atMost, breaksLarger]}", "Quot.sound, propext")));
-  const toml = readFileSync(join(at, "m/app/lexlean.toml"), "utf8"), listed = toml.replace('entrypoints = ["src/App.lex.tex"]', 'entrypoints = ["src/Answers.lex.tex", "src/App.lex.tex", "src/Larger.lex.tex"]');
+  const toml = readFileSync(join(at, "model/m/app/lexlean.toml"), "utf8"), listed = toml.replace('entrypoints = ["src/App.lex.tex"]', 'entrypoints = ["src/Answers.lex.tex", "src/App.lex.tex", "src/Larger.lex.tex"]');
   assert.notEqual(listed, toml);
-  put("m/app/lexlean.toml", listed);
-  await run(process.execPath, [tool, "lock", "--json"], join(at, "m")).catch((e) => assert.fail(e.stdout));
+  put("model/m/app/lexlean.toml", listed);
+  await run(process.execPath, [tool, "lock", "--json"], join(at, "model/m")).catch((e) => assert.fail(e.stdout));
   put(FILE, c.file);
-  const row = c.row(`[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "m/app/src/Answers.lex.tex"\ntheorem = "Answers.every_answer"\nlarger = "Larger.larger_changes_nothing"\nrule = "Rule.judge"\nkappa = "${kappa(new TextEncoder().encode(c.file))}"\n`);
+  const row = c.row(`[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "model/m/app/src/Answers.lex.tex"\ntheorem = "Answers.every_answer"\nlarger = "Larger.larger_changes_nothing"\nrule = "Rule.judge"\nkappa = "${kappa(new TextEncoder().encode(c.file))}"\n`);
   mkdirSync(join(at, "tools/hub"), { recursive: true });
   copyFileSync(gate, join(at, SELF));
   put(LEDGER, `[[capability]]\nid = "c"\n\n[[host]]\nfile = "${SELF}"\nbranches = ${mine[1]}\nlines = ${mine[2]}\nneeds = ["c"]\n\n${row}`);
   const git = (...a) => run("git", ["-c", "core.autocrlf=false", ...a], at);
   await git("init", "-q");
-  await git("add", "tools", "web", "m", "model");
+  await git("add", "tools", "web", "model");
   const { code = 0, stdout, stderr } = await run(python, ["-I", join(at, SELF)], at).catch((e) => e);
   assert.equal(stderr, "");
   return { ok: code === 0, out: stdout };
@@ -101,7 +101,10 @@ const refused = {
   "whose theorem is true of anything": [{ said: (s) => `(${s} = ${s})` }, by("does not say that a text of its module")],
   "wrong in the file and the theorem alike, in one typed answer": [{ ...both("1 1\n3322"), digits: [...good.digits.slice(0, 3), "0x32"] }, by("does not come from Rule\\.judge")],
   "with one right answer typed, not asked of the rule": [{ digits: [...good.digits.slice(0, 3), "0x31"] }, by("does not come from Rule\\.judge")],
-  "with its answers in another order": [{ ...both("1 1\n3231"), digits: [digit(0, 0), digit(1, 0), digit(0, 1), digit(1, 1)] }, by("says 2 for Rule\\.judge\\(0, 1\\), and the model does not")],
+  "with its answers in another order": [{ ...both("1 1\n3231"), digits: [digit(0, 0), digit(1, 0), digit(0, 1), digit(1, 1)] }, by("asked for its own request")],
+  "with two equal answers, each asked in the other's place": [{ digits: [digit(0, 1), digit(0, 0), digit(1, 0), digit(1, 1)] }, by("asked for its own request")],
+  "that asks the rule once and types its answers behind the condition": [{ text: () => `(if ((Rule::judge 0 0) =? 9) then ${bytes("1 1\n9999")} else ${bytes(GOOD)})` }, by("asked for its own request")],
+  "whose model is not under model/": [swapRow("model/m/app", "web/m/app"), by("under model/")],
   "made before the rule changed": [{ rule: good.rule.replace("then 2", "then 3") }, by("says 2 for Rule\\.judge\\(1, 0\\), and the model does not")],
   "whose other theorem is about another rule": [{ ruleMore: define("other", AB, "Nat", "(a + b)"), plain: "(Rule::other a b)" }, by("does not say that Rule\\.judge answers the same")],
   "whose other theorem swaps two inputs": [{ plain: "(Rule::judge b a)" }, by("does not say that Rule\\.judge answers the same")],
@@ -111,9 +114,9 @@ const refused = {
 };
 const proved = {
   "with every condition met is accepted": [{}, null],
-  "whose rule changes past the last number listed is refused": [{ rule: `(if (b =? 5) then 2 else ${good.rule})` }, by("prism-code check, run here, does not prove m")],
-  "whose text is not the bytes it states is refused": [{ text: (whole) => `(if ((Rule::judge 0 0) =? 9) then ${whole} else 0x31)` }, by("prism-code check, run here, does not prove m")],
-  "beside a false theorem in the same model is refused": [{ answersMore: claim("wrong", "", "((object) = 0x31)", "reflexivity{}") }, by("prism-code check, run here, does not prove m")],
+  "whose rule changes past the last number listed is refused": [{ rule: `(if (b =? 5) then 2 else ${good.rule})` }, by("prism-code check, run here, does not prove model/m")],
+  "whose text is not the bytes it states is refused": [{ text: (whole) => `(if ((Rule::judge 0 0) =? 3) then 0x31 else ${whole})` }, by("prism-code check, run here, does not prove model/m")],
+  "beside a false theorem in the same model is refused": [{ answersMore: claim("wrong", "", "((object) = 0x31)", "reflexivity{}") }, by("prism-code check, run here, does not prove model/m")],
 };
 describe("a rule's list of answers", { concurrency: 4, skip: tool ? false : "PRISM_CODE_DIR names no prism-code" }, () => {
   for (const [name, [change, says]] of [...Object.entries(refused).map(([n, c]) => [`a list ${n} is refused`, c]), ...Object.entries(proved).map(([n, c]) => [`Lean: a list ${n}`, c])]) test(name, async (t) => {
