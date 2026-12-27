@@ -38,7 +38,8 @@ const AB = "a : Nat, b : Nat", GOOD = "1 1\n3321";
 const digit = (a, b) => `(digit (Rule::judge ${a} ${b}))`;
 
 const good = {
-  rule: "(if (a =? 0) then 3 else (if (b =? 0) then 2 else 1))",
+  table: "(if (a =? 0) then 3 else (if (b =? 0) then 2 else 1))",
+  rule: "(table (atMost 1 a) (atMost 1 b))",
   ruleMore: "",
   digits: [digit(0, 0), digit(0, 1), digit(1, 0), digit(1, 1)],
   text: (whole) => whole,
@@ -46,8 +47,8 @@ const good = {
   said: (stated) => `((object) = ${stated})`,
   file: GOOD,
   most: "(if (most <=? n) then most else n)",
-  kept: "(Rule::judge (atMost 1 a) (atMost 1 b))",
-  plain: "(Rule::judge a b)",
+  kept: "((Rule::judge a b) = (Rule::table (Rule::atMost 1 a) (Rule::atMost 1 b)))",
+  proof: "reflexivity{}",
   answersMore: "",
   row: (r) => r,
   app: (source) => source,
@@ -64,19 +65,18 @@ const project = async (t, change) => {
   mkdirSync(join(at, "model/m"), { recursive: true });
   for (const kept of ["app", "prism.toml"]) cpSync(join(at, "made", kept), join(at, "model/m", kept), { recursive: true });
   const src = (name) => `model/m/app/src/${name}.lex.tex`;
-  put(src("Rule"), module("Rule", [], define("judge", AB, "Nat", c.rule) + c.ruleMore));
+  put(src("Rule"), module("Rule", [], define("atMost", "most : Nat, n : Nat", "Nat", c.most) + define("table", AB, "Nat", c.table) + define("judge", AB, "Nat", c.rule) + c.ruleMore));
   put(src("Answers"), module("Answers", ["Rule"], define("digit", "n : Nat", "Bytes", "(if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else 0x39))))")
     + define("object", "", "Bytes", c.text(join2(bytes("1 1\n"), ...c.digits))) + claim("every_answer", "", c.said(bytes(c.states)), "reflexivity{}") + c.answersMore));
-  put(src("Larger"), module("Larger", ["Rule"], define("atMost", "most : Nat, n : Nat", "Nat", c.most) + define("breaksLarger", AB, "Bool", `(not (${c.kept} =? ${c.plain}))`)
-    + claim("larger_changes_nothing", AB, "((breaksLarger a b) = false)", "linear_arithmetic{definitions: [Rule::judge, atMost, breaksLarger]}", "Quot.sound, propext")));
+  put(src("Kept"), module("Kept", ["Rule"], claim("every_answer_is_kept", AB, c.kept, c.proof)));
   put(src("App"), c.app(readFileSync(join(at, src("App")), "utf8")));
-  const toml = readFileSync(join(at, "model/m/app/lexlean.toml"), "utf8"), listed = toml.replace('entrypoints = ["src/App.lex.tex"]', 'entrypoints = ["src/Answers.lex.tex", "src/App.lex.tex", "src/Larger.lex.tex"]');
+  const toml = readFileSync(join(at, "model/m/app/lexlean.toml"), "utf8"), listed = toml.replace('entrypoints = ["src/App.lex.tex"]', 'entrypoints = ["src/Answers.lex.tex", "src/App.lex.tex", "src/Kept.lex.tex"]');
   assert.notEqual(listed, toml);
   put("model/m/app/lexlean.toml", listed);
   await run(process.execPath, [tool, "lock", "--json"], join(at, "model/m")).catch((e) => assert.fail(e.stdout));
   put(FILE, c.file);
   await c.last({ at, put, model: join(at, "model/m") });
-  const row = c.row(`[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "model/m/app/src/Answers.lex.tex"\ntheorem = "Answers.every_answer"\nlarger = "Larger.larger_changes_nothing"\nrule = "Rule.judge"\nkappa = "${kappa(new TextEncoder().encode(c.file))}"\n`);
+  const row = c.row(`[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "model/m/app/src/Answers.lex.tex"\ntheorem = "Answers.every_answer"\nkept = "Kept.every_answer_is_kept"\nrule = "Rule.judge"\nkappa = "${kappa(new TextEncoder().encode(c.file))}"\n`);
   mkdirSync(join(at, "tools/hub"), { recursive: true });
   copyFileSync(gate, join(at, SELF));
   put(LEDGER, `[[capability]]\nid = "c"\n\n[[host]]\nfile = "${SELF}"\nbranches = ${mine[1]}\nlines = ${mine[2]}\nneeds = ["c"]\n\n${row}`);
@@ -109,7 +109,7 @@ const above = async ({ model, put }) => {
 const refused = {
   "with no row": [{ row: () => "" }, /^MISSING {2}web\/rule\.answers: a list of answers ships only with a row/m],
   "with no theorem named": [swapRow('theorem = "Answers.every_answer"\n', ""), by("names its theorem")],
-  "with no theorem of larger numbers named": [swapRow('larger = "Larger.larger_changes_nothing"\n', ""), by("names its theorem")],
+  "with no theorem of the numbers kept named": [swapRow('kept = "Kept.every_answer_is_kept"\n', ""), by("names its theorem")],
   "whose row names another module": [swapRow("src/Answers.lex.tex", "src/Rule.lex.tex"), by("names its theorem")],
   "whose theorem is not stated": [swapRow("Answers.every_answer", "Answers.no_such"), by("builds no one theorem Answers\\.no_such")],
   "whose theorem is a definition": [swapRow("Answers.every_answer", "Answers.object"), by("builds no one theorem Answers\\.object")],
@@ -125,18 +125,23 @@ const refused = {
   "that asks the rule once and types its answers behind the condition": [{ text: () => `(if ((Rule::judge 0 0) =? 9) then ${bytes("1 1\n9999")} else ${bytes(GOOD)})` }, by("asked for its own request")],
   "whose model is not under model/": [swapRow("model/m/app", "web/m/app"), by("under model/")],
   "whose model is reached by a way out of model/": [{ ...swapRow("model/m/app", "model/../web/m/app"), last: async ({ at, model }) => cpSync(model, join(at, "web/m"), { recursive: true }) }, by("under model/")],
-  "made before the rule changed": [{ rule: good.rule.replace("then 2", "then 3") }, by("says 2 for Rule\\.judge\\(1, 0\\), and the model does not")],
-  "whose other theorem is about another rule": [{ ruleMore: define("other", AB, "Nat", "(a + b)"), plain: "(Rule::other a b)" }, by("does not say that Rule\\.judge answers the same")],
-  "whose other theorem swaps two inputs": [{ plain: "(Rule::judge b a)" }, by("does not say that Rule\\.judge answers the same")],
-  "whose other theorem stops at another number": [{ kept: "(Rule::judge (atMost 1 a) (atMost 2 b))" }, by("keeps input 2 to another last number than the 1 listed")],
+  "made before the rule changed": [{ table: good.table.replace("then 2", "then 3") }, by("says 2 for Rule\\.judge\\(1, 0\\), and the model does not")],
+  "whose other theorem is about another rule": [{ ruleMore: define("other", AB, "Nat", good.rule), kept: good.kept.replace("judge", "other") }, by("does not say that Rule\\.judge answers from each number kept")],
+  "whose other theorem is true of anything": [{ kept: "((Rule::judge a b) = (Rule::judge a b))" }, by("does not keep input 1 to a last number")],
+  "whose other theorem keeps one input only": [{ rule: "(table (atMost 1 a) b)", kept: "((Rule::judge a b) = (Rule::table (Rule::atMost 1 a) b))" }, by("does not keep input 2 to a last number")],
+  "whose other theorem swaps two inputs": [{ kept: "((Rule::judge b a) = (Rule::table (Rule::atMost 1 b) (Rule::atMost 1 a)))" }, by("does not say that Rule\\.judge answers from each number kept")],
+  "whose other theorem keeps one input in the other's place": [{ kept: "((Rule::judge a b) = (Rule::table (Rule::atMost 1 b) (Rule::atMost 1 a)))" }, by("does not keep input 1 to a last number")],
+  "whose other theorem asks for one number only": [{ kept: "((Rule::judge a 0) = (Rule::table (Rule::atMost 1 a) (Rule::atMost 1 0)))" }, by("does not say that Rule\\.judge answers from each number kept")],
+  "whose other theorem is of the form before this one": [{ ruleMore: define("breaks", AB, "Bool", "(not ((judge (atMost 1 a) (atMost 1 b)) =? (judge a b)))"), kept: "((Rule::breaks a b) = false)" }, by("does not say that Rule\\.judge answers from each number kept")],
+  "whose other theorem stops at another number": [{ rule: "(table (atMost 1 a) (atMost 2 b))", kept: good.kept.replace("atMost 1 b", "atMost 2 b") }, by("keeps input 2 to another last number than the 1 listed")],
   "whose other theorem keeps nothing": [{ most: "(if (most <=? n) then n else n)" }, by("does not keep input 1 to a last number")],
   "whose app answers from another function than App.dispatch": [{ ...both("1 1\n3322"), text: () => bytes("1 1\n3322"), app: elsewhere }, by("from App.dispatch, its app's entry")],
   "whose false model has a kept build beside it": [{ answersMore: FALSE, last: kept }, by("prism-code check, run here, does not prove model/m")],
-  "whose rule is not whole numbers to a whole number": [swapRow("Rule.judge", "Larger.breaksLarger"), by("is not 2 whole numbers to a whole number")],
+  "whose rule is not whole numbers to a whole number": [{ ruleMore: define("yes", AB, "Bool", "(a =? b)"), ...swapRow("Rule.judge", "Rule.yes") }, by("is not 2 whole numbers to a whole number")],
 };
 const proved = {
   "with every condition met is accepted": [{}, null],
-  "whose rule changes past the last number listed is refused": [{ rule: `(if (b =? 5) then 2 else ${good.rule})` }, by("prism-code check, run here, does not prove model/m")],
+  "whose rule changes past the last number listed is refused": [{ rule: `(if (b =? 5) then 2 else ${good.rule})`, proof: "linear_arithmetic{definitions: [Rule::atMost, Rule::judge, Rule::table]}" }, by("prism-code check, run here, does not prove model/m")],
   "whose text is not the bytes it states is refused": [{ text: (whole) => `(if ((Rule::judge 0 0) =? 3) then 0x31 else ${whole})` }, by("prism-code check, run here, does not prove model/m")],
   "beside a false theorem in the same model is refused": [{ answersMore: FALSE }, by("prism-code check, run here, does not prove model/m")],
   "whose false model has a true one in the folder above is refused": [{ answersMore: FALSE, last: above }, by("prism-code check, run here, does not prove model/m")],

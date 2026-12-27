@@ -75,6 +75,14 @@ Feature: browser
     Then reads go on any site, acts and files on a site not granted are refused, and a tainted open asks
     And prism-code build replays a public read, answered go, a click on a site not granted, refused, and a tainted open, answered ask
 
+  @BROWSER-12 @build
+  Scenario: The rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed
+    Given the model in app/src/BrowserAct.lex.tex and app/src/BrowserActLast.lex.tex
+    When prism-code check has Lean's kernel prove the two theorems of BrowserActAnswers and the one of BrowserActLast
+    Then the list is the rule's answer to every request it covers, each number is kept to the last one listed before the rule answers, and keeping it twice is keeping it once
+    And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
+    And the hosts gate holds the shell's browser-act.answers to the list, and the shell's test browser-act holds the page's copy to that file, and its reading
+
   @BROWSER-09 @build @rejects
   Scenario: A request that is not six bytes is refused
     Given the model in app/src/App.lex.tex
