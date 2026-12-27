@@ -571,13 +571,15 @@ async function restoreChats() {
   post({ type: "restore", chats: chats.filter((c) => c.chat), note: DESK["restore.note"], stopped: DESK["restore.stopped"], replace: true });
 }
 
-// A question handed over in the address (#ask=…): the desktop's Q sends what it cannot do itself here. It is put to
-// the agent as if typed, once, and the address is cleared so a reload does not ask it again.
+// A question handed over in the address (#ask=…): the desktop's Q hands over what it cannot do itself here. It waits
+// in the message box of a new chat, with no earlier history behind it, and nothing is sent until the person presses
+// Send: that press is their yes. The address is cleared so a reload does not fill the box again.
 function askFromAddress() {
   const asked = new URLSearchParams(location.hash.slice(1)).get("ask");
   if (!asked?.trim() || !state.ready) return;
   history.replaceState(null, "", location.pathname + location.search);
-  post({ type: "new", prompt: asked.trim().slice(0, 4000) });
+  post({ type: "new" });
+  post({ type: "fill", text: asked.trim().slice(0, 4000) });
 }
 window.addEventListener("hashchange", askFromAddress);
 
