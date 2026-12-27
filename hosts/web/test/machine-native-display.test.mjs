@@ -116,6 +116,86 @@ test("evdev tuples become the app's input events, the tablet's axes one move, in
   assert.deepEqual(sent, [{ id: "debian", events: [{ kind: "key", code: 30, down: true }] }]);
 });
 
+// Keys and the mouse in order (nativeDisplay `send`). The app may finish a later request before an earlier one.
+const KEYS = (code, value) => [[0, 1, code, value], [0, 0, 0, 0]];
+const MOVE = (x, y) => [[1, 3, 0, x], [1, 3, 1, y], [1, 0, 0, 0]];
+const key = (code, down) => ({ kind: "key", code, down });
+/** A machine that takes each request only when told: `open[i].yes()` or `.no(error)`; `asked` holds the requests. */
+const slowMachine = () => {
+  const asked = [], open = [];
+  return { asked, open, input: ({ events }) => new Promise((yes, no) => { asked.push(events); open.push({ yes, no }); }) };
+};
+const settle = () => new Promise((resolve) => setImmediate(resolve));
+
+test("letters reach the machine as typed although the app finishes later requests first", async () => {
+  const reached = [];
+  // Each request takes its events after a time of its own, the earliest asked the longest.
+  let wait = 40;
+  const display = nativeDisplay({ input: ({ events }) => new Promise((yes) => setTimeout(() => { reached.push(...events.map((e) => e.code)); yes(); }, (wait = Math.max(0, wait - 4)))) }, "alpine");
+  const letters = Array.from({ length: 20 }, (_, i) => i + 16);
+  await Promise.all(letters.map((code) => display.send(KEYS(code, 1))));
+  assert.deepEqual(reached, letters);
+});
+
+test("behind a slow request everything that comes goes together as one more, in order", async () => {
+  const machine = slowMachine(), display = nativeDisplay(machine, "alpine");
+  const first = display.send(KEYS(30, 1));
+  const rest = Array.from({ length: 50 }, (_, i) => display.send(KEYS(i + 31, 1)));
+  assert.equal(machine.asked.length, 1);
+  machine.open[0].yes();
+  await first;
+  await settle();
+  assert.deepEqual(machine.asked[1].map((e) => e.code), Array.from({ length: 50 }, (_, i) => i + 31));
+  machine.open[1].yes();
+  await Promise.all(rest);
+  assert.equal(machine.asked.length, 2);
+});
+
+test("waiting moves become the last one, and a press between two moves stays between them", async () => {
+  const machine = slowMachine(), display = nativeDisplay(machine, "alpine");
+  const all = [MOVE(1, 1), MOVE(2, 2), MOVE(3, 3), [[1, 1, 272, 1], [1, 0, 0, 0]], MOVE(4, 4), MOVE(5, 5), [[1, 1, 272, 0], [1, 0, 0, 0]], MOVE(6, 6)].map((t) => display.send(t));
+  machine.open[0].yes();
+  await all[0];
+  await settle();
+  assert.deepEqual(machine.asked, [
+    [{ kind: "move", x: 1, y: 1 }],
+    [{ kind: "move", x: 3, y: 3 }, { kind: "button", code: 272, down: true }, { kind: "move", x: 5, y: 5 }, { kind: "button", code: 272, down: false }, { kind: "move", x: 6, y: 6 }],
+  ]);
+  machine.open[1].yes();
+  await Promise.all(all);
+});
+
+test("a refused request holds nothing up, and what may be held down is let go before anything else", async () => {
+  const machine = slowMachine(), display = nativeDisplay(machine, "alpine");
+  const shift = display.send(KEYS(42, 1));
+  machine.open[0].yes();
+  await shift;
+  const lost = display.send([[0, 1, 30, 1], [0, 1, 30, 0], [0, 0, 0, 0]]), next = display.send(KEYS(48, 1));
+  machine.open[1].no(new Error("refused"));
+  await assert.rejects(lost, /refused/);
+  await settle();
+  assert.deepEqual(machine.asked[2], [key(42, false), key(30, false), key(48, true)]);
+  machine.open[2].yes();
+  await next;
+  assert.equal(machine.asked.length, 3);
+});
+
+test("a machine that refuses everything is not asked for ever, and the letting go waits for the next key", async () => {
+  const machine = slowMachine(), display = nativeDisplay(machine, "alpine");
+  const lost = display.send(KEYS(42, 1));
+  machine.open[0].no(new Error("asleep"));
+  await assert.rejects(lost, /asleep/);
+  await settle();
+  assert.deepEqual(machine.asked[1], [key(42, false)]);
+  machine.open[1].no(new Error("asleep"));
+  await settle();
+  assert.equal(machine.asked.length, 2);
+  const next = display.send(KEYS(30, 1));
+  assert.deepEqual(machine.asked[2], [key(42, false), key(30, true)]);
+  machine.open[2].yes();
+  await next;
+});
+
 test("the screen asked for is within what hologram-hv accepts, at most 3840 by 2160 for now", () => {
   assert.deepEqual(screenFor(2560, 1440), [2560, 1440]);
   assert.deepEqual(screenFor(7680, 4320), [3840, 2160]);

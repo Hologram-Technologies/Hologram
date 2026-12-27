@@ -110,6 +110,30 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
   // What this display has been given, for a page with no console to read: looks taken, how many of them were pushed,
   // how many were asked for because a watch sent nothing, and the last thing that went wrong, in words.
   const counts = { looks: 0, pushed: 0, askedLate: 0, error: "" };
+  // The app answers requests in no promised order, so two under way could change places and a word arrive with its
+  // letters mixed. So one request is under way at a time, and what comes meanwhile waits in `line` and goes together
+  // as the next. `down` is what the machine may still hold down: after a refused request it is let go first.
+  let line = [], askers = [], sending = false;
+  const down = new Map();
+  const post = async () => {
+    sending = true;
+    for (let again = true; again && line.length;) {
+      const [events, asked] = [line, askers];
+      [line, askers] = [[], []];
+      try {
+        await machine.input({ id, events });
+        for (const event of events) down[event.down ? "set" : "delete"](`${event.kind} ${event.code}`, event);
+        for (const { taken } of asked) taken();
+      } catch (error) {
+        for (const event of events.filter((e) => e.down)) down.set(`${event.kind} ${event.code}`, event);
+        line = [...[...down.values()].map((event) => ({ ...event, down: false })), ...line];
+        for (const { refused } of asked) refused(error);
+        // Letting go is tried once by itself; refused too, it waits for the next thing the person does.
+        again = asked.length + askers.length > 0;
+      }
+    }
+    sending = false;
+  };
   // A screen pushed as a scene of names (linux-scene.mjs), where the app can (`machine.scenes === 1`): every tile is
   // held to its BLAKE3 name and the screen to its root before anything of the frame is drawn. A frame that fails is
   // refused whole, said in counts.error, and the watch is begun anew, so the whole screen comes again. A plain look
@@ -238,9 +262,16 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
     stop() { stopped = true; unwatch?.(); unwatch = null; },
     // With a scene: frames checked against their names, tiles checked, frames refused, the screen's name.
     get counts() { return scene ? { ...counts, scene: { ...scene.counts } } : { ...counts }; },
-    async send(tuples) {
+    /** Keys, buttons, moves and the wheel, to the machine in the order they came. Settles when these were taken or refused. */
+    send(tuples) {
       const events = eventsOf(tuples, at);
-      if (events.length) await machine.input({ id, events });
+      if (!events.length) return Promise.resolve();
+      for (const event of events) {
+        // Of moves still waiting one after another the last is enough; never across a key, a button or the wheel.
+        if (event.kind === "move" && line.at(-1)?.kind === "move") line.pop();
+        line.push(event);
+      }
+      return new Promise((taken, refused) => { askers.push({ taken, refused }); if (!sending) post(); });
     },
   };
 }
