@@ -2645,6 +2645,13 @@ statement = "A record kept on the device that says which version is newest is us
 theorems = ["Kappa.Release.KN_44_a_checkpoint_whose_bytes_are_its_name_is_used", "Kappa.Release.KN_44_a_checkpoint_whose_bytes_differ_counts_as_absent", "Kappa.Release.KN_44_a_checkpoint_not_named_counts_as_absent", "Kappa.Release.KN_44_differs_and_a_newer_version_is_found_it_is_taken", "Kappa.Release.KN_44_differs_and_only_an_older_one_is_found_the_kept_version_opens", "Kappa.Release.KN_44_the_older_one_is_refused_as_not_newer", "Kappa.Release.KN_44_differs_and_nothing_is_kept_as_a_new_device", "Kappa.Release.KN_44_a_damaged_whole_record_counts_as_none"]
 
 [[id]]
+id = "KN-53"
+level = "build"
+suite = "kappa-channel"
+statement = "A saved thing that cannot be read has one of three answers, by the code of the error: failed now (nothing is written, and the person may try again), damaged (the old one is kept aside under its own name, read back, and only then a new start is made), or not supported here (the next kind of storage is tried, unless this kind was used before, which is failed now). A code the rules do not know is failed now. A name whose bytes are gone keeps the name only. Limits: 2 of 6 theorems hold for every input; 4 hold at the stated codes only, two of them for either value of used before (no induction). Which code a host error has, and that a write is visible once done, are the host's."
+theorems = ["Kappa.Unreadable.KN_53_with_no_aside_written_nothing_starts_afresh", "Kappa.Unreadable.KN_53_with_its_aside_not_read_back_nothing_starts_afresh", "Kappa.Unreadable.KN_53_an_unknown_code_is_failed_now_and_never_starts_afresh", "Kappa.Unreadable.KN_53_damaged_is_kept_aside_and_never_answered_as_failed_now_or_as_another_place", "Kappa.Unreadable.KN_53_a_kind_of_storage_used_before_is_never_passed_over", "Kappa.Unreadable.KN_53_not_supported_never_starts_afresh_here"]
+
+[[id]]
 id = "KU-01"
 level = "build"
 suite = "kappa-run"

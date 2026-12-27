@@ -232,7 +232,7 @@ test("when the lock passes, the files the workbench has open are told, so they s
   assert.equal((await first.workbench((await first.app({ address: A })).workspace).stat(uri("/workspace/b.txt"))).permissions, undefined);
 });
 
-test("planted: bytes that fail their label are refused by a tab that only reads, and removed only by the one that writes", async () => {
+test("planted: bytes that fail their label are refused by every tab, and kept by the one that writes as well (KN-53)", async () => {
   const map = new Map();
   const tabs = twoTabs();
   const first = await open(map, { locks: tabs.tab() });
@@ -245,7 +245,7 @@ test("planted: bytes that fail their label are refused by a tab that only reads,
   await assert.rejects(second.store.getBlob(label), refuses("store.corrupt"));
   assert.ok(map.has(path), "the reading tab leaves the store as it found it");
   await assert.rejects(first.store.getBlob(label), refuses("store.corrupt"));
-  assert.equal(map.has(path), false, "the writing tab discards what is not its label");
+  assert.deepEqual(map.get(path), altered, "the writing tab keeps what it cannot read, as it found it");
 });
 
 test("planted: a store that is busy is not an empty workspace", async () => {

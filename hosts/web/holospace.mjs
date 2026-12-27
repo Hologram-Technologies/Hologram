@@ -41,7 +41,7 @@ import { loadKernels, onDemandOf, openKernels, pinnedCount, sha256 } from "./ker
 import { buildOf, fetchByName, kindOf, nameOf, openApp } from "./open.mjs";
 import { ARCHITECTURES, createHost, identityOf, lifeOf, ownStorageOf } from "./host.mjs";
 import { sourceDefinition } from "./space-source.mjs";
-import { bestBacking, labelOf, memoryBacking, openStore } from "./store.mjs";
+import { afresh, bestBacking, labelOf, memoryBacking, openStore } from "./store.mjs";
 import { STEPS_MAXIMUM, asBytes, asText, roomIn, sessionAt, stepOf } from "./session.mjs";
 import { FILE_RESOURCE, changesBetween, checkPath, gatedProvider, isBytes, quotaProvider, snapshotOf, walk, workspaceProvider } from "./workspace.mjs";
 import { HOLOSPACE_LIMITS, bounded, containerRuntime, journalFrom, prismEngine, sessionEngine } from "./hologram.mjs";
@@ -392,7 +392,11 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
       const space = await host.provision(definition, arch, { capabilities, scopes: {}, trusted });
       const hex = space.id.slice(space.id.indexOf(":") + 1);
       const repository = `holospace/${hex}`;
-      const kept = await store.getTag(repository, "grants").then((label) => (label ? store.getObject(label) : null)).catch((error) => { if (error?.code === "store.busy") throw error; return null; });
+      // Answers that cannot be read now are refused; answers found damaged are kept aside, and the app asks again (KN-53).
+      // The name read is what is kept aside, so the answers it named are not lost when the table is saved again.
+      let read;
+      let kept = null;
+      try { read = await store.getTag(repository, "grants"); kept = read ? await store.getObject(read) : null; } catch (error) { await afresh(store, repository, "grants", error, read); }
       // Answers kept for another identity are not this app's, whatever tag points at them.
       const mine = kept?.config?.schema === "holospace/grants/1" && kept.config.identity === space.id ? kept.config : { granted: [], denied: [] };
       const page = { granted: [...(mine.granted ?? [])], denied: [...(mine.denied ?? [])] };
@@ -410,7 +414,7 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
         try { await save(); } catch (error) { Object.assign(page, before); throw error; }
       };
       const folder = storeFolder(store, `${kind}-${hex.slice(0, 62 - kind.length)}`);
-      const workspace = Object.assign(Object.create(null), workspaceProvider(folder), { label: folder.label, [STORED]: true });
+      const workspace = Object.assign(Object.create(null), workspaceProvider(folder), { label: folder.label, kept: folder.kept, [STORED]: true });
       const commands = await commandTable(repository, space.id);
       const events = eventsOf(space.id);
       let serverTold = false;
@@ -510,7 +514,10 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
    *   remove(name)
    */
   async function commandTable(repository, identity) {
-    const kept = await store.getTag(repository, "commands").then((label) => (label ? store.getObject(label) : null)).catch((error) => { if (error?.code === "store.busy") throw error; return null; });
+    // A table that cannot be read now is refused; one found damaged is kept aside, and the table begins empty (KN-53).
+    let read;
+    let kept = null;
+    try { read = await store.getTag(repository, "commands"); kept = read ? await store.getObject(read) : null; } catch (error) { await afresh(store, repository, "commands", error, read); }
     const mine = kept?.config?.schema === "holospace/commands/1" && kept.config.identity === identity ? kept.config.commands : {};
     const table = new Map(Object.entries(mine ?? {}).filter(([name, label]) => COMMAND_NAME.test(name) && /^blake3:[0-9a-f]{64}$/.test(label)));
     const save = async () => {
@@ -620,7 +627,8 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
   // under the holospace's own identity. A tag is the store's one kind of name; everything else is content.
   const JOURNALS = "holospace/containers";
   const names = Object.freeze({
-    get: (name) => store.getTag(JOURNALS, name).catch(() => null),
+    // A name that cannot be read now is not "no history": the refusal stands, and nothing is started over it.
+    get: (name) => store.getTag(JOURNALS, name),
     set: (name, value) => store.setTag(JOURNALS, name, value),
   });
   const runtime = containerRuntime({ store: kappa, engine: prismEngine(), names });
@@ -683,10 +691,14 @@ export async function openHolospace({ base = HERE, fetchBytes, backing, grants, 
     let current = await build(bytes, opened, "");
     await decide(current, "start", "started");
     // A history saved on an earlier visit is taken up; one that cannot be read is said, and the container starts clean.
-    let lost = null;
-    if ((await names.get(current.name)) !== null) {
-      try { current.handle = await current.at.recover(current.name, current.id, current.caps, { storage }); } catch (error) { lost = error?.code ?? "container.history"; }
-    }
+    // A history found damaged is kept aside under its own name and read back before the container starts clean, and
+    // the person is told so; one that cannot be read now is refused, and nothing is written over it (KN-53).
+    let lost = "";
+    let history;
+    try {
+      history = await names.get(current.name);
+      if (history !== null) current.handle = await current.at.recover(current.name, current.id, current.caps, { storage });
+    } catch (error) { lost = await afresh(store, JOURNALS, current.name, error, history); }
     const recovered = current.handle !== null;
     current.handle ??= await current.at.spawn(current.id, current.caps, { name: current.name, storage });
     const running = () => { if (current.life.state.phase !== "running") refuse("runtime.phase", `the container is ${current.life.state.phase}`); };
