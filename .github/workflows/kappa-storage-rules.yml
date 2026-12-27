@@ -3,17 +3,17 @@
 # hosts/web/kappa-decide.mjs asks; the JavaScript beside it fetches, hash-checks and stores, and where it must choose, it
 # asks the app. This job proves every theorem with Lean's kernel, replays the app's acceptance vectors, and requires the
 # served kappa-storage.holo to be exactly the build of the model.
-# The rules are the hub's own modules (Kappa.Release, Kappa.Storage, Kappa.Channel, Kappa.StorageRoute), placed here for
+# The rules are the hub's own modules (Kappa.Release, Kappa.Storage, Kappa.Channel, Kappa.Unreadable, Kappa.StorageRoute), placed here for
 # the build and never committed here, so there is one text of them: a change to the hub's rules changes this build, and
 # the comparison fails until the app is built again. Only src/App.lex.tex, the app record with its vectors, lives here.
 name: kappa storage rules
 
 on:
   pull_request:
-    paths: [model/storage/content-store/**, hosts/web/kappa-rules/**, hosts/web/kappa-decide.mjs, hosts/web/kappa-pointer.mjs, hosts/web/kappa-channel.mjs, hosts/web/kappa-private.mjs, model/network/hub/app/src/Kappa/Release.lex.tex, model/network/hub/app/src/Kappa/Storage.lex.tex, model/network/hub/app/src/Kappa/Channel.lex.tex, model/network/hub/app/src/Kappa/StorageRoute.lex.tex, .github/workflows/kappa-storage-rules.yml]
+    paths: [model/storage/content-store/**, hosts/web/kappa-rules/**, hosts/web/kappa-decide.mjs, hosts/web/kappa-pointer.mjs, hosts/web/kappa-channel.mjs, hosts/web/kappa-private.mjs, model/network/hub/app/src/Kappa/Release.lex.tex, model/network/hub/app/src/Kappa/Storage.lex.tex, model/network/hub/app/src/Kappa/Channel.lex.tex, model/network/hub/app/src/Kappa/StorageRoute.lex.tex, model/network/hub/app/src/Kappa/Unreadable.lex.tex, .github/workflows/kappa-storage-rules.yml]
   push:
     branches: [main]
-    paths: [model/storage/content-store/**, hosts/web/kappa-rules/**, hosts/web/kappa-decide.mjs, hosts/web/kappa-pointer.mjs, hosts/web/kappa-channel.mjs, hosts/web/kappa-private.mjs, model/network/hub/app/src/Kappa/Release.lex.tex, model/network/hub/app/src/Kappa/Storage.lex.tex, model/network/hub/app/src/Kappa/Channel.lex.tex, model/network/hub/app/src/Kappa/StorageRoute.lex.tex, .github/workflows/kappa-storage-rules.yml]
+    paths: [model/storage/content-store/**, hosts/web/kappa-rules/**, hosts/web/kappa-decide.mjs, hosts/web/kappa-pointer.mjs, hosts/web/kappa-channel.mjs, hosts/web/kappa-private.mjs, model/network/hub/app/src/Kappa/Release.lex.tex, model/network/hub/app/src/Kappa/Storage.lex.tex, model/network/hub/app/src/Kappa/Channel.lex.tex, model/network/hub/app/src/Kappa/StorageRoute.lex.tex, model/network/hub/app/src/Kappa/Unreadable.lex.tex, .github/workflows/kappa-storage-rules.yml]
 
 permissions:
   contents: read
