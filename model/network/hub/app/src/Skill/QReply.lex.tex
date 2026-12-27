@@ -1,0 +1,97 @@
+\begin{lexlean}{Skill.QReply}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+
+definition{name: replyByte, parameters: [s : Bytes, i : Nat], result: Nat, body: (match (prim index s i : (Option UInt8)) | Option.none => 256 | Option.some b => (prim to_nat b : Nat))}
+
+definition{name: replyLower, parameters: [b : Nat], result: Nat, body: (if ((65 <=? b) && (b <=? 90)) then (b + 32) else b)}
+
+definition{name: replyMatchFrom, parameters: [s : Bytes, i : Nat, pat : Bytes, j : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ rest => (((replyLower (replyByte s (i + j))) =? (replyByte pat j)) && (replyMatchFrom s i pat (j + 1) rest))), recursive_argument: fuel}
+
+definition{name: replyAt, parameters: [s : Bytes, i : Nat, pat : Bytes], result: Bool, body: (replyMatchFrom s i pat 0 (prim length pat : Nat))}
+
+definition{name: replyWordEnd, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Nat, body: (match fuel | Nat.zero => i | Nat.succ rest => (if ((replyByte s i) <=? 32) then i else (if ((replyByte s i) =? 256) then i else (replyWordEnd s (i + 1) rest)))), recursive_argument: fuel}
+
+definition{name: replyCleanFrom, parameters: [s : Bytes, i : Nat, fuel : Nat], result: Bool, body: (match fuel | Nat.zero => true | Nat.succ rest => (if (replyAt s i 0x3a2f2f) then ((((5 <=? i) && (replyAt s (prim subtract i 5 : Nat) 0x6874747073)) && (replyAt s (i + 3) 0x676574686f6c6f6772616d2e61692f)) && (replyCleanFrom s (replyWordEnd s (i + 3) rest) rest)) else (if (replyAt s i 0x7777772e) then false else (if (replyAt s i 0x742e6d652f) then false else (if (replyAt s i 0x40) then false else (if (replyAt s i 0x23) then false else (replyCleanFrom s (i + 1) rest))))))), axioms: [Quot.sound, propext], recursive_argument: fuel}
+
+definition{name: replyClean, parameters: [s : Bytes], result: Bool, body: (replyCleanFrom s 0 (prim length s : Nat)), axioms: [Quot.sound, propext]}
+
+definition{name: replyAnswer, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], result: Nat, body: (if (not (named =? 1)) then 0 else (if (not (act =? 0)) then (if (chatHour <? 30) then 4 else 0) else (if (event =? 2) then (if (introduced =? 0) then 2 else 0) else (if (event =? 3) then (if ((welcomed =? 0) && (chatHour <? 30)) then 3 else 0) else (if (event =? 1) then (if ((((((addressed =? 1) && (answered =? 0)) && (memberHour <? 5)) && (chatHour <? 30)) && (matched =? 1)) && (clean =? 1)) then 1 else 0) else 0)))))}
+
+definition{name: replyIntroLine, parameters: [], result: Bytes, body: 0x320a49276d20512c206865726520746f2068656c7020796f752075736520486f6c6f6772616d2e204d656e74696f6e206d6520776974682061207175657374696f6e3b204920616e73776572207768656e206974277320736f6d657468696e67204920616c7265616479206b6e6f772c20616e642073746179207175696574207768656e2069742069736e27742e2049206e65766572206d65737361676520796f7520707269766174656c7920616e64206e6576657220646f20616e797468696e67206f6e20796f757220626568616c6620776974686f75742061736b696e6720796f752066697273742e}
+
+definition{name: replyWelcomeLine, parameters: [], result: Bytes, body: 0x330a57656c636f6d652e204d656e74696f6e206d652c20512c207768656e20796f752077616e7420746f2074727920736f6d657468696e6720686572652e}
+
+definition{name: replyLine, parameters: [printed : Bytes], result: Bytes, body: (prim append 0x310a printed : Bytes)}
+
+definition{name: replyOut, parameters: [answer : Nat, printed : Bytes], result: Bytes, body: (if (answer =? 1) then (replyLine printed) else (if (answer =? 2) then (replyIntroLine) else (if (answer =? 3) then (replyWelcomeLine) else (if (answer =? 4) then 0x340a else 0x300a))))}
+
+definition{name: breaks_QRP_01_outside_a_named_chat_q_is_silent, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], result: Bool, body: ((not (named =? 1)) && (not ((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 0)))}
+
+theorem{name: QRP_01_outside_a_named_chat_q_is_silent, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], statement: ((breaks_QRP_01_outside_a_named_chat_q_is_silent named event addressed answered memberHour chatHour matched act introduced welcomed clean) = false), proof: linear_arithmetic{definitions: [breaks_QRP_01_outside_a_named_chat_q_is_silent, replyAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: QRP_01_a_chat_not_named_is_silent_whatever_else_holds, parameters: [event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], statement: ((replyAnswer 0 event addressed answered memberHour chatHour matched act introduced welcomed clean) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_02_a_reply_is_exactly_the_skills_printed_bytes, parameters: [printed : Bytes], statement: ((replyOut 1 printed) = (replyLine printed)), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_02_a_reply_line_is_its_mark_then_the_printed_bytes, parameters: [], statement: ((replyOut 1 0x6869) = 0x310a6869), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_QRP_03_no_reply_when_answered_or_at_a_ceiling, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], result: Bool, body: ((((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 1) && ((answered =? 1) || ((5 <=? memberHour) || (30 <=? chatHour)))) || (((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 3) && (30 <=? chatHour)))}
+
+theorem{name: QRP_03_no_reply_when_answered_or_at_a_ceiling, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], statement: ((breaks_QRP_03_no_reply_when_answered_or_at_a_ceiling named event addressed answered memberHour chatHour matched act introduced welcomed clean) = false), proof: linear_arithmetic{definitions: [breaks_QRP_03_no_reply_when_answered_or_at_a_ceiling, replyAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: QRP_03_a_welcome_at_the_chat_ceiling_is_not_sent_or_queued, parameters: [], statement: ((replyAnswer 1 3 0 0 0 30 0 0 1 0 0) = 0), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_QRP_04_no_kept_skill_means_silent, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], result: Bool, body: (((((named =? 1) && (act =? 0)) && (event =? 1)) && (not (matched =? 1))) && (not ((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 0)))}
+
+theorem{name: QRP_04_no_kept_skill_means_silent, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], statement: ((breaks_QRP_04_no_kept_skill_means_silent named event addressed answered memberHour chatHour matched act introduced welcomed clean) = false), proof: linear_arithmetic{definitions: [breaks_QRP_04_no_kept_skill_means_silent, replyAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QRP_05_a_never_list_act_asks, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], result: Bool, body: (((named =? 1) && (not (act =? 0))) && (((chatHour <? 30) && (not ((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 4))) || ((30 <=? chatHour) && (not ((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 0)))))}
+
+theorem{name: QRP_05_a_never_list_act_asks, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], statement: ((breaks_QRP_05_a_never_list_act_asks named event addressed answered memberHour chatHour matched act introduced welcomed clean) = false), proof: linear_arithmetic{definitions: [breaks_QRP_05_a_never_list_act_asks, replyAnswer]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_QRP_06_a_reply_carries_no_scanned_link_but_a_gethologram_address, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], result: Bool, body: (((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 1) && (not (clean =? 1)))}
+
+theorem{name: QRP_06_a_reply_carries_no_scanned_link_but_a_gethologram_address, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], statement: ((breaks_QRP_06_a_reply_carries_no_scanned_link_but_a_gethologram_address named event addressed answered memberHour chatHour matched act introduced welcomed clean) = false), proof: linear_arithmetic{definitions: [breaks_QRP_06_a_reply_carries_no_scanned_link_but_a_gethologram_address, replyAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: QRP_06_an_object_address_on_gethologram_is_clean, parameters: [], statement: ((replyClean 0x68747470733a2f2f676574686f6c6f6772616d2e61692f616263) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_a_link_to_another_site_is_not_clean, parameters: [], statement: ((replyClean 0x7365652068747470733a2f2f6578616d706c652e636f6d) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_a_telegram_link_is_not_clean, parameters: [], statement: ((replyClean 0x6a6f696e20742e6d652f78) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_a_www_address_is_not_clean, parameters: [], statement: ((replyClean 0x676f207777772e782e6f7267) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_an_upper_case_link_is_not_clean, parameters: [], statement: ((replyClean 0x485454503a2f2f782e636f6d) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_an_upper_case_www_address_is_not_clean, parameters: [], statement: ((replyClean 0x5757572e782e6f7267) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_an_upper_case_telegram_link_is_not_clean, parameters: [], statement: ((replyClean 0x542e4d452f78) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_a_mention_of_a_member_is_not_clean, parameters: [], statement: ((replyClean 0x6869204061) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_a_hashtag_is_not_clean, parameters: [], statement: ((replyClean 0x7365652023616c6c) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_05_an_ask_at_the_chat_ceiling_is_silent, parameters: [], statement: ((replyAnswer 1 1 1 0 0 30 1 3 1 1 1) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_an_app_address_on_gethologram_is_clean_with_its_hash, parameters: [], statement: ((replyClean 0x4f70656e2068747470733a2f2f676574686f6c6f6772616d2e61692f73706163652e68746d6c236170703d626c616b65333a61626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162616261626162) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_06_plain_words_are_clean, parameters: [], statement: ((replyClean 0x706c61696e20776f726473) = true), proof: reflexivity{}, axioms: []}
+
+definition{name: breaks_QRP_07_q_posts_unprompted_only_its_introduction_and_welcome, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], result: Bool, body: ((((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 2) && (not ((event =? 2) && (introduced =? 0)))) || (((replyAnswer named event addressed answered memberHour chatHour matched act introduced welcomed clean) =? 3) && (not ((event =? 3) && (welcomed =? 0)))))}
+
+theorem{name: QRP_07_q_posts_unprompted_only_its_introduction_and_welcome, parameters: [named : Nat, event : Nat, addressed : Nat, answered : Nat, memberHour : Nat, chatHour : Nat, matched : Nat, act : Nat, introduced : Nat, welcomed : Nat, clean : Nat], statement: ((breaks_QRP_07_q_posts_unprompted_only_its_introduction_and_welcome named event addressed answered memberHour chatHour matched act introduced welcomed clean) = false), proof: linear_arithmetic{definitions: [breaks_QRP_07_q_posts_unprompted_only_its_introduction_and_welcome, replyAnswer]}, axioms: [Quot.sound, propext]}
+
+theorem{name: QRP_07_the_introduction_is_its_fixed_bytes, parameters: [printed : Bytes], statement: ((replyOut 2 printed) = (replyIntroLine)), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_07_the_welcome_is_its_fixed_bytes, parameters: [printed : Bytes], statement: ((replyOut 3 printed) = (replyWelcomeLine)), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_07_no_second_introduction, parameters: [], statement: ((replyAnswer 1 2 0 0 0 0 0 0 1 0 0) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: QRP_07_no_second_welcome_for_a_member, parameters: [], statement: ((replyAnswer 1 3 0 0 0 0 0 0 1 1 0) = 0), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}

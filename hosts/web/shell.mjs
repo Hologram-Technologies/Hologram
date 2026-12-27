@@ -361,11 +361,13 @@ $("linux-open").addEventListener("click", async () => {
       stopMachineWorker();
       return showLinux(opened.holospace, opened.answer ? `: start was ${opened.answer}` : "");
     }
-    window.holospace.linux.timings = { fetchMs: opened.fetchMs, checkMs: opened.checkMs, loadMs: opened.loadMs, resumeMs: opened.resumeMs, totalMs: Math.round(performance.now() - started), trail: opened.trail };
-    showLinux(opened.holospace, `, resumed in ${window.holospace.linux.timings.totalMs} ms`);
+    const timings = { fetchMs: opened.fetchMs, checkMs: opened.checkMs, loadMs: opened.loadMs, resumeMs: opened.resumeMs, totalMs: Math.round(performance.now() - started), trail: opened.trail };
+    showLinux(opened.holospace, `, resumed in ${timings.totalMs} ms`);
     await terminal();
     print("holospace:/workspace# ");
     showTerminal();
+    // Said to be ready only now, with the prompt on the screen: a line typed on that word is never typed before it.
+    window.holospace.linux.timings = timings;
   } catch (error) {
     stopMachineWorker();
     say("linux-state", `Could not open Linux: ${error.code ?? error.message}`, "bad");
@@ -392,10 +394,11 @@ $("linux-boot").addEventListener("click", async () => {
       stopMachineWorker();
       return showLinux(booted.holospace, booted.answer ? `: start was ${booted.answer}` : "");
     }
-    window.holospace.linux.timings = { fetchMs: booted.fetchMs, checkMs: booted.checkMs, loadMs: booted.loadMs, assembleMs: booted.assembleMs, bootMs: booted.bootMs, totalMs: Math.round(performance.now() - started), trail: booted.trail };
+    const timings = { fetchMs: booted.fetchMs, checkMs: booted.checkMs, loadMs: booted.loadMs, assembleMs: booted.assembleMs, bootMs: booted.bootMs, totalMs: Math.round(performance.now() - started), trail: booted.trail };
     if (bootingSince !== null) showLinux(booted.holospace, ", booting");
     else showLinux(booted.holospace, `, Holo Linux ready in ${(window.holospace.linux.readyMs / 1000).toFixed(1)} s`);
     showTerminal();
+    window.holospace.linux.timings = timings;
   } catch (error) {
     bootingSince = null;
     stopMachineWorker();
@@ -424,9 +427,10 @@ $("linux-x64").addEventListener("click", async () => {
     await drawn;
     machinePrompt = opened.prompt ?? "holospace:/workspace# ";
     print(machinePrompt);
-    window.holospace.linux.timings = { fetchMs: opened.fetchMs, checkMs: opened.checkMs, loadMs: opened.loadMs, resumeMs: opened.resumeMs, totalMs: Math.round(performance.now() - started), trail: opened.trail };
-    showLinux(opened.holospace, `, Alpine Linux resumed in ${window.holospace.linux.timings.totalMs} ms`);
+    const timings = { fetchMs: opened.fetchMs, checkMs: opened.checkMs, loadMs: opened.loadMs, resumeMs: opened.resumeMs, totalMs: Math.round(performance.now() - started), trail: opened.trail };
+    showLinux(opened.holospace, `, Alpine Linux resumed in ${timings.totalMs} ms`);
     showTerminal();
+    window.holospace.linux.timings = timings;
   } catch (error) {
     stopMachineWorker();
     say("linux-state", `Could not open Alpine Linux: ${error.code ?? error.message}`, "bad");
@@ -453,10 +457,11 @@ $("linux-v64").addEventListener("click", async () => {
       stopMachineWorker();
       return showLinux(booted.holospace, booted.answer ? `: start was ${booted.answer}` : "");
     }
-    window.holospace.linux.timings = { fetchMs: booted.fetchMs, loadMs: booted.loadMs, bootMs: booted.bootMs, totalMs: Math.round(performance.now() - started), trail: booted.trail };
+    const timings = { fetchMs: booted.fetchMs, loadMs: booted.loadMs, bootMs: booted.bootMs, totalMs: Math.round(performance.now() - started), trail: booted.trail };
     if (bootingSince !== null) showLinux(booted.holospace, ", booting");
     else showLinux(booted.holospace, `, x86-64 Linux ready in ${(window.holospace.linux.readyMs / 1000).toFixed(1)} s`);
     showTerminal();
+    window.holospace.linux.timings = timings;
   } catch (error) {
     bootingSince = null;
     stopMachineWorker();
@@ -516,8 +521,10 @@ try {
   const state = await looking;
   const seen = state.holospace;
   machineKindSeen = state.kind;
+  // The worker gives the note whole; a machine found damaged and begun again is so told to the person, whatever its phase (KN-53).
+  say("linux-state", seen.note.replace(/^\. /, ""));
   if (seen.phase === "provisioned") $("linux-open").disabled = $("linux-boot").disabled = $("linux-v64").disabled = $("linux-x64").disabled = false;
-  else showLinux(seen, seen.recovered === "durable" ? ", kept from an earlier visit" : "");
+  else showLinux(seen, seen.note);
   const opened = window.holospace.kernels;
   const later = Object.values(opened.kernels).filter((k) => k.source !== "holo").length;
   say("status", `Kernel open: ${Object.keys(opened.kernels).length - later} kernels in one proved holo, ${opened.vectors} of its own vectors replayed${later ? `; ${later} more opened when first asked` : ""}`, "good");

@@ -97,8 +97,10 @@ const standIn = await (async () => {
       // Its terminal is the holospace's shell: what is typed goes in as text, what the shell writes comes back as events.
       const term = await call("terminal.open", 80, 24);
       await call("terminal.input", term.id, "echo one shell" + String.fromCharCode(13));
-      for (let i = 0; i < 100 && !(out.events ?? []).some((e) => e.event === "terminal" && /^one shell/m.test(e.value.text ?? "")); i++) await new Promise((wait) => setTimeout(wait, 100));
-      out.terminal = { name: term.name, said: (out.events ?? []).filter((e) => e.event === "terminal" && e.value.id === term.id).map((e) => e.value.text).join("") };
+      const said = () => (out.events ?? []).filter((e) => e.event === "terminal" && e.value.id === term.id).map((e) => e.value.text ?? "").join("");
+      // The answer and then the prompt after it: they can come as two events.
+      for (let i = 0; i < 100 && !/one shell[^$]*one shell[^$]*[$] /.test(said()); i++) await new Promise((wait) => setTimeout(wait, 100));
+      out.terminal = { name: term.name, said: said() };
       await call("terminal.close", term.id);
       out.closed = await codeOf(call("terminal.input", term.id, "x"));
     } catch (error) { out.error = String(error?.code ?? error?.message ?? error); }
@@ -1095,14 +1097,19 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
   test(`${name}: a tree edited through the provider is read in the machine, and the reverse, and survives a suspend and a reload`, async () => {
     const browser = await playwright[name].launch();
     try {
-      const page = await browser.newPage();
+      // No service worker, so the terminal's module comes from the network and can be held back (below).
+      const page = await (await browser.newContext({ serviceWorkers: "block" })).newPage();
       const errors = [];
       page.on("pageerror", noting(errors));
       await page.goto(shellUrl);
       await ready(page);
       const long = { timeout: 180_000 };
+      // The terminal is slow to come: Linux is not said to be ready (timings) until its prompt is on the screen, so a
+      // line typed then is never typed before the prompt.
+      await page.route("**/terminal.mjs", async (route) => { await new Promise((done) => setTimeout(done, 3000)); await route.continue(); });
       await page.click("#linux-open");
       await page.waitForFunction(() => window.holospace.linux.timings !== null, null, long);
+      assert.ok((await page.evaluate(() => window.holospace.linux.screen)).includes("holospace:/workspace# "), "the prompt is on the screen when Linux is said to be ready");
       const type = async (line) => { await page.fill("#term-in", line); await page.press("#term-in", "Enter"); };
       const screenHas = (text) => page.waitForFunction((t) => window.holospace.linux.screen.includes(t), text, long);
       // The provider, driven as a workbench drives it: bytes in, bytes out, refusals by code.
@@ -1391,7 +1398,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // An app that answers each request alone runs as a container: its limits are the holospace's, and its own page answers through it.
       const contained = await page.evaluate(async () => ({ container: window.holospace.container, status: document.getElementById("container").textContent, runState: document.getElementById("run-state").textContent, frame: getComputedStyle(document.getElementById("view")).borderTopWidth }));
       assert.deepEqual(contained.container.limits, { memoryMaxBytes: 64 * 1024 * 1024, cpuTimePerEventMs: 2000, storageQuotaBytes: 64 * 1024 * 1024 });
-      assert.deepEqual([contained.container.recovered, contained.container.lost], [false, null]);
+      assert.deepEqual([contained.container.recovered, contained.container.lost], [false, ""]);
       // How it runs is said inside "This holospace", not above the app; the app's page has no box of ours around it.
       assert.equal(contained.status, "");
       assert.match(contained.runState, /^It runs as a container/);
@@ -1811,7 +1818,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
     const { labelOf } = await import("../store.mjs");
     const library = JSON.parse(await readFile(join(root, "library.json"), "utf8"));
     assert.equal(library.schema, "holospace/library/1");
-    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-fleet-kernel.holo", "kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"]);
+    assert.deepEqual(library.files.map((file) => file.path), ["holospace.bundle.mjs", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kappa-rules/kappa-storage.holo", "kernels/kernel.json", "kernels/holospace-kernel.holo", "kernels/holospace-work-kernel.holo", "kernels/holospace-runtime-kernel.holo", "kernels/holospace-agent-kernel.holo", "kernels/holospace-voice-kernel.holo", "kernels/holospace-net-kernel.holo", "kernels/holospace-fleet-kernel.holo", "kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"]);
     for (const file of library.files) {
       const bytes = new Uint8Array(await readFile(join(root, file.path)));
       assert.deepEqual([labelOf(bytes), bytes.length], [file.blake3, file.size], file.path);
@@ -2080,7 +2087,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.reload();
       await ready();
       const again = await page.evaluate(async () => ({ container: window.holospace.container, c: await window.holospace.ask("d") }));
-      assert.deepEqual([again.container.recovered, again.container.lost, again.c], [true, null, [n(3), "abcd"]]);
+      assert.deepEqual([again.container.recovered, again.container.lost, again.c], [true, "", [n(3), "abcd"]]);
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }
   });

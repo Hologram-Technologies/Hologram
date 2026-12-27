@@ -16,8 +16,10 @@ const TREES = ["kernels", "vendor/xterm", "plymouth/hologram"];
 // The page that opens one app in its own holospace (space.html). It imports the library as its own
 // modules, not as the bundle, so every module it can reach is listed: a module the page loads before
 // the worker controls it would otherwise never be kept, and the page itself is a navigation, which is
-// answered only from a whole release. The store's worker is started by address, so it is named here.
-const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.mjs", "view.html", "store-worker.bundle.mjs", "session-worker.bundle.mjs"];
+// answered only from a whole release. The store's worker is started by address, so it is named here. So is the storage
+// rules app, which the store asks when saved work cannot be read (KN-53): kept at install, since the first time it is
+// asked may be with no network.
+const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.mjs", "view.html", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kappa-rules/kappa-storage.holo"];
 // The agent-first home (agents.html), which the root opens: its page as one module, the chat panel it frames (the
 // editor extension's own panel files) and the secret worker it starts by address.
 const HOME_PAGE = ["agents.html", "agents-start.mjs", "agents.bundle.mjs", "agents-panel.html", "agents-panel.css", "agents-panel-shim.js", "ide-extension/media/panel.js", "ide-extension/media/panel.css", "secret-worker.bundle.mjs"];
@@ -46,7 +48,7 @@ const LATER_KERNELS = ["kernels/holospace-names-kernel.holo", "kernels/holospace
 // the desk's runtime only when asked. It is 1.2 MB, so it is kept when first used and not fetched before the page is up.
 // page is Hologram's home page (the frame's Browser tab opens page/index.html): 17 MB with its games and wallet, so it
 // is kept as it is first asked, and a first visit fetches none of it.
-const LATER = [...LATER_PAGES, ...LATER_KERNELS, "linux", "catalog.css", "catalog.lex.tex", "kernel-worker.bundle.mjs", "node-worker.bundle.mjs", "agent-page.bundle.mjs", "holospace.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "page", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
+const LATER = [...LATER_PAGES, ...LATER_KERNELS, "linux", "catalog.css", "catalog.lex.tex", "kernel-worker.bundle.mjs", "agent-page.bundle.mjs", "holospace.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "page", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";
