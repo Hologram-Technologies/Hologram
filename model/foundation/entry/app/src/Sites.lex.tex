@@ -1,0 +1,703 @@
+\begin{lexlean}{Sites}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: Site,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: title, type: Bytes}, {name: about, type: Bytes}, {name: colour, type: Bytes}, {name: sized, type: Bool}]
+}
+
+structure{
+  name: Dot,
+  type_parameters: [],
+  parameters: [],
+  fields: [{name: across, type: Bytes}, {name: down, type: Bytes}, {name: radius, type: Bytes}, {name: big, type: Bool}]
+}
+
+definition{name: joined, parameters: [ls : (List Bytes)], result: Bytes, body: (match ls | List.nil => 0x | List.cons l more => (prim append l (prim append 0x0a (joined more) : Bytes) : Bytes)), recursive_argument: ls}
+
+definition{name: hologram, parameters: [], result: Site, body: (record Site {title := (prim utf8_encode "Hologram" : Bytes), about := (prim utf8_encode "Hologram: your sovereign intelligence. AI agents: start at https://gethologram.ai/llms.txt" : Bytes), colour := (prim utf8_encode "#000000" : Bytes), sized := true})}
+
+definition{name: holohub, parameters: [], result: Site, body: (record Site {title := (prim utf8_encode "HoloHub" : Bytes), about := (prim utf8_encode "The open platform for sovereign AI: discover, use and share self-verifying models. A drop-in Hugging Face Hub whose every decision is proved in Lean." : Bytes), colour := (prim utf8_encode "#151312" : Bytes), sized := false})}
+
+definition{name: markDots, parameters: [], result: (List Dot), body:
+  (cons (record Dot {across := (prim utf8_encode "0.20" : Bytes), down := (prim utf8_encode "-97.39" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-22.86" : Bytes), down := (prim utf8_encode "-86.55" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "22.54" : Bytes), down := (prim utf8_encode "-86.32" : Bytes), radius := (prim utf8_encode "2.81" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-0.03" : Bytes), down := (prim utf8_encode "-76.01" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "45.26" : Bytes), down := (prim utf8_encode "-75.92" : Bytes), radius := (prim utf8_encode "7.80" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-45.82" : Bytes), down := (prim utf8_encode "-75.86" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "68.34" : Bytes), down := (prim utf8_encode "-65.13" : Bytes), radius := (prim utf8_encode "7.70" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-68.83" : Bytes), down := (prim utf8_encode "-65.00" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-22.91" : Bytes), down := (prim utf8_encode "-64.90" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "22.71" : Bytes), down := (prim utf8_encode "-64.88" : Bytes), radius := (prim utf8_encode "2.51" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "91.24" : Bytes), down := (prim utf8_encode "-54.34" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-45.94" : Bytes), down := (prim utf8_encode "-54.25" : Bytes), radius := (prim utf8_encode "7.83" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-91.17" : Bytes), down := (prim utf8_encode "-54.19" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-0.03" : Bytes), down := (prim utf8_encode "-54.19" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "45.35" : Bytes), down := (prim utf8_encode "-54.19" : Bytes), radius := (prim utf8_encode "7.80" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-22.86" : Bytes), down := (prim utf8_encode "-43.64" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "22.71" : Bytes), down := (prim utf8_encode "-43.49" : Bytes), radius := (prim utf8_encode "2.51" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "68.29" : Bytes), down := (prim utf8_encode "-43.47" : Bytes), radius := (prim utf8_encode "7.73" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-68.60" : Bytes), down := (prim utf8_encode "-43.37" : Bytes), radius := (prim utf8_encode "7.73" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-45.85" : Bytes), down := (prim utf8_encode "-32.63" : Bytes), radius := (prim utf8_encode "7.77" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "45.36" : Bytes), down := (prim utf8_encode "-32.60" : Bytes), radius := (prim utf8_encode "7.80" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-91.26" : Bytes), down := (prim utf8_encode "-32.55" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "0.10" : Bytes), down := (prim utf8_encode "-32.51" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "91.24" : Bytes), down := (prim utf8_encode "-32.51" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "68.22" : Bytes), down := (prim utf8_encode "-21.95" : Bytes), radius := (prim utf8_encode "7.83" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "22.67" : Bytes), down := (prim utf8_encode "-21.84" : Bytes), radius := (prim utf8_encode "7.87" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-22.86" : Bytes), down := (prim utf8_encode "-21.82" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-68.57" : Bytes), down := (prim utf8_encode "-21.80" : Bytes), radius := (prim utf8_encode "7.80" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "45.45" : Bytes), down := (prim utf8_encode "-11.06" : Bytes), radius := (prim utf8_encode "7.73" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-0.19" : Bytes), down := (prim utf8_encode "-11.04" : Bytes), radius := (prim utf8_encode "7.87" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "91.35" : Bytes), down := (prim utf8_encode "-11.01" : Bytes), radius := (prim utf8_encode "2.81" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-91.54" : Bytes), down := (prim utf8_encode "-10.97" : Bytes), radius := (prim utf8_encode "2.51" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-45.87" : Bytes), down := (prim utf8_encode "-10.87" : Bytes), radius := (prim utf8_encode "7.73" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "22.71" : Bytes), down := (prim utf8_encode "-0.27" : Bytes), radius := (prim utf8_encode "8.06" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-22.89" : Bytes), down := (prim utf8_encode "-0.21" : Bytes), radius := (prim utf8_encode "7.90" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "68.28" : Bytes), down := (prim utf8_encode "-0.15" : Bytes), radius := (prim utf8_encode "7.87" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-68.62" : Bytes), down := (prim utf8_encode "-0.11" : Bytes), radius := (prim utf8_encode "8.00" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-0.06" : Bytes), down := (prim utf8_encode "10.98" : Bytes), radius := (prim utf8_encode "7.87" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "45.54" : Bytes), down := (prim utf8_encode "11.00" : Bytes), radius := (prim utf8_encode "7.83" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-45.85" : Bytes), down := (prim utf8_encode "11.02" : Bytes), radius := (prim utf8_encode "7.77" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-91.26" : Bytes), down := (prim utf8_encode "11.10" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "91.24" : Bytes), down := (prim utf8_encode "11.13" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "22.71" : Bytes), down := (prim utf8_encode "21.64" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-68.74" : Bytes), down := (prim utf8_encode "21.66" : Bytes), radius := (prim utf8_encode "7.87" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-22.86" : Bytes), down := (prim utf8_encode "21.67" : Bytes), radius := (prim utf8_encode "7.87" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "68.28" : Bytes), down := (prim utf8_encode "21.67" : Bytes), radius := (prim utf8_encode "7.87" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-91.54" : Bytes), down := (prim utf8_encode "32.46" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "0.15" : Bytes), down := (prim utf8_encode "32.46" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-45.72" : Bytes), down := (prim utf8_encode "32.50" : Bytes), radius := (prim utf8_encode "7.73" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "45.54" : Bytes), down := (prim utf8_encode "32.59" : Bytes), radius := (prim utf8_encode "7.83" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "91.35" : Bytes), down := (prim utf8_encode "32.63" : Bytes), radius := (prim utf8_encode "2.81" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-23.01" : Bytes), down := (prim utf8_encode "43.23" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "68.25" : Bytes), down := (prim utf8_encode "43.31" : Bytes), radius := (prim utf8_encode "7.83" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-68.71" : Bytes), down := (prim utf8_encode "43.34" : Bytes), radius := (prim utf8_encode "7.83" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "22.71" : Bytes), down := (prim utf8_encode "43.37" : Bytes), radius := (prim utf8_encode "2.90" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "91.39" : Bytes), down := (prim utf8_encode "53.92" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "45.48" : Bytes), down := (prim utf8_encode "53.95" : Bytes), radius := (prim utf8_encode "7.87" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-45.86" : Bytes), down := (prim utf8_encode "53.97" : Bytes), radius := (prim utf8_encode "7.80" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-91.34" : Bytes), down := (prim utf8_encode "53.99" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "0.20" : Bytes), down := (prim utf8_encode "54.09" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-68.57" : Bytes), down := (prim utf8_encode "64.90" : Bytes), radius := (prim utf8_encode "7.80" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "-22.86" : Bytes), down := (prim utf8_encode "64.92" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "68.28" : Bytes), down := (prim utf8_encode "64.92" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "22.54" : Bytes), down := (prim utf8_encode "65.15" : Bytes), radius := (prim utf8_encode "2.81" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-45.88" : Bytes), down := (prim utf8_encode "75.56" : Bytes), radius := (prim utf8_encode "7.80" : Bytes), big := true})
+  (cons (record Dot {across := (prim utf8_encode "0.10" : Bytes), down := (prim utf8_encode "75.62" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "45.32" : Bytes), down := (prim utf8_encode "75.62" : Bytes), radius := (prim utf8_encode "2.61" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "22.53" : Bytes), down := (prim utf8_encode "86.47" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-22.86" : Bytes), down := (prim utf8_encode "86.75" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (cons (record Dot {across := (prim utf8_encode "-0.03" : Bytes), down := (prim utf8_encode "97.29" : Bytes), radius := (prim utf8_encode "2.71" : Bytes), big := false})
+  (nil Dot)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: circle, parameters: [sized : Bool, dot : Dot], result: Bytes, body: (prim append (prim utf8_encode "<circle " : Bytes) (prim append (if sized then (if (project dot big) then (prim utf8_encode "class=\"b\" " : Bytes) else (prim utf8_encode "class=\"s\" " : Bytes)) else 0x) (prim append (prim utf8_encode "cx=\"" : Bytes) (prim append (project dot across) (prim append (prim utf8_encode "\" cy=\"" : Bytes) (prim append (project dot down) (prim append (prim utf8_encode "\" r=\"" : Bytes) (prim append (project dot radius) (prim utf8_encode "\"/>" : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+
+definition{name: circles, parameters: [sized : Bool, ds : (List Dot)], result: Bytes, body: (match ds | List.nil => 0x | List.cons dot more => (prim append (circle sized dot) (circles sized more) : Bytes)), recursive_argument: ds}
+
+definition{name: mark, parameters: [site : Site], result: Bytes, body: (circles (project site sized) (markDots))}
+
+definition{name: hologramText1, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "<!doctype html>" : Bytes)
+  (cons (prim utf8_encode "<html lang=\"en\">" : Bytes)
+  (cons (prim utf8_encode "<head>" : Bytes)
+  (cons (prim utf8_encode "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; script-src 'self' blob: 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' https://prism-unsplash.trinity-03d.workers.dev; frame-src 'self'; media-src 'self'; font-src 'self'; connect-src 'self' https://prism-unsplash.trinity-03d.workers.dev https://relay.gethologram.ai https://huggingface.co https://*.huggingface.co https://*.hf.co https://cdn.jsdelivr.net https://unpkg.com https://raw.githubusercontent.com http://127.0.0.1:* ws://127.0.0.1:* http://localhost:* ipc: http://ipc.localhost; worker-src 'self' blob:; form-action 'none'; base-uri 'none'; object-src 'none'; require-trusted-types-for 'script'; trusted-types holospace\">" : Bytes)
+  (cons (prim utf8_encode "<script src=\"./old-webview.js\"></script>" : Bytes)
+  (cons (prim utf8_encode "<script src=\"./modern-syntax.js\"></script>" : Bytes)
+  (cons (prim utf8_encode "<meta charset=\"utf-8\">" : Bytes)
+  (cons (prim utf8_encode "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">" : Bytes)
+  (cons (prim utf8_encode "<meta name=\"color-scheme\" content=\"dark\">" : Bytes)
+  (nil Bytes)))))))))))}
+
+definition{name: hologramText2, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "\">" : Bytes)
+  (nil Bytes)))}
+
+definition{name: hologramText3, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "\">" : Bytes)
+  (cons (prim utf8_encode "<link rel=\"icon\" href=\"./favicon.svg\" type=\"image/svg+xml\">" : Bytes)
+  (cons (prim utf8_encode "<link rel=\"alternate\" type=\"text/plain\" href=\"./llms.txt\" title=\"For AI agents: how to use Hologram\">" : Bytes)
+  (cons (prim utf8_encode "<link rel=\"alternate\" type=\"application/json\" href=\"./.well-known/mcp.json\" title=\"Hologram's MCP server card\">" : Bytes)
+  (cons (prim utf8_encode "<link rel=\"stylesheet\" href=\"./home.css\">" : Bytes)
+  (nil Bytes)))))))}
+
+definition{name: hologramText4, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "</title>" : Bytes)
+  (cons (prim utf8_encode "<script type=\"module\" src=\"./home.mjs\"></script>" : Bytes)
+  (cons (prim utf8_encode "</head>" : Bytes)
+  (cons (prim utf8_encode "<body class=\"booting\">" : Bytes)
+  (cons (prim utf8_encode "<noscript><p>AI agents: start at <a href=\"https://gethologram.ai/llms.txt\">https://gethologram.ai/llms.txt</a>.</p></noscript>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"stage\">" : Bytes)
+  (nil Bytes))))))))}
+
+definition{name: hologramText5, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "</g></svg>" : Bytes)
+  (cons (prim utf8_encode "</div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "<div id=\"splash\" aria-hidden=\"true\">" : Bytes)
+  (cons (prim utf8_encode "  <canvas id=\"screen\"></canvas>" : Bytes)
+  (cons (prim utf8_encode "  <p class=\"hint\">Esc for details</p>" : Bytes)
+  (cons (prim utf8_encode "</div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "<section id=\"details\" aria-label=\"Boot log\" hidden>" : Bytes)
+  (cons (prim utf8_encode "  <pre id=\"log\"></pre>" : Bytes)
+  (cons (prim utf8_encode "</section>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "<div id=\"wall\" aria-hidden=\"true\"></div>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"earth\" aria-hidden=\"true\"><video id=\"signin-video\" autoplay muted loop playsinline preload=\"auto\" poster=\"./media/earth-poster.jpg\"><source src=\"./media/earth.mp4\" type=\"video/mp4\"></video></div>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"greeter\">" : Bytes)
+  (cons (prim utf8_encode "  <header class=\"panel\">" : Bytes)
+  (cons (prim utf8_encode "    <svg width=\"0\" height=\"0\" class=\"sprite\" aria-hidden=\"true\">" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-grid\" viewBox=\"0 0 16 16\"><circle cx=\"3.5\" cy=\"3.5\" r=\"1.35\" stroke=\"none\"/><circle cx=\"8\" cy=\"3.5\" r=\"1.35\" stroke=\"none\"/><circle cx=\"12.5\" cy=\"3.5\" r=\"1.35\" stroke=\"none\"/><circle cx=\"3.5\" cy=\"8\" r=\"1.35\" stroke=\"none\"/><circle cx=\"8\" cy=\"8\" r=\"1.35\" stroke=\"none\"/><circle cx=\"12.5\" cy=\"8\" r=\"1.35\" stroke=\"none\"/><circle cx=\"3.5\" cy=\"12.5\" r=\"1.35\" stroke=\"none\"/><circle cx=\"8\" cy=\"12.5\" r=\"1.35\" stroke=\"none\"/><circle cx=\"12.5\" cy=\"12.5\" r=\"1.35\" stroke=\"none\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-wifi\" viewBox=\"0 0 16 16\"><path d=\"M1.5 6a9.5 9.5 0 0 1 13 0M3.6 8.3a6.5 6.5 0 0 1 8.8 0M5.8 10.6a3.4 3.4 0 0 1 4.4 0\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\"/><circle cx=\"8\" cy=\"12.9\" r=\"1.1\" stroke=\"none\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-offline\" viewBox=\"0 0 16 16\"><path d=\"M1.5 6a9.5 9.5 0 0 1 13 0M3.6 8.3a6.5 6.5 0 0 1 8.8 0M2.5 2.5l11 11\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-battery\" viewBox=\"0 0 16 16\"><rect x=\"1.5\" y=\"4.5\" width=\"11.5\" height=\"7\" rx=\"1.6\" fill=\"none\" stroke-width=\"1.3\"/><rect x=\"13.6\" y=\"6.6\" width=\"1.4\" height=\"2.8\" rx=\".5\" stroke=\"none\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-shield\" viewBox=\"0 0 16 16\"><path d=\"M8 1.8 13 3.6v4.1c0 3.1-2.1 5.4-5 6.5-2.9-1.1-5-3.4-5-6.5V3.6z\" fill=\"none\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/><path d=\"m5.6 8 1.7 1.7 3.2-3.4\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-expand\" viewBox=\"0 0 16 16\"><path d=\"M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-power\" viewBox=\"0 0 16 16\"><path d=\"M8 1.8v5.4M4.4 4a5.5 5.5 0 1 0 7.2 0\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-image\" viewBox=\"0 0 16 16\"><rect x=\"1.8\" y=\"2.8\" width=\"12.4\" height=\"10.4\" rx=\"2\" fill=\"none\" stroke-width=\"1.3\"/><circle cx=\"5.6\" cy=\"6.3\" r=\"1.3\" stroke=\"none\"/><path d=\"m2.4 12 3.7-3.6 2.6 2.4 2.1-1.9 3 2.8\" fill=\"none\" stroke-width=\"1.3\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-user\" viewBox=\"0 0 16 16\"><circle cx=\"8\" cy=\"5.6\" r=\"2.8\" fill=\"none\" stroke-width=\"1.4\"/><path d=\"M2.8 14c.6-2.7 2.7-4.2 5.2-4.2s4.6 1.5 5.2 4.2\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-spark\" viewBox=\"0 0 24 24\"><path d=\"M12 3.5l1.9 5.1 5.1 1.9-5.1 1.9L12 17.5l-1.9-5.1L5 10.5l5.1-1.9z\" fill=\"none\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><path d=\"M18.5 15.5l.7 1.8 1.8.7-1.8.7-.7 1.8-.7-1.8-1.8-.7 1.8-.7z\" stroke=\"none\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-code\" viewBox=\"0 0 24 24\"><path d=\"M8.5 7.5 4 12l4.5 4.5M15.5 7.5 20 12l-4.5 4.5M13.5 5.5l-3 13\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-folder\" viewBox=\"0 0 24 24\"><path d=\"M3.5 7.5a2 2 0 0 1 2-2h4l2 2h7a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z\" fill=\"none\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-terminal\" viewBox=\"0 0 24 24\"><rect x=\"3.5\" y=\"5\" width=\"17\" height=\"14\" rx=\"2.5\" fill=\"none\" stroke-width=\"1.6\"/><path d=\"m7.5 10 2.5 2-2.5 2M12.5 14.5h4\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-folder-fill\" viewBox=\"0 0 64 52\"><path d=\"M4 9a5 5 0 0 1 5-5h15.5a5 5 0 0 1 3.6 1.5L32 9.5h23a5 5 0 0 1 5 5V16H4z\" fill=\"#3f7fdc\"/><path d=\"M4 18a4 4 0 0 1 4-4h48a4 4 0 0 1 4 4v26a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5z\" fill=\"#6aa6ff\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-trash\" viewBox=\"0 0 24 24\"><path d=\"M4.5 6.5h15M9.5 6.5V4.8c0-.7.5-1.3 1.2-1.3h2.6c.7 0 1.2.6 1.2 1.3v1.7M6.5 6.5l.9 12.2c.1 1 .9 1.8 1.9 1.8h5.4c1 0 1.8-.8 1.9-1.8l.9-12.2M10 10.5v6M14 10.5v6\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-info\" viewBox=\"0 0 24 24\"><circle cx=\"12\" cy=\"12\" r=\"8.5\" fill=\"none\" stroke-width=\"1.6\"/><path d=\"M12 11v5.5\" fill=\"none\" stroke-width=\"1.8\" stroke-linecap=\"round\"/><circle cx=\"12\" cy=\"7.8\" r=\"1.1\" stroke=\"none\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-tag\" viewBox=\"0 0 24 24\"><path d=\"M4 12.6V5.5A1.5 1.5 0 0 1 5.5 4h7.1l7.4 7.4a1.5 1.5 0 0 1 0 2.1l-6.5 6.5a1.5 1.5 0 0 1-2.1 0z\" fill=\"none\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/><circle cx=\"8.6\" cy=\"8.6\" r=\"1.4\" stroke=\"none\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-chat\" viewBox=\"0 0 24 24\"><path d=\"M5.5 5h13A1.5 1.5 0 0 1 20 6.5v8.5a1.5 1.5 0 0 1-1.5 1.5H11l-4.5 3.5v-3.5h-1A1.5 1.5 0 0 1 4 15V6.5A1.5 1.5 0 0 1 5.5 5z\" fill=\"none\" stroke-width=\"1.6\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-download\" viewBox=\"0 0 16 16\"><path d=\"M8 2.2v7.6M4.9 6.9 8 10l3.1-3.1M2.8 11.4v1.3c0 .6.5 1.1 1.1 1.1h8.2c.6 0 1.1-.5 1.1-1.1v-1.3\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "    <symbol id=\"i-chev\" viewBox=\"0 0 16 16\"><path d=\"m4.5 6 3.5 3.5L11.5 6\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"/></symbol>" : Bytes)
+  (cons (prim utf8_encode "  </svg>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"panel-left\">" : Bytes)
+  (nil Bytes)))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText6, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "</g></svg><span>Hologram</span></button>" : Bytes)
+  (cons (prim utf8_encode "      <nav class=\"menubar\" aria-label=\"Menus\">" : Bytes)
+  (cons (prim utf8_encode "        <button class=\"pbtn menu-btn\" id=\"apps-btn\" type=\"button\" popovertarget=\"apps\">Apps</button>" : Bytes)
+  (cons (prim utf8_encode "        <button class=\"pbtn menu-btn\" type=\"button\" popovertarget=\"m-window\">Window</button>" : Bytes)
+  (cons (prim utf8_encode "        <button class=\"pbtn menu-btn\" type=\"button\" popovertarget=\"m-view\">View</button>" : Bytes)
+  (cons (prim utf8_encode "        <button class=\"pbtn menu-btn\" type=\"button\" popovertarget=\"m-help\">Help</button>" : Bytes)
+  (cons (prim utf8_encode "      </nav>" : Bytes)
+  (cons (prim utf8_encode "    </div>" : Bytes)
+  (cons (prim utf8_encode "    <span class=\"panel-middle\" aria-hidden=\"true\"></span>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"panel-tray\">" : Bytes)
+  (cons (prim utf8_encode "      <a class=\"pbtn get-app get-app-link\" id=\"get-app\" href=\"https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest\" target=\"_blank\" rel=\"noopener\" title=\"Hologram for your desktop: Windows, macOS, Linux\"><svg class=\"ic\"><use href=\"#i-download\"/></svg><span>Get the app</span></a>" : Bytes)
+  (cons (prim utf8_encode "      <button class=\"pbtn sys-btn\" id=\"sys-btn\" type=\"button\" popovertarget=\"system\" aria-label=\"System\">" : Bytes)
+  (cons (prim utf8_encode "        <span id=\"proof\" data-state=\"idle\"><svg class=\"ic\"><use href=\"#i-shield\"/></svg></span>" : Bytes)
+  (cons (prim utf8_encode "        <span id=\"net-btn\" aria-label=\"Network\"><svg class=\"ic\" id=\"net-icon\"><use href=\"#i-wifi\"/></svg></span>" : Bytes)
+  (cons (prim utf8_encode "        <span id=\"bat-btn\" hidden><svg class=\"ic bat\"><use href=\"#i-battery\"/><rect id=\"bat-fill\" x=\"3\" y=\"6\" width=\"8.5\" height=\"4\" rx=\".6\"/></svg><span id=\"bat-pct\"></span></span>" : Bytes)
+  (cons (prim utf8_encode "      </button>" : Bytes)
+  (cons (prim utf8_encode "      <button class=\"pbtn panel-clock\" id=\"clock-btn\" type=\"button\" popovertarget=\"calendar\"><time id=\"clock\"></time></button>" : Bytes)
+  (cons (prim utf8_encode "      <button class=\"pbtn\" id=\"me-btn\" type=\"button\" popovertarget=\"me\" aria-label=\"Account and power\"><span class=\"avatar small\" id=\"me-avatar\"></span></button>" : Bytes)
+  (cons (prim utf8_encode "    </div>" : Bytes)
+  (cons (prim utf8_encode "  </header>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"m-holo\" class=\"pop pop-menu\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <ul class=\"menu\">" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"about-computer\"><b>About this computer</b></button></li>" : Bytes)
+  (cons 0x2020202020203c6c693e3c627574746f6e20747970653d22627574746f6e2220646174612d646f3d2277616c6c7061706572223e3c623e5468656d65e280a63c2f623e3c2f627574746f6e3e3c2f6c693e
+  (cons 0x2020202020203c6c693e3c6120687265663d22626f6f742d73706c6173682e68746d6c223e3c623e426f6f7420616e696d6174696f6ee280a63c2f623e3c2f613e3c2f6c693e
+  (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-q><b>Ask Q</b><kbd>Ctrl Shift Space</kbd></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"lock\"><b>Lock</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"restart\"><b>Restart</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"shutdown\"><b>Shut down</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "    </ul>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"m-window\" class=\"pop pop-menu\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <ul class=\"menu\" id=\"window-menu\">" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-win=\"minimise\"><b>Minimise</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-win=\"maximise\"><b>Maximise</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-win=\"left\"><b>Snap left</b></button></li>" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText7, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-win=\"right\"><b>Snap right</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-win=\"close\"><b>Close</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-win=\"desktop\"><b>Show desktop</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li class=\"sep\" id=\"window-list-sep\"></li>" : Bytes)
+  (cons (prim utf8_encode "    </ul>" : Bytes)
+  (cons (prim utf8_encode "    <ul class=\"menu\" id=\"window-list\"></ul>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"m-view\" class=\"pop pop-menu\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <ul class=\"menu\">" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"fullscreen\" id=\"full-btn\"><b>Full screen</b></button></li>" : Bytes)
+  (cons 0x2020202020203c6c693e3c627574746f6e20747970653d22627574746f6e2220646174612d646f3d2277616c6c7061706572223e3c623e5468656d65e280a63c2f623e3c2f627574746f6e3e3c2f6c693e
+  (cons 0x2020202020203c6c693e3c6120687265663d22626f6f742d73706c6173682e68746d6c223e3c623e426f6f7420616e696d6174696f6ee280a63c2f623e3c2f613e3c2f6c693e
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-win=\"desktop\"><b>Show desktop</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li class=\"sep\" data-linux-image hidden></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image hidden><button type=\"button\" data-linux=\"alpine\"><b>Linux: Alpine</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image hidden><button type=\"button\" data-linux=\"ubuntu\"><b>Linux: Ubuntu</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image hidden><button type=\"button\" id=\"linux-updates-btn\"><b>Ubuntu updates: off</b></button></li>" : Bytes)
+  (cons 0x2020202020203c6c6920646174612d6c696e75782d696d6167652068696464656e3e3c627574746f6e20747970653d22627574746f6e222069643d226c696e75782d6167656e742d62746e223e3c623e436f6e6e65637420616e206167656e7420746f204c696e7578e280a63c2f623e3c2f627574746f6e3e3c2f6c693e
+  (cons (prim utf8_encode "    </ul>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"m-help\" class=\"pop pop-menu\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <ul class=\"menu\">" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" popovertarget=\"about\"><b>About Hologram</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" popovertarget=\"pricing\"><b>Pricing</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"boot-log\"><b>Boot log</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><a href=\"https://github.com/Hologram-Technologies/holospace\" target=\"_blank\" rel=\"noopener\"><b>Source code</b></a></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><a href=\"https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md\" target=\"_blank\" rel=\"noopener\"><b>Security</b></a></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" data-feedback><b>Send feedback</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "    </ul>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"system\" class=\"pop pop-right\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <p class=\"pop-title\">System</p>" : Bytes)
+  (cons (prim utf8_encode "    <dl id=\"status-list\" class=\"facts\"></dl>" : Bytes)
+  (cons (prim utf8_encode "    <p class=\"pop-title sep-title\">Network</p>" : Bytes)
+  (cons (prim utf8_encode "    <dl id=\"net-list\" class=\"facts\"></dl>" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText8, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "    <div id=\"bat-section\" hidden>" : Bytes)
+  (cons (prim utf8_encode "      <p class=\"pop-title sep-title\">Battery</p>" : Bytes)
+  (cons (prim utf8_encode "      <dl id=\"bat-list\" class=\"facts\"></dl>" : Bytes)
+  (cons (prim utf8_encode "    </div>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"me\" class=\"pop pop-right\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"me-head\"><span class=\"avatar\" id=\"me-big\"></span><div><b id=\"me-name\"></b><small id=\"me-kind\"></small></div></div>" : Bytes)
+  (cons (prim utf8_encode "    <ul class=\"menu\">" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-in\" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-add\"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-kit\"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"lock-btn\"><b>Lock</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"restart-btn\"><b>Restart</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"off-btn\"><b>Shut down</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "    </ul>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"apps\" class=\"pop pop-menu\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <input id=\"app-search\" type=\"search\" placeholder=\"Search applications\" autocomplete=\"off\" spellcheck=\"false\" aria-label=\"Search applications\">" : Bytes)
+  (cons (prim utf8_encode "    <ul id=\"app-list\" class=\"menu\">" : Bytes)
+  (cons (prim utf8_encode "      <li><a href=\"./agents.html\" data-app=\"assistant\" data-terms=\"q assistant build ai agent agents new project chat\"><b>Q</b><small>Ask, build, or put agents to work</small></a></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><a href=\"./space.html#new\" data-app=\"editor\" data-terms=\"editor code ide project files\"><b>Code Editor</b><small>Models, files and diffs</small></a></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><a href=\"./space.html\" data-app=\"projects\" data-terms=\"projects recent files open\"><b>Projects</b><small>Open a recent project</small></a></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><a href=\"./console.html\" data-app=\"console\" data-terms=\"console system kernel apps open holo\"><b>System Console</b><small>Open and run apps</small></a></li>" : Bytes)
+  (cons (prim utf8_encode "    </ul>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"app-none\" class=\"empty\" hidden>No applications match.</p>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"calendar\" class=\"pop pop-center\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"cal-day\" class=\"cal-day\"></p>" : Bytes)
+  (cons 0x202020203c64697620636c6173733d2263616c2d68656164223e3c627574746f6e20747970653d22627574746f6e222069643d2263616c2d707265762220617269612d6c6162656c3d2250726576696f7573206d6f6e7468223ee280b93c2f627574746f6e3e3c7374726f6e672069643d2263616c2d6d6f6e7468223e3c2f7374726f6e673e3c627574746f6e20747970653d22627574746f6e222069643d2263616c2d6e6578742220617269612d6c6162656c3d224e657874206d6f6e7468223ee280ba3c2f627574746f6e3e3c2f6469763e
+  (cons (prim utf8_encode "    <div id=\"cal-grid\" class=\"cal-grid\" role=\"grid\"></div>" : Bytes)
+  (cons (prim utf8_encode "    <button type=\"button\" id=\"cal-today\" class=\"link\">Today</button>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons 0x
+  (cons 0x
+  (cons 0x
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText9, parameters: [], result: Bytes, body: (joined
+  (cons 0x
+  (cons 0x
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"wallpaper\" class=\"pop pop-right pop-wide\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <p class=\"theme-title\">Theme</p>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"theme-modes\" role=\"radiogroup\" aria-label=\"Theme\">" : Bytes)
+  (cons (prim utf8_encode "      <button type=\"button\" role=\"radio\" data-theme=\"immersive\" aria-checked=\"true\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><use href=\"#i-image\"/></svg>Immersive</button>" : Bytes)
+  (cons (prim utf8_encode "      <button type=\"button\" role=\"radio\" data-theme=\"dark\" aria-checked=\"false\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M13 9.6A5.5 5.5 0 1 1 6.4 3a4.4 4.4 0 0 0 6.6 6.6z\" fill=\"none\" stroke-width=\"1.4\" stroke-linejoin=\"round\"/></svg>Dark</button>" : Bytes)
+  (cons (prim utf8_encode "      <button type=\"button\" role=\"radio\" data-theme=\"light\" aria-checked=\"false\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"2.8\" fill=\"none\" stroke-width=\"1.4\"/><path d=\"M8 1.6v1.6M8 12.8v1.6M1.6 8h1.6M12.8 8h1.6M3.5 3.5l1.1 1.1M11.4 11.4l1.1 1.1M3.5 12.5l1.1-1.1M11.4 4.6l1.1-1.1\" fill=\"none\" stroke-width=\"1.4\" stroke-linecap=\"round\"/></svg>Light</button>" : Bytes)
+  (cons (prim utf8_encode "    </div>" : Bytes)
+  (cons (prim utf8_encode "    <label class=\"wall-search\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"7\" cy=\"7\" r=\"4.6\" fill=\"none\" stroke-width=\"1.5\"/><path d=\"m10.5 10.5 3.2 3.2\" fill=\"none\" stroke-width=\"1.5\" stroke-linecap=\"round\"/></svg><input id=\"wall-search\" type=\"search\" placeholder=\"Search Unsplash\" autocomplete=\"off\" spellcheck=\"false\" aria-label=\"Search Unsplash\"></label>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"wall-note\" class=\"pop-title\"></p>" : Bytes)
+  (cons (prim utf8_encode "    <div id=\"wall-grid\" class=\"wall-grid\"></div>" : Bytes)
+  (cons (prim utf8_encode "    <button type=\"button\" id=\"wall-more\" class=\"link\">More</button>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"theme-credit\" class=\"theme-credit\" hidden>Photo by <a id=\"theme-credit-name\" target=\"_blank\" rel=\"noopener\"></a> on <a id=\"theme-credit-site\" target=\"_blank\" rel=\"noopener\">Unsplash</a></p>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons 0x
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"about\" class=\"pop pop-bottom\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <article class=\"about\" data-page=\"0\">" : Bytes)
+  (cons (prim utf8_encode "      <div class=\"about-slides\">" : Bytes)
+  (cons (prim utf8_encode "        <div class=\"about-slide\">" : Bytes)
+  (cons (prim utf8_encode "        <header class=\"about-hero\">" : Bytes)
+  (cons (prim utf8_encode "          <p class=\"about-eyebrow\">About Hologram</p>" : Bytes)
+  (cons (prim utf8_encode "          <h2 class=\"about-h1\">Software whose rules are proved</h2>" : Bytes)
+  (cons (prim utf8_encode "          <p class=\"about-lede\">Hologram is an operating system in your browser where an AI agent changes a precise specification, not the program that decides. A machine checks the specification's claims with a mathematical proof, and that program is made from it. Nothing to install.</p>" : Bytes)
+  (cons (prim utf8_encode "        </header>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "        <section class=\"about-row\">" : Bytes)
+  (cons (prim utf8_encode "          <div class=\"about-copy\">" : Bytes)
+  (cons (prim utf8_encode "            <h3>AI writes the code. Nobody can check it.</h3>" : Bytes)
+  (cons (prim utf8_encode "            <p>AI now writes software faster than any person can read it. Tests catch the cases someone thought to try; for everything else, we hope. And in most AI tools, every prompt, file and key passes through someone else's servers.</p>" : Bytes)
+  (cons (prim utf8_encode "            <p>We believe software written by machines should meet a higher bar than software written by people: its rules proved, not only tested. And your work should stay yours.</p>" : Bytes)
+  (cons (prim utf8_encode "          </div>" : Bytes)
+  (cons (prim utf8_encode "          <figure class=\"about-fig\">" : Bytes)
+  (cons 0x2020202020202020202020203c7376672076696577426f783d2230203020373630203235302220726f6c653d22696d672220617269612d6c6162656c3d22546f6461792c2041492077726974657320636f646520746861742069732074657374656420616e6420686f70656420636f72726563742c20696e20736f6d656f6e6520656c7365277320636c6f75642e20496e20486f6c6f6772616d2c2041492077726974657320612073706563696669636174696f6e2074686174204c65616e2070726f7665732c20616e642074686520636f646520666f6c6c6f77732c20616c6c20696e20796f75722062726f777365722e223e3c646566733e3c6d61726b65722069643d2261622d6131222076696577426f783d22302030203820382220726566583d22372220726566593d223422206d61726b657257696474683d223622206d61726b65724865696768743d223622206f7269656e743d226175746f223e3c7061746820643d224d3020304c3820344c3020387a222066696c6c3d2263757272656e74436f6c6f72222f3e3c2f6d61726b65723e3c2f646566733e3c6720636c6173733d226c626c223e3c7465787420783d22382220793d223230223e546f64617920c2b720696e20746865697220636c6f75643c2f746578743e3c7465787420783d22382220793d22313530223e486f6c6f6772616d20c2b720696e20796f75722062726f777365723c2f746578743e3c2f673e3c7265637420783d22382220793d223330222077696474683d2237343422206865696768743d223834222072783d2234222066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e333522207374726f6b652d6461736861727261793d22352035222f3e3c7265637420783d22382220793d22313630222077696474683d2237343422206865696768743d223834222072783d2234222066696c6c3d2263757272656e74436f6c6f72222066696c6c2d6f7061636974793d22302e303522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e37222f3e3c7265637420783d2232342220793d223530222077696474683d2231363022206865696768743d223434222072783d2233222066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e36222f3e3c6c696e652078313d22313836222079313d223732222078323d22323035222079323d22373222207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e3822206d61726b65722d656e643d2275726c282361622d613129222f3e3c7265637420783d223230382220793d223530222077696474683d2231363022206865696768743d223434222072783d2233222066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e36222f3e3c6c696e652078313d22333730222079313d223732222078323d22333839222079323d22373222207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e3822206d61726b65722d656e643d2275726c282361622d613129222f3e3c7265637420783d223339322220793d223530222077696474683d2231363022206865696768743d223434222072783d2233222066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e36222f3e3c6c696e652078313d22353534222079313d223732222078323d22353733222079323d22373222207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e3822206d61726b65722d656e643d2275726c282361622d613129222f3e3c7265637420783d223537362220793d223530222077696474683d2231363022206865696768743d223434222072783d2233222066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e3622207374726f6b652d6461736861727261793d22342034222f3e3c6720636c6173733d22626f782220746578742d616e63686f723d226d6964646c65223e3c7465787420783d223130342220793d223737223e50726f6d70743c2f746578743e3c7465787420783d223238382220793d223737223e41492077726974657320636f64653c2f746578743e3c7465787420783d223437322220793d223737223e54657374733c2f746578743e3c7465787420783d223635362220793d223737223e486f70653c2f746578743e3c2f673e3c7265637420783d2232342220793d22313830222077696474683d2231363022206865696768743d223434222072783d2233222066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e36222f3e3c6c696e652078313d22313836222079313d22323032222078323d22323035222079323d2232303222207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e3822206d61726b65722d656e643d2275726c282361622d613129222f3e3c7265637420783d223230382220793d22313830222077696474683d2231363022206865696768743d223434222072783d2233222066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e36222f3e3c6c696e652078313d22333730222079313d22323032222078323d22333839222079323d2232303222207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e3822206d61726b65722d656e643d2275726c282361622d613129222f3e3c7265637420783d223339322220793d22313830222077696474683d2231363022206865696768743d223434222072783d2233222066696c6c3d2263757272656e74436f6c6f72222066696c6c2d6f7061636974793d22302e313622207374726f6b653d2263757272656e74436f6c6f72222f3e3c6c696e652078313d22353534222079313d22323032222078323d22353733222079323d2232303222207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e3822206d61726b65722d656e643d2275726c282361622d613129222f3e3c7265637420783d223537362220793d22313830222077696474683d2231363022206865696768743d223434222072783d2233222066696c6c3d2263757272656e74436f6c6f72222066696c6c2d6f7061636974793d22302e313622207374726f6b653d2263757272656e74436f6c6f72222f3e3c6720636c6173733d22626f782220746578742d616e63686f723d226d6964646c65223e3c7465787420783d223130342220793d22323037223e50726f6d70743c2f746578743e3c7465787420783d223238382220793d22323037223e41492077726974657320737065633c2f746578743e3c7465787420783d223437322220793d22323037223e4c65616e2070726f7665732069743c2f746578743e3c7465787420783d223635362220793d22323037223e436f646520666f6c6c6f77733c2f746578743e3c2f673e3c2f7376673e
+  (cons (prim utf8_encode "            <figcaption>The same request, two ways.</figcaption>" : Bytes)
+  (cons (prim utf8_encode "          </figure>" : Bytes)
+  (cons (prim utf8_encode "        </section>" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText10, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "        </div>" : Bytes)
+  (cons (prim utf8_encode "        <div class=\"about-slide\" hidden>" : Bytes)
+  (cons (prim utf8_encode "        <section class=\"about-row\">" : Bytes)
+  (cons (prim utf8_encode "          <div class=\"about-copy\">" : Bytes)
+  (cons (prim utf8_encode "            <h3>Agents write the spec. Lean proves it.</h3>" : Bytes)
+  (cons (prim utf8_encode "            <p>In Hologram, an agent does not edit code. It edits a model of your app in <b>LexLean</b> (a precise language people can read). <b>Lean's kernel</b> (a tiny program that checks proofs) then checks every claim the model makes, in your browser tab, before you see the change. In our test on one PC, the first check of a small model took about two to four seconds; after that, a changed model was checked in about a fifth of a second.</p>" : Bytes)
+  (cons (prim utf8_encode "            <p>The program that decides is made from the proved model, and an agent may not write it directly. That is not a guideline: it is a rule of Hologram's agent kernel, proved in Lean over its fields, and asked before each file an agent writes to its branch. The pages and the code around the models are still written by hand.</p>" : Bytes)
+  (cons (prim utf8_encode "            <p><b>Formal verification</b> (proving software correct, mathematically) has long guarded chips, aircraft and cryptography, where one bug costs too much. It was too slow for everyday software. AI changes that: machines write the proofs, and a small trusted checker confirms them.</p>" : Bytes)
+  (cons (prim utf8_encode "          </div>" : Bytes)
+  (cons (prim utf8_encode "          <blockquote class=\"about-pull\"><p>A test checks the examples you tried.</p><p>A proof covers every input its claim names.</p></blockquote>" : Bytes)
+  (cons (prim utf8_encode "        </section>" : Bytes)
+  (cons (prim utf8_encode "        </div>" : Bytes)
+  (cons (prim utf8_encode "        <div class=\"about-slide\" hidden>" : Bytes)
+  (cons (prim utf8_encode "        <section class=\"about-row\">" : Bytes)
+  (cons (prim utf8_encode "          <div class=\"about-copy\">" : Bytes)
+  (cons (prim utf8_encode "            <h3>One model. Never out of step.</h3>" : Bytes)
+  (cons (prim utf8_encode "            <p>LexLean is a closed language: every word is declared and every sentence follows a fixed grammar, so nothing in it is vague. From one model it produces a document a person can read and a program Lean can check. Because both come from the same source, the specification and its proof cannot disagree.</p>" : Bytes)
+  (cons (prim utf8_encode "            <p>From that same model, Hologram generates the code. Today that is typed code in JavaScript with TypeScript types, Rust and Python, each calling the one proved program rather than restating its logic.</p>" : Bytes)
+  (cons (prim utf8_encode "            <p class=\"about-note\">A proof guarantees that a rule holds for every input it names. That the generated code follows the model is tested, not proved. It cannot know whether the specification asks for the right thing. That is why the specification is written for people: the one part a person must judge is the part a person can read.</p>" : Bytes)
+  (cons (prim utf8_encode "          </div>" : Bytes)
+  (cons (prim utf8_encode "          <figure class=\"about-fig\">" : Bytes)
+  (cons (prim utf8_encode "            <svg viewBox=\"0 0 760 290\" role=\"img\" aria-label=\"One verified LexLean model at the centre produces a readable specification, a Lean proof, and code in TypeScript, Rust, Python and, in future, any language.\"><g fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.5\"><path d=\"M280 145H234M234 78V212M234 78H188M234 212H188\"/><path d=\"M480 145H526M526 36V254M526 36H572M526 109H572M526 181H572M526 254H572\"/></g><rect x=\"280\" y=\"113\" width=\"200\" height=\"64\" rx=\"4\" fill=\"currentColor\" fill-opacity=\"0.16\" stroke=\"currentColor\"/><g class=\"box\" text-anchor=\"middle\"><text x=\"380\" y=\"142\">LexLean model</text></g><g class=\"lbl\" text-anchor=\"middle\"><text x=\"380\" y=\"162\">Verified in Lean</text></g><g fill=\"none\" stroke=\"currentColor\" stroke-opacity=\"0.6\"><rect x=\"8\" y=\"56\" width=\"180\" height=\"44\" rx=\"3\"/><rect x=\"8\" y=\"190\" width=\"180\" height=\"44\" rx=\"3\"/><rect x=\"572\" y=\"14\" width=\"180\" height=\"44\" rx=\"3\"/><rect x=\"572\" y=\"87\" width=\"180\" height=\"44\" rx=\"3\"/><rect x=\"572\" y=\"159\" width=\"180\" height=\"44\" rx=\"3\"/><rect x=\"572\" y=\"232\" width=\"180\" height=\"44\" rx=\"3\" stroke-dasharray=\"4 4\"/></g><g class=\"box\" text-anchor=\"middle\"><text x=\"98\" y=\"83\">Readable spec</text><text x=\"98\" y=\"217\">Lean proof</text><text x=\"662\" y=\"41\">TypeScript</text><text x=\"662\" y=\"114\">Rust</text><text x=\"662\" y=\"186\">Python</text><text x=\"662\" y=\"259\">Any language</text></g></svg>" : Bytes)
+  (cons (prim utf8_encode "            <figcaption>One model, always one. The dashed box is the road ahead.</figcaption>" : Bytes)
+  (cons (prim utf8_encode "          </figure>" : Bytes)
+  (cons (prim utf8_encode "        </section>" : Bytes)
+  (cons (prim utf8_encode "        </div>" : Bytes)
+  (cons (prim utf8_encode "        <div class=\"about-slide\" hidden>" : Bytes)
+  (cons (prim utf8_encode "        <section class=\"about-row\">" : Bytes)
+  (cons (prim utf8_encode "          <div class=\"about-copy\">" : Bytes)
+  (cons (prim utf8_encode "            <h3>It runs in your browser.</h3>" : Bytes)
+  (cons (prim utf8_encode "            <p>The agent, the proof checker and your projects run in your browser tab. A request to an AI model goes to the host you chose, with your own key. Every part is named by a fingerprint of its bytes. Once you have opened a space, a project or the names page, your browser checks each file against it and refuses an altered one.</p>" : Bytes)
+  (cons (prim utf8_encode "            <ul class=\"about-three\">" : Bytes)
+  (cons (prim utf8_encode "              <li><b>For you</b> When you work in your own browser, your projects are stored there. An agent that connects through gethologram.ai/mcp works on our server, and its projects and ID are kept there. There is no way to delete them yet. If you connect an outside agent this way, its calls, and a model key you give it, pass through our server.</li>" : Bytes)
+  (cons (prim utf8_encode "              <li><b>For developers</b> Open source, Apache-2.0. Inspect every rule; nothing locks you in.</li>" : Bytes)
+  (cons (prim utf8_encode "              <li><b>For organisations</b> Every rule is open to inspect.</li>" : Bytes)
+  (cons (prim utf8_encode "            </ul>" : Bytes)
+  (cons (prim utf8_encode "          </div>" : Bytes)
+  (cons (prim utf8_encode "          <figure class=\"about-fig\">" : Bytes)
+  (cons 0x2020202020202020202020203c7376672076696577426f783d2230203020373630203230322220726f6c653d22696d672220617269612d6c6162656c3d22596f75722062726f777365722074616220686f6c647320796f75722070726f6a656374732c20796f7572206d6f64656c732c20746865206167656e7420616e64206974732070726f6f66732e2041207265717565737420746f20616e204149206d6f64656c20676f657320746f2074686520686f737420796f752063686f73652e223e3c646566733e3c6d61726b65722069643d2261622d6133222076696577426f783d22302030203820382220726566583d22372220726566593d223422206d61726b657257696474683d223622206d61726b65724865696768743d223622206f7269656e743d226175746f223e3c7061746820643d224d3020304c3820344c3020387a222066696c6c3d2263757272656e74436f6c6f72222f3e3c2f6d61726b65723e3c2f646566733e3c7265637420783d22382220793d2238222077696474683d2235303022206865696768743d22313836222072783d2234222066696c6c3d2263757272656e74436f6c6f72222066696c6c2d6f7061636974793d22302e303522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e37222f3e3c6720636c6173733d226c626c223e3c7465787420783d2232382220793d223432223e596f75722064657669636520c2b720796f75722062726f77736572207461623c2f746578743e3c2f673e3c672066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e36223e3c7265637420783d2232382220793d223634222077696474683d2232323522206865696768743d223434222072783d2233222f3e3c7265637420783d223236332220793d223634222077696474683d2232323522206865696768743d223434222072783d2233222f3e3c7265637420783d2232382220793d22313232222077696474683d2232323522206865696768743d223434222072783d2233222f3e3c7265637420783d223236332220793d22313232222077696474683d2232323522206865696768743d223434222072783d2233222f3e3c2f673e3c6720636c6173733d22626f782220746578742d616e63686f723d226d6964646c65223e3c7465787420783d223134302e352220793d223931223e50726f6a656374733c2f746578743e3c7465787420783d223337352e352220793d223931223e4d6f64656c733c2f746578743e3c7465787420783d223134302e352220793d22313439223e546865206167656e743c2f746578743e3c7465787420783d223337352e352220793d22313439223e50726f6f66733c2f746578743e3c2f673e3c6c696e652078313d22353130222079313d22313434222078323d22353832222079323d2231343422207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6461736861727261793d2234203422206d61726b65722d656e643d2275726c282361622d613329222f3e3c7265637420783d223538382220793d22313232222077696474683d2231363422206865696768743d223434222072783d2233222066696c6c3d226e6f6e6522207374726f6b653d2263757272656e74436f6c6f7222207374726f6b652d6f7061636974793d22302e36222f3e3c6720636c6173733d22626f782220746578742d616e63686f723d226d6964646c65223e3c7465787420783d223637302220793d22313439223e596f7572204149206d6f64656c3c2f746578743e3c2f673e3c6720636c6173733d226c626c2220746578742d616e63686f723d226d6964646c65223e3c7465787420783d223637302220793d22313838223e54686520686f737420796f752063686f73653c2f746578743e3c2f673e3c2f7376673e
+  (cons (prim utf8_encode "            <figcaption>In your own browser, your projects are held there.</figcaption>" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText11, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "          </figure>" : Bytes)
+  (cons (prim utf8_encode "        </section>" : Bytes)
+  (cons (prim utf8_encode "        </div>" : Bytes)
+  (cons (prim utf8_encode "        <div class=\"about-slide\" hidden>" : Bytes)
+  (cons (prim utf8_encode "        <section class=\"about-row about-end\">" : Bytes)
+  (cons (prim utf8_encode "          <div class=\"about-copy\">" : Bytes)
+  (cons (prim utf8_encode "            <h3>Where this goes</h3>" : Bytes)
+  (cons (prim utf8_encode "            <p>Agents will write and edit only verified specifications. Code in any language will be projected from them. The specification, the proof and the code will always be one, whoever runs them and wherever: <b>safer to change</b>, because every change to a rule is checked by Lean before it runs; <b>portable</b>, because one model reaches every language and machine; and <b>free of the bugs its proofs rule out</b>. Hologram is the operating system where that happens.</p>" : Bytes)
+  (cons (prim utf8_encode "            <p class=\"about-note\">Hologram is early. Today it proves models and generates typed code in the browser; certified code in any language is the road ahead. What is proved, tested and still planned is kept apart in the source.</p>" : Bytes)
+  (cons (prim utf8_encode "          </div>" : Bytes)
+  (cons (prim utf8_encode "          <div class=\"about-copy\">" : Bytes)
+  (cons (prim utf8_encode "            <h3>Try it today</h3>" : Bytes)
+  (cons (prim utf8_encode "            <ul class=\"about-list\">" : Bytes)
+  (cons (prim utf8_encode "              <li>Open a project and watch Lean prove its model, in your tab.</li>" : Bytes)
+  (cons (prim utf8_encode "              <li>Ask Q, Hologram's assistant, by voice or text.</li>" : Bytes)
+  (cons (prim utf8_encode "              <li>Check, build and run a verified app, nothing installed.</li>" : Bytes)
+  (cons (prim utf8_encode "            </ul>" : Bytes)
+  (cons (prim utf8_encode "            <p class=\"about-actions\"><a class=\"about-go\" href=\"./agents.html\" data-guest>Open Hologram</a><a href=\"https://github.com/Hologram-Technologies/holospace\" target=\"_blank\" rel=\"noopener\">Source code</a><a href=\"https://github.com/Hologram-Technologies/holospace/blob/main/SECURITY.md\" target=\"_blank\" rel=\"noopener\">Security</a></p>" : Bytes)
+  (cons (prim utf8_encode "          </div>" : Bytes)
+  (cons (prim utf8_encode "        </section>" : Bytes)
+  (cons (prim utf8_encode "        </div>" : Bytes)
+  (cons (prim utf8_encode "      </div>" : Bytes)
+  (cons (prim utf8_encode "      <nav class=\"about-nav\" aria-label=\"About pages\"><button type=\"button\" class=\"about-step\" data-about=\"prev\" aria-label=\"Previous\" disabled><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M15 5l-7 7 7 7\"/></svg></button><span class=\"about-dots\"><button type=\"button\" data-about=\"0\" aria-label=\"Page 1\" aria-current=\"true\"></button><button type=\"button\" data-about=\"1\" aria-label=\"Page 2\"></button><button type=\"button\" data-about=\"2\" aria-label=\"Page 3\"></button><button type=\"button\" data-about=\"3\" aria-label=\"Page 4\"></button><button type=\"button\" data-about=\"4\" aria-label=\"Page 5\"></button></span><button type=\"button\" class=\"about-step\" data-about=\"next\" aria-label=\"Next\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><path d=\"M9 5l7 7-7 7\"/></svg></button></nav>" : Bytes)
+  (cons (prim utf8_encode "    </article>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "  <div id=\"pricing\" class=\"pop pop-bottom pricing\" popover>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"tiers\">" : Bytes)
+  (cons (prim utf8_encode "      <article class=\"tier\">" : Bytes)
+  (cons (prim utf8_encode "        <h3>Community</h3>" : Bytes)
+  (cons (prim utf8_encode "        <p class=\"price\">Free</p>" : Bytes)
+  (cons (prim utf8_encode "        <p class=\"tier-pitch\">Hologram in your browser, on your own devices.</p>" : Bytes)
+  (cons (prim utf8_encode "        <ul>" : Bytes)
+  (cons (prim utf8_encode "          <li>The full editor, agent and proofs</li>" : Bytes)
+  (cons (prim utf8_encode "          <li>Your account on your own devices</li>" : Bytes)
+  (cons (prim utf8_encode "          <li>Your own AI model keys</li>" : Bytes)
+  (cons (prim utf8_encode "          <li>Open source, Apache-2.0</li>" : Bytes)
+  (cons (prim utf8_encode "          <li>Community support</li>" : Bytes)
+  (cons (prim utf8_encode "        </ul>" : Bytes)
+  (cons (prim utf8_encode "        <button type=\"button\" class=\"btn solid\" id=\"tier-free\">Start free</button>" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText12, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "      </article>" : Bytes)
+  (cons (prim utf8_encode "      <article class=\"tier\">" : Bytes)
+  (cons (prim utf8_encode "        <h3>Enterprise</h3>" : Bytes)
+  (cons (prim utf8_encode "        <p class=\"price\">Custom agreement</p>" : Bytes)
+  (cons (prim utf8_encode "        <p class=\"tier-pitch\">Shaped around your organisation's security, scale and service needs.</p>" : Bytes)
+  (cons (prim utf8_encode "        <ul>" : Bytes)
+  (cons (prim utf8_encode "          <li>Deployment on your own domain</li>" : Bytes)
+  (cons (prim utf8_encode "          <li>Your own relay and model routing</li>" : Bytes)
+  (cons (prim utf8_encode "          <li>Security review and onboarding</li>" : Bytes)
+  (cons (prim utf8_encode "          <li>Custom service-level agreement</li>" : Bytes)
+  (cons (prim utf8_encode "          <li>Enterprise support</li>" : Bytes)
+  (cons (prim utf8_encode "        </ul>" : Bytes)
+  (cons (prim utf8_encode "        <button type=\"button\" class=\"btn ghost\" id=\"tier-sales\">Contact sales</button>" : Bytes)
+  (cons (prim utf8_encode "      </article>" : Bytes)
+  (cons (prim utf8_encode "    </div>" : Bytes)
+  (cons (prim utf8_encode "    <p class=\"tier-note\">AI models you connect with your own key are billed by their provider.</p>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons 0x
+  (cons 0x
+  (cons (prim utf8_encode "  <main class=\"login\">" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"lockup\"><div class=\"slot\" id=\"slot\"></div><svg class=\"lockup-wm\" focusable=\"false\" viewBox=\"-4 -4 611 48\" role=\"img\" aria-label=\"Hologram\"><path d=\"M3.8,3.8V36.2M52.2,3.8V36.2M3.8,20.5H52.2 M87.8,3.8H122.19999999999999A11,11 0 0 1 133.2,14.8V25.200000000000003A11,11 0 0 1 122.19999999999999,36.2H87.8A11,11 0 0 1 76.8,25.200000000000003V14.8A11,11 0 0 1 87.8,3.8Z M157.8,3.8V36.2H200.2 M235.8,3.8H270.2A11,11 0 0 1 281.2,14.8V25.200000000000003A11,11 0 0 1 270.2,36.2H235.8A11,11 0 0 1 224.8,25.200000000000003V14.8A11,11 0 0 1 235.8,3.8Z M362.2,3.8H316.8A11,11 0 0 0 305.8,14.8V25.200000000000003A11,11 0 0 0 316.8,36.2H351.2A11,11 0 0 0 362.2,25.200000000000003V20.5H337.2 M386.8,36.2V3.8H427.7A9.5,9.5 0 0 1 437.2,13.3V11.0A9.5,9.5 0 0 1 427.7,20.5H386.8M413.16,20.5L437.2,36.2 M461.8,36.2L489.0,3.8L516.2,36.2 M540.8,36.2V3.8L570.0,27.8L599.2,3.8V36.2\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"7.6\" stroke-linejoin=\"miter\" stroke-miterlimit=\"10\" stroke-linecap=\"butt\"/></svg></div>" : Bytes)
+  (cons (prim utf8_encode "    <a class=\"download get-app-link\" href=\"https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest\" target=\"_blank\" rel=\"noopener\" title=\"Hologram for your desktop: Windows, macOS, Linux\"><svg viewBox=\"0 0 16 16\" aria-hidden=\"true\"><path d=\"M8 2.2v7.6M4.9 6.9 8 10l3.1-3.1M2.8 11.4v1.3c0 .6.5 1.1 1.1 1.1h8.2c.6 0 1.1-.5 1.1-1.1v-1.3\"/></svg><span>Download</span></a>" : Bytes)
+  (cons (prim utf8_encode "    <a class=\"social\" href=\"https://x.com/hologramfuture\" target=\"_blank\" rel=\"noopener\" aria-label=\"Hologram on X\"><svg viewBox=\"0 0 1200 1227\" aria-hidden=\"true\"><path d=\"M714.163 519.284L1160.89 0H1055.03L667.137 450.887L357.328 0H0L468.492 681.821L0 1226.37H105.866L515.491 750.218L842.672 1226.37H1200L714.137 519.284H714.163ZM569.165 687.828L521.697 616.033L144.011 79.6944H306.615L611.412 515.685L658.88 587.48L1055.08 1150.3H892.476L569.165 687.854V687.828Z\"/></svg></a>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"hero\">" : Bytes)
+  (cons (prim utf8_encode "      <h1 class=\"wordmark headline\">Your Sovereign<br>Intelligence</h1>" : Bytes)
+  (cons (prim utf8_encode "      <p class=\"hero-line\">Self-verifying agentic operating system in your browser.</p>" : Bytes)
+  (cons (prim utf8_encode "      <p class=\"who\" id=\"who-name\" hidden></p>" : Bytes)
+  (cons (prim utf8_encode "      <p class=\"lede\" id=\"who-sub\" hidden></p>" : Bytes)
+  (cons (prim utf8_encode "      <div class=\"cta\"><button class=\"btn solid\" type=\"button\" id=\"cta-login\">Log in</button><a class=\"guest\" id=\"cta-guest\" href=\"./agents.html\">Continue as guest</a></div>" : Bytes)
+  (cons (prim utf8_encode "    </div>" : Bytes)
+  (cons 0x202020203c7020636c6173733d22636f70797269676874223e486f6c6f6772616d20546563686e6f6c6f6769657320c2a920323032363c2f703e
+  (cons (prim utf8_encode "  </main>" : Bytes)
+  (cons (prim utf8_encode "  <footer class=\"tray\">" : Bytes)
+  (cons (prim utf8_encode "    <span id=\"credit\" hidden>Photo by <a id=\"credit-name\" target=\"_blank\" rel=\"noopener\"></a> on <a id=\"credit-site\" target=\"_blank\" rel=\"noopener\">Unsplash</a></span>" : Bytes)
+  (cons (prim utf8_encode "  </footer>" : Bytes)
+  (cons (prim utf8_encode "  <nav class=\"foot-links\" aria-label=\"About Hologram\">" : Bytes)
+  (cons (prim utf8_encode "    <button type=\"button\" popovertarget=\"about\">About</button>" : Bytes)
+  (cons (prim utf8_encode "    <button type=\"button\" popovertarget=\"pricing\">Pricing</button>" : Bytes)
+  (cons (prim utf8_encode "    <button type=\"button\" data-feedback>Feedback</button>" : Bytes)
+  (cons (prim utf8_encode "  </nav>" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText13, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "</div>" : Bytes)
+  (cons (prim utf8_encode "<section id=\"welcome\" aria-live=\"polite\" hidden>" : Bytes)
+  (cons (prim utf8_encode "  <span class=\"avatar huge\" id=\"welcome-avatar\"></span>" : Bytes)
+  (cons (prim utf8_encode "  <p id=\"welcome-name\"></p>" : Bytes)
+  (cons (prim utf8_encode "  <span class=\"spinner\" aria-hidden=\"true\"><i></i><i></i><i></i><i></i><i></i></span>" : Bytes)
+  (cons (prim utf8_encode "  <p class=\"welcome-word\">Welcome</p>" : Bytes)
+  (cons (prim utf8_encode "</section>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"desk\" role=\"group\" aria-label=\"Desktop\"></div>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"windows\" aria-live=\"off\"></div>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"front-app\" hidden></div>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"linux-entry\" hidden></div>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"linux-agent\" role=\"dialog\" aria-label=\"Agent and your Linux machine\" hidden></div>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "<button type=\"button\" id=\"q-btn\" class=\"q-corner\" aria-label=\"Ask Q\" title=\"Ask Q (Ctrl+Shift+Space)\">" : Bytes)
+  (cons (prim utf8_encode "  <span class=\"q-orb\" aria-hidden=\"true\"><img src=\"./q/orb-192.webp\" alt=\"\" draggable=\"false\"><canvas></canvas></span>" : Bytes)
+  (cons (prim utf8_encode "</button>" : Bytes)
+  (cons (prim utf8_encode "<section id=\"q\" class=\"q-sheet\" aria-label=\"Q\" data-mode=\"idle\" hidden>" : Bytes)
+  (cons (prim utf8_encode "  <div class=\"q-center\">" : Bytes)
+  (cons (prim utf8_encode "    <span class=\"q-halo\" aria-hidden=\"true\"></span>" : Bytes)
+  (cons (prim utf8_encode "    <span class=\"q-orb\" aria-hidden=\"true\"><img src=\"./q/orb-512.webp\" alt=\"\" draggable=\"false\"><canvas></canvas></span>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"q-state\" class=\"q-state\" aria-live=\"polite\"></p>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"q-heard\" class=\"q-heard\"></p>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"q-reply\" class=\"q-reply\" aria-live=\"polite\"></p>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons (prim utf8_encode "  <div class=\"q-bottom\">" : Bytes)
+  (cons (prim utf8_encode "    <div id=\"q-ask\" class=\"q-ask\" hidden><span>Q's voice stays on this device<span class=\"q-size\" id=\"q-size\"></span></span><button type=\"button\" id=\"q-get\">Get voice</button></div>" : Bytes)
+  (cons (prim utf8_encode "    <form id=\"q-form\" class=\"q-form\" autocomplete=\"off\">" : Bytes)
+  (cons (prim utf8_encode "      <button type=\"button\" id=\"q-mic\" class=\"q-mic\" aria-label=\"Talk to Q\" aria-pressed=\"false\"><svg viewBox=\"0 0 24 24\" aria-hidden=\"true\"><rect x=\"9\" y=\"3.5\" width=\"6\" height=\"11\" rx=\"3\" fill=\"none\" stroke-width=\"1.6\"/><path d=\"M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v2.5\" fill=\"none\" stroke-width=\"1.6\" stroke-linecap=\"round\"/></svg></button>" : Bytes)
+  (cons (prim utf8_encode "      <input id=\"q-input\" name=\"q\" type=\"text\" placeholder=\"Ask Q\" enterkeyhint=\"send\" spellcheck=\"false\" aria-label=\"Ask Q\">" : Bytes)
+  (cons 0x2020202020203c627574746f6e20747970653d22627574746f6e222069643d22712d77616b652220636c6173733d22712d77616b652220617269612d707265737365643d2266616c736522207469746c653d224c697374656e20666f7220e2809c4865792051e2809d2c206576656e2077697468205120636c6f736564223e48657920513c2f627574746f6e3e
+  (cons (prim utf8_encode "    </form>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons (prim utf8_encode "</section>" : Bytes)
+  (cons 0x
+  (cons (prim utf8_encode "<section id=\"login\" aria-label=\"Sign in\" hidden>" : Bytes)
+  (cons (prim utf8_encode "  <div class=\"login-card\">" : Bytes)
+  (cons (prim utf8_encode "    <span class=\"avatar huge\" id=\"login-avatar\"></span>" : Bytes)
+  (cons (prim utf8_encode "    <h2 id=\"login-title\"></h2>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"login-sub\" class=\"login-sub\"></p>" : Bytes)
+  (cons (prim utf8_encode "    <form id=\"login-new\" class=\"login-form\" hidden>" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText14, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "      <input id=\"join-link\" type=\"text\" autocomplete=\"off\" spellcheck=\"false\" placeholder=\"Paste the link from your other device\" aria-label=\"Link from your other device\" hidden>" : Bytes)
+  (cons (prim utf8_encode "      <label id=\"kit-pick\" class=\"file-pick\" hidden><input id=\"kit-file\" type=\"file\" accept=\".json,application/json\"><span id=\"kit-name\">Choose your recovery kit</span></label>" : Bytes)
+  (cons (prim utf8_encode "      <input id=\"login-name\" type=\"text\" autocomplete=\"name\" placeholder=\"Your name\" maxlength=\"60\" aria-label=\"Your name\" required>" : Bytes)
+  (cons (prim utf8_encode "      <button class=\"btn solid\" type=\"submit\" id=\"login-create\"></button>" : Bytes)
+  (cons (prim utf8_encode "    </form>" : Bytes)
+  (cons (prim utf8_encode "    <button class=\"btn solid\" type=\"button\" id=\"login-unlock\" hidden></button>" : Bytes)
+  (cons (prim utf8_encode "    <div id=\"help-box\" class=\"pair-link\" hidden><input id=\"help-link\" type=\"text\" readonly aria-label=\"Link for your guardian\"><button type=\"button\" class=\"btn ghost\" id=\"help-copy\">Copy</button></div>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"join-code\" class=\"join-code\" hidden></p>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"login-error\" class=\"login-error\" role=\"alert\" hidden></p>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"login-links\">" : Bytes)
+  (cons (prim utf8_encode "      <button type=\"button\" id=\"login-join\">I have an account on another device</button>" : Bytes)
+  (cons (prim utf8_encode "      <button type=\"button\" id=\"login-restore\">Restore from recovery kit</button>" : Bytes)
+  (cons (prim utf8_encode "      <button type=\"button\" id=\"login-back\" hidden>Back</button>" : Bytes)
+  (cons (prim utf8_encode "      <button type=\"button\" id=\"login-guest\">Continue as guest</button>" : Bytes)
+  (cons (prim utf8_encode "    </div>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons (prim utf8_encode "</section>" : Bytes)
+  (cons (prim utf8_encode "<section id=\"pair\" aria-label=\"Add a device\" hidden>" : Bytes)
+  (cons (prim utf8_encode "  <div class=\"login-card\">" : Bytes)
+  (cons (prim utf8_encode "    <h2>Add a device</h2>" : Bytes)
+  (cons (prim utf8_encode "    <p class=\"login-sub\">Scan this with your phone's camera, or on your other computer open this link. It works for five minutes.</p>" : Bytes)
+  (cons (prim utf8_encode "    <svg id=\"pair-qr\" class=\"qr\" role=\"img\" aria-label=\"QR code for your other device\"></svg>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"pair-link\"><input id=\"pair-link\" type=\"text\" readonly aria-label=\"Link for your other device\"><button type=\"button\" class=\"btn ghost\" id=\"pair-copy\">Copy</button></div>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"pair-status\" class=\"login-sub\" role=\"status\"></p>" : Bytes)
+  (cons (prim utf8_encode "    <form id=\"pair-form\" class=\"login-form\" hidden>" : Bytes)
+  (cons (prim utf8_encode "      <input id=\"pair-code\" type=\"text\" inputmode=\"numeric\" autocomplete=\"one-time-code\" maxlength=\"7\" placeholder=\"The 6 digits it shows\" aria-label=\"The six digits your other device shows\">" : Bytes)
+  (cons (prim utf8_encode "      <button class=\"btn solid\" type=\"submit\">Add device</button>" : Bytes)
+  (cons (prim utf8_encode "    </form>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"pair-error\" class=\"login-error\" role=\"alert\" hidden></p>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"login-links\"><button type=\"button\" id=\"pair-close\">Done</button></div>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons (prim utf8_encode "</section>" : Bytes)
+  (cons (prim utf8_encode "<section id=\"feedback\" aria-label=\"Send feedback\" hidden>" : Bytes)
+  (cons (prim utf8_encode "  <div class=\"login-card wide\">" : Bytes)
+  (cons (prim utf8_encode "    <h2>Send feedback</h2>" : Bytes)
+  (cons (prim utf8_encode "    <p class=\"login-sub\">It opens on GitHub ready to post, where the team and others can follow it. Feedback there is public.</p>" : Bytes)
+  (cons (prim utf8_encode "    <form id=\"feedback-form\" class=\"login-form\">" : Bytes)
+  (cons (prim utf8_encode "      <div class=\"kinds\" role=\"radiogroup\" aria-label=\"Kind of feedback\">" : Bytes)
+  (cons (prim utf8_encode "        <label><input type=\"radio\" name=\"kind\" value=\"idea\" checked><span>Idea</span></label>" : Bytes)
+  (cons (prim utf8_encode "        <label><input type=\"radio\" name=\"kind\" value=\"problem\"><span>Problem</span></label>" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramText15, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "        <label><input type=\"radio\" name=\"kind\" value=\"love\"><span>Love</span></label>" : Bytes)
+  (cons (prim utf8_encode "      </div>" : Bytes)
+  (cons (prim utf8_encode "      <textarea name=\"text\" rows=\"5\" maxlength=\"3000\" placeholder=\"What's on your mind?\" required aria-label=\"Your feedback\"></textarea>" : Bytes)
+  (cons (prim utf8_encode "      <label class=\"attach\"><input type=\"checkbox\" name=\"attach\" checked><span>Include this computer's details (browser, screen, verification). Never your name or files.</span></label>" : Bytes)
+  (cons (prim utf8_encode "      <button class=\"btn solid\" type=\"submit\">Continue on GitHub</button>" : Bytes)
+  (cons (prim utf8_encode "    </form>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"feedback-status\" class=\"login-sub\" role=\"status\"></p>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"login-links\"><button type=\"button\" id=\"feedback-close\">Close</button></div>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons (prim utf8_encode "</section>" : Bytes)
+  (cons (prim utf8_encode "<section id=\"enterprise\" aria-label=\"Enterprise\" hidden>" : Bytes)
+  (cons (prim utf8_encode "  <div class=\"login-card wide\">" : Bytes)
+  (cons (prim utf8_encode "    <h2>Talk to us about Enterprise</h2>" : Bytes)
+  (cons (prim utf8_encode "    <p class=\"login-sub\">Your request is sealed in this browser so only the Hologram team can read it, then sent as a GitHub issue. We reply there and invite you to a private repository to onboard.</p>" : Bytes)
+  (cons (prim utf8_encode "    <form id=\"enterprise-form\" class=\"login-form\">" : Bytes)
+  (cons (prim utf8_encode "      <input name=\"organisation\" type=\"text\" autocomplete=\"organization\" placeholder=\"Organisation\" maxlength=\"120\" required aria-label=\"Organisation\">" : Bytes)
+  (cons (prim utf8_encode "      <div class=\"form-row\">" : Bytes)
+  (cons (prim utf8_encode "        <input name=\"name\" type=\"text\" autocomplete=\"name\" placeholder=\"Your name\" maxlength=\"80\" required aria-label=\"Your name\">" : Bytes)
+  (cons (prim utf8_encode "        <input name=\"github\" type=\"text\" autocomplete=\"username\" placeholder=\"GitHub username\" maxlength=\"40\" aria-label=\"GitHub username\">" : Bytes)
+  (cons (prim utf8_encode "      </div>" : Bytes)
+  (cons (prim utf8_encode "      <div class=\"form-row\">" : Bytes)
+  (cons (prim utf8_encode "        <input name=\"contact\" type=\"text\" autocomplete=\"email\" placeholder=\"How to reach you\" maxlength=\"120\" required aria-label=\"How to reach you\">" : Bytes)
+  (cons (prim utf8_encode "        <input name=\"size\" type=\"text\" inputmode=\"numeric\" placeholder=\"Team size\" maxlength=\"12\" aria-label=\"Team size\">" : Bytes)
+  (cons (prim utf8_encode "      </div>" : Bytes)
+  (cons (prim utf8_encode "      <textarea name=\"needs\" rows=\"4\" maxlength=\"1500\" placeholder=\"What do you need?\" required aria-label=\"What do you need?\"></textarea>" : Bytes)
+  (cons (prim utf8_encode "      <button class=\"btn solid\" type=\"submit\">Seal and send on GitHub</button>" : Bytes)
+  (cons (prim utf8_encode "    </form>" : Bytes)
+  (cons (prim utf8_encode "    <p id=\"enterprise-status\" class=\"login-sub\" role=\"status\"></p>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"login-links\"><button type=\"button\" id=\"enterprise-close\">Close</button></div>" : Bytes)
+  (cons (prim utf8_encode "  </div>" : Bytes)
+  (cons (prim utf8_encode "</section>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"lock\" hidden><time id=\"lock-time\"></time><p id=\"lock-date\"></p><p class=\"lock-hint\">Press any key or click to unlock</p></div>" : Bytes)
+  (cons (prim utf8_encode "<div id=\"off\" hidden><button type=\"button\" id=\"on-btn\" aria-label=\"Power on\"><svg class=\"ic\"><use href=\"#i-power\"/></svg></button></div>" : Bytes)
+  (cons (prim utf8_encode "</body>" : Bytes)
+  (cons (prim utf8_encode "</html>" : Bytes)
+  (nil Bytes)))))))))))))))))))))))))))))))))))))}
+
+definition{name: hologramPage, parameters: [], result: Bytes, body: (prim append (hologramText1) (prim append (prim utf8_encode "<meta name=\"theme-color\" content=\"" : Bytes) (prim append (project (hologram) colour) (prim append (hologramText2) (prim append (prim utf8_encode "<meta name=\"description\" content=\"" : Bytes) (prim append (project (hologram) about) (prim append (hologramText3) (prim append (prim utf8_encode "<title>" : Bytes) (prim append (project (hologram) title) (prim append (hologramText4) (prim append (prim utf8_encode "  <svg id=\"mark\" class=\"mark\" viewBox=\"-104 -104 208 208\" aria-hidden=\"true\"><g>" : Bytes) (prim append (mark (hologram)) (prim append (hologramText5) (prim append (prim utf8_encode "      <button class=\"pbtn brand-btn\" type=\"button\" popovertarget=\"m-holo\" aria-label=\"Hologram\"><svg class=\"mini\" viewBox=\"-104 -104 208 208\" aria-hidden=\"true\"><g>" : Bytes) (prim append (mark (hologram)) (prim append (hologramText6) (prim append (hologramText7) (prim append (hologramText8) (prim append (hologramText9) (prim append (hologramText10) (prim append (hologramText11) (prim append (hologramText12) (prim append (hologramText13) (prim append (hologramText14) (hologramText15) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+
+definition{name: holohubText1, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "<!doctype html>" : Bytes)
+  (cons (prim utf8_encode "<html lang=\"en\" class=\"dark\" data-theme=\"immersive\" data-wallpaper=\"Q1p7bh3SHj8\" data-page=\"landing\">" : Bytes)
+  (cons (prim utf8_encode "  <head>" : Bytes)
+  (cons (prim utf8_encode "    <meta charset=\"utf-8\" />" : Bytes)
+  (cons (prim utf8_encode "    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\" />" : Bytes)
+  (nil Bytes)))))))}
+
+definition{name: holohubText2, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "</title>" : Bytes)
+  (nil Bytes)))}
+
+definition{name: holohubText3, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "\" />" : Bytes)
+  (nil Bytes)))}
+
+definition{name: holohubText4, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "\" />" : Bytes)
+  (cons (prim utf8_encode "    <script>" : Bytes)
+  (cons (prim utf8_encode "      // The site is served from a sub-path on GitHub Pages and from a 404" : Bytes)
+  (cons (prim utf8_encode "      // fallback for deep links, so every relative URL needs one base: the" : Bytes)
+  (cons (prim utf8_encode "      // path up to the first route segment the hub owns." : Bytes)
+  (cons (prim utf8_encode "      (function () {" : Bytes)
+  (cons (prim utf8_encode "        // A route page carries its own <base>; a deep link answered by 404.html" : Bytes)
+  (cons (prim utf8_encode "        // works it out from the path, up to the first route the hub owns." : Bytes)
+  (cons (prim utf8_encode "        var p = location.pathname, m = p.match(/^(.*?\\/)(models|docs|spaces|buckets|compute)(\\/|$)/);" : Bytes)
+  (cons (prim utf8_encode "        if (!document.querySelector(\"base\")) {" : Bytes)
+  (cons (prim utf8_encode "          var base = document.createElement(\"base\");" : Bytes)
+  (cons (prim utf8_encode "          base.href = m ? m[1] : p.replace(/[^/]*$/, \"\");" : Bytes)
+  (cons (prim utf8_encode "          document.head.appendChild(base);" : Bytes)
+  (cons (prim utf8_encode "        }" : Bytes)
+  (cons (prim utf8_encode "        // The theme and the picture behind it before the first paint, so" : Bytes)
+  (cons (prim utf8_encode "        // neither flashes: the picture is a file this site ships or a photo" : Bytes)
+  (cons (prim utf8_encode "        // from Unsplash, and the browser already holds the one shown last." : Bytes)
+  (cons (prim utf8_encode "        var t = \"immersive\", h = document.documentElement, base = document.querySelector(\"base\").href, pic = null;" : Bytes)
+  (cons (prim utf8_encode "        try {" : Bytes)
+  (cons (prim utf8_encode "          t = localStorage.getItem(\"hologram-hub.theme\") || t;" : Bytes)
+  (cons (prim utf8_encode "          pic = JSON.parse(localStorage.getItem(\"hologram-hub.picture\") || \"null\");" : Bytes)
+  (cons (prim utf8_encode "        } catch (e) {}" : Bytes)
+  (cons (prim utf8_encode "        var wall = pic && pic.file ? base + \"wallpapers/\" + pic.file + \".jpg\" : pic && pic.wall ? pic.wall : base + \"wallpapers/Q1p7bh3SHj8.jpg\";" : Bytes)
+  (cons (prim utf8_encode "        h.dataset.theme = t;" : Bytes)
+  (cons (prim utf8_encode "        h.dataset.page = m ? \"page\" : \"landing\";" : Bytes)
+  (cons (prim utf8_encode "        h.className = t === \"light\" ? \"\" : \"dark\";" : Bytes)
+  (cons (prim utf8_encode "        h.style.setProperty(\"--hh-wallpaper\", 'url(\"' + wall + '\")');" : Bytes)
+  (cons (prim utf8_encode "      })();" : Bytes)
+  (cons (prim utf8_encode "    </script>" : Bytes)
+  (cons (prim utf8_encode "    <!-- The prism-code runtime imports node:crypto; in a browser that is the" : Bytes)
+  (cons (prim utf8_encode "         shim the proof page ships. An import map must precede every module. -->" : Bytes)
+  (cons (prim utf8_encode "    <script type=\"importmap\">{ \"imports\": { \"node:crypto\": \"./app/vendor/node-crypto-shim.mjs\" } }</script>" : Bytes)
+  (cons (prim utf8_encode "    <script>" : Bytes)
+  (cons (prim utf8_encode "      // Everything the first paint waits for, asked for at once rather than" : Bytes)
+  (cons (prim utf8_encode "      // one import after another. Asked here and not above: a module asked" : Bytes)
+  (cons (prim utf8_encode "      // for before the import map makes the browser ignore the map, and the" : Bytes)
+  (cons (prim utf8_encode "      // kernel's runtime then cannot find node:crypto. And here rather than" : Bytes)
+  (cons (prim utf8_encode "      // in the markup: a link written there is fetched against the wrong path" : Bytes)
+  (cons (prim utf8_encode "      // on a deep link, before the base is known." : Bytes)
+  (cons (prim utf8_encode "      (function () {" : Bytes)
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+
+definition{name: holohubText5, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "      function ask(rel, href, as) {" : Bytes)
+  (cons (prim utf8_encode "        var l = document.createElement(\"link\");" : Bytes)
+  (cons (prim utf8_encode "        l.rel = rel; l.href = href;" : Bytes)
+  (cons (prim utf8_encode "        if (as) { l.as = as; l.crossOrigin = \"anonymous\"; }" : Bytes)
+  (cons (prim utf8_encode "        document.head.appendChild(l);" : Bytes)
+  (cons (prim utf8_encode "      }" : Bytes)
+  (cons (prim utf8_encode "      [\"pieces.mjs\", \"sigstore.mjs\", \"browse.mjs\", \"kept.mjs\", \"count.mjs\", \"icons.mjs\", \"skill.mjs\", \"swarmkey.mjs\", \"uorkey.mjs\", \"piece-hash.mjs\", \"browsekey.mjs\", \"app/vendor/prism-code/src/blake3.mjs\", \"app/off-thread.mjs\"].forEach(function (m) { ask(\"modulepreload\", m); });" : Bytes)
+  (cons (prim utf8_encode "      [\"data/browse/root.json\", \"data/index/root.json\", \"data/avatars/index.json\"].forEach(function (d) { ask(\"preload\", d, \"fetch\"); });" : Bytes)
+  (cons (prim utf8_encode "      })();" : Bytes)
+  (cons (prim utf8_encode "    </script>" : Bytes)
+  (cons (prim utf8_encode "    <link rel=\"icon\" href=\"app/favicon.svg\" type=\"image/svg+xml\" />" : Bytes)
+  (cons (prim utf8_encode "    <link rel=\"stylesheet\" href=\"app/brand/hologram-warm.css\" />" : Bytes)
+  (cons (prim utf8_encode "    <link rel=\"stylesheet\" href=\"tokens.css\" />" : Bytes)
+  (cons (prim utf8_encode "    <link rel=\"preload\" href=\"fonts/Barlow-Regular.woff2\" as=\"font\" type=\"font/woff2\" crossorigin />" : Bytes)
+  (cons (prim utf8_encode "    <link rel=\"stylesheet\" href=\"hub.css\" />" : Bytes)
+  (cons (prim utf8_encode "    <link rel=\"modulepreload\" href=\"hub.mjs\" />" : Bytes)
+  (cons (prim utf8_encode "  </head>" : Bytes)
+  (cons (prim utf8_encode "  <body>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"veil\" aria-hidden=\"true\"></div>" : Bytes)
+  (cons (prim utf8_encode "    <div class=\"shell\">" : Bytes)
+  (cons (prim utf8_encode "      <header class=\"top\" id=\"chrome\"></header>" : Bytes)
+  (nil Bytes)))))))))))))))))))))))}
+
+definition{name: holohubText6, parameters: [], result: Bytes, body: (joined
+  (cons (prim utf8_encode "</svg></div></main>" : Bytes)
+  (cons (prim utf8_encode "      <footer class=\"foot\"><a class=\"status wait\" id=\"proof\" href=\"app/\"><span id=\"proof-text\">Proved by Lean</span></a></footer>" : Bytes)
+  (cons (prim utf8_encode "    </div>" : Bytes)
+  (cons (prim utf8_encode "    <script type=\"module\" src=\"hub.mjs\"></script>" : Bytes)
+  (cons (prim utf8_encode "  </body>" : Bytes)
+  (cons (prim utf8_encode "</html>" : Bytes)
+  (nil Bytes))))))))}
+
+definition{name: holohubPage, parameters: [], result: Bytes, body: (prim append (holohubText1) (prim append (prim utf8_encode "    <title>" : Bytes) (prim append (project (holohub) title) (prim append (holohubText2) (prim append (prim utf8_encode "    <meta name=\"description\" content=\"" : Bytes) (prim append (project (holohub) about) (prim append (holohubText3) (prim append (prim utf8_encode "    <meta name=\"theme-color\" content=\"" : Bytes) (prim append (project (holohub) colour) (prim append (holohubText4) (prim append (holohubText5) (prim append (prim utf8_encode "      <main id=\"main\" tabindex=\"-1\"><div class=\"boot\" role=\"status\" aria-label=\"Loading\"><svg class=\"hmark\" viewBox=\"-104 -104 208 208\" aria-hidden=\"true\">" : Bytes) (prim append (mark (holohub)) (holohubText6) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes)}
+
+\end{semanticmodule}
+\end{lexlean}

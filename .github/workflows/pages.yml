@@ -44,6 +44,9 @@ on:
       - "model/foundation/ui-kit/**"
       - "model/network/hub/app/src/SurfaceKit/**"
       - "README.md"
+      - "hosts/web/index.html"
+      - "services/holohub/web/index.html"
+      - "services/holohub/web/404.html"
       - "SECURITY.md"
       - ".github/CONTRIBUTING.md"
   workflow_dispatch:
@@ -494,6 +497,13 @@ jobs:
       - name: Verify the agents' entry
         working-directory: model/foundation/entry
         run: npx -y "prism-code@${PRISM_CODE}" verify --json > verify.json || { cat verify.json; exit 1; }
+      # One model holds both sites' front pages (app/src/Sites.lex.tex). To change one, change the model and print it again.
+      - name: Both sites' front pages are the entry model's
+        run: |
+          for page in hologram/index.html=hosts/web/index.html holohub/index.html=services/holohub/web/index.html holohub/index.html=services/holohub/web/404.html; do
+            npx -y "prism-code@${PRISM_CODE}" run model/foundation/entry/app/.prism/build/entry.holo --input "${page%%=*}" --rm > "$RUNNER_TEMP/front-page"
+            cmp "$RUNNER_TEMP/front-page" "${page#*=}" || { echo "::error::${page#*=} is not the entry model's ${page%%=*}"; exit 1; }
+          done
       # build writes CONFORMANCE.md from model/ids.toml, also when it reuses a kept build; the committed bytes must be
       # that output (R1).
       - name: CONFORMANCE.md is generated, not edited

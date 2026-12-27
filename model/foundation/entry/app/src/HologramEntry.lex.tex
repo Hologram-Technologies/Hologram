@@ -3,6 +3,7 @@
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{LaunchDoor}
+\importmodule{Sites}
 \title{Text application model}
 \begin{semanticmodule}
 
@@ -310,7 +311,11 @@ definition{name: noSuchFile, parameters: [], result: Bytes, body: 0x6e6f20737563
 
 definition{name: noSuchFileFor, parameters: [path : Bytes], result: Bytes, body: (noSuchFile)}
 
-definition{name: answerAfterHologramStores, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x7363616e20686f6c6f6772616d2f74656c656772616d2e68746d6c : Bool) then (LaunchDoor::doorScan) else (noSuchFileFor path)), axioms: [Quot.sound, propext]}
+definition{name: holohubPages, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x686f6c6f6875622f696e6465782e68746d6c : Bool) then (Sites::holohubPage) else (noSuchFileFor path)), axioms: [Quot.sound, propext]}
+
+definition{name: pages, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x686f6c6f6772616d2f696e6465782e68746d6c : Bool) then (Sites::hologramPage) else (holohubPages path)), axioms: [Quot.sound, propext]}
+
+definition{name: answerAfterHologramStores, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x7363616e20686f6c6f6772616d2f74656c656772616d2e68746d6c : Bool) then (LaunchDoor::doorScan) else (pages path)), axioms: [Quot.sound, propext]}
 
 definition{name: answerAfterHologramDoor, parameters: [path : Bytes], result: Bytes, body: (if (prim equal path 0x686f6c6f6772616d2f73746f7265732e6a736f6e : Bool) then (LaunchDoor::stores) else (answerAfterHologramStores path)), axioms: [Quot.sound, propext]}
 
