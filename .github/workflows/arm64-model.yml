@@ -37,7 +37,31 @@ env:
   PRISM_TELEMETRY: "0"
 
 jobs:
+  # Inputs (the paths the pull_request filter above names) that a run of this workflow already passed whole: nothing
+  # is run again, on a pull request or a push to main (.github/actions/kappa-pass). A request always runs.
+  plan:
+    name: plan
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    outputs:
+      skip: ${{ steps.k.outputs.skip }}
+      mark: ${{ steps.k.outputs.mark }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - id: k
+        uses: ./.github/actions/kappa-pass
+        with:
+          workflow: .github/workflows/arm64-model.yml
+          scope: arm64-model
+
   model:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.skip != 'true' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 60
     steps:
@@ -62,3 +86,19 @@ jobs:
           ' "$RUNNER_TEMP/build.json"
       - name: The build changed no committed file
         run: git diff --exit-code
+
+  # The mark of a whole pass on these inputs: a later run on them finds it (plan) and runs nothing.
+  mark:
+    name: mark the whole pass
+    needs: [plan, model]
+    if: ${{ needs.model.result == 'success' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github/actions
+      - uses: ./.github/actions/kappa-mark
+        with:
+          mark: ${{ needs.plan.outputs.mark }}
