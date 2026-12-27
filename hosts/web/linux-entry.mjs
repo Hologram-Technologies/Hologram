@@ -251,13 +251,13 @@ const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typ
  * words the sentence and progress 0..1, or null when it is not known. It may return a function, called once when the
  * wait ends (the screen is shown, a refusal is said, or the person leaves); the last one returned is the one called.
  * A splash that throws changes nothing: the plain sentence stays.
- * `image` null (no choice kept) has the image decided from the device at the first start (imageHere); `onImage`, when
- * given, is told the image then, so a menu can mark it.
+ * `image` null (no choice kept) has the image looked up at the first start (imageHere): the one decided before, else
+ * that of a machine held here, else Alpine. `onImage`, when given, is told the image then, so a menu can mark it.
  * `onState`, when given, is told each phase as it begins, with the reason when it is a refusal. When the page goes
  * away its watch of the screen is ended and the machine left running.
  */
 export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null, frames = frameCache(), paint = paintFrame }) {
-  // `first` null means the person chose none: the image is decided from the device at the first start (imageHere).
+  // `first` null means the person chose none: the image is looked up at the first start (imageHere), Alpine where none is held.
   const state = { phase: "idle", reason: "", image: imageOf(first) };
   // Every change of phase goes through here, so a page that holds this entry (`onState`) hears each one as it happens.
   const phase = (next) => { state.phase = next; try { onState?.(next, state.reason); } catch { /* the holder's own concern */ } };

@@ -21,6 +21,13 @@ import { isScene, sceneReader } from "./linux-scene.mjs";
 
 const HEADER = 52;
 
+// Linux keeps 64 events for each program that listens to a keyboard and throws them away when more wait; a letter is
+// four. So a long line goes over in pieces of eight letters (`PIECE` presses and releases), `REST` ms apart, which
+// gives the desktop time to read: that makes a loss rare, it cannot rule one out.
+const PIECE = 16, REST = 16;
+// Every key and button let go. Linux passes on only those it holds down.
+const ALL_UP = [...Array.from({ length: 247 }, (_, i) => ({ kind: "key", code: i + 1, down: false })), ...Array.from({ length: 5 }, (_, i) => ({ kind: "button", code: 0x110 + i, down: false }))];
+
 /** A look as the bytes it is. The app hands an ArrayBuffer; where its channel to the page has fallen back to passing
  * text (a page whose policy does not admit the app's own address), the same bytes come as a list of numbers, which is
  * read too, slower. Anything else is refused by name. */
@@ -121,7 +128,11 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
       const [events, asked] = [line, askers];
       [line, askers] = [[], []];
       try {
-        await machine.input({ id, events });
+        await machine.input({ id, events: events.slice(0, PIECE) });
+        for (let i = PIECE; i < events.length; i += PIECE) {
+          await new Promise((rested) => setTimeout(rested, REST));
+          await machine.input({ id, events: events.slice(i, i + PIECE) });
+        }
         for (const event of events) down[event.down ? "set" : "delete"](`${event.kind} ${event.code}`, event);
         for (const { taken } of asked) taken();
       } catch (error) {
@@ -356,6 +367,8 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
     unhear?.();
     throw error;
   }
+  // A machine may have been put to sleep with a key down (its window was closed with one): no key is held at a wake.
+  await Promise.resolve().then(() => machine.input({ id, events: ALL_UP })).catch(() => null);
   const display = nativeDisplay(machine, id, { onFail });
   let lastLook = null;
   // A first cold boot of a disk that needs its warm-up gets it, behind the desktop; the first sleep waits for it, so

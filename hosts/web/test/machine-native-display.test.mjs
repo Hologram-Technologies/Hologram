@@ -4,6 +4,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { runInNewContext } from "node:vm";
+import { attachDisplay } from "../machine-display.mjs";
 import { bytesOf, eventsOf, nativeDisplay, patch, readLook, screenFor, startNativeMachine } from "../machine-native-display.mjs";
 
 /** A look as machine.rs `look` writes it: 9 u32, 2 u64, 4 u32 a tile, then the tiles' pixels. */
@@ -140,12 +141,12 @@ test("letters reach the machine as typed although the app finishes later request
 test("behind a slow request everything that comes goes together as one more, in order", async () => {
   const machine = slowMachine(), display = nativeDisplay(machine, "alpine");
   const first = display.send(KEYS(30, 1));
-  const rest = Array.from({ length: 50 }, (_, i) => display.send(KEYS(i + 31, 1)));
+  const rest = Array.from({ length: 16 }, (_, i) => display.send(KEYS(i + 31, 1)));
   assert.equal(machine.asked.length, 1);
   machine.open[0].yes();
   await first;
   await settle();
-  assert.deepEqual(machine.asked[1].map((e) => e.code), Array.from({ length: 50 }, (_, i) => i + 31));
+  assert.deepEqual(machine.asked[1].map((e) => e.code), Array.from({ length: 16 }, (_, i) => i + 31));
   machine.open[1].yes();
   await Promise.all(rest);
   assert.equal(machine.asked.length, 2);
@@ -516,4 +517,88 @@ test("where the app pushes a scene of names, the watch asks for it, each frame i
   assert.deepEqual(asked.at(-1), { id: "ubuntu" }, "the watch is now a plain one");
   assert.match(display.counts.scene.error, /^scene\.mismatch/);
   display.stop?.();
+});
+
+/** A canvas and a page around it, as little as attachDisplay needs: `tell(name, event)` is what the browser would say. */
+function drawnOn() {
+  const listeners = new Map();
+  const canvas = { width: 0, height: 0, focus() {}, setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }), getContext: () => ({ putImageData() {} }), addEventListener: (name, fn) => listeners.set(name, fn), removeEventListener: (name) => listeners.delete(name) };
+  return { canvas, tell: (name, event = {}) => listeners.get(name)?.({ preventDefault() {}, clientX: 0, clientY: 0, pointerId: 1, ...event }) };
+}
+/** attachDisplay over a display that keeps what it is sent, each call a batch, without the pointer's place. */
+function handsOn(t) {
+  const [was, wasNot] = [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame];
+  [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = [() => 0, () => {}];
+  const sent = [], { canvas, tell } = drawnOn();
+  const view = attachDisplay(canvas, { frame: async () => null, send: async (tuples) => { sent.push(tuples.filter(([, type]) => type !== 3)); } });
+  t.after(() => { view.stop(); [globalThis.requestAnimationFrame, globalThis.cancelAnimationFrame] = [was, wasNot]; });
+  return { sent, tell, view };
+}
+
+test("keys and buttons still held when the window is left are let go in Linux, in the order they were pressed, once", (t) => {
+  const { sent, tell } = handsOn(t);
+  tell("keydown", { code: "AltLeft", key: "Alt", altKey: true });
+  tell("keydown", { code: "KeyA", key: "a", altKey: true });
+  tell("pointerdown", { button: 0 });
+  tell("keyup", { code: "KeyA", key: "a", altKey: true });
+  sent.length = 0;
+  tell("blur");
+  tell("blur");
+  // One batch, each device's part closed (EV_SYN), and nothing the second time.
+  assert.deepEqual(sent, [[[0, 1, 56, 0], [1, 1, 0x110, 0], [0, 0, 0, 0], [1, 0, 0, 0]]]);
+});
+
+test("leaving the window with nothing held sends nothing", (t) => {
+  const { sent, tell, view } = handsOn(t);
+  tell("keydown", { code: "KeyA", key: "a" });
+  tell("keyup", { code: "KeyA", key: "a" });
+  sent.length = 0;
+  tell("blur");
+  view.stop();
+  assert.deepEqual(sent, []);
+});
+
+test("a view that stops lets go of what is held before it stops listening", (t) => {
+  const { sent, tell, view } = handsOn(t);
+  tell("keydown", { code: "ShiftLeft", key: "Shift", shiftKey: true });
+  sent.length = 0;
+  view.stop();
+  assert.deepEqual(sent, [[[0, 1, 42, 0], [0, 0, 0, 0]]]);
+});
+
+test("a key the person still holds on coming back is down again by its own repeat, and nothing else is", (t) => {
+  const { sent, tell } = handsOn(t);
+  tell("keydown", { code: "ArrowDown", key: "ArrowDown" });
+  tell("blur");
+  sent.length = 0;
+  tell("keydown", { code: "ArrowDown", key: "ArrowDown", repeat: true });
+  tell("keydown", { code: "ArrowDown", key: "ArrowDown", repeat: true });
+  tell("keyup", { code: "ArrowDown", key: "ArrowDown" });
+  assert.deepEqual(sent, [[[0, 1, 108, 1], [0, 0, 0, 0]], [[0, 1, 108, 2], [0, 0, 0, 0]], [[0, 1, 108, 0], [0, 0, 0, 0]]]);
+  // The app's engine is told the same for a press and a repeat, and nothing for EV_SYN.
+  assert.deepEqual(eventsOf(sent[0]), [{ kind: "key", code: 108, down: true }]);
+  assert.deepEqual(eventsOf(sent[1]), eventsOf(sent[0]));
+});
+
+test("at a wake every key and button is let go before the display is handed over; a refusal of that stops nothing", async () => {
+  for (const refuses of [false, true]) {
+    const sent = [];
+    const machine = { wake: async () => ({ restored: true, ms: 1 }), look: async () => { throw new Error("none"); }, sleep: async () => null, input: async ({ id, events }) => { sent.push([id, events]); if (refuses) throw new Error("no"); } };
+    const started = await startNativeMachine(machine, { id: "desktop", base: "blake3:00" });
+    assert.equal(sent.length, 1);
+    assert.equal(sent[0][0], "desktop");
+    assert.ok(sent[0][1].every((e) => e.down === false));
+    assert.deepEqual(sent[0][1].map((e) => `${e.kind} ${e.code}`), [...Array.from({ length: 247 }, (_, i) => `key ${i + 1}`), ...[272, 273, 274, 275, 276].map((c) => `button ${c}`)]);
+    await started.stop();
+  }
+});
+
+test("a long line goes over in pieces of eight letters with a rest between, whole and in order", async () => {
+  const pieces = [], times = [];
+  const display = nativeDisplay({ input: async ({ events }) => { pieces.push(events); times.push(performance.now()); } }, "debian");
+  const codes = Array.from({ length: 20 }, (_, i) => 16 + i);
+  await display.send(codes.flatMap((code) => [[0, 1, code, 1], [0, 1, code, 0]]));
+  assert.deepEqual(pieces.map((p) => p.length), [16, 16, 8]);
+  assert.deepEqual(pieces.flat().map((e) => [e.code, e.down]), codes.flatMap((code) => [[code, true], [code, false]]));
+  assert.ok(times[1] - times[0] >= 10 && times[2] - times[1] >= 10, `rests: ${times[1] - times[0]}, ${times[2] - times[1]}`);
 });
