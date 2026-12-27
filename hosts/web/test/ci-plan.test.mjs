@@ -106,14 +106,16 @@ test("only a pass at the first try is kept: not a re-run's, not one with a secon
     const said = execFileSync(bash, ["-c", `gh() { ${gh}; }\nGITHUB_OUTPUT=$(mktemp); GITHUB_STEP_SUMMARY=/dev/null; ATTEMPT=${attempt}; ARTIFACTS=x\n${text.replace(/^ {10}/gm, "")}\ncat "$GITHUB_OUTPUT"`], { encoding: "utf8" });
     return said.trim();
   };
-  assert.equal(keep(1, "echo"), "keep=true");
-  assert.equal(keep(2, "echo"), "keep=false", "failed, run again, passed");
-  assert.equal(keep(1, "echo flaky-firefox-2"), "keep=false", "a test passed on its second try");
-  assert.equal(keep(1, "return 1"), "keep=false", "GitHub did not answer");
-  // Every mark is asked of that step, and every job that gives a test a second try says when it did.
+  assert.equal(keep(1, "echo"), "keep=true\nnode=true");
+  assert.equal(keep(2, "echo"), "keep=false\nnode=false", "failed, run again, passed");
+  assert.equal(keep(1, "echo flaky-firefox-2"), "keep=false\nnode=true", "a browser test passed on its second try: the Node tests did not");
+  assert.equal(keep(1, "return 1"), "keep=false\nnode=true", "GitHub did not answer");
+  // Every mark is asked of that step, the Node tests' of the first attempt alone, and every job that gives a test a
+  // second try says when it did. No Node test is given one.
   const marks = [...workflow.matchAll(/- name: The κ of [^\n]*mark\n(?: {8}.*\n)*? {8}if: (.*)\n/g)].map((m) => m[1]);
   assert.equal(marks.length, 3);
-  for (const mark of marks) assert.match(mark, /steps\.first\.outputs\.keep == 'true'/);
+  assert.deepEqual(marks.map((mark) => /steps\.first\.outputs\.(\w+) == 'true'/.exec(mark)?.[1]), ["node", "keep", "keep"]);
+  assert.match(marks[0], /needs\.node\.result == 'success'/);
   assert.equal([...workflow.matchAll(/run: npm run test:browser/g)].length, [...workflow.matchAll(/FLAKY_FILE: /g)].length);
 });
 

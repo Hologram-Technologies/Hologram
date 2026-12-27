@@ -545,7 +545,8 @@ jobs:
         working-directory: .
     steps:
       # Only a pass at the first try is kept: not a re-run's, and not one where a test was run again in its job. When
-      # that cannot be read, nothing is kept.
+      # that cannot be read, nothing is kept. Only a browser test is ever run again in its job (hosts/web/test/run.mjs),
+      # so the Node tests' own mark (`node`) asks the first attempt alone.
       - name: Whether everything here passed at its first try
         id: first
         env:
@@ -553,14 +554,15 @@ jobs:
           ATTEMPT: ${{ github.run_attempt }}
           ARTIFACTS: repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/artifacts?per_page=100
         run: |
-          keep=false
+          keep=false node=false
+          [ "$ATTEMPT" = 1 ] && node=true
           if [ "$ATTEMPT" = 1 ] && flaky=$(gh api "$ARTIFACTS" --jq '[.artifacts[].name | select(startswith("flaky-"))] | join(" ")') && [ -z "$flaky" ]; then keep=true; fi
-          echo "keep=$keep" >> "$GITHUB_OUTPUT"
-          [ "$keep" = true ] || echo "No pass of this run is kept for reuse: attempt $ATTEMPT${flaky:+, second tries in $flaky}." >> "$GITHUB_STEP_SUMMARY"
+          printf 'keep=%s\nnode=%s\n' "$keep" "$node" >> "$GITHUB_OUTPUT"
+          [ "$keep" = true ] || echo "No whole or browser pass of this run is kept for reuse: attempt $ATTEMPT${flaky:+, second tries in $flaky}." >> "$GITHUB_STEP_SUMMARY"
       # The records the plan wrote and checked: each mark keeps one. One that cannot be read keeps no mark, and costs a
       # later run its time, never this one.
       - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
-        if: ${{ steps.first.outputs.keep == 'true' }}
+        if: ${{ steps.first.outputs.node == 'true' }}
         continue-on-error: true
         with:
           name: kappa-record-shell-test
@@ -576,7 +578,7 @@ jobs:
       # when anything failed. A mark that could not be kept costs a later run its time and never fails this one.
       - name: The κ of these inputs, for the Node tests' mark
         id: node
-        if: ${{ steps.first.outputs.keep == 'true' && needs.plan.outputs.tests == 'true' && needs.node.result == 'success' && needs.shell.result == 'success' }}
+        if: ${{ steps.first.outputs.node == 'true' && needs.plan.outputs.tests == 'true' && needs.node.result == 'success' && needs.shell.result == 'success' }}
         env:
           KAPPA: ${{ needs.plan.outputs.kappa }}
         run: |
