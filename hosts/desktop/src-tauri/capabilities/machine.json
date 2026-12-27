@@ -11,7 +11,7 @@
     "allow-machine-prepare",
     "allow-machine-watch",
     "allow-machine-watched",
-    "allow-machine-unwatch",
+    "allow-machine-unwatch", "allow-machine-start-without-sleep",
     "allow-machine-state",
     "allow-machine-wake",
     "allow-machine-sleep",

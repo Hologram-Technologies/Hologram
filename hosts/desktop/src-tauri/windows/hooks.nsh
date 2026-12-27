@@ -41,3 +41,61 @@
     Reboot
   hologram_whp_done:
 !macroend
+
+; Before anything is installed or removed while Hologram runs, it is asked to close (as its window's X does) and given
+; the time to save Linux: the app's own limit is 45 seconds. It is never ended by force: the template's own check
+; comes after this and then finds nothing running. Still open after 60 seconds: this stops, changing nothing.
+!macro HOLOGRAM_CLOSE_FIRST
+  nsis_tauri_utils::FindProcessCurrentUser "${MAINBINARYNAME}.exe"
+  Pop $R8
+  StrCmp $R8 "0" 0 hologram_closed
+  DetailPrint "Closing Hologram. It saves Linux first."
+  nsExec::Exec '"$SYSDIR\taskkill.exe" /IM "${MAINBINARYNAME}.exe"'
+  Pop $R8
+  StrCpy $R9 0
+  hologram_wait:
+    Sleep 1000
+    nsis_tauri_utils::FindProcessCurrentUser "${MAINBINARYNAME}.exe"
+    Pop $R8
+    StrCmp $R8 "0" 0 hologram_closed
+    IntOp $R9 $R9 + 1
+    IntCmp $R9 60 0 hologram_wait 0
+  MessageBox MB_OK|MB_ICONEXCLAMATION "Hologram is still open. Close it, then try again. Nothing was changed." /SD IDOK
+  SetErrorLevel 1
+  Quit
+  hologram_closed:
+!macroend
+
+!macro NSIS_HOOK_PREINSTALL
+  !insertmacro HOLOGRAM_CLOSE_FIRST
+!macroend
+
+; Every Linux and its files stay, whatever is chosen: the answer to the box "Delete the application data" is cleared, and a
+; person who ticked it is told where the files are. A Linux is deleted inside Hologram only.
+!macro NSIS_HOOK_PREUNINSTALL
+  !insertmacro HOLOGRAM_CLOSE_FIRST
+  StrCpy $R7 $DeleteAppDataCheckboxState
+  StrCpy $DeleteAppDataCheckboxState 0
+  StrCmp $R7 "1" 0 hologram_box_done
+  IfFileExists "$APPDATA\${BUNDLEID}\machines\*.*" 0 hologram_box_done
+  MessageBox MB_OK|MB_ICONINFORMATION "Your Linux and its files are kept, in$\r$\n$APPDATA\${BUNDLEID}\machines$\r$\n$\r$\nIf you no longer want them, delete that folder yourself." /SD IDOK
+  hologram_box_done:
+!macroend
+
+; Hologram 0.3.0 and older bring their own uninstaller, which nothing here can change: a person who has one is told which
+; choice to take, before the page that offers it.
+!define MUI_CUSTOMFUNCTION_GUIINIT HologramOlderFound
+Function HologramOlderFound
+  ; An unattended install (/P) never runs that uninstaller, and nobody is there to answer.
+  ClearErrors
+  ${GetOptions} $CMDLINE "/P" $R0
+  IfErrors 0 hologram_none
+  ReadRegStr $R0 HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\Hologram" "DisplayVersion"
+  StrCpy $R0 $R0 4
+  StrCmp $R0 "0.3." hologram_older
+  StrCmp $R0 "0.2." hologram_older
+  StrCmp $R0 "0.1." hologram_older hologram_none
+  hologram_older:
+  MessageBox MB_OK|MB_ICONINFORMATION "An older Hologram is installed. When asked how to install, choose $\"Do not uninstall$\". Your Linux and its files then stay." /SD IDOK
+  hologram_none:
+FunctionEnd

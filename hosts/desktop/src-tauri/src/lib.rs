@@ -267,7 +267,8 @@ pub fn run() {
             machine::machine_prepare,
             machine::machine_watch,
             machine::machine_watched,
-            machine::machine_unwatch
+            machine::machine_unwatch,
+            machine::machine_start_without_sleep
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())
@@ -297,9 +298,9 @@ pub fn run() {
             let opening = home.clone();
             let asking = home.clone();
             let probing = probe.clone();
-            let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram");
+            let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram Preview");
             #[cfg(desktop)]
-            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
+            let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).maximized(true).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
             window
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,
@@ -366,8 +367,27 @@ pub fn run() {
             }
             Ok(())
         })
-        .run(tauri::generate_context!())
-        .expect("Hologram's window");
+        .on_window_event(|_window, _event| {
+            // Closing the window puts a running Linux to sleep first.
+            #[cfg(desktop)]
+            if let ("main", tauri::WindowEvent::CloseRequested { api, .. }) = (_window.label(), _event) {
+                if !machine::may_close(_window.app_handle()) {
+                    api.prevent_close();
+                }
+            }
+        })
+        .build(tauri::generate_context!())
+        .expect("Hologram's window")
+        .run(|_app, _event| {
+            // The second net: the app ending because its last window went without asking. An end the app asked for
+            // itself carries a code and is let through.
+            #[cfg(desktop)]
+            if let tauri::RunEvent::ExitRequested { code: None, api, .. } = _event {
+                if !machine::may_close(_app) {
+                    api.prevent_exit();
+                }
+            }
+        });
 }
 
 #[cfg(test)]

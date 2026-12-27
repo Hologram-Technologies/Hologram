@@ -55,6 +55,9 @@
   "machine_wake": {
    "capability": "machine"
   },
+  "machine_start_without_sleep": {
+   "capability": "machine"
+  },
   "machine_sleep": {
    "capability": "machine"
   },
