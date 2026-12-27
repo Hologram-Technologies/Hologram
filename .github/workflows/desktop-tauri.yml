@@ -5,14 +5,15 @@
 # unchanged. They are not code-signed: no signing identity is configured (decision T6), so Windows and macOS say so
 # when they are first opened. Each carries the shell release (hosts/desktop/release.mjs), served by κ, and each one the
 # runner can run is opened there once: the release's page is the one shown, its script runs, and its Browser opens and
-# reads a web page (hosts/desktop/probe.mjs).
+# reads a web page (hosts/desktop/probe.mjs). A tag desktop-preview-v<version> builds and publishes the unsigned Windows
+# preview alone (the job `preview`).
 name: desktop-tauri
 
 on:
   push:
     branches: [main]
     paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
-    tags: ["desktop-v*"]
+    tags: ["desktop-v*", "desktop-preview-v*"]
   pull_request:
     # A draft starts nothing here (owner, 2026-12-27); marking it ready does.
     types: [opened, synchronize, reopened, ready_for_review]
@@ -84,6 +85,8 @@ jobs:
             build=false; matrix="[$linux]"; why="No file of the app's own changed: main builds the installer after the merge."
           elif [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; then
             build=true; matrix="[$linux]"; why="Linux x86-64 alone; a tag or a request builds all five platforms."
+          elif [[ "$REF" = refs/tags/desktop-preview-v* ]]; then
+            build=true; matrix='[{"os":"windows","runner":"windows-latest","bundles":"nsis","target":"x86_64-pc-windows-msvc","stable":"Hologram-Preview-win-x64.exe","probe":true}]'; why="The preview: Windows x64 alone."
           else
             build=true; matrix=$(printf '%s' "$all" | tr -d '\n'); why="All five platforms."
           fi
@@ -222,3 +225,48 @@ jobs:
           gh release view desktop-latest --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1 \
             || gh release create desktop-latest --repo "${GITHUB_REPOSITORY}" --title "Hologram desktop: the newest installers" --notes "The newest installers, under names that do not change. Each version is its own desktop-v release." --latest=false
           gh release upload desktop-latest $files --repo "${GITHUB_REPOSITORY}" --clobber
+
+  # The unsigned preview: a pre-release of its own, Windows x64 alone, with its SHA-256 in the text. It never touches
+  # desktop-latest, which the site downloads, and never replaces a file it once published: a second try is a new version.
+  preview:
+    name: publish the preview
+    if: startsWith(github.ref, 'refs/tags/desktop-preview-v')
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: hologram-desktop-tauri-windows
+          path: out
+      - name: The pre-release, its installer and its SHA-256
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          version=$(jq -r .version hosts/desktop/src-tauri/tauri.conf.json)
+          test "$GITHUB_REF_NAME" = "desktop-preview-v$version"
+          file=out/stable/Hologram-Preview-win-x64.exe
+          sum=$(sha256sum "$file" | cut -d' ' -f1)
+          cat > notes.md <<END
+          This is an early version, for Windows on Intel and AMD processors. It is made by Hologram Technologies Inc.
+
+          Windows will probably warn you, because this app is not signed yet. The warning says "Windows protected your PC" and shows "Unknown publisher". That is expected for this file. It does not mean that Windows checked it and found it safe.
+
+          To be sure you have our file, compare its SHA-256 with this one:
+
+          \`$sum\`
+
+          In PowerShell: \`Get-FileHash Hologram-Preview-win-x64.exe\`
+
+          If the two differ, delete the file. You do not need to turn off any protection in Windows. If your PC blocks the file completely, wait for the signed version.
+
+          Files on Linux's own disk survive a restart, except those Linux had not finished writing, which needs some seconds of Linux running after the save. After a PC restart the shared folder goes back to Linux's last sleep. Keep a copy of files you cannot lose.
+
+          Built from commit $GITHUB_SHA.
+          END
+          gh release create "$GITHUB_REF_NAME" "$file" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false --title "Hologram Preview ${GITHUB_REF_NAME#desktop-preview-v}" --notes-file notes.md

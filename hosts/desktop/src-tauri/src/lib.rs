@@ -298,7 +298,7 @@ pub fn run() {
             let opening = home.clone();
             let asking = home.clone();
             let probing = probe.clone();
-            let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram");
+            let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram Preview");
             #[cfg(desktop)]
             let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).maximized(true).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
             window

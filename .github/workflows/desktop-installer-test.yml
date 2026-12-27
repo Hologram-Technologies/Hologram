@@ -1,0 +1,247 @@
+# The Windows installer tried on GitHub's own Windows machine, new for every run and thrown away after it: installing,
+# installing over a running Hologram, and removing keep every Linux's files, and Hologram is never ended by force
+# (hosts/desktop/src-tauri/windows/hooks.nsh). It is Windows Server with nobody at the keyboard: it doesn't stand for
+# Windows 11, for the questions Windows asks a person, or for a restart. No Linux is started: files with known hashes lie
+# where the machines lie. The same steps with an earlier installer hook must answer otherwise, or this shows nothing.
+name: desktop-installer-test
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+    paths: ["hosts/desktop/src-tauri/windows/**", "hosts/desktop/src-tauri/tauri.conf.json", ".github/workflows/desktop-installer-test.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: desktop-installer-test-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: never
+  RUST_TOOLCHAIN: 1.97.1
+  TAURI_CLI: 2.10.1
+  # The commit whose installer hook is the control.
+  BEFORE: f4efa695a3a764a95099cf8108234cf8c912fad8
+
+jobs:
+  build:
+    name: three installers
+    runs-on: windows-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: hosts/desktop/src-tauri
+    outputs:
+      sums: ${{ steps.sums.outputs.sums }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: The shell release
+        run: |
+          (cd ../../web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node ../release.mjs
+      - name: Rust, pinned
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+      - name: Restore the Tauri CLI
+        id: cli
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      - name: Build the Tauri CLI, pinned
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
+      - name: The installer, the next version's, and one with the earlier hook
+        id: sums
+        run: |
+          t=x86_64-pc-windows-msvc; out=target/$t/release/bundle/nsis; mkdir -p installers
+          ~/.tauri-cli/bin/cargo-tauri build --target $t --bundles nsis -- --locked
+          mv $out/*-setup.exe installers/new.exe
+          ~/.tauri-cli/bin/cargo-tauri bundle --target $t --bundles nsis --config '{"version":"0.4.0-preview.2"}'
+          mv $out/*-setup.exe installers/next.exe
+          git fetch -q --depth 1 origin "$BEFORE"
+          git show "$BEFORE:hosts/desktop/src-tauri/windows/hooks.nsh" > windows/before.nsh
+          ~/.tauri-cli/bin/cargo-tauri bundle --target $t --bundles nsis --config '{"bundle":{"windows":{"nsis":{"installerHooks":"windows/before.nsh"}}}}'
+          mv $out/*-setup.exe installers/before.exe
+          (cd installers && sha256sum -b *.exe | awk '{printf "%s ", $0}' | sed 's/^/sums=/') >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: installers-under-test
+          path: hosts/desktop/src-tauri/installers/*.exe
+          retention-days: 7
+          if-no-files-found: error
+
+  try:
+    name: installed, installed over, removed
+    needs: build
+    runs-on: windows-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: installers-under-test
+          path: installers
+      - name: Hologram 0.3.0, as the site offers it today
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release download desktop-latest --repo "$GITHUB_REPOSITORY" --pattern Hologram-win-x64.exe --output installers/public.exe
+      - name: The steps
+        shell: python
+        env:
+          SUMS: ${{ needs.build.outputs.sums }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          import ctypes, hashlib, os, pathlib, platform, shutil, subprocess, sys, tempfile, time, winreg
+          from ctypes import wintypes as w
+
+          APP = "hologram-desktop.exe"
+          HOME = pathlib.Path(os.environ["LOCALAPPDATA"]) / "Hologram"
+          DATA = pathlib.Path(os.environ["APPDATA"]) / "ai.gethologram.desktop" / "machines"
+          LINKS = [pathlib.Path(os.environ["APPDATA"]) / "Microsoft/Windows/Start Menu/Programs/Hologram.lnk", pathlib.Path(os.environ["USERPROFILE"]) / "Desktop/Hologram.lnk"]
+          setup = lambda name: str(pathlib.Path("installers", name + ".exe").resolve())
+          sha = lambda p: hashlib.sha256(pathlib.Path(p).read_bytes()).hexdigest()
+          summary = open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8")
+
+          def say(line):
+              print(line, flush=True); summary.write(line + "\n"); summary.flush()
+
+          def right(what, ok, seen=""):
+              say(f"- {'right' if ok else '**WRONG**'}: {what}" + (f" ({seen})" if str(seen) else ""))
+              if not ok: sys.exit(1)
+
+          def entry():
+              try:
+                  with winreg.OpenKey(winreg.HKEY_CURRENT_USER, r"Software\Microsoft\Windows\CurrentVersion\Uninstall\Hologram") as k: return winreg.QueryValueEx(k, "DisplayVersion")[0]
+              except OSError: return None
+
+          # Files with known hashes where the machines lie.
+          def plant():
+              shutil.rmtree(DATA / "planted", ignore_errors=True); (DATA / "planted").mkdir(parents=True)
+              for i in range(50): (DATA / "planted" / str(i)).write_bytes(os.urandom(20000 + i))
+              return {i: sha(DATA / "planted" / str(i)) for i in range(50)}
+          whole = lambda had: sum((DATA / "planted" / str(i)).is_file() and sha(DATA / "planted" / str(i)) == h for i, h in had.items())
+
+          # The windows of the installer and the uninstaller, read and pressed by message, as a person would by hand.
+          u = ctypes.WinDLL("user32"); CB = ctypes.WINFUNCTYPE(w.BOOL, w.HWND, w.LPARAM)
+          u.SendMessageTimeoutW.argtypes = [w.HWND, w.UINT, w.WPARAM, ctypes.c_void_p, w.UINT, w.UINT, ctypes.c_void_p]
+          u.PostMessageW.argtypes = [w.HWND, w.UINT, w.WPARAM, w.LPARAM]; u.GetDlgCtrlID.argtypes = [w.HWND]
+          def text(h):
+              b = ctypes.create_unicode_buffer(1000); u.SendMessageTimeoutW(h, 0x0D, 1000, ctypes.addressof(b), 2, 500, None); return b.value
+          def kind(h):
+              b = ctypes.create_unicode_buffer(100); u.GetClassNameW(w.HWND(h), b, 100); return b.value
+          def inside(h):
+              got = []; u.EnumChildWindows(w.HWND(h), CB(lambda c, _: got.append(c) or True), 0); return got
+          def windows():
+              got = []; u.EnumWindows(CB(lambda h, _: got.append(h) or True), 0)
+              return [h for h in got if u.IsWindowVisible(w.HWND(h)) and kind(h) == "#32770" and text(h).startswith("Hologram")]
+
+          # Presses the way through; `marks` are the boxes set on the way: {part of the text: 1 or 0}. Returns what was read.
+          def walk(command, marks, limit=240):
+              p = subprocess.Popen(command); read, done, start, last = [], set(), time.time(), time.time()
+              while time.time() - start < limit and (p.poll() is None or time.time() - last < 6):
+                  for h in windows():
+                      last = time.time(); kids = inside(h); buttons = {u.GetDlgCtrlID(c): c for c in kids if kind(c) == "Button" and u.IsWindowVisible(w.HWND(c))}
+                      if 3 not in {u.GetDlgCtrlID(c) for c in kids}:  # a message, not the wizard
+                          said = " ".join(text(c) for c in kids if kind(c) == "Static").strip(); read.append("MESSAGE " + said); print("message:", said, flush=True)
+                          ok = next((c for c in buttons.values() if text(c).replace("&", "") in ("OK", "Yes")), None)
+                          if ok: u.PostMessageW(ok, 0xF5, 0, 0)
+                          continue
+                      for c in kids:
+                          for part, on in marks.items():
+                              if kind(c) == "Button" and part in text(c): u.SendMessageTimeoutW(c, 0xF1, on, None, 2, 500, None); done.add(part)
+                      go = buttons.get(1)
+                      if go and u.IsWindowEnabled(w.HWND(go)):
+                          print("page:", " | ".join(t for t in (text(c) for c in kids) if t)[:300].replace("\n", " "), flush=True)
+                          u.PostMessageW(h, 0x111, 1, go)
+                  time.sleep(0.7)
+              if p.poll() is None: p.kill(); read.append("NEVER ENDED")
+              right("every box of this walk was found", done == set(marks), sorted(done))
+              return p.returncode, read
+
+          quiet = lambda name: subprocess.run([setup(name), "/S"], timeout=240).returncode
+          def opened():
+              p = subprocess.Popen([str(HOME / APP)]); t = time.time()
+              def shown():
+                  got = []; pid = w.DWORD()
+                  def each(h, _):
+                      u.GetWindowThreadProcessId(w.HWND(h), ctypes.byref(pid))
+                      if pid.value == p.pid and u.IsWindowVisible(w.HWND(h)): got.append(text(h))
+                      return True
+                  u.EnumWindows(CB(each), 0); return got
+              while time.time() - t < 60 and not any(s.startswith("Hologram") for s in shown()): time.sleep(0.5)
+              time.sleep(5); return p, shown()
+          def removed(box):
+              return walk([str(HOME / "uninstall.exe")], {"Delete the application data": 1} if box else {})
+
+          say(f"### The installer on {platform.platform()}")
+          # Whether Linux could start here: the hypervisor answers, and takes a partition with one processor.
+          try:
+              v = ctypes.WinDLL("WinHvPlatform"); there = ctypes.c_uint32(); n = ctypes.c_uint32(); part = ctypes.c_void_p(); one = ctypes.c_uint32(1)
+              v.WHvGetCapability(0, ctypes.byref(there), 4, ctypes.byref(n)); made = v.WHvCreatePartition(ctypes.byref(part))
+              v.WHvSetPartitionProperty.argtypes = [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_void_p, ctypes.c_uint32]; v.WHvSetupPartition.argtypes = [ctypes.c_void_p]
+              put = v.WHvSetPartitionProperty(part, 0x1FFF, ctypes.byref(one), 4); ready = v.WHvSetupPartition(part)
+              say(f"- hypervisor: present {there.value}, partition {made:#x} {put:#x} {ready:#x} (0x0 is good)")
+          except OSError as e: say(f"- hypervisor: not here ({e})")
+
+          say("#### 1. Installed on a clean machine")
+          given = dict(zip(os.environ["SUMS"].split()[1::2], os.environ["SUMS"].split()[0::2]))
+          for name in ("new", "next", "before"): right(f"{name}.exe has the SHA-256 its build printed", given.get(f"*{name}.exe") == sha(setup(name)))
+          right("no Hologram was here", entry() is None and not HOME.exists())
+          right("the installer ends well", quiet("new") == 0)
+          right("one entry in Windows' list, with its version", entry() == "0.4.0-preview.1", entry())
+          right("the app, its uninstaller and nothing else in its folder", {p.name for p in HOME.iterdir()} <= {APP, "uninstall.exe", "WebView2Loader.dll"}, sorted(p.name for p in HOME.iterdir()))
+          right("a shortcut in the menu and on the desktop", all(l.exists() for l in LINKS))
+
+          say("#### 2. Installed over a running Hologram")
+          had = plant(); app, shown = opened(); right("the window says Hologram Preview", "Hologram Preview" in shown, shown)
+          right("the installer ends well", quiet("new") == 0)
+          code = app.wait(30); right("Hologram closed by itself, not by force", code == 0, f"exit code {code}")
+          right("all 50 files are whole", whole(had) == 50, whole(had))
+
+          say("#### 3. A Hologram that doesn't close")
+          stay = pathlib.Path(tempfile.mkdtemp()) / APP; shutil.copy(shutil.which("node"), stay)
+          still = subprocess.Popen([str(stay), "-e", "setInterval(() => {}, 1000)"]); before = sha(HOME / APP); t = time.time()
+          code = quiet("next"); took = round(time.time() - t)
+          right("the installer waits a minute, then stops", code == 1 and took >= 55, f"exit code {code}, {took} s")
+          right("the program goes on, and nothing was changed", still.poll() is None and sha(HOME / APP) == before and entry() == "0.4.0-preview.1")
+          still.kill(); still.wait()
+
+          say("#### 4. The next version over it, with the installer's first choice and the box ticked")
+          code, read = walk([setup("next")], {"Uninstall before installing": 1, "Delete the application data": 1, "Run Hologram": 0})
+          right("the next version is in, once", code == 0 and entry() == "0.4.0-preview.2", f"exit code {code}, {entry()}")
+          right("the person was told where the files are", any("are kept" in r for r in read))
+          right("all 50 files are whole", whole(had) == 50, whole(had))
+
+          say("#### 5. Removed, first without the box, then with it")
+          for box in (False, True):
+              code, read = removed(box)
+              right(f"removed, box {'ticked' if box else 'not ticked'}", entry() is None and not (HOME / APP).exists())
+              right("all 50 files are whole", whole(had) == 50, whole(had))
+              right("the installer ends well", quiet("new") == 0)
+          removed(False)
+
+          say("#### 6. Over Hologram 0.3.0, as a person is told to")
+          right("0.3.0 is in", quiet("public") == 0 and entry() == "0.3.0", entry())
+          code, read = walk([setup("new")], {"Uninstall before installing": 0, "Do not uninstall": 1, "Run Hologram": 0})
+          right("the person was told to keep it", any("Do not uninstall" in r for r in read))
+          right("the preview is in, once", code == 0 and entry() == "0.4.0-preview.1", f"exit code {code}, {entry()}")
+          right("all 50 files are whole", whole(had) == 50, whole(had))
+          removed(False)
+
+          say("#### 7. The control: the earlier hook answers otherwise")
+          right("it is in", quiet("before") == 0)
+          app, shown = opened(); quiet("before"); code = app.wait(30)
+          right("another exit code for a running Hologram", code != 0, f"exit code {code}")
+          removed(True)
+          right("another count of files, with the box ticked", whole(had) == 0, whole(had))
+          say("All steps right.")
