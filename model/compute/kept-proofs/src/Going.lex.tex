@@ -1,0 +1,58 @@
+\begin{lexlean}{Going}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+theorem{name: bothOneMore, parameters: [q : Nat, x : Nat], statement: (((q + 1) =? (x + 1)) = (q =? x)), proof: reflexivity{}, axioms: []}
+
+definition{name: countUp, parameters: [k : Nat, q : Nat], result: Nat, body: (match q | Nat.zero => k | Nat.succ less => (countUp (k + 1) less)), recursive_argument: q}
+
+theorem{name: countUpOne, parameters: [k : Nat, q : Nat], statement: ((countUp k (q + 1)) = (countUp (k + 1) q)), proof: reflexivity{}, axioms: []}
+
+theorem{name: countUpFromOneMore, parameters: [k : Nat, q : Nat], statement: ((countUp (k + 1) q) = ((countUp k q) + 1)), proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: zero}, {proof: simplify{definitions: [countUpOne, hypothesis]}, binders: [less, hypothesis], constructor: succ}], generalizing: [k], scrutinee: q}, axioms: [propext]}
+
+theorem{name: countUpFromZero, parameters: [q : Nat], statement: ((countUp 0 q) = q), proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: zero}, {proof: simplify{definitions: [countUpFromOneMore, countUpOne, hypothesis]}, binders: [less, hypothesis], constructor: succ}], scrutinee: q}, axioms: [propext]}
+
+theorem{name: equalCountsGiveEqualAnswers, type_parameters: [Answer], parameters: [f : (Fn (Nat) 'Answer), k : Nat, q : Nat, x : Nat], statement: ((if (q =? x) then (apply f (countUp k q)) else (apply f (countUp k x))) = (apply f (countUp k x))), proof: induction{branches: [{proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: zero}, {proof: reflexivity{}, binders: [other], constructor: succ}], scrutinee: x}, binders: [], constructor: zero}, {proof: cases{branches: [{proof: reflexivity{}, binders: [], constructor: zero}, {proof: simplify{definitions: [bothOneMore, countUpOne, hypothesis]}, binders: [other], constructor: succ}], scrutinee: x}, binders: [less, hypothesis], constructor: succ}], generalizing: [k, x], scrutinee: q}, axioms: [propext]}
+
+theorem{name: theCountIsTheQuestion, type_parameters: [Answer], parameters: [f : (Fn (Nat) 'Answer), q : Nat, x : Nat], statement: (((if (q =? x) then (apply f q) else (apply f x)) = (apply f x)) <-> ((if (q =? x) then (apply f (countUp 0 q)) else (apply f (countUp 0 x))) = (apply f (countUp 0 x)))), proof: simplify{definitions: [countUpFromZero]}, axioms: [propext]}
+
+theorem{name: equalQuestionsGiveEqualAnswers, type_parameters: [Answer], parameters: [f : (Fn (Nat) 'Answer), q : Nat, x : Nat], statement: ((if (q =? x) then (apply f q) else (apply f x)) = (apply f x)), proof: simplify{definitions: [equalCountsGiveEqualAnswers, theCountIsTheQuestion]}, axioms: [propext]}
+
+structure{name: Whole, type_parameters: [Answer], parameters: [], fields: [{name: question, type: Nat}, {name: answer, type: 'Answer}]}
+
+definition{name: wholeRowsOf, type_parameters: [Answer], parameters: [step : (Fn (Nat) 'Answer), questions : (List Nat)], result: (List (Whole 'Answer)), body: (match questions | List.nil => (nil (Whole 'Answer)) | List.cons question rest => (cons (record Whole ['Answer] {question := question, answer := (apply step question)}) (wholeRowsOf ['Answer] step rest))), recursive_argument: questions}
+
+definition{name: answerByQuestion, type_parameters: [Answer], parameters: [step : (Fn (Nat) 'Answer), rows : (List (Whole 'Answer)), x : Nat], result: 'Answer, body: (match rows | List.nil => (apply step x) | List.cons row rest => (if ((project row question) =? x) then (project row answer) else (answerByQuestion ['Answer] step rest x))), recursive_argument: rows}
+
+theorem{name: withTheQuestionKeptNoConditionIsNeeded, type_parameters: [Answer], parameters: [step : (Fn (Nat) 'Answer), questions : (List Nat), x : Nat], statement: ((answerByQuestion ['Answer] step (wholeRowsOf ['Answer] step questions) x) = (apply step x)), proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [answerByQuestion, equalQuestionsGiveEqualAnswers, hypothesis, wholeRowsOf]}, binders: [question, rest, hypothesis], constructor: cons}], scrutinee: questions}, axioms: [propext]}
+
+definition{name: played, type_parameters: [Leg, State], parameters: [one : (Fn ('Leg 'State) 'State), legs : (List 'Leg), c : 'State], result: 'State, body: (match legs | List.nil => c | List.cons leg rest => (played ['Leg, 'State] one rest (apply one leg c))), recursive_argument: legs}
+
+definition{name: andThen, type_parameters: [Leg], parameters: [before : (List 'Leg), later : (List 'Leg)], result: (List 'Leg), body: (match before | List.nil => later | List.cons leg rest => (cons leg (andThen ['Leg] rest later))), recursive_argument: before}
+
+theorem{name: oneLegThenTheRest, type_parameters: [Leg, State], parameters: [one : (Fn ('Leg 'State) 'State), leg : 'Leg, rest : (List 'Leg), c : 'State], statement: ((played ['Leg, 'State] one (cons leg rest) c) = (played ['Leg, 'State] one rest (apply one leg c))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theFirstLegStaysFirst, type_parameters: [Leg], parameters: [leg : 'Leg, rest : (List 'Leg), later : (List 'Leg)], statement: ((andThen ['Leg] (cons leg rest) later) = (cons leg (andThen ['Leg] rest later))), proof: reflexivity{}, axioms: []}
+
+theorem{name: goingOnFromTheEnd, type_parameters: [Leg, State], parameters: [one : (Fn ('Leg 'State) 'State), before : (List 'Leg), later : (List 'Leg), c : 'State], statement: ((played ['Leg, 'State] one (andThen ['Leg] before later) c) = (played ['Leg, 'State] one later (played ['Leg, 'State] one before c))), proof: induction{branches: [{proof: reflexivity{}, binders: [], constructor: nil}, {proof: simplify{definitions: [hypothesis, oneLegThenTheRest, theFirstLegStaysFirst]}, binders: [leg, rest, hypothesis], constructor: cons}], generalizing: [c], scrutinee: before}, axioms: [propext]}
+
+theorem{name: aKeptEndIsTheWorkedEnd, type_parameters: [Leg, State], parameters: [one : (Fn ('Leg 'State) 'State), stateOf : (Fn (Nat) 'State), legsOf : (Fn (Nat) (List 'Leg)), questions : (List Nat), x : Nat], statement: ((answerByQuestion ['State] (fun [legsOf, one, stateOf] (y : Nat) => (played ['Leg, 'State] one (apply legsOf y) (apply stateOf y))) (wholeRowsOf ['State] (fun [legsOf, one, stateOf] (y : Nat) => (played ['Leg, 'State] one (apply legsOf y) (apply stateOf y))) questions) x) = (played ['Leg, 'State] one (apply legsOf x) (apply stateOf x))), proof: apply{arguments: [(fun [legsOf, one, stateOf] (y : Nat) => (played ['Leg, 'State] one (apply legsOf y) (apply stateOf y))), questions, x], theorem: withTheQuestionKeptNoConditionIsNeeded, type_arguments: ['State]}, axioms: [propext]}
+
+theorem{name: aKeptTransitionMayStandIn, type_parameters: [Leg, State], parameters: [one : (Fn ('Leg 'State) 'State), stateOf : (Fn (Nat) 'State), legsOf : (Fn (Nat) (List 'Leg)), questions : (List Nat), x : Nat, later : (List 'Leg)], statement: ((played ['Leg, 'State] one later (answerByQuestion ['State] (fun [legsOf, one, stateOf] (y : Nat) => (played ['Leg, 'State] one (apply legsOf y) (apply stateOf y))) (wholeRowsOf ['State] (fun [legsOf, one, stateOf] (y : Nat) => (played ['Leg, 'State] one (apply legsOf y) (apply stateOf y))) questions) x)) = (played ['Leg, 'State] one (andThen ['Leg] (apply legsOf x) later) (apply stateOf x))), proof: simplify{definitions: [aKeptEndIsTheWorkedEnd, goingOnFromTheEnd]}, axioms: [propext]}
+
+structure{name: Key, type_parameters: [], parameters: [], fields: [{name: typed, type: Nat}, {name: steps, type: Nat}]}
+
+structure{name: Clock, type_parameters: [], parameters: [], fields: [{name: count, type: Nat}, {name: heard, type: Nat}]}
+
+definition{name: stepping, parameters: [steps : Nat, c : Clock], result: Clock, body: (match steps | Nat.zero => c | Nat.succ rest => (stepping rest (record Clock {count := ((project c count) + 1), heard := (project c heard)}))), recursive_argument: steps}
+
+definition{name: oneKey, parameters: [key : Key, c : Clock], result: Clock, body: (stepping (project key steps) (if ((project key typed) =? 0) then c else (record Clock {count := (project c count), heard := ((project key typed) + (project c count))})))}
+
+definition{name: endAfter, parameters: [keys : (List Key)], result: (List Nat), body: (let c : Clock := (played [Key, Clock] (ref oneKey) keys (record Clock {count := 0, heard := 0})); (cons (project c count) (cons (project c heard) (nil Nat))))}
+
+theorem{name: oneStepOfWaitingGivesAnotherAnswer, parameters: [], statement: ((cons (endAfter (cons (record Key {typed := 5, steps := 3}) (nil Key))) (cons (endAfter (cons (record Key {typed := 0, steps := 1}) (cons (record Key {typed := 5, steps := 3}) (nil Key)))) (nil (List Nat)))) = (cons (cons 3 (cons 5 (nil Nat))) (cons (cons 4 (cons 6 (nil Nat))) (nil (List Nat))))), proof: reflexivity{}, axioms: []}
+
+theorem{name: theSameKeysFromTheSameStateTwice, parameters: [], statement: ((cons (endAfter (cons (record Key {typed := 5, steps := 3}) (nil Key))) (cons (endAfter (cons (record Key {typed := 5, steps := 3}) (nil Key))) (nil (List Nat)))) = (cons (cons 3 (cons 5 (nil Nat))) (cons (cons 3 (cons 5 (nil Nat))) (nil (List Nat))))), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
