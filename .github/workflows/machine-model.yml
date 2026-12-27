@@ -1,5 +1,5 @@
 # The machine's policy model (model/compute/machine/model): Lean's kernel checks every theorem, every production
-# root is projected to certified Rust. For the twelve rules hologram-compute has a record of at 6bb317ce, the record
+# root is projected to certified Rust. For the nineteen rules hologram-compute has a record of at ae3ce6b6, the record
 # the build writes is held to that one, fetched here by that commit; no digest of a projection is stored.
 # A record's `sources` is one identity for the whole model, so it moves with any file here: it is left out of that
 # comparison, and every record built in one run must carry the same one.
@@ -61,7 +61,7 @@ jobs:
           lexlean production build --request "$RUNNER_TEMP/request.json"
       - name: The provenance records as hologram-compute has them at the pinned commit
         env:
-          REV: 6bb317ce0e87179b2b302d17bce27f4efaf21ee9
+          REV: ae3ce6b680306118c4f5267054fb376f293ba309
         run: |
           git init -q "$RUNNER_TEMP/upstream" && cd "$RUNNER_TEMP/upstream"
           git fetch -q --depth 1 --no-tags https://github.com/Hologram-Technologies/hologram-compute "$REV"
@@ -92,14 +92,14 @@ jobs:
             }
           }
           console.log(names.length + " roots, " + held + " held, " + failed + " not");
-          if (failed || names.length !== 12 || held !== 36) process.exit(1);
+          if (failed || names.length !== 19 || held !== 57) process.exit(1);
           '
       # A theorem that no rule reaches must still be checked. Both numbers are written here, so a theorem or a record
       # that goes missing fails the run.
       - name: Every source file, theorem and exported rule is counted, and rules with no engine record to compare with are named
         env:
-          THEOREMS: 64
-          RECORDS: 22
+          THEOREMS: 80
+          RECORDS: 29
           NO_RECORD: >-
             pic_across pic_ask_again pic_coded pic_drop pic_exact_now pic_known pic_next pic_pointer pic_take pic_word
         run: |
