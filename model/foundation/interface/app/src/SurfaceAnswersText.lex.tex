@@ -1,0 +1,30 @@
+\begin{lexlean}{SurfaceAnswersText}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: digitText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else (if (n =? 5) then 0x35 else (if (n =? 6) then 0x36 else (if (n =? 7) then 0x37 else (if (n =? 8) then 0x38 else 0x39))))))))),
+  axioms: []
+}
+
+definition{
+  name: numberText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n <? 10) then (digitText n) else (prim append (digitText (prim quotient n 10 0 : Nat)) (digitText (prim remainder n 10 0 : Nat)) : Bytes)),
+  axioms: []
+}
+
+definition{
+  name: atMost,
+  parameters: [most : Nat, n : Nat],
+  result: Nat,
+  body: (if (most <=? n) then most else n)
+}
+\end{semanticmodule}
+\end{lexlean}

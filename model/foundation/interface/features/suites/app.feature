@@ -38,3 +38,10 @@ Feature: app
     Then a window dropped at an edge or a corner takes that part of the desk, less half the gap on each inner side
     And a window dropped anywhere else is fitted to the desk, never smaller than 360 by 260
     And the shell's test window-desk holds shell/wm.mjs's snaps, apps and each answer the theorems state to the model
+
+  @UI-05 @build
+  Scenario: What a component of a surface may hold, what text and action it may carry and which variant it may have are three rules, each stated as its complete list of answers, and a component or variant the model does not name gets the answer no
+    Given the model in app/src/SurfaceRules.lex.tex
+    When prism-code check has Lean's kernel prove the three theorems of each of SurfaceHoldAnswers, SurfaceCarryAnswers and SurfaceLookAnswers
+    Then each list is the rule's answer to every question, and a number past the last one listed changes no answer
+    And the shell's test surface-rules holds the names and digits of surface.mjs to the model, and asks the page every question

@@ -1,0 +1,65 @@
+\begin{lexlean}{SurfaceHoldAnswers}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{SurfaceAnswersText}
+\importmodule{SurfaceRules}
+\importmodule{SurfaceRulesLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: answersHoldFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (SurfaceAnswersText::digitText (SurfaceRules::mayHold (prim quotient i ((SurfaceRulesLast::lastSlot) + 1) 0 : Nat) (prim remainder i ((SurfaceRulesLast::lastSlot) + 1) 0 : Nat))) (answersHoldFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: answersHold,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim append (SurfaceAnswersText::numberText (SurfaceRulesLast::lastSlot)) (prim append 0x20 (prim append (SurfaceAnswersText::numberText (SurfaceRulesLast::lastSlot)) 0x0a : Bytes) : Bytes) : Bytes) (answersHoldFrom 1024 0) : Bytes),
+  axioms: []
+}
+
+theorem{
+  name: the_hold_list_is_every_answer,
+  parameters: [],
+  statement: ((answersHold) = 0x33312033310a30313131313131313131313131313131313031313131313131313131313131303031313131313131313131313131313131303131313131313131313131313130303131313131313131313131313131313130313131313131313131313131313030313131313131313131313131313131313031313131313131313131313131303031313131313131313131313131313131303131313131313131313131313130303131313131313131313131313131313130313131313131313131313131313030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303131313131313131313131313131313130313131313131313131313131313030313131313131313131313131313131313031313131313131313131313131303031313131313131313131313131313131303131313131313131313131313130303131313131313131313131313131313130313131313131313131313131313030303030303030303030303030303030303030303030303030303030303030303031313131313131313131313131313131303131313131313131313131313130303131313131313131313131313131313130313131313131313131313131313030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030313030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303031313131313131313131313131313131303131313131313131313131313130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303031313131313131313131313131313131303131313131313131313131313130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303031313131313131313131313131313131303131313131313131313131313130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: breaksLargerHold,
+  parameters: [parent : Nat, child : Nat],
+  result: Bool,
+  body: (not ((SurfaceRules::mayHold (SurfaceAnswersText::atMost (SurfaceRulesLast::lastSlot) parent) (SurfaceAnswersText::atMost (SurfaceRulesLast::lastSlot) child)) =? (SurfaceRules::mayHold parent child)))
+}
+
+theorem{
+  name: larger_numbers_change_no_hold,
+  parameters: [parent : Nat, child : Nat],
+  statement: ((breaksLargerHold parent child) = false),
+  proof: linear_arithmetic{definitions: [SurfaceAnswersText::atMost, SurfaceRules::holdsKnown, SurfaceRules::known, SurfaceRules::mayHold, SurfaceRules::slotAlert, SurfaceRules::slotAlertTitle, SurfaceRules::slotButton, SurfaceRules::slotCardContent, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotForm, SurfaceRules::slotInput, SurfaceRules::slotOption, SurfaceRules::slotPage, SurfaceRules::slotSelect, SurfaceRules::slotSeparator, SurfaceRules::slotStat, SurfaceRules::slotStatLabel, SurfaceRules::slotUnknown, SurfaceRules::takesKids, SurfaceRulesLast::lastSlot, breaksLargerHold]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: unknownHoldAnswered,
+  parameters: [parent : Nat, child : Nat],
+  result: Bool,
+  body: ((((SurfaceRulesLast::lastSlot) <=? parent) || ((SurfaceRulesLast::lastSlot) <=? child)) && (not ((SurfaceRules::mayHold parent child) =? 0)))
+}
+
+theorem{
+  name: an_unknown_hold_answers_no,
+  parameters: [parent : Nat, child : Nat],
+  statement: ((unknownHoldAnswered parent child) = false),
+  proof: linear_arithmetic{definitions: [SurfaceRules::holdsKnown, SurfaceRules::known, SurfaceRules::mayHold, SurfaceRules::slotAlert, SurfaceRules::slotAlertTitle, SurfaceRules::slotButton, SurfaceRules::slotCardContent, SurfaceRules::slotCardTitle, SurfaceRules::slotEmpty, SurfaceRules::slotForm, SurfaceRules::slotInput, SurfaceRules::slotOption, SurfaceRules::slotPage, SurfaceRules::slotSelect, SurfaceRules::slotSeparator, SurfaceRules::slotStat, SurfaceRules::slotStatLabel, SurfaceRules::slotUnknown, SurfaceRules::takesKids, SurfaceRulesLast::lastSlot, unknownHoldAnswered]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
