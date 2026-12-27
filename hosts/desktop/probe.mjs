@@ -1,7 +1,7 @@
 // The bundled release's exit test (desktop-tauri.yml): the built app is started with HOLOGRAM_PROBE naming a file; the
 // core asks the page, once it has loaded, whether the shell's own script ran, and writes the answer there (src/main.rs).
-// This passes only when the page the window shows is the release's (Hologram's own scheme, not the site) and the agents
-// page drew what its script draws. On Linux the app runs under xvfb-run (no display on the runner).
+// This passes only when the page the window shows is the release's (Hologram's own scheme, not the site) and the front
+// page's script gives the way to Linux. On Linux the app runs under xvfb-run (no display on the runner).
 //
 // Given a web page too, the release's page then opens it in a Browser tab through `window.hologramBrowser`, shows it,
 // reads it as Q does (a snapshot with at least one ref), and is refused a file: page (src/browser.rs, the Browser judge).
@@ -37,7 +37,7 @@ if (!answer) { console.error(`no answer from the page in ${seconds} s`); process
 console.log(JSON.stringify({ ...answer, ms }));
 const ours = /^(hologram:\/\/localhost|http:\/\/hologram\.localhost)$/.test(answer.origin);
 if (!ours) { console.error(`the page is not the release's: ${answer.origin}`); process.exit(1); }
-if (answer.booted !== true) { console.error("the release's page loaded, but the shell's script did not draw the agents page"); process.exit(1); }
+if (answer.booted !== true) { console.error("the release's page loaded, but the front page's script did not run or has no way to Linux"); process.exit(1); }
 console.log(`the release opened and its script ran, in ${ms} ms from start`);
 if (browse) {
   const b = answer.browser ?? { error: "no answer about the Browser" };

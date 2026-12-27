@@ -14,7 +14,7 @@
 //   node hosts/desktop/phone-probe.mjs --cdp <http://127.0.0.1:port> --expect <address>    no device: a browser's DevTools port
 //
 // Real phones (Firebase Test Lab, mobile.yml's android-phones job): no debugger reaches a phone in Test Lab, so the same
-// questions are put by the page itself. --emit-page writes them as one script, added to a probe build's agents.html only
+// questions are put by the page itself. --emit-page writes them as one script, added to a probe build's index.html only
 // (never to the release); the page writes each answer to the console, which the phone's log keeps, and --logcat reads
 // them back from that log into the same table.
 //   node hosts/desktop/phone-probe.mjs --emit-page <file.js>
@@ -169,7 +169,7 @@ const WITHIN = `const within = (p, ms, what) => Promise.race([p, new Promise((_,
 
 const Q_PAGE = `(() => ({
   url: location.href, origin: location.origin, title: document.title, ready: document.readyState,
-  booted: !!document.getElementById("new-chat"),
+  booted: !!window.hologramLinuxEntry,
   shows: (document.body?.innerText ?? "").replace(/\\s+/g, " ").trim().slice(0, 400),
   viewport: { width: innerWidth, height: innerHeight, ratio: devicePixelRatio },
   secure: isSecureContext, serviceWorker: "serviceWorker" in navigator,
@@ -360,7 +360,7 @@ function emitPage(file) {
     try { say(key, { measured: true, value: await question() }); } catch (e) { say(key, { measured: false, reason: String((e && e.message) || e).slice(0, 600) }); }
   };
   const began = Math.round(performance.now());
-  for (let i = 0; i < 120 && !document.getElementById("new-chat"); i++) await new Promise((done) => setTimeout(done, 500));
+  for (let i = 0; i < 120 && !window.hologramLinuxEntry; i++) await new Promise((done) => setTimeout(done, 500));
   await ask("page", async () => Object.assign(${Q_PAGE}, { msToScript: began, msToBooted: Math.round(performance.now()) }));
   ${Object.entries(questions).map(([key, q]) => `await ask(${JSON.stringify(key)}, () => ${q});`).join("\n  ")}
   say("done", { measured: true, value: true });
@@ -593,7 +593,7 @@ function summary() {
   const a = answers, rows = [];
   const mem = (m) => (m?.error ? `refused (${m.error})` : `${m.MiB} MiB (stopped by: ${m.stopped})`);
   rows.push([`1. The page loads at \`${EXPECT}\``, say(a.load, (v) => `yes: ${v.url}, ${v.msToPage} ms from start to a page in the webview`)]);
-  rows.push(["1. What it shows first", say(a.page, (v) => `title "${v.title}"; the shell's script ${v.booted ? "drew the agents page" : "did not draw the agents page within 60 s"}; viewport ${v.viewport.width}x${v.viewport.height} at ${v.viewport.ratio}; text: "${v.shows.slice(0, 160)}"`) + `; screenshot: ${say(a.screenshotFirst, (v) => `${v.file}, in front: ${v.inFront}`)}`]);
+  rows.push(["1. What it shows first", say(a.page, (v) => `title "${v.title}"; the shell's script ${v.booted ? "made the way into Linux" : "did not make the way into Linux within 60 s"}; viewport ${v.viewport.width}x${v.viewport.height} at ${v.viewport.ratio}; text: "${v.shows.slice(0, 160)}"`) + `; screenshot: ${say(a.screenshotFirst, (v) => `${v.file}, in front: ${v.inFront}`)}`]);
   if (a.oldWebview?.measured && a.oldWebview.value.shown) rows.push(["1. A webview too old for the shell", cell(`the update page (old-webview.js), for Chrome ${a.oldWebview.value.shown}: "${a.oldWebview.value.says}"; nothing else asked`)]);
   rows.push(["2. `crossOriginIsolated`", say(a.isolation, (v) => v.crossOriginIsolated)]);
   rows.push(["2. `typeof SharedArrayBuffer`", say(a.isolation, (v) => v.SharedArrayBuffer)]);
@@ -620,7 +620,7 @@ function summary() {
   return [
     LOGCAT ? "### android, the app on a real phone (Firebase Test Lab)" : IOS ? "### ios, the app on a simulator" : "### android, the app on an emulator",
     "",
-    LOGCAT ? `Device: ${d ? d.named : "not named"}, a real phone in Firebase Test Lab. The answers were written by the page itself to the phone's log (a probe build: agents.html with --emit-page's script).` : IOS ? (d ? `Device: ${d.model}, ${d.runtime}, a simulator on this Mac (${d.udid}).` : "Device: not measured.") : d ? `Device: ${d.model}, Android ${d.android} (API ${d.sdk}), ${d.abi}, ${d.screen}, ${d.density}, ${d.memory}; ${d.emulator ? "an emulator" : "not an emulator"}. System image: ${process.env.HOLOGRAM_SYSTEM_IMAGE ?? "not stated"}.` : "Device: not measured.",
+    LOGCAT ? `Device: ${d ? d.named : "not named"}, a real phone in Firebase Test Lab. The answers were written by the page itself to the phone's log (a probe build: index.html with --emit-page's script).` : IOS ? (d ? `Device: ${d.model}, ${d.runtime}, a simulator on this Mac (${d.udid}).` : "Device: not measured.") : d ? `Device: ${d.model}, Android ${d.android} (API ${d.sdk}), ${d.abi}, ${d.screen}, ${d.density}, ${d.memory}; ${d.emulator ? "an emulator" : "not an emulator"}. System image: ${process.env.HOLOGRAM_SYSTEM_IMAGE ?? "not stated"}.` : "Device: not measured.",
     IOS && a.bundle?.measured ? `App: ${a.bundle.value.file.split("/").at(-1)}, a debug build for the simulator, signed by no team.` : "",
     a.apk ? `APK: ${a.apk.file.split("/").at(-1)}, ${a.apk.bytes} bytes, sha256 ${a.apk.sha256}. Debug build, unsigned by any release key.` : "",
     `Record: inputs κ ${a.inputsKappa}; app κ ${a.inputs?.app}; probe κ ${a.inputs?.probe}.`,

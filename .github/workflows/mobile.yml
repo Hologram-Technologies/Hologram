@@ -195,7 +195,7 @@ jobs:
             hosts/desktop/src-tauri/gen/android/**/tauri.properties
           if-no-files-found: error
       # Real phones (Firebase Test Lab), only when asked by hand: a probe build of the same app. No debugger reaches a
-      # phone there, so agents.html also loads the probe's questions as a page script (phone-probe.mjs --emit-page),
+      # phone there, so index.html also loads the probe's questions as a page script (phone-probe.mjs --emit-page),
       # which writes each answer to the phone's log. The script is added to the shell on this runner before its release
       # is made, so the probe build has its own manifest and the core serves it as it serves any release file; nothing
       # of it is committed, and the APK above is built before it and kept apart.
@@ -204,9 +204,9 @@ jobs:
         run: |
           cd ../../web
           node ../desktop/phone-probe.mjs --emit-page phone-probe-page.js
-          sed -i 's|<script type="module" src="./agents-start.mjs"></script>|<script src="./phone-probe-page.js"></script>\n&|' agents.html
+          sed -i 's|<script type="module" src="./home.mjs"></script>|<script src="./phone-probe-page.js"></script>\n&|' index.html
           sed -i 's|const HOME_PAGE = \["agents.html", |const HOME_PAGE = ["agents.html", "phone-probe-page.js", |' precache.mjs
-          grep -q 'src="./phone-probe-page.js"' agents.html && grep -q '"phone-probe-page.js"' precache.mjs
+          grep -q 'src="./phone-probe-page.js"' index.html && grep -q '"phone-probe-page.js"' precache.mjs
           node precache.mjs
           cd ../desktop/src-tauri
           node ../release.mjs | tee -a "$GITHUB_STEP_SUMMARY"
