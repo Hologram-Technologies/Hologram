@@ -33,6 +33,19 @@ test("the names and the answers are the model's, byte for byte", async () => {
     assert.equal(ANSWERS[kind], Buffer.from(hex, "hex").toString("latin1"), `run the model's ${module} again`);
   }
   // Each name's number in the model is its place here, so a list is asked about the component the model means.
+  // takesKids and variantKnown in SurfaceRules.lex.tex use ranges of numbers. If you insert, move or remove a
+  // component or variant number, read both again.
+  // takesKids says yes for: page to card-header (1 to 5), card-content to list-item (8 to 11), form and label (13, 14),
+  // select (16), stat (19), alert (22), empty (25).
+  // variantKnown says yes for no variant on every component, and for:
+  // card: default, muted (1, 2);
+  // button: default (1), destructive to brand (3 to 8);
+  // input: text to search (9 to 13);
+  // badge: default (1), destructive to brand (3 to 8), success, chip (14, 15);
+  // stat: default (1), destructive (3), brand (8), success (14);
+  // alert: default (1), destructive (3), success (14).
+  // A wrong range changes an answer, and then the proof of the answer list fails. That guard is lost if someone
+  // regenerates the list without reading what changed in it.
   const camel = (s) => s.split("-").map((w) => w[0].toUpperCase() + w.slice(1)).join("");
   const number = (name) => Number(rules.match(new RegExp(`name: ${name},\\n  parameters: \\[\\],\\n  result: Nat,\\n  body: (\\d+)`))[1]);
   for (const [i, slot] of SLOTS.entries()) if (i > 0) assert.equal(number(`slot${camel(slot)}`), i, slot);

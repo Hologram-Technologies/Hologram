@@ -58,6 +58,26 @@ lists, so `build` writes `<name>.holo` from the first run.
 | `prism-code build` | Regenerates `CONFORMANCE.md` from `model/`, runs `check`, then writes the app under `app/.prism/build` and replays every acceptance vector. |
 | `prism-code verify` | Checks a built app again: its archive, its world and its vectors. |
 
+## Ranges in the surface rules
+
+`takesKids` and `variantKnown` in `SurfaceRules.lex.tex` use ranges of numbers. If you insert, move or remove a
+component or variant number, read both again.
+
+`takesKids` says yes for: page to card-header (1 to 5), card-content to list-item (8 to 11),
+form and label (13, 14), select (16), stat (19), alert (22), empty (25).
+
+`variantKnown` says yes for no variant on every component, and for:
+
+- card: default, muted (1, 2)
+- button: default (1), destructive to brand (3 to 8)
+- input: text to search (9 to 13)
+- badge: default (1), destructive to brand (3 to 8), success, chip (14, 15)
+- stat: default (1), destructive (3), brand (8), success (14)
+- alert: default (1), destructive (3), success (14)
+
+A wrong range changes an answer, and then the proof of the answer list fails. That guard is lost if someone
+regenerates the list without reading what changed in it.
+
 ## For coding agents
 
 [AGENTS.md](AGENTS.md) holds the rules R1 to R6 and the required order of work.
