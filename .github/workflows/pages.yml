@@ -12,7 +12,7 @@ name: pages
 # On a pull request this runs only when what it alone proves has changed: a kernel's model or registers, the tools
 # that write them, the pinned kernels and toolchain, or this workflow. The shell's own tests are `shell test`'s, and a
 # pull request that changes only the shell or documents does not build four unchanged kernels again. A draft is not
-# built; marking it ready builds it. On main every push builds and verifies, and keeps each kernel's build under its κ;
+# built; marking it ready builds it. On main a push builds and verifies each kernel whose κ main has not kept yet, and keeps it;
 # it publishes only a signed release (the release job, tools/release-gate.mjs; owner decision 2026-12-10).
 on:
   push:
@@ -247,8 +247,9 @@ jobs:
       # Each other kernel is a template project of its own folder, kept by main under its κ once every gate below passed
       # (.github/actions/kernel-kappa; tools/derive.mjs says what the κ holds). On a pull request, a kernel whose κ main
       # already built and verified is fetched and neither built nor verified again: that build passed these same gates on
-      # these same sources with the same prism-code, and its holo is held to its BLAKE3 label before it is used. Main
-      # always builds and verifies every kernel, so every holo it publishes and signs was proved in the run that signs it.
+      # these same sources with the same prism-code, and its holo is held to its BLAKE3 label before it is used. A push to
+      # main that releases nothing does the same, and signs nothing. A release and a run started by hand build and verify
+      # every kernel, so every holo published or signed was proved in the run that signs it.
       # Otherwise the build runs on its app/.prism and session.json as the nearest kept build left them, and prism-code
       # decides by content address what is built already (journey/build-cache.mjs): the build key is the κ (BLAKE3) of
       # prism-code's version and every input file of the folder, and the model key the same without the page. The same
@@ -263,7 +264,7 @@ jobs:
         with:
           kernel: work
           kappa: ${{ steps.kappa.outputs.work }}
-          reuse: ${{ github.event_name == 'pull_request' }}
+          reuse: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
       - name: Build the work kernel
         if: steps.kernel-work.outputs.reused != 'true'
         working-directory: model/compute/workspace
@@ -279,7 +280,7 @@ jobs:
         with:
           kernel: runtime
           kappa: ${{ steps.kappa.outputs.runtime }}
-          reuse: ${{ github.event_name == 'pull_request' }}
+          reuse: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
       - name: Build the runtime kernel
         if: steps.kernel-runtime.outputs.reused != 'true'
         working-directory: model/compute/runtime
@@ -295,7 +296,7 @@ jobs:
         with:
           kernel: agent
           kappa: ${{ steps.kappa.outputs.agent }}
-          reuse: ${{ github.event_name == 'pull_request' }}
+          reuse: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
       - name: Build the agent kernel
         if: steps.kernel-agent.outputs.reused != 'true'
         working-directory: model/foundation/agent
@@ -311,7 +312,7 @@ jobs:
         with:
           kernel: voice
           kappa: ${{ steps.kappa.outputs.voice }}
-          reuse: ${{ github.event_name == 'pull_request' }}
+          reuse: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
       - name: Build the voice kernel
         if: steps.kernel-voice.outputs.reused != 'true'
         working-directory: model/foundation/voice
@@ -327,7 +328,7 @@ jobs:
         with:
           kernel: net
           kappa: ${{ steps.kappa.outputs.net }}
-          reuse: ${{ github.event_name == 'pull_request' }}
+          reuse: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
       - name: Build the net kernel
         if: steps.kernel-net.outputs.reused != 'true'
         working-directory: model/network/networking
@@ -343,7 +344,7 @@ jobs:
         with:
           kernel: fleet
           kappa: ${{ steps.kappa.outputs.fleet }}
-          reuse: ${{ github.event_name == 'pull_request' }}
+          reuse: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
       - name: Build the fleet kernel
         if: steps.kernel-fleet.outputs.reused != 'true'
         working-directory: model/network/fleet
@@ -359,7 +360,7 @@ jobs:
         with:
           kernel: names
           kappa: ${{ steps.kappa.outputs.names }}
-          reuse: ${{ github.event_name == 'pull_request' }}
+          reuse: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
       - name: Build the names kernel
         if: steps.kernel-names.outputs.reused != 'true'
         working-directory: model/network/names
@@ -376,7 +377,7 @@ jobs:
         with:
           kernel: door
           kappa: ${{ steps.kappa.outputs.door }}
-          reuse: ${{ github.event_name == 'pull_request' }}
+          reuse: ${{ github.event_name == 'pull_request' || (github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
       - name: Build the door kernel
         if: steps.kernel-door.outputs.reused != 'true'
         working-directory: model/foundation/door
@@ -742,7 +743,9 @@ jobs:
       # and both hold: prism-code verify proves it again from the holo alone (reproved) and reads its sources again
       # (sources). No remembered verdict is used: kappa/kernel-path is deleted first. The fixtures are test data, some
       # refused on purpose, and are not apps built from the model.
+      # A push to main that releases nothing skips it: the release proves them all again.
       - name: Every served app carries its model and its proofs, proved again
+        if: ${{ !(github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
         run: |
           rm -rf ~/.prism/kappa/kernel-path
           holos=$(find site -name '*.holo' -not -path 'site/fixtures/*' | sort)
@@ -757,10 +760,10 @@ jobs:
           done
       # Signing writes to the public transparency log, which at times answers 500 (three pushes to main on
       # 2026-12-11). It is asked up to three times, 30 s and then 90 s apart; a third refusal fails the job.
-      # Only main's builds are signed: a run started by hand on a branch builds and verifies, and signs nothing.
+      # Only main's releases and main's runs started by hand are signed. Any other push, and a run by hand on a branch, signs nothing.
       - name: Name the holos to sign
         id: holos
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !(github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
         run: |
           {
             echo 'paths<<EOF'
@@ -778,7 +781,7 @@ jobs:
           } >> "$GITHUB_OUTPUT"
       - name: Sign the holo's build provenance
         id: sign1
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !(github.event_name == 'push' && needs.release.outputs.deploy != 'true') }}
         continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -788,7 +791,7 @@ jobs:
         run: sleep 30
       - name: Sign the holo's build provenance, second attempt
         id: sign2
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.sign1.outcome == 'failure'
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !(github.event_name == 'push' && needs.release.outputs.deploy != 'true') && steps.sign1.outcome == 'failure' }}
         continue-on-error: true
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
@@ -798,7 +801,7 @@ jobs:
         run: sleep 90
       - name: Sign the holo's build provenance, third attempt
         id: sign3
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && steps.sign2.outcome == 'failure'
+        if: ${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && !(github.event_name == 'push' && needs.release.outputs.deploy != 'true') && steps.sign2.outcome == 'failure' }}
         uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
         with:
           subject-path: ${{ steps.holos.outputs.paths }}
