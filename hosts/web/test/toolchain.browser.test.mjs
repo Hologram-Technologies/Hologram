@@ -90,9 +90,9 @@ for (const name of BROWSERS) {
       t.diagnostic(`${name}: a second build, its toolchain from the store: ${again.ms} ms`);
       assert.equal(again.status, 0, again.screen);
       assert.equal(routed.length, before, "the second build fetched nothing");
-      const answered = await run("run --input hello");
+      const answered = await run("run --input ada");
       assert.equal(answered.status, 0, answered.screen);
-      assert.match(answered.screen, /run --input hello\s*\nhello/);
+      assert.match(answered.screen, /run --input ada\s*\naccepted/);
       // share: no store chosen here, so the holo is handed over as a file, and the link printed.
       const [download, shared] = await Promise.all([page.waitForEvent("download", { timeout: 60_000 }), run("share")]);
       assert.equal(shared.status, 0, shared.screen);

@@ -137,19 +137,21 @@ test("init && check && build && verify && run: the canonical template, proved, b
   ]);
   assert.ok(result.answers.filter((a) => a.answer === "run").every((a) => a.label === TOOLCHAIN.label), "each verb is the toolchain's κ");
   assert.match(result.out, /Creating app in \/app\n/);
-  assert.match(result.out, /the canonical template 58 files of UOR-Foundation\/template, blake3:557130ab/);
+  assert.match(result.out, /the canonical template 58 files\b.* blake3:b933358a/);
   const built = await p.workspace.readFile(`app/app/${BUILD_FOLDER}/app.holo`);
   assert.equal(labelOf(built), TEMPLATE_HOLO, "the holo npx prism-code builds from the same init");
-  assert.match(result.out, /ok {7}verify, in \d+ ms\n {2}model {6}3 modules; 1 of 1 theorems proved/);
-  assert.match(result.out, /reproved {3}Lean's kernel accepted a proof of all 1 theorems again, from the holo alone/);
+  assert.match(result.out, /ok {7}verify, in \d+ ms\n {2}model {6}3 modules; 2 of 2 theorems proved/);
+  assert.match(result.out, /reproved {3}Lean's kernel accepted a proof of all 2 theorems again, from the holo alone/);
   assert.match(result.out, new RegExp(`${TEMPLATE_HOLO} runs now, judged and proved here, started`));
   assert.equal(p.running().label, TEMPLATE_HOLO);
-  // One request, answered; the vectors; what the holo says of itself.
-  const answered = await line(shell, "run --input hello");
-  assert.deepEqual([answered.status, answered.out], [0, "hello\n"]);
+  // Two requests, one accepted and one refused by the starter's rule; the vectors; what the holo says of itself.
+  const answered = await line(shell, "run --input ada");
+  assert.deepEqual([answered.status, answered.out], [0, "accepted\n"]);
+  const refused = await line(shell, "run --input al");
+  assert.deepEqual([refused.status, refused.out], [0, "use 3 to 20 bytes: a plain letter is one byte\n"]);
   const vectors = await line(shell, "vectors --json");
-  assert.deepEqual(JSON.parse(vectors.out).summary, { artifact: `app/${BUILD_FOLDER}/app.holo`, identitiesVerified: true, vectorsPassed: 1, vectorsTotal: 1 });
-  assert.equal((await line(shell, "test")).out, "1 of 1 vectors passed (app, identities verified)\n", "test is vectors");
+  assert.deepEqual(JSON.parse(vectors.out).summary, { artifact: `app/${BUILD_FOLDER}/app.holo`, identitiesVerified: true, vectorsPassed: 5, vectorsTotal: 5 });
+  assert.equal((await line(shell, "test")).out, "5 of 5 vectors passed (app, identities verified)\n", "test is vectors");
   const inspected = await line(shell, `inspect app/${BUILD_FOLDER}/app.holo --format name`);
   assert.deepEqual([inspected.status, inspected.out], [0, "app\n"]);
   const json = JSON.parse((await line(shell, `inspect app/${BUILD_FOLDER}/app.holo --json`)).out);
