@@ -36,13 +36,13 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
 A rule with few small inputs ships as its complete list of answers, a *.answers file: the last number listed for each
 input, a line end, one digit for each request. No such file ships without a row, of at most 1,024 answers. The gate reads
 LexLean's own typed snapshot of the model, never its text, and proves the model itself on every run, so no other job's skip,
-cache or label stands in. The file is the bytes one theorem states for a text of the model; every digit is the rule's answer
-to its own request; and the other theorem says, for every whole number, that one past the last listed gives the answer of the
-last. That the text asks the rule, each request in its place, is a test, not a proof: with the rule replaced by the place of
-its own request, the text must give the places. A text built to pass that test and still type its answers would pass, so a
-reviewer reads how a new list's text is made. JavaScript a model prints is hand-written: no proof reaches how a browser reads
-it. What stays for review: the reader of the lists, which is counted. `node tools/place.mjs` puts the models' shared files in
-place first (hub-hosts.yml).
+cache or label stands in. Lean proves two things: the file is the bytes one theorem states for a text of the model; and, for
+every whole number, one past the last listed gives the answer of the last. prism-code's evaluator tests two more: every digit
+is the rule's answer to its own request; and the text asks the rule, each request in its place (with the rule replaced by the
+place of its request, the text must give the places). These are tests, not proofs: a text built to pass them and still type
+its answers would pass, so a reviewer reads how a new list's text is made. JavaScript a model prints is hand-written: no
+proof reaches how a browser reads it. The reader of the lists is hand-written too, counted and reviewed. `node
+tools/place.mjs` puts the models' shared files in place first (hub-hosts.yml).
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
 workflow that holds it byte-equal to a fresh projection (which must name the file); its branches are the model's and
@@ -249,10 +249,11 @@ def prism(module, js, given, *args):
     return json.loads(r.stdout.decode("utf-8")) if r.returncode == 0 else None
 
 def proves(root):
-    """Whether prism-code check, run now, proves every theorem of the model at root."""
-    r = subprocess.run(["node", str(pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "bin" / "prism-code.mjs"), "check", "--json"], cwd=ROOT / root, capture_output=True, env={**os.environ, "PRISM_TELEMETRY": "0"})
-    try: return r.returncode == 0 and json.loads(r.stdout.decode("utf-8")).get("ok") is True
+    """Whether prism-code check, run now, proves every theorem of the model in root's app: of that folder, and by no kept build."""
+    r = subprocess.run(["node", str(pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "bin" / "prism-code.mjs"), "check", "--project", "app", "--json"], cwd=ROOT / root, capture_output=True, env={**os.environ, "PRISM_TELEMETRY": "0"})
+    try: said = json.loads(r.stdout.decode("utf-8"))
     except ValueError: return False
+    return r.returncode == 0 and said.get("ok") is True and "reused" not in said["summary"]
 
 def placed(node, module):
     """A typed term, every function in it named with its module."""
@@ -261,14 +262,14 @@ def placed(node, module):
     return {k: {"module": module, **v} if k == "function" else placed(v, module) for k, v in node.items()}
 
 def valued(modules, term, swap=None):
-    """The bytes a closed term has, run by prism-code's evaluator as the whole answer of the model's app; swap gives one function another body."""
+    """The bytes a closed term has, run by prism-code's evaluator as the whole answer of the model's app, whose entry must be App.dispatch; swap gives one function another body."""
     s = json.loads(json.dumps(modules))
     for m in s["modules"]:
         for d in m["semantic"]["declarations"]:
             if (m["name"], d["name"]) == ("App", "dispatch"): d["body"] = term
             if swap and (m["name"], d["name"]) == swap[0]: d["body"] = swap[1]
-    out = prism("src/journey/model-eval.mjs", "m => Buffer.from(m.modelProgram(JSON.parse(require('fs').readFileSync(0, 'utf8'))).dispatch(new Uint8Array())).toString('hex')", s)
-    return None if out is None else bytes.fromhex(out)
+    out = prism("src/journey/model-eval.mjs", "m => { const p = m.modelProgram(JSON.parse(require('fs').readFileSync(0, 'utf8'))); return [p.entry, Buffer.from(p.dispatch(new Uint8Array())).toString('hex')]; }", s)
+    return bytes.fromhex(out[1]) if out and out[0] == "App::dispatch" else None
 
 nat = lambda n: {"kind": "nat", "value": str(n)}
 call = lambda at, args: {"kind": "call", "function": {"module": at[0], "name": at[1]}, "arguments": args}
@@ -322,6 +323,7 @@ def unproved(f, row, checked={}):
         stop = clamp["arguments"][0]
         stop = held.get(tuple(stop["function"].values()), [{}])[0].get("body") if stop["kind"] == "call" and not stop["arguments"] else stop
         if stop != nat(n): return f"{row['larger']} keeps input {i} to another last number than the {n} listed"
+    if valued(snapshot, {"kind": "bytes", "hex": "31"}) != b"1": return f"prism-code cannot run the model {root} from App.dispatch, its app's entry"
     # The rule replaced by one decimal digit of its request's place, ones first: no digit is typed, and each request stands in its place.
     place = nat(0)
     for p, n in zip(judge["parameters"], last): place = {"kind": "add", "left": count("multiply", place, nat(n + 1)), "right": {"kind": "var", "name": p["name"]}}
@@ -330,7 +332,7 @@ def unproved(f, row, checked={}):
     same = lambda given, d: {"kind": "if", "condition": {"kind": "beq", "left": call(rule, [nat(n) for n in given]), "right": nat(d)}, "then_value": {"kind": "bytes", "hex": "31"}, "else_value": {"kind": "bytes", "hex": "30"}}
     agree = valued(snapshot, joined([same(given, d) for given, d in zip(asked, digits)]))
     if agree is None or len(agree) != len(digits): return f"prism-code cannot run {row['rule']} on its requests"
-    if b"0" in agree: at = agree.index(b"0"); return f"says {digits[at]} for {row['rule']}{asked[at]}, and the model does not"
+    if agree != b"1" * len(digits): at = next(i for i, b in enumerate(agree) if b != ord("1")); return f"says {digits[at]} for {row['rule']}{asked[at]}, and the model does not"
     if root not in checked: checked[root] = proves(root)
     return None if checked[root] else f"prism-code check, run here, does not prove {root}"
 

@@ -9,7 +9,7 @@ import { promisify } from "node:util";
 import { copyFileSync, cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { kappa } from "../hash.mjs";
 
 const gate = fileURLToPath(new URL("../../../tools/hub/hosts.py", import.meta.url));
@@ -50,6 +50,8 @@ const good = {
   plain: "(Rule::judge a b)",
   answersMore: "",
   row: (r) => r,
+  app: (source) => source,
+  last: async () => {}, // what is done to the finished project, before the gate reads it
 };
 
 const project = async (t, change) => {
@@ -67,11 +69,13 @@ const project = async (t, change) => {
     + define("object", "", "Bytes", c.text(join2(bytes("1 1\n"), ...c.digits))) + claim("every_answer", "", c.said(bytes(c.states)), "reflexivity{}") + c.answersMore));
   put(src("Larger"), module("Larger", ["Rule"], define("atMost", "most : Nat, n : Nat", "Nat", c.most) + define("breaksLarger", AB, "Bool", `(not (${c.kept} =? ${c.plain}))`)
     + claim("larger_changes_nothing", AB, "((breaksLarger a b) = false)", "linear_arithmetic{definitions: [Rule::judge, atMost, breaksLarger]}", "Quot.sound, propext")));
+  put(src("App"), c.app(readFileSync(join(at, src("App")), "utf8")));
   const toml = readFileSync(join(at, "model/m/app/lexlean.toml"), "utf8"), listed = toml.replace('entrypoints = ["src/App.lex.tex"]', 'entrypoints = ["src/Answers.lex.tex", "src/App.lex.tex", "src/Larger.lex.tex"]');
   assert.notEqual(listed, toml);
   put("model/m/app/lexlean.toml", listed);
   await run(process.execPath, [tool, "lock", "--json"], join(at, "model/m")).catch((e) => assert.fail(e.stdout));
   put(FILE, c.file);
+  await c.last({ at, put, model: join(at, "model/m") });
   const row = c.row(`[[host]]\nfile = "${FILE}"\ngenerated = true\nfrom = "model/m/app/src/Answers.lex.tex"\ntheorem = "Answers.every_answer"\nlarger = "Larger.larger_changes_nothing"\nrule = "Rule.judge"\nkappa = "${kappa(new TextEncoder().encode(c.file))}"\n`);
   mkdirSync(join(at, "tools/hub"), { recursive: true });
   copyFileSync(gate, join(at, SELF));
@@ -87,6 +91,21 @@ const project = async (t, change) => {
 const by = (says) => new RegExp(`^UNPROVED ${FILE.replace(".", "\\.")}: .*${says}`, "m");
 const both = (s) => ({ file: s, states: s });
 const swapRow = (a, b) => ({ row: (r) => { assert.ok(r.includes(a)); return r.replace(a, b); } });
+const swap = (text, a, b) => { assert.equal(text.split(a).length, 2, a); return text.replace(a, () => b); };
+// An app that answers from another function than App.dispatch, which says what the gate would read of a right list.
+const elsewhere = (source) => swap(swap(source, "\\importmodule{", "\\importmodule{Rule}\n\\importmodule{"), "theorem{", `${define("other", "request : Bytes", "Bytes", `(if ((Rule::judge 0 0) =? 0) then ${bytes("1 1\n0123")} else ${bytes("1111")})`)}theorem{`).replace('entryRoot := "PrismM.App.dispatch"', 'entryRoot := "PrismM.App.other"');
+const FALSE = claim("wrong", "", "((object) = 0x31)", "reflexivity{}");
+// The record a passing build leaves beside a model, written here for a model that no build judged.
+const kept = async ({ model }) => {
+  const { buildKeys, keepModel } = await import(pathToFileURL(join(process.env.PRISM_CODE_DIR, "src/journey/build-cache.mjs")));
+  assert.ok(keepModel(join(model, "app"), buildKeys(model, join(model, "app"), { salt: "sources=true" }).model, { snapshotBytes: Buffer.from("{}"), proof: {}, theorems: [] }));
+};
+// A second project above app/, all of it true, where prism-code looks first.
+const above = async ({ model, put }) => {
+  for (const f of ["language", "src", "view", "lake-manifest.json", "lakefile.toml", "lean-toolchain", "lexlean.lock", "lexlean.toml"]) cpSync(join(model, "app", f), join(model, f), { recursive: true });
+  put("model/m/src/Answers.lex.tex", swap(readFileSync(join(model, "src/Answers.lex.tex"), "utf8"), FALSE, ""));
+  await run(process.execPath, [tool, "lock", "--project", ".", "--json"], model).catch((e) => assert.fail(e.stdout));
+};
 const refused = {
   "with no row": [{ row: () => "" }, /^MISSING {2}web\/rule\.answers: a list of answers ships only with a row/m],
   "with no theorem named": [swapRow('theorem = "Answers.every_answer"\n', ""), by("names its theorem")],
@@ -110,13 +129,16 @@ const refused = {
   "whose other theorem swaps two inputs": [{ plain: "(Rule::judge b a)" }, by("does not say that Rule\\.judge answers the same")],
   "whose other theorem stops at another number": [{ kept: "(Rule::judge (atMost 1 a) (atMost 2 b))" }, by("keeps input 2 to another last number than the 1 listed")],
   "whose other theorem keeps nothing": [{ most: "(if (most <=? n) then n else n)" }, by("does not keep input 1 to a last number")],
+  "whose app answers from another function than App.dispatch": [{ ...both("1 1\n3322"), text: () => bytes("1 1\n3322"), app: elsewhere }, by("from App.dispatch, its app's entry")],
+  "whose false model has a kept build beside it": [{ answersMore: FALSE, last: kept }, by("prism-code check, run here, does not prove model/m")],
   "whose rule is not whole numbers to a whole number": [swapRow("Rule.judge", "Larger.breaksLarger"), by("is not 2 whole numbers to a whole number")],
 };
 const proved = {
   "with every condition met is accepted": [{}, null],
   "whose rule changes past the last number listed is refused": [{ rule: `(if (b =? 5) then 2 else ${good.rule})` }, by("prism-code check, run here, does not prove model/m")],
   "whose text is not the bytes it states is refused": [{ text: (whole) => `(if ((Rule::judge 0 0) =? 3) then 0x31 else ${whole})` }, by("prism-code check, run here, does not prove model/m")],
-  "beside a false theorem in the same model is refused": [{ answersMore: claim("wrong", "", "((object) = 0x31)", "reflexivity{}") }, by("prism-code check, run here, does not prove model/m")],
+  "beside a false theorem in the same model is refused": [{ answersMore: FALSE }, by("prism-code check, run here, does not prove model/m")],
+  "whose false model has a true one in the folder above is refused": [{ answersMore: FALSE, last: above }, by("prism-code check, run here, does not prove model/m")],
 };
 describe("a rule's list of answers", { concurrency: 4, skip: tool ? false : "PRISM_CODE_DIR names no prism-code" }, () => {
   for (const [name, [change, says]] of [...Object.entries(refused).map(([n, c]) => [`a list ${n} is refused`, c]), ...Object.entries(proved).map(([n, c]) => [`Lean: a list ${n}`, c])]) test(name, async (t) => {
