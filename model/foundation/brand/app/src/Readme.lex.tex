@@ -47,13 +47,13 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons (text "<p align=\"center\">")
   (cons (text "<picture>")
   (cons (text "  <source media=\"(prefers-color-scheme: dark)\" srcset=\"model/foundation/brand/generated/Hologram_Banner_White.svg\">")
-  (cons (text "  <img alt=\"Hologram\" src=\"model/foundation/brand/generated/Hologram_Banner_Black.svg\" width=\"655\">")
+  (cons (text "  <img alt=\"Hologram\" src=\"model/foundation/brand/generated/Hologram_Banner_Black.svg\" width=\"1012\">")
   (cons (text "</picture>")
   (cons (text "</p>")
   (cons 0x
   (cons (text "<div align=\"center\">")
   (cons 0x
-  (cons (text "<h2>Next-gen open virtual infrastructure for self-verifying intelligence.</h2>")
+  (cons (text "<h2>What if you could check your computer, instead of trusting it?</h2>")
   (cons 0x
   (cons (text "</div>")
   (cons 0x
@@ -75,18 +75,14 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "<p align=\"center\"><img src=\"model/foundation/brand/generated/Hologram_Readme_Demo.svg\" alt=\"Creating a Hologram app and proving it with prism-code\" width=\"760\"></p>")
   (cons 0x
-  (cons (text "**Hologram** is a computer that opens in a browser tab: apps, files, a terminal, Linux, and Q, an AI agent. There is nothing to install.")
+  (cons (text "Every app in Hologram is named by a fingerprint of its contents, shown as \u03ba. Change one byte, and the name no longer matches. The main rules for what an app may do are written so that a computer can prove them.")
   (cons 0x
-  (cons (text "The line at the top is the aim: open infrastructure you run on your own devices, where every app and file is named by its \u03ba, the BLAKE3 hash of its bytes, and anyone can check the rules marked as proved. Change one byte and the name no longer fits.")
-  (cons 0x
-  (cons (text "Hologram is early, not yet a product.")
-  (cons 0x
-  (cons (text "Its rules are written as models in LexLean, a language whose claims a computer can check. Lean, a proof checker, proves the claims marked as proved.")
+  (cons (text "**Hologram** is a computer that opens in a browser tab, with apps, files, a terminal, Linux and Q, an AI agent. There is nothing to install. It is early, not yet a finished product.")
   (cons 0x
   (cons (text "## Try it")
   (cons 0x
   (cons (around (text "1. Open [gethologram.ai/space.html](") (spaceAddress) (text ") and choose **New Project**."))
-  (cons (text "2. In the terminal, type `prism-code init`. It writes a starter app. `prism-code` is the tool that builds and checks Hologram apps.")
+  (cons (text "2. In the terminal, type `prism-code init`. It makes a starter app. `prism-code` is the tool that builds and checks Hologram apps.")
   (cons 0x
   (cons (text "Linux opens on a page of its own, the [System Console](https://gethologram.ai/console.html).")
   (cons 0x
@@ -99,36 +95,36 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "In Windows PowerShell, write `curl.exe` instead of `curl`.")
   (cons 0x
-  (cons (text "`verify` proves the app's claims again from the model it carries. It cannot say that this is the file you meant to get: for that, compare its \u03ba with one from someone you trust.")
+  (cons (text "`verify` reads the rules carried in the file and proves them again on your computer. It cannot tell you that this is the file you meant to get. For that, compare its \u03ba with one from someone you trust.")
   (cons 0x
   (cons (text "## How it is checked")
   (cons 0x
   (cons (text "| Part | What it does | Checked |")
   (cons (text "| --- | --- | --- |")
-  (nil Bytes))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
 
 definition{name: readmeRest, parameters: [], result: (List Bytes),
   body:
   (cons 0x
-  (cons (text "\"Proved\" covers a rule as it is written. The browser code around the rules is tested, not proved. Some proved rules are not connected to the browser code yet. Each page linked as \"Rules proved\" gives the exact statements and marks what is still open. It does not say whether the browser code uses a rule yet.")
+  (cons (text "\"Proved\" means that a computer has checked the rule exactly as it is written. The rules are written in LexLean, a language made for this, and checked by Lean, a program that checks proofs. The browser code around the rules is tested, not proved, and some proved rules are not connected to it yet. Each \"Rules proved\" page gives the exact statements and marks what is still open. It does not say whether the browser code uses a rule yet.")
   (cons 0x
-  (cons (text "On the Agents page, how Q reads your words and many features are marked open: tested or measured, not proved.")
+  (cons (text "For agents, much is still open: how Q reads your words and many of its features are tested or measured, not proved. Q is still being changed to use only what you allow.")
   (cons 0x
-  (cons (text "Much of Hologram's own code is still written by hand, and some of it still makes decisions of its own. A check counts it on every change; [the rule](GOVERNANCE.md#g1-hologram-is-written-in-lexlean) is that the count may only fall. Q is still being changed to use only what you allow.")
+  (cons (text "Much of Hologram's own code is still written by hand, and some of it still makes decisions of its own. A check counts it on every change, and [the rule](GOVERNANCE.md#g1-hologram-is-written-in-lexlean) is that the count may only fall.")
   (cons 0x
-  (cons (text "You still have to trust your browser and device, that hand-written code, `prism-code`, Lean's proof checker, and whoever gave you the \u03ba. See the [known limits](hosts/web/README.md#known-limits).")
+  (cons (text "So you still have to trust your browser and device, that hand-written code, `prism-code`, Lean, and whoever gave you the \u03ba. See the [known limits](hosts/web/README.md#known-limits).")
   (cons 0x
   (cons (text "## Find your way")
   (cons 0x
-  (cons (text "`model/` holds the rules, `hosts/` the code that carries them out, `services/` the websites and servers, `deploy/` releases and hosting, `tools/` the generators and checks, `docs/` the [documents](docs/README.md).")
+  (cons (text "`model/` holds the rules, `hosts/` the code that carries them out, `services/` the websites and servers, `deploy/` releases and hosting, `tools/` the generators and checks, and `docs/` the [documents](docs/README.md).")
+  (cons 0x
+  (cons (text "Earlier projects are kept in [Hologram Labs](https://github.com/hologram-labs).")
   (cons 0x
   (cons (text "## Contribute")
   (cons 0x
   (cons (text "Bug reports and pull requests are welcome. Start with [Contributing](.github/CONTRIBUTING.md). [Governance](GOVERNANCE.md) names the owner and holds the rules.")
   (cons 0x
-  (cons (text "## Security")
-  (cons 0x
-  (cons (text "Found a security fault? Report it privately, never in an issue: [Security](SECURITY.md).")
+  (cons (text "Found a security problem? Report it privately, never in an issue: [Security](SECURITY.md).")
   (cons 0x
   (cons (text "## Licence")
   (cons 0x
@@ -248,7 +244,7 @@ definition{name: securityFile, parameters: [], result: Bytes, body: (joined (sec
 
 definition{name: contributingFile, parameters: [], result: Bytes, body: (joined (contributingLines))}
 
-theorem{name: RDM_01_the_readme_has_this_many_lines, parameters: [], statement: (((lineCount (readmeTop)) + ((lineCount (rows (parts))) + (lineCount (readmeRest)))) = 92), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: RDM_01_the_readme_has_this_many_lines, parameters: [], statement: (((lineCount (readmeTop)) + ((lineCount (rows (parts))) + (lineCount (readmeRest)))) = 88), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: RDM_02_a_model_prints_rules_proved_and_its_own_register, parameters: [called : Bytes, does : Bytes, folder : Bytes], statement: ((row (record Part {called := called, does := does, host := false, folder := folder})) = (around (around (text "| ") called (text " | ")) (around does (text " | ") (around (text "[Rules proved](model/") folder (text "/CONFORMANCE.md)"))) (text " |"))), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 

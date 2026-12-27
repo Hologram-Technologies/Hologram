@@ -1,13 +1,13 @@
 <p align="center">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="model/foundation/brand/generated/Hologram_Banner_White.svg">
-  <img alt="Hologram" src="model/foundation/brand/generated/Hologram_Banner_Black.svg" width="655">
+  <img alt="Hologram" src="model/foundation/brand/generated/Hologram_Banner_Black.svg" width="1012">
 </picture>
 </p>
 
 <div align="center">
 
-<h2>Next-gen open virtual infrastructure for self-verifying intelligence.</h2>
+<h2>What if you could check your computer, instead of trusting it?</h2>
 
 </div>
 
@@ -29,18 +29,14 @@
 
 <p align="center"><img src="model/foundation/brand/generated/Hologram_Readme_Demo.svg" alt="Creating a Hologram app and proving it with prism-code" width="760"></p>
 
-**Hologram** is a computer that opens in a browser tab: apps, files, a terminal, Linux, and Q, an AI agent. There is nothing to install.
+Every app in Hologram is named by a fingerprint of its contents, shown as κ. Change one byte, and the name no longer matches. The main rules for what an app may do are written so that a computer can prove them.
 
-The line at the top is the aim: open infrastructure you run on your own devices, where every app and file is named by its κ, the BLAKE3 hash of its bytes, and anyone can check the rules marked as proved. Change one byte and the name no longer fits.
-
-Hologram is early, not yet a product.
-
-Its rules are written as models in LexLean, a language whose claims a computer can check. Lean, a proof checker, proves the claims marked as proved.
+**Hologram** is a computer that opens in a browser tab, with apps, files, a terminal, Linux and Q, an AI agent. There is nothing to install. It is early, not yet a finished product.
 
 ## Try it
 
 1. Open [gethologram.ai/space.html](https://gethologram.ai/space.html) and choose **New Project**.
-2. In the terminal, type `prism-code init`. It writes a starter app. `prism-code` is the tool that builds and checks Hologram apps.
+2. In the terminal, type `prism-code init`. It makes a starter app. `prism-code` is the tool that builds and checks Hologram apps.
 
 Linux opens on a page of its own, the [System Console](https://gethologram.ai/console.html).
 
@@ -53,7 +49,7 @@ npx prism-code@latest verify app.holo
 
 In Windows PowerShell, write `curl.exe` instead of `curl`.
 
-`verify` proves the app's claims again from the model it carries. It cannot say that this is the file you meant to get: for that, compare its κ with one from someone you trust.
+`verify` reads the rules carried in the file and proves them again on your computer. It cannot tell you that this is the file you meant to get. For that, compare its κ with one from someone you trust.
 
 ## How it is checked
 
@@ -67,25 +63,25 @@ In Windows PowerShell, write `curl.exe` instead of `curl`.
 | Browser code | Carries out those decisions where it is connected to them | [Tested](hosts/web/README.md) |
 | Desktop app | The same, in its own window | [Tested](hosts/desktop/README.md) |
 
-"Proved" covers a rule as it is written. The browser code around the rules is tested, not proved. Some proved rules are not connected to the browser code yet. Each page linked as "Rules proved" gives the exact statements and marks what is still open. It does not say whether the browser code uses a rule yet.
+"Proved" means that a computer has checked the rule exactly as it is written. The rules are written in LexLean, a language made for this, and checked by Lean, a program that checks proofs. The browser code around the rules is tested, not proved, and some proved rules are not connected to it yet. Each "Rules proved" page gives the exact statements and marks what is still open. It does not say whether the browser code uses a rule yet.
 
-On the Agents page, how Q reads your words and many features are marked open: tested or measured, not proved.
+For agents, much is still open: how Q reads your words and many of its features are tested or measured, not proved. Q is still being changed to use only what you allow.
 
-Much of Hologram's own code is still written by hand, and some of it still makes decisions of its own. A check counts it on every change; [the rule](GOVERNANCE.md#g1-hologram-is-written-in-lexlean) is that the count may only fall. Q is still being changed to use only what you allow.
+Much of Hologram's own code is still written by hand, and some of it still makes decisions of its own. A check counts it on every change, and [the rule](GOVERNANCE.md#g1-hologram-is-written-in-lexlean) is that the count may only fall.
 
-You still have to trust your browser and device, that hand-written code, `prism-code`, Lean's proof checker, and whoever gave you the κ. See the [known limits](hosts/web/README.md#known-limits).
+So you still have to trust your browser and device, that hand-written code, `prism-code`, Lean, and whoever gave you the κ. See the [known limits](hosts/web/README.md#known-limits).
 
 ## Find your way
 
-`model/` holds the rules, `hosts/` the code that carries them out, `services/` the websites and servers, `deploy/` releases and hosting, `tools/` the generators and checks, `docs/` the [documents](docs/README.md).
+`model/` holds the rules, `hosts/` the code that carries them out, `services/` the websites and servers, `deploy/` releases and hosting, `tools/` the generators and checks, and `docs/` the [documents](docs/README.md).
+
+Earlier projects are kept in [Hologram Labs](https://github.com/hologram-labs).
 
 ## Contribute
 
 Bug reports and pull requests are welcome. Start with [Contributing](.github/CONTRIBUTING.md). [Governance](GOVERNANCE.md) names the owner and holds the rules.
 
-## Security
-
-Found a security fault? Report it privately, never in an issue: [Security](SECURITY.md).
+Found a security problem? Report it privately, never in an issue: [Security](SECURITY.md).
 
 ## Licence
 
