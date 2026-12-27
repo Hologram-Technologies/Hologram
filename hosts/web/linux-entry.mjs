@@ -36,6 +36,40 @@ export const IMAGES = Object.freeze({
   }),
 });
 
+const HERE = "What Linux had saved on its disk is here. The shared folder is as it was at the last sleep. Programs that were open have closed.";
+/** What a person is told when Linux was started from its disk though it had slept: by the engine's words, or a number. */
+export const FROM_DISK = Object.freeze({
+  "disk changed": "Linux was started fresh. Files already on its disk are here. Programs that were open have closed, and files Linux had not finished writing are lost.",
+  "last sleep lost": "Linux was started without its last sleep, which could not be read. The files on its disk are here. Files in the shared folder from that sleep cannot be opened now.",
+  "sleep incomplete": "Linux was started without its last sleep. Files on its disk and in the shared folder are here. Programs that were open have closed.",
+  20: `Linux was started from its disk, because its last sleep was made by another version of Hologram. ${HERE}`,
+  21: `Linux was started from its disk, because this computer was restarted after its last sleep. ${HERE}`,
+  22: `Linux was started from its disk, because Hologram could not tell whether this computer was restarted after its last sleep. ${HERE}`,
+});
+/** The refusals by number (hologram-hv's `hvSay`), each with what is added only when "Start without it" is offered. */
+export const REFUSED = Object.freeze([
+  ["Linux could not start on this computer. If it happens again, restart Hologram."],
+  ["This window may not use the Linux machine."],
+  ["Linux is still starting or going to sleep. Try again in a moment."],
+  [], // the app's own words: each system's setting has its own name
+  ["Your Linux files could not be opened. Nothing was changed."],
+  ["Hologram could not write to its folder on this computer. Check that there is free space."],
+  ["The Linux that was downloaded is not the one this version of Hologram names, so it was not used."],
+  ["This Linux runs without Hologram's helper, so this is not available here."],
+  ["Linux was not started, because files it had saved on its disk are missing. Trying again will not bring them back. You can make another Linux; nothing of this one is deleted."],
+  ["The last save of Linux's disk is damaged or was removed, so it was not started. Nothing was changed."],
+  ["Linux could not save its last changes. Free some space on this computer."],
+  ["This Linux was made from another version, so it was not opened. Nothing was changed, and your files are still stored on this computer."],
+  ["Linux's last sleep cannot be read, so it was not started. Nothing was changed.", "If you start without it, the files on Linux's disk are used. Open programs are lost, and files in the shared folder from that sleep cannot be opened now. What is left of that sleep is kept."],
+  ["A part of Linux's last sleep is missing, so it was not started. Nothing was changed.", "If you start without it, your files on its disk and in the shared folder are used. Open programs are lost. The old sleep is kept."],
+  ["Linux stopped, because a part of its last sleep is missing.", "If you start without it, your files on its disk and in the shared folder are used. Open programs are lost, and so are files Linux had not finished writing. The old sleep is kept."],
+  ["Linux's last sleep cannot be read right now, so it was not started. Nothing was changed."],
+  ["Linux's last sleep still cannot be read.", "You can try again, or start without it. Open programs are then lost, and files in the shared folder may be. The sleep is kept."],
+  ["This Linux went to sleep with another version of Hologram, so it was not woken."],
+  ["Linux could not be downloaded. Check the connection."],
+  ["This Linux was last used with a newer Hologram, so it was not started. Nothing was changed. Update Hologram to open it."],
+]);
+
 /** The image for what was kept: the one named, when it is one of IMAGES; otherwise Alpine. */
 export function imageOf(chosen) {
   return typeof chosen === "string" && Object.hasOwn(IMAGES, chosen) ? chosen : "alpine";
@@ -172,9 +206,15 @@ export async function sizeAsked(ask) {
   return whole ? { processors: size.processors, memoryMiB: size.memoryMiB } : null;
 }
 
-/** One plain sentence for a refusal (the app names them: machine.grant, machine.busy, machine.call, machine.failed). */
+/** The steps (`hvSayStep`) that offer another try, and those that offer a start without the sleep. */
+const AGAIN = Object.freeze([1, 2]), WITHOUT = Object.freeze([2, 4]);
+/** The plain words for a refusal: by its number where the app gives one (`said`), else by its name. */
 export function refusalWords(error) {
   const code = error?.code ?? "";
+  if (error?.said) {
+    const [number, step] = error.said, [words, without] = REFUSED[number] ?? REFUSED[0];
+    return [words ?? error.message, WITHOUT.includes(step) ? without : null, `(Code: ${code})`].filter(Boolean).join(" ");
+  }
   if (code === "machine.grant") return "This window may not use the Linux machine.";
   if (code === "machine.busy") return "Linux is still starting or going to sleep. Try again in a moment.";
   const why = typeof error === "string" ? error : error?.message ?? error?.reason ?? "";
@@ -338,12 +378,13 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   };
   const share = ({ stage, done = 0, total = 0 } = {}) => ((stage === "boot" || stage === "disk") && total > 0 ? Math.min(1, Math.max(0, done / total)) : null);
 
-  const refuse = (words) => {
+  const refuse = (words, step = 1) => {
     state.reason = words;
     phase("refused");
     const row = el("div", { className: "linux-row" });
     row.append(
-      el("button", { type: "button", textContent: "Try again", onclick: enter }),
+      ...(AGAIN.includes(step) ? [el("button", { type: "button", textContent: "Try again", onclick: () => enter() })] : []),
+      ...(WITHOUT.includes(step) ? [el("button", { type: "button", textContent: "Start without it", onclick: () => enter({ withoutSleep: true }) })] : []),
       el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); phase("idle"); hide(); } }),
     );
     note(words, row);
@@ -377,7 +418,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     return yes ? [...image.allow] : [];
   };
 
-  const enter = async () => {
+  const enter = async ({ withoutSleep = false } = {}) => {
     if (state.phase === "waking" || state.phase === "linux") return;
     state.reason = "";
     phase("waking");
@@ -402,7 +443,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       // would come up as whatever the app has, under the wrong name.
       const record = await manifest(undefined, image.manifest);
       if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
-      machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, width, height, allow, memory: sized?.memoryMiB, vcpus: sized?.processors });
+      machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, withoutSleep, width, height, allow, memory: sized?.memoryMiB, vcpus: sized?.processors });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       // A machine that was already running keeps the screen it had: it is asked for this page's, so a screen sized
       // for another page (a narrower pane) is never drawn stretched over this one.
@@ -420,10 +461,17 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       askedSize = `${width}x${height}`;
       watch();
       phase("linux");
+      // Linux had slept here and was not woken: said over its starting screen, and gone at a click or after a while.
+      if (machine.fresh) {
+        const told = el("div", { className: "linux-note", onclick: () => told.remove() });
+        told.append(el("p", { textContent: FROM_DISK[machine.fresh] ?? FROM_DISK["disk changed"] }));
+        layer.append(told);
+        setTimeout(() => told.remove(), 12_000);
+      }
       if (broken) unseen(broken);
     } catch (error) {
       if (state.phase !== "waking") return;
-      refuse(refusalWords(error));
+      refuse(refusalWords(error), error?.said?.[1]);
     }
   };
 
