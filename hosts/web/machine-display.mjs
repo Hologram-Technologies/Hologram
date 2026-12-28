@@ -216,6 +216,9 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
   const key = (down) => (event) => {
     const code = KEYCODES[event.code] ?? KEYCODES[CODE_OF_KEY[event.key] ?? (/^[a-z]$/i.test(event.key) ? `Key${event.key.toUpperCase()}` : /^\d$/.test(event.key) ? `Digit${event.key}` : "")];
     if (code === undefined) return;
+    // Alt+F4 closes the window that shows Linux, never a program in Linux: what is held is let go, and the key is left
+    // to the window. With Ctrl it is Linux's own (Ctrl+Alt+F4, and AltGr, which Windows tells as Ctrl and Alt).
+    if (down && code === KEYCODES.F4 && event.altKey && !event.ctrlKey) return letGo();
     event.preventDefault();
     // A key that says Shift, Ctrl or Alt is held, without that key's own press having come (on-screen and
     // some mobile keyboards, typed-in text), is sent inside a press and release of it, so "(" is not "9".

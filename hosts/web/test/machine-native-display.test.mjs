@@ -558,6 +558,36 @@ test("leaving the window with nothing held sends nothing", (t) => {
   assert.deepEqual(sent, []);
 });
 
+test("Alt+F4 is the window's: Linux gets no F4, Alt is let go before the window can close, and the next letter is right", (t) => {
+  const { sent, tell } = handsOn(t);
+  for (const [alt, code] of [["AltLeft", 56], ["AltRight", 100]]) {
+    const kept = [], press = (name, event) => tell(name, { ...event, preventDefault: () => kept.push(`${name} ${event.code}`) });
+    press("keydown", { code: alt, key: "Alt", altKey: true });
+    sent.length = kept.length = 0;
+    press("keydown", { code: "F4", key: "F4", altKey: true });
+    press("keydown", { code: "F4", key: "F4", altKey: true, repeat: true });
+    assert.deepEqual(kept, [], "the key is left to the window");
+    assert.deepEqual(sent, [[[0, 1, code, 0], [0, 0, 0, 0]]], "Alt up at once, and once");
+    // The window did not close after all: the releases put nothing down, and a letter comes alone.
+    press("keyup", { code: "F4", key: "F4", altKey: true });
+    press("keyup", { code: alt, key: "Alt" });
+    press("keydown", { code: "KeyA", key: "a" });
+    press("keyup", { code: "KeyA", key: "a" });
+    assert.deepEqual(sent.flat().filter(([, type, , value]) => type === 1 && value), [[0, 1, 30, 1]]);
+  }
+});
+
+test("F4 alone, F4 before Alt, and Ctrl+Alt+F4 are Linux's", (t) => {
+  const { sent, tell } = handsOn(t), down = (code, more = {}) => tell("keydown", { code, key: code, ...more });
+  down("F4");
+  down("AltLeft", { key: "Alt", altKey: true });
+  tell("blur");
+  down("ControlLeft", { key: "Control", ctrlKey: true });
+  down("AltLeft", { key: "Alt", ctrlKey: true, altKey: true });
+  down("F4", { ctrlKey: true, altKey: true });
+  assert.deepEqual(sent.flat().filter(([, type, , value]) => type === 1 && value).map(([, , code]) => code), [62, 56, 29, 56, 62]);
+});
+
 test("a view that stops lets go of what is held before it stops listening", (t) => {
   const { sent, tell, view } = handsOn(t);
   tell("keydown", { code: "ShiftLeft", key: "Shift", shiftKey: true });
