@@ -21,7 +21,7 @@
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
-use std::sync::{Arc, Condvar, Mutex};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard};
 use std::time::{Duration, Instant};
 
 use serde_json::{json, Value};
@@ -457,6 +457,23 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     Ok((id, h))
 }
 
+/// Whether a page's call may reach its machine. Any call wakes a machine that sleeps, and once the window closes none
+/// may: a key let go just after Alt+F4 would start Linux again and hold the window until the limit.
+pub fn may_call(asleep: bool, closing: bool) -> bool {
+    !(asleep && closing)
+}
+
+/// The machine, held for one call. Both facts are read once it is held: a call that waited while the sleep was made
+/// finds the machine asleep. A window that began to close never stops closing, so `closing` is only ever set.
+fn for_call<'a, M>(machine: &'a Mutex<M>, asleep: impl Fn(&M) -> bool, closing: &Mutex<Option<Instant>>) -> Result<MutexGuard<'a, M>, Failure> {
+    let held = machine.lock().unwrap();
+    if may_call(asleep(&held), closing.lock().unwrap_or_else(|e| e.into_inner()).is_some()) {
+        Ok(held)
+    } else {
+        Err(fail("machine.closing", "Hologram is closing"))
+    }
+}
+
 /// Runs `work` on the machine `body` names, off the page's thread (a wake or a sleep takes seconds).
 async fn with<R: Runtime, T: Send + 'static>(
     app: AppHandle<R>,
@@ -467,7 +484,7 @@ async fn with<R: Runtime, T: Send + 'static>(
     let own = own(&webview);
     let (id, h) = handle(&app, &body, own)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let mut m = h.lock().unwrap();
+        let mut m = for_call(&h, |m| m.state() == "asleep", &app.state::<Machines>().closing)?;
         work(&mut m, own, &body).map(|t| (id, t))
     })
     .await
@@ -1169,6 +1186,25 @@ mod tests {
         assert!(hold_closing(1, None, false) && hold_closing(3, s(44), false), "one awake: it is held");
         assert!(!hold_closing(1, s(45), false), "past the limit: it closes");
         assert!(hold_closing(1, s(2), true) && !hold_closing(1, s(3), true), "a double click changes nothing, a later press ends it");
+    }
+
+    #[test]
+    fn a_closing_window_lets_no_call_wake_a_machine() {
+        assert!(!may_call(true, true), "asleep, and the window closes: refused");
+        assert!(may_call(true, false) && may_call(false, true) && may_call(false, false), "every other call goes on");
+    }
+
+    #[test]
+    fn a_call_that_waited_while_the_sleep_was_made_is_refused() {
+        let (machine, closing) = (Arc::new(Mutex::new("awake")), Arc::new(Mutex::new(None)));
+        let mut held = machine.lock().unwrap();
+        let (m, c) = (machine.clone(), closing.clone());
+        let call = std::thread::spawn(move || for_call(&m, |m| *m == "asleep", &c).map(|_| ()).is_err());
+        std::thread::sleep(Duration::from_millis(100)); // the call waits for the machine by now, asked before the close
+        *closing.lock().unwrap() = Some(Instant::now());
+        *held = "asleep";
+        drop(held);
+        assert!(call.join().unwrap(), "it does not wake the machine");
     }
 
     #[test]

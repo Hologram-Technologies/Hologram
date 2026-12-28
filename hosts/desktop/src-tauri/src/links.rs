@@ -6,7 +6,7 @@
 // only: the first is how the person's system starts or reaches this app, the second is never seen outside its webview.
 use tauri::Url;
 
-const HOME: &str = "/agents.html";
+const HOME: &str = "/index.html";
 
 /// The page a link names on `home`'s origin, or None when it is not a hologram: link to a page of that origin.
 pub fn page_of(link: &str, home: &Url) -> Option<Url> {
@@ -37,10 +37,10 @@ mod tests {
     #[test]
     fn a_hologram_link_opens_hologram_s_page_its_home_when_it_names_none_and_nothing_outside_hologram() {
         for o in ["https://gethologram.ai", "http://hologram.localhost", "hologram://localhost"] {
-            let home: Url = format!("{o}/agents.html").parse().unwrap();
+            let home: Url = format!("{o}/index.html").parse().unwrap();
             let page = |l: &str| page_of(l, &home).map(|u| u.to_string());
-            assert_eq!(page("hologram://open").as_deref(), Some(format!("{o}/agents.html").as_str()), "{o}");
-            assert_eq!(page("hologram://open/").as_deref(), Some(format!("{o}/agents.html").as_str()), "{o}");
+            assert_eq!(page("hologram://open").as_deref(), Some(format!("{o}/index.html").as_str()), "{o}");
+            assert_eq!(page("hologram://open/").as_deref(), Some(format!("{o}/index.html").as_str()), "{o}");
             assert_eq!(page("hologram://open/agents.html?project=abc#x").as_deref(), Some(format!("{o}/agents.html?project=abc#x").as_str()), "{o}");
             assert_eq!(page("hologram://space.html").as_deref(), Some(format!("{o}/space.html").as_str()), "{o}");
             assert_eq!(page("hologram://open//evil.example/x").as_deref(), Some(format!("{o}/evil.example/x").as_str()), "a doubled slash stays a path of Hologram's: {o}");

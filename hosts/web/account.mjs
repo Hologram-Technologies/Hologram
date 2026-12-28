@@ -180,7 +180,7 @@ const presenceOf = (key) => ({ rp: location.hostname, origin: location.origin, k
  * the account it starts may open without asking a second time (opened).
  */
 async function newPasskey(name) {
-  if (location.protocol !== "https:") throw err("account.insecure", "Accounts need a secure page (https).");
+  if (location.protocol !== "https:") throw err("account.insecure", "Accounts don't work in this version yet. Choose Continue as guest.");
   const credential = await navigator.credentials.create({ publicKey: creationOptions(name) });
   // A browser that cannot show the new passkey's authenticator data leaves it unconfirmed: the account then opens by a
   // signed unlock (signIn), a second prompt, rather than on trust.

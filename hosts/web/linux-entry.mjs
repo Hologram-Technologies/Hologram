@@ -75,27 +75,18 @@ export function imageOf(chosen) {
   return typeof chosen === "string" && Object.hasOwn(IMAGES, chosen) ? chosen : "alpine";
 }
 
-/** The free storage, in GB, a device needs before Ubuntu is chosen for it: its disk as published, room to grow, and a sleep. */
-export const UBUNTU_ROOM_GIB = 16;
-/** The processors the published Ubuntu image runs on, as an app may name them. */
-const UBUNTU_ARCH = Object.freeze(["x86_64", "x64", "amd64"]);
-
 /**
  * The image a device starts when its person has chosen none: a name of IMAGES. First match wins:
  *   chosen   the person's own choice, always;
  *   held     a machine this device has had (the ids the app lists, whether or not one is asleep now): its image,
  *            Alpine's first, so a person who ran one stays on it and is never moved to one nobody asked for;
- *   size     the fleet kernel's `size` word's answer for this device ({ name }), and storageFreeGiB its free storage:
- *            Ubuntu when the size is medium or large, at least UBUNTU_ROOM_GIB are free and the processor is
- *            x86-64 (`arch`: the Ubuntu image is published for that one only); otherwise Alpine.
- * A fact that was not read counts on the small side: an unknown size, free storage or processor gives Alpine.
+ *   otherwise Alpine: Ubuntu starts only for a person who chose it or has one here.
  */
-export function imageFor({ chosen, held, size, storageFreeGiB, arch } = {}) {
+export function imageFor({ chosen, held } = {}) {
   if (typeof chosen === "string" && Object.hasOwn(IMAGES, chosen)) return chosen;
   const ids = Array.isArray(held) ? held : [];
   for (const name of Object.keys(IMAGES)) if (ids.includes(IMAGES[name].id)) return name;
-  const roomy = size?.name === "medium" || size?.name === "large";
-  return roomy && UBUNTU_ARCH.includes(arch) && Number.isFinite(storageFreeGiB) && storageFreeGiB >= UBUNTU_ROOM_GIB ? "ubuntu" : "alpine";
+  return "alpine";
 }
 
 /**
@@ -112,24 +103,19 @@ export function machinesHeld(listed) {
 }
 
 /**
- * The image for this device, decided once and kept (`store` is localStorage's shape): the person's choice when there
- * is one, else what was decided before, else imageFor's answer from the app's facts, kept so it never changes by
- * itself afterwards. `bridge.list()` names the machines held and `bridge.device()` the device; `sizeOf(bridge)` is
- * sizeHere. Anything that cannot be read is left unread, which gives Alpine; that answer is not kept, so a later
- * start with the facts present decides properly.
+ * The image for this device (`store` is localStorage's shape): the person's choice when there is one, else what was
+ * decided before, else the machine held here (`bridge.list()` names them), kept so it never changes by itself
+ * afterwards, else Alpine. With no machine here, or a list that cannot be read, nothing is kept.
  */
-export async function imageHere(bridge, sizeOf, store) {
+export async function imageHere(bridge, store) {
   const read = (key) => { try { const v = store?.getItem(key); return typeof v === "string" && Object.hasOwn(IMAGES, v) ? v : null; } catch { return null; } };
   const before = read(IMAGE) ?? read(IMAGE_AUTO);
   if (before) return before;
-  const quiet = async (ask) => { try { return await ask(); } catch { return undefined; } };
-  const [listed, device, size] = await Promise.all([quiet(() => bridge?.list?.()), quiet(() => bridge?.device?.()), quiet(() => sizeOf?.(bridge))]);
+  let listed;
+  try { listed = await bridge?.list?.(); } catch { /* unread */ }
   const held = machinesHeld(listed);
-  // The machines held could not be read: nothing is decided, since one may be sleeping here.
-  if (held === undefined) return "alpine";
-  const told = device && typeof device === "object";
-  const name = imageFor({ held, size: told ? size : undefined, storageFreeGiB: told ? device.storageFreeGiB : undefined, arch: told ? device.arch : undefined });
-  if (name !== "alpine" || held.length > 0 || (told && Number.isFinite(device.storageFreeGiB) && typeof device.arch === "string" && size?.name)) { try { store?.setItem(IMAGE_AUTO, name); } catch { /* decided again next time */ } }
+  const name = imageFor({ held });
+  if (held?.length) { try { store?.setItem(IMAGE_AUTO, name); } catch { /* decided again next time */ } }
   return name;
 }
 
@@ -265,13 +251,13 @@ const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typ
  * words the sentence and progress 0..1, or null when it is not known. It may return a function, called once when the
  * wait ends (the screen is shown, a refusal is said, or the person leaves); the last one returned is the one called.
  * A splash that throws changes nothing: the plain sentence stays.
- * `image` null (no choice kept) has the image decided from the device at the first start (imageHere); `onImage`, when
- * given, is told the image then, so a menu can mark it.
+ * `image` null (no choice kept) has the image looked up at the first start (imageHere): the one decided before, else
+ * that of a machine held here, else Alpine. `onImage`, when given, is told the image then, so a menu can mark it.
  * `onState`, when given, is told each phase as it begins, with the reason when it is a refusal. When the page goes
  * away its watch of the screen is ended and the machine left running.
  */
 export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null, frames = frameCache(), paint = paintFrame }) {
-  // `first` null means the person chose none: the image is decided from the device at the first start (imageHere).
+  // `first` null means the person chose none: the image is looked up at the first start (imageHere), Alpine where none is held.
   const state = { phase: "idle", reason: "", image: imageOf(first) };
   // Every change of phase goes through here, so a page that holds this entry (`onState`) hears each one as it happens.
   const phase = (next) => { state.phase = next; try { onState?.(next, state.reason); } catch { /* the holder's own concern */ } };
@@ -427,7 +413,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     waiting("Starting Linux");
     try {
       const [width, height] = size();
-      if (!decided) { state.image = await imageHere(bridge, sizeOf, sizes()); decided = true; try { onImage?.(state.image); } catch { /* the menu's mark only */ } }
+      if (!decided) { state.image = await imageHere(bridge, sizes()); decided = true; try { onImage?.(state.image); } catch { /* the menu's mark only */ } }
       if (state.phase !== "waking") return;
       const image = IMAGES[state.image];
       const allow = await namesFor(image);

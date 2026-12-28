@@ -147,7 +147,7 @@ fn serve_checked(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) ->
 }
 
 /// For the exit test only (desktop-tauri.yml): when HOLOGRAM_PROBE names a file, the page is asked, once it has loaded,
-/// whether the shell's own script ran (the agents page draws its "New chat" row), and the answer is written there.
+/// whether the shell's own script ran (the front page's script gives the way to Linux), and the answer is written there.
 /// With HOLOGRAM_PROBE_BROWSER naming a web page, the page then opens it in a Browser tab through the bridge, shows it,
 /// and reads it as Q does (a snapshot), and says what it read.
 const PROBE: &str = r#"(() => {
@@ -170,7 +170,7 @@ const PROBE: &str = r#"(() => {
     } catch (e) { return { error: (e.code ?? "") + " " + e.message }; }
   };
   const look = () => {
-    const booted = !!document.getElementById("new-chat");
+    const booted = window.hologramLinuxEntry?.can === true;
     if (!booted && Date.now() - t0 <= 30000) { setTimeout(look, 250); return; }
     const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker, webrtc: typeof RTCPeerConnection };
     const url = __BROWSE__;
@@ -287,7 +287,7 @@ pub fn run() {
                     (home, WebviewUrl::CustomProtocol(format!("{SCHEME}://localhost/{}", release.entry).parse().expect("the release's entry")))
                 }
                 _ => {
-                    let home: Url = format!("{}/agents.html", if dev { DEV } else { SITE }).parse().expect("Hologram's address");
+                    let home: Url = format!("{}/index.html", if dev { DEV } else { SITE }).parse().expect("Hologram's address");
                     (home.clone(), WebviewUrl::External(home))
                 }
             };

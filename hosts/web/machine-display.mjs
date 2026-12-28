@@ -36,6 +36,8 @@ export const KEYCODES = {
 
 // A key event without a code (some on-screen and remote keyboards send only the key): its US key by what it types.
 const CODE_OF_KEY = {
+  ...Object.fromEntries([..."abcdefghijklmnopqrstuvwxyz"].flatMap((c) => [[c, `Key${c.toUpperCase()}`], [c.toUpperCase(), `Key${c.toUpperCase()}`]])),
+  ...Object.fromEntries([..."0123456789"].map((c) => [c, `Digit${c}`])),
   " ": "Space", "-": "Minus", _: "Minus", "=": "Equal", "+": "Equal", "[": "BracketLeft", "{": "BracketLeft", "]": "BracketRight", "}": "BracketRight",
   ";": "Semicolon", ":": "Semicolon", "'": "Quote", '"': "Quote", "`": "Backquote", "~": "Backquote", "\\": "Backslash", "|": "Backslash",
   ",": "Comma", "<": "Comma", ".": "Period", ">": "Period", "/": "Slash", "?": "Slash",
@@ -44,7 +46,7 @@ const CODE_OF_KEY = {
 };
 
 const SHIFTED = new Set([..."_+{}:\"~|<>?!@#$%^&*()"]);
-const codeOfKey = (key) => CODE_OF_KEY[key] ?? (/^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : /^[A-Z][A-Za-z0-9]+$/.test(key) ? key : "");
+const codeOfKey = (key) => CODE_OF_KEY[key] ?? (/^[A-Z][A-Za-z0-9]+$/.test(key) ? key : "");
 /**
  * Keys from a keyboard that is not the canvas's (a phone's on-screen keyboard relayed from an input): items of
  * { key, code, text, down }. An item with `text` is typed whole, each character a press and release, with Shift held
@@ -202,17 +204,31 @@ function flatDrawer(canvas) {
 export function attachDisplay(canvas, display, { onFrame = null } = {}) {
   let stopped = false;
   const send = (events) => display.send(events).catch(() => {});
-  // The keys pressed and not yet released, by Linux key code.
-  const held = new Set();
+  // The keys and buttons pressed and not yet released: Linux's code, and the device it is on.
+  const held = new Map();
+  // Keys let go elsewhere are never told to this canvas: Alt+Tab leaves Alt down in Linux, and a closed window would
+  // be kept asleep so. So whatever is held is let go, in the order it was pressed, when the canvas loses the focus
+  // (the window losing it included) or stops showing the machine. Each device's batch ends with EV_SYN: until then a
+  // Linux in the tab tells its programs nothing. A key still held on coming back repeats, and so comes down again.
+  const letGo = () => {
+    if (!held.size) return;
+    send([...[...held].map(([code, device]) => [device, EV_KEY, code, 0]), ...[...new Set(held.values())].map((device) => [device, EV_SYN, 0, 0])]);
+    held.clear();
+  };
   const key = (down) => (event) => {
-    const code = KEYCODES[event.code] ?? KEYCODES[CODE_OF_KEY[event.key] ?? (/^[a-z]$/i.test(event.key) ? `Key${event.key.toUpperCase()}` : /^\d$/.test(event.key) ? `Digit${event.key}` : "")];
+    const code = KEYCODES[event.code] ?? KEYCODES[codeOfKey(event.key)];
     if (code === undefined) return;
+    // Alt+F4 closes the window that shows Linux, never a program in Linux: what is held is let go, and the key is left
+    // to the window. With Ctrl it is Linux's own (Ctrl+Alt+F4, and AltGr, which Windows tells as Ctrl and Alt).
+    if (down && code === KEYCODES.F4 && event.altKey && !event.ctrlKey) return letGo();
     event.preventDefault();
     // A key that says Shift, Ctrl or Alt is held, without that key's own press having come (on-screen and
     // some mobile keyboards, typed-in text), is sent inside a press and release of it, so "(" is not "9".
     const wrap = down ? [["shiftKey", 42, 54], ["ctrlKey", 29, 97], ["altKey", 56, 100]].filter(([flag, left, right]) => event[flag] && !held.has(left) && !held.has(right) && code !== left && code !== right).map(([, left]) => left) : [];
-    if (down) held.add(code); else held.delete(code);
-    send([...wrap.map((k) => [KEYBOARD, EV_KEY, k, 1]), [KEYBOARD, EV_KEY, code, down ? (event.repeat ? 2 : 1) : 0], ...wrap.map((k) => [KEYBOARD, EV_KEY, k, 0]), [KEYBOARD, EV_SYN, 0, 0]]);
+    // A repeat (2) only of a key that is down in Linux, else a press (1): one let go meanwhile has to come down first.
+    const value = down ? 1 + Number(held.has(code)) : 0;
+    if (down) held.set(code, KEYBOARD); else held.delete(code);
+    send([...wrap.map((k) => [KEYBOARD, EV_KEY, k, 1]), [KEYBOARD, EV_KEY, code, value], ...wrap.map((k) => [KEYBOARD, EV_KEY, k, 0]), [KEYBOARD, EV_SYN, 0, 0]]);
   };
   const place = (event) => {
     const box = canvas.getBoundingClientRect();
@@ -228,18 +244,19 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
       canvas.focus();
       canvas.setPointerCapture(event.pointerId);
       const button = BUTTONS[event.button];
-      if (button) send([...place(event), [TABLET, EV_KEY, button, 1], [TABLET, EV_SYN, 0, 0]]);
+      if (button) { held.set(button, TABLET); send([...place(event), [TABLET, EV_KEY, button, 1], [TABLET, EV_SYN, 0, 0]]); }
       event.preventDefault();
     },
     pointerup: (event) => {
       const button = BUTTONS[event.button];
-      if (button) send([...place(event), [TABLET, EV_KEY, button, 0], [TABLET, EV_SYN, 0, 0]]);
+      if (button) { held.delete(button); send([...place(event), [TABLET, EV_KEY, button, 0], [TABLET, EV_SYN, 0, 0]]); }
     },
     wheel: (event) => {
       event.preventDefault();
       send([[TABLET, EV_REL, REL_WHEEL, event.deltaY < 0 ? 1 : -1], [TABLET, EV_SYN, 0, 0]]);
     },
     contextmenu: (event) => event.preventDefault(),
+    blur: letGo,
   };
   canvas.tabIndex = 0;
   // Only the pointer's moves and releases never cancel what the browser would do; the rest may.
@@ -340,6 +357,7 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
     /** `fn(screen)` each time the screen's size changes; gives back the call that stops it. */
     onScreen(fn) { screenWatchers.add(fn); return () => screenWatchers.delete(fn); },
     stop() {
+      letGo();
       stopped = true;
       cancelAnimationFrame(tick);
       boxed?.disconnect();
