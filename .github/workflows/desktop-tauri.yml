@@ -12,12 +12,12 @@ name: desktop-tauri
 on:
   push:
     branches: [main]
-    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml", ".github/actions/boot-app/**", "model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"]
     tags: ["desktop-v*", "desktop-preview-v*"]
   pull_request:
     # A draft starts nothing here (owner, 2026-12-27); marking it ready does.
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"]
+    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml", ".github/actions/boot-app/**", "model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"]
   workflow_dispatch:
 
 permissions:
@@ -81,7 +81,7 @@ jobs:
             {"os":"linux-arm64","runner":"ubuntu-24.04-arm","bundles":"appimage","target":"aarch64-unknown-linux-gnu","stable":"Hologram-linux-arm64.AppImage","probe":true}]'
           if [ "$SKIP" = true ]; then
             build=false; matrix="[$linux]"; why="These inputs passed in run $PASSED: nothing is built again."
-          elif [ "$EVENT" = pull_request ] && changed=$(git diff --name-only --no-renames HEAD^1 HEAD) && [ -n "$changed" ] && ! grep -qE '^(hosts/desktop/|model/foundation/interface/app/src/Hologram(Window|Browser)\.lex\.tex$|\.github/workflows/desktop-tauri\.yml$)' <<< "$changed"; then
+          elif [ "$EVENT" = pull_request ] && changed=$(git diff --name-only --no-renames HEAD^1 HEAD) && [ -n "$changed" ] && ! grep -qE '^(hosts/desktop/|model/foundation/interface/app/src/Hologram(Window|Browser)\.lex\.tex$|\.github/workflows/desktop-tauri\.yml$|\.github/actions/boot-app/)' <<< "$changed"; then
             build=false; matrix="[$linux]"; why="No file of the app's own changed: main builds the installer after the merge."
           elif [ "$EVENT" = pull_request ] || { [ "$EVENT" = push ] && [ "$REF" = refs/heads/main ]; }; then
             build=true; matrix="[$linux]"; why="Linux x86-64 alone; a tag or a request builds all five platforms."
@@ -117,6 +117,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: The boot app, from the model, for the release
+        uses: ./.github/actions/boot-app
       # The shell the site serves offline (its frame, bundles and precache list, as pages.yml builds them), then the
       # release: those files in dist/ beside release.json, which names each by κ. The core takes release.json's κ as its
       # release root (build.rs).
@@ -277,4 +279,4 @@ jobs:
 
           Built from commit $GITHUB_SHA.
           END
-          gh release create "$GITHUB_REF_NAME" "$file" --repo "$GITHUB_REPOSITORY" --verify-tag --prerelease --latest=false --title "Hologram Preview ${GITHUB_REF_NAME#desktop-preview-v}" --notes-file notes.md
+          gh release create "$GITHUB_REF_NAME" "$file" --repo "$GITHUB_REPOSITORY" --verify-tag --draft --prerelease --latest=false --title "Hologram Preview ${GITHUB_REF_NAME#desktop-preview-v}" --notes-file notes.md

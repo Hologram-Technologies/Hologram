@@ -43,6 +43,8 @@ jobs:
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
+      - name: The boot app, from the model, for the release
+        uses: ./.github/actions/boot-app
       - name: The shell release
         run: |
           (cd ../../web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
@@ -66,7 +68,7 @@ jobs:
           t=x86_64-pc-windows-msvc; out=target/$t/release/bundle/nsis; mkdir -p installers
           ~/.tauri-cli/bin/cargo-tauri build --target $t --bundles nsis -- --locked
           mv $out/*-setup.exe installers/new.exe
-          ~/.tauri-cli/bin/cargo-tauri bundle --target $t --bundles nsis --config '{"version":"0.4.0-preview.2"}'
+          ~/.tauri-cli/bin/cargo-tauri bundle --target $t --bundles nsis --config '{"version":"0.4.0-preview.3"}'
           mv $out/*-setup.exe installers/next.exe
           git fetch -q --depth 1 origin "$BEFORE"
           git show "$BEFORE:hosts/desktop/src-tauri/windows/hooks.nsh" > windows/before.nsh
@@ -198,7 +200,7 @@ jobs:
           for name in ("new", "next", "before"): right(f"{name}.exe has the SHA-256 its build printed", given.get(f"*{name}.exe") == sha(setup(name)))
           right("no Hologram was here", entry() is None and not HOME.exists())
           right("the installer ends well", quiet("new") == 0)
-          right("one entry in Windows' list, with its version", entry() == "0.4.0-preview.1", entry())
+          right("one entry in Windows' list, with its version", entry() == "0.4.0-preview.2", entry())
           right("the app, its uninstaller and nothing else in its folder", {p.name for p in HOME.iterdir()} <= {APP, "uninstall.exe", "WebView2Loader.dll"}, sorted(p.name for p in HOME.iterdir()))
           right("a shortcut in the menu and on the desktop", all(l.exists() for l in LINKS))
 
@@ -213,12 +215,12 @@ jobs:
           still = subprocess.Popen([str(stay), "-e", "setInterval(() => {}, 1000)"]); before = sha(HOME / APP); t = time.time()
           code = quiet("next"); took = round(time.time() - t)
           right("the installer waits a minute, then stops", code == 1 and took >= 55, f"exit code {code}, {took} s")
-          right("the program goes on, and nothing was changed", still.poll() is None and sha(HOME / APP) == before and entry() == "0.4.0-preview.1")
+          right("the program goes on, and nothing was changed", still.poll() is None and sha(HOME / APP) == before and entry() == "0.4.0-preview.2")
           still.kill(); still.wait()
 
           say("#### 4. The next version over it, with the installer's first choice and the box ticked")
           code, read = walk([setup("next")], {"Uninstall before installing": 1, "Delete the application data": 1, "Run Hologram": 0})
-          right("the next version is in, once", code == 0 and entry() == "0.4.0-preview.2", f"exit code {code}, {entry()}")
+          right("the next version is in, once", code == 0 and entry() == "0.4.0-preview.3", f"exit code {code}, {entry()}")
           right("the person was told where the files are", any("are kept" in r for r in read))
           right("all 50 files are whole", whole(had) == 50, whole(had))
 
@@ -234,7 +236,7 @@ jobs:
           right("0.3.0 is in", quiet("public") == 0 and entry() == "0.3.0", entry())
           code, read = walk([setup("new")], {"Uninstall before installing": 0, "Do not uninstall": 1, "Run Hologram": 0})
           right("the person was told to keep it", any("Do not uninstall" in r for r in read))
-          right("the preview is in, once", code == 0 and entry() == "0.4.0-preview.1", f"exit code {code}, {entry()}")
+          right("the preview is in, once", code == 0 and entry() == "0.4.0-preview.2", f"exit code {code}, {entry()}")
           right("all 50 files are whole", whole(had) == 50, whole(had))
           removed(False)
 

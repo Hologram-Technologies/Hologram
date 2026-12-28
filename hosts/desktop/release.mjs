@@ -11,6 +11,7 @@ import { cp, mkdir, readFile, rm, writeFile, readdir } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { blake3Hex } from "../web/hash.mjs";
+import { appFiles, ownModel } from "../web/precache.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const shell = join(here, "..", "web");
@@ -43,7 +44,10 @@ async function main() {
   const precache = JSON.parse(await readFile(join(shell, "precache.json"), "utf8"));
   const files = {};
   let bytes = 0;
-  for (const path of releasePaths(precache)) {
+  // The list leaves out what was not there when it was written. The boot check's files are asked for by name as well: a
+  // release without one would show a red shield at every start, and a project
+  // could not be opened or built without its own, so the read of a missing one stops the build.
+  for (const path of new Set([...(await appFiles()), ...(await ownModel()), ...releasePaths(precache)])) {
     const data = new Uint8Array(await readFile(join(shell, path)));
     files[path] = label(data);
     bytes += data.length;

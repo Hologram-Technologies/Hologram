@@ -17,11 +17,14 @@ const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", {
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".css": "text/css", ".holo": "application/octet-stream", ".wasm": "application/wasm" };
+// The starter taken away on purpose: a project page that cannot open what it is for.
+let away = false;
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname.replace(/\/$/, "/index.html");
     // No editor is pinned here and no domain set: the page under test is the shell's own.
     if (pathname === "/ide.json" || pathname === "/origin.json") { response.statusCode = 404; return response.end("none"); }
+    if (away && pathname === "/starter/app.holo") { response.writeHead(404, { "cache-control": "no-store" }); return response.end(); }
     const path = resolve(root, "." + pathname);
     assert.ok(path.startsWith(root.endsWith(sep) ? root : root + sep));
     response.setHeader("content-type", types[extname(path)] ?? "application/octet-stream");
@@ -169,5 +172,31 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForFunction(() => window.holospace?.welcome === true, null, { timeout: 60_000 });
       assert.equal(await page.locator("#welcome-show").isChecked(), false);
     } finally { await browser.close(); }
+  });
+
+  test(`${name}: a project that cannot be opened says so in plain words, goes back, and opens on another try`, async () => {
+    const browser = await playwright[name].launch();
+    away = true;
+    try {
+      const page = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+      const refused = () => page.waitForFunction(() => document.getElementById("failed")?.hidden === false, null, { timeout: 60_000 });
+      await page.goto(`${url}space.html#new`);
+      await refused();
+      assert.deepEqual(await page.locator("main > :visible").evaluateAll((parts) => parts.map((part) => part.id)), ["failed"], "nothing else is left on the page");
+      assert.equal(await page.locator("#failed h1").textContent(), "This couldn't be opened");
+      assert.equal(await page.locator("#failed").getAttribute("role"), "alert");
+      assert.equal(await page.locator("#failed-why").isVisible(), false, "the reason waits under Details");
+      await page.locator("#failed summary").click();
+      assert.match(await page.locator("#failed-why").textContent(), /starter\/app\.holo answered 404 \(space\.starter\)/);
+      assert.equal(await page.evaluate(() => window.holospace.error), "space.starter");
+      await page.locator("#failed-back").click();
+      await page.waitForURL(url);
+      await fresh(page, `${url}space.html#new`);
+      await refused();
+      away = false;
+      await page.locator("#failed-again").click();
+      await page.waitForFunction(() => window.holospace?.verdict != null, null, { timeout: 120_000 });
+      assert.deepEqual(await page.evaluate(() => [window.holospace.verdict, window.holospace.error, document.getElementById("failed").hidden]), ["verified", null, true]);
+    } finally { away = false; await browser.close(); }
   });
 }

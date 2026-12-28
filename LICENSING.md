@@ -30,6 +30,7 @@ These keep the licence they came with, and Apache-2.0 does not replace it:
 - `services/holohub/spaces`: example apps whose built files carry code by others, under MIT and the other licences stated in them
 - Fonts in `hosts/web/media`, `services/holohub/web/fonts` and `services/holohub/site/fonts`: the SIL Open Font License, beside them
 - Style sheets copied from the Hologram brand kit, such as `hosts/web/brand/hologram-warm.css`: MPL-2.0
+- The nine photos behind the theme chooser: the [Unsplash License](https://unsplash.com/license), by Jeremy Thomas, Aldebaran S, Bryan Goff, NASA, ActionVance, Dns Dgn, Condor Wei, Sean Sinclair and Pawel Czerwinski. Each photo's page is named in `hosts/web/frame/source/frame/panels.mjs`
 - Start screens by others are listed in `hosts/web/plymouth/themes.json` with their licences and fetched from their authors
 - Operating systems and other software that Hologram opens, Linux (GPL-2.0) among them: their own publishers' licences. They run inside an emulated machine, as separate programs
 
