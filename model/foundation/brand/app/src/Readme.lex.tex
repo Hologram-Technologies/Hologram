@@ -59,6 +59,7 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "<p align=\"center\">")
   (cons (around (text "  <a href=\"") (spaceAddress) (text "\">Try it</a> &nbsp;\u2022&nbsp;"))
+  (cons (text "  <a href=\"https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2\">Windows preview</a> &nbsp;\u2022&nbsp;")
   (cons (text "  <a href=\"docs/README.md\">Docs</a> &nbsp;\u2022&nbsp;")
   (cons (around (text "  <a href=\"") (issueAddress) (text "\">Report a problem</a>"))
   (cons (text "</p>")
@@ -75,18 +76,24 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "<p align=\"center\"><img src=\"model/foundation/brand/generated/Hologram_Readme_Demo.svg\" alt=\"Creating a Hologram app and proving it with prism-code\" width=\"760\"></p>")
   (cons 0x
-  (cons (text "Every app in Hologram is named by a fingerprint of its contents, shown as \u03ba. Change one byte, and the name no longer matches. The main rules for what an app may do are written so that a computer can prove them.")
+  (cons (text "Everything in Hologram is meant to be named by a fingerprint of its contents, shown as \u03ba. Change one byte, and the name no longer matches. The main rules for what an app may do are written so that a computer can prove them.")
   (cons 0x
-  (cons (text "**Hologram** is a computer that opens in a browser tab, with apps, files, a terminal, Linux and Q, an AI agent. There is nothing to install. It is early, not yet a finished product.")
+  (cons (text "**Hologram** is your own computer that you can check instead of trust, with apps, files, a terminal, Linux and Q, an AI agent. Its apps, files and terminal open in a browser tab, with nothing to install. The app for Windows starts real, unmodified Linux on your own processor. It is early, not yet a finished product.")
   (cons 0x
-  (cons (text "## Try it")
+  (cons (text "## What works today")
   (cons 0x
-  (cons (around (text "1. Open [gethologram.ai/space.html](") (spaceAddress) (text ") and choose **New Project**."))
+  (cons (text "**In a browser tab**")
+  (cons 0x
+  (cons (text "1. Open [gethologram.ai/space.html](https://gethologram.ai/space.html) and choose **New Project**.")
   (cons (text "2. In the terminal, type `prism-code init`. It makes a starter app. `prism-code` is the tool that builds and checks Hologram apps.")
   (cons 0x
   (cons (text "Linux opens on a page of its own, the [System Console](https://gethologram.ai/console.html).")
   (cons 0x
-  (cons (around (text "To check an app on your own computer, with ") (nodeNeeded) (text ":"))
+  (cons (text "**On Windows, as an early preview**")
+  (cons 0x
+  (cons (text "The [preview for Windows](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2) starts Alpine Linux on your own processor. It is not signed yet, so Windows will warn you, and it has limits. Read its page before you install it.")
+  (cons 0x
+  (cons (text "**Check an app on your own computer**, with Node.js 22 or later:")
   (cons 0x
   (cons (text "```sh")
   (cons (text "curl -O https://gethologram.ai/starter/app.holo")
@@ -97,11 +104,21 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "`verify` reads the rules carried in the file and proves them again on your computer. It cannot tell you that this is the file you meant to get. For that, compare its \u03ba with one from someone you trust.")
   (cons 0x
+  (cons (text "## What is planned")
+  (cons 0x
+  (cons (text "Not there yet:")
+  (cons 0x
+  (cons (text "- Signing in with one Prism ID, and a Linux for each person.")
+  (cons (text "- A new window that you can change by saying what should be different, with widgets and undo.")
+  (cons (text "- Passing a task, a game or a workspace to a person or an agent, with what they may do and until when.")
+  (cons (text "- Linux drawing on the graphics card.")
+  (cons (text "- A signed release for Windows, then Mac, Linux and ARM.")
+  (cons 0x
   (cons (text "## How it is checked")
   (cons 0x
   (cons (text "| Part | What it does | Checked |")
   (cons (text "| --- | --- | --- |")
-  (nil Bytes))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
+  (nil Bytes)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
 
 definition{name: readmeRest, parameters: [], result: (List Bytes),
   body:
@@ -244,7 +261,7 @@ definition{name: securityFile, parameters: [], result: Bytes, body: (joined (sec
 
 definition{name: contributingFile, parameters: [], result: Bytes, body: (joined (contributingLines))}
 
-theorem{name: RDM_01_the_readme_has_this_many_lines, parameters: [], statement: (((lineCount (readmeTop)) + ((lineCount (rows (parts))) + (lineCount (readmeRest)))) = 88), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: RDM_01_the_readme_has_this_many_lines, parameters: [], statement: (((lineCount (readmeTop)) + ((lineCount (rows (parts))) + (lineCount (readmeRest)))) = 105), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: RDM_02_a_model_prints_rules_proved_and_its_own_register, parameters: [called : Bytes, does : Bytes, folder : Bytes], statement: ((row (record Part {called := called, does := does, host := false, folder := folder})) = (around (around (text "| ") called (text " | ")) (around does (text " | ") (around (text "[Rules proved](model/") folder (text "/CONFORMANCE.md)"))) (text " |"))), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
