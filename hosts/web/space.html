@@ -250,6 +250,12 @@
       <pre id="guest-file" tabindex="0" aria-label="The file, read only"></pre>
     </div>
   </section>
+  <section id="failed" class="failed" role="alert" hidden>
+    <h1>This couldn't be opened</h1>
+    <p>Something it needs is missing, couldn't be reached, or didn't pass its check.</p>
+    <div><button id="failed-again" type="button">Try again</button><button id="failed-back" type="button">Back to Hologram</button></div>
+    <details><summary>Details</summary><p id="failed-why"></p></details>
+  </section>
   <p id="verdict" role="status">Opening the app…</p>
   <p id="container" role="status"></p>
   <details id="devices" hidden>

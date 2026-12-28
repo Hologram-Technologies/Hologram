@@ -1505,7 +1505,18 @@ async function start(before) {
   say("verdict", `Not opened: ${error?.message ?? error}`);
   frame.setAttribute("verdict-label", $("verdict").textContent);
   frame.setAttribute("verdict", "bad");
+  failed(`${$("verdict").textContent} (${state.error})`);
 }
+}
+/** Nothing opened: said in plain words in the page's place, with a way back and another try; the reason under Details. */
+function failed(why) {
+  say("failed-why", why);
+  $("failed-again").addEventListener("click", () => location.reload());
+  $("failed-back").addEventListener("click", () => { location.href = "./"; });
+  // Inside a window of the desktop the way back is that window's own close.
+  $("failed-back").hidden = embedded;
+  $("failed").hidden = false;
+  document.documentElement.classList.add("has-failed");
 }
 // A share link (#share=..., share-link.mjs): this page is a guest's window, and opens no app.
 const guestLink = !embedded && holoLink === null && asked.has("share");

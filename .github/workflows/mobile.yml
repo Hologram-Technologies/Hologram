@@ -8,9 +8,9 @@ name: mobile
 on:
   push:
     branches: [main]
-    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml"]
+    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml", ".github/actions/boot-app/**", "model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"]
   pull_request:
-    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml"]
+    paths: ["hosts/desktop/**", ".github/workflows/mobile.yml", ".github/actions/boot-app/**", "model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"]
   workflow_dispatch:
     inputs:
       phones:
@@ -75,6 +75,8 @@ jobs:
         with:
           distribution: temurin
           java-version: "17"
+      - name: The boot app, from the model, for the release
+        uses: ./.github/actions/boot-app
       - name: The shell release
         run: |
           (cd ../../web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)

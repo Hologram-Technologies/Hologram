@@ -209,12 +209,15 @@ test("a ready pull request that changes hosts/web/ alone builds no installer; on
   assert.deepEqual(build("push", web), { build: "true", platforms: 1 }, "main builds it after the merge");
   assert.deepEqual(build("workflow_dispatch", web), { build: "true", platforms: 5 });
   assert.deepEqual(build("push", web, "true"), { build: "false", platforms: 1 }, "inputs that passed");
-  const own = ["hosts/desktop/src-tauri/src/main.rs", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml"];
+  const own = ["hosts/desktop/src-tauri/src/main.rs", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml", ".github/actions/boot-app/action.yml"];
   for (const path of own) assert.equal(build("pull_request", () => put(path, `a long enough text for a move, ${path}\n`.repeat(4))).build, "true", path);
   assert.equal(build("pull_request", () => { git("mv", "hosts/desktop/src-tauri/src/main.rs", "hosts/web/main.rs"); git("commit", "-q", "-m", "move"); }).build, "true", "a file moved out of the app");
-  // The filter names those paths and hosts/web/ and no other, so a path added to it is added to the step too.
+  // The boot app's sources are inputs as hosts/web/ is: a ready pull request that changes one alone builds nothing.
+  const sources = ["model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"];
+  assert.equal(build("pull_request", () => put("tools/place.mjs", `placer ${Math.random()}`)).build, "false");
+  // The filter names those paths, hosts/web/ and those sources and no other, so a path added to it is added to the step too.
   const [, paths] = /\n {2}pull_request:\n[\s\S]*? {4}paths: (\[.*\])\n/.exec(workflow);
-  assert.deepEqual(JSON.parse(paths).sort(), ["hosts/desktop/**", "hosts/web/**", ...own.slice(1)].sort());
+  assert.deepEqual(JSON.parse(paths).sort(), ["hosts/desktop/**", "hosts/web/**", ".github/actions/boot-app/**", ...sources, ...own.slice(1, -1)].sort());
 });
 
 test("the browsers' κ moves with every file they may read, and only with those; the plan's paths are the same ones", () => {

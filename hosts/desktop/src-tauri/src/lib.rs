@@ -171,8 +171,10 @@ const PROBE: &str = r#"(() => {
   };
   const look = () => {
     const booted = window.hologramLinuxEntry?.can === true;
-    if (!booted && Date.now() - t0 <= 30000) { setTimeout(look, 250); return; }
-    const answer = { booted, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker, webrtc: typeof RTCPeerConnection };
+    // The shield: the page's own check of its boot, which ends in "ok" or "fail" some seconds after the first paint.
+    const { state, text } = { ...document.getElementById("proof")?.dataset };
+    if (!(booted && /^(ok|fail)$/.test(state)) && Date.now() - t0 <= 60000) { setTimeout(look, 250); return; }
+    const answer = { booted, shield: { state, text }, origin: location.origin, secure: isSecureContext, worker: typeof Worker, wasm: typeof WebAssembly, serviceWorker: !!navigator.serviceWorker, webrtc: typeof RTCPeerConnection };
     const url = __BROWSE__;
     // The machine's commands reach the page, and a machine named with no base is refused by name.
     const machine = async () => {

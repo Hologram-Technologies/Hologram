@@ -5,6 +5,7 @@ import { existsSync } from "node:fs";
 import { readFile, readdir, writeFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { dirname, join, relative, resolve } from "node:path";
+import { TOOLCHAIN } from "./toolchain-pin.mjs";
 
 const root = fileURLToPath(new URL("./", import.meta.url));
 // What the page loads. The worker and everything it imports are one file, worker.bundle.mjs (bundle.mjs);
@@ -37,7 +38,7 @@ const HOST_ENTRIES = ["space.mjs", "linux-entry.mjs"];
 // person opens the Linux tab, so it is kept when first asked, with its style sheet.
 // catalog.html (the GitHub page) and project.html (the page that runs a repository) are opened the same way; the
 // project page starts the kernel worker and the Node worker by address, and the GitHub page fetches its style and model.
-const LATER_PAGES = ["names.html", "machines.html", "linux-view.html", "linux-view.css", "catalog.html", "project.html"];
+const LATER_PAGES = ["names.html", "names.css", "machines.html", "linux-view.html", "linux-view.css", "catalog.html", "project.html"];
 const LATER_ENTRIES = ["names-page.mjs", "machines-page.mjs", "linux-view.mjs", "catalog-page.mjs", "project.mjs"];
 const LATER_KERNELS = ["kernels/holospace-names-kernel.holo", "kernels/holospace-door-kernel.holo"];
 // An outside agent and the Linux machine (home.mjs, "Connect an agent to Linux…"): the bridge's modules are one bundle,
@@ -48,13 +49,34 @@ const LATER_KERNELS = ["kernels/holospace-names-kernel.holo", "kernels/holospace
 // the desk's runtime only when asked. It is 1.2 MB, so it is kept when first used and not fetched before the page is up.
 // page is Hologram's home page (the frame's Browser tab opens page/index.html): 17 MB with its games and wallet, so it
 // is kept as it is first asked, and a first visit fetches none of it.
+// What the desktop app carries besides the lists here, read by its release alone (hosts/desktop/release.mjs): on the
+// website these are fetched when asked, and every visitor downloads the names in precache.json, so they are not in them.
+// The app serves only its release, so a file a page fetches by address and that is named nowhere is not in the app: the
+// home page's check of its boot (home.mjs, verifyBoot, with Lean's kernel, reprove.mjs), and what a project needs, the
+// starter, the catalogue and the interface kit, the builder, the editor's terminal, and the tables the voice and the
+// local model read by a computed address (models/, taken whole). Every file of the builder is kept beside the shell and named by
+// toolchain/listing.json and each piece of Hologram's own model at this commit by self/index.json (self.mjs), so those
+// are read from them and never written by hand. A release without one of these stops, so a builder file that
+// was not kept here would stop it too.
+const BOOT_CHECK = ["home/app.holo", "home/app.holo.json", "lean-kernel/lean-kernel.mjs", "lean-kernel/lean-kernel.wasm.gz", "lean-kernel/base.ndjson.gz"];
+const PROJECT_FILES = ["starter/app.holo", "starter/workspace.json", "catalogue.json", "plugins/surface-kit.holo", "self/index.json", "machine/base.json", "agent-panel.bundle.mjs"];
+const PROJECT_ENTRIES = ["toolchain.mjs", "toolchain-job.mjs", "terminal-session.mjs", "voice-tts-worker.mjs", "wasi/jco-pin.mjs", "terminal.mjs"];
+const hex = (label) => label.slice("blake3:".length);
+export async function appFiles() {
+  const listing = JSON.parse(await readFile(join(root, TOOLCHAIN.listing), "utf8"));
+  const builder = Object.values(listing.files).map((file) => `${TOOLCHAIN.kept}${hex(file.kappa)}`);
+  return [...new Set([...BOOT_CHECK, ...PROJECT_FILES, TOOLCHAIN.listing, ...builder, ...(await closure(PROJECT_ENTRIES)), ...(await walk(join(root, "models"))), ...(await walk(join(root, "plymouth", "themes"))), ...(await walk(join(root, "media"))), ...(await walk(join(root, "frame/source/frame/backdrops"))).map((file) => file.replace("source/frame", "published"))])];
+}
+// Every file of Hologram's own model at this commit, index and pieces, as self.mjs has just written them: the app's
+// release takes the folder whole, so "Hologram itself" opens this version and not whatever main is that day.
+export const ownModel = () => walk(join(root, "self"));
 const LATER = [...LATER_PAGES, ...LATER_KERNELS, "linux", "media/archivo-latin.woff2", "media/d-din.woff2", "media/d-din-bold.woff2", "media/ARCHIVO-OFL.txt", "media/D-DIN-OFL.txt", "catalog.css", "catalog.lex.tex", "kernel-worker.bundle.mjs", "agent-page.bundle.mjs", "holospace.bundle.mjs", "wasi-worker.bundle.mjs", "wasi-jco.bundle.mjs", "wasi/jco", "terminal.mjs", "terminal/xterm", "page", "link.mjs", "kappa-stream.mjs", "net-kernel.mjs", "port-share.mjs"];
 // The frame the page shows (frame/build.mjs): its pointer and modules, fetched by address, so named here. Its
 // immersive photos are fetched only when that theme is chosen, and are not kept ahead.
 const FRAME = "frame/published";
 
 /** Every module reachable from `entries` by an import of a relative address written out as text, static or dynamic. A file the site does not have (prism-code's Node-only parts) is left out. */
-async function closure(entries) {
+export async function closure(entries) {
   const seen = new Set();
   const visit = async (file) => {
     if (seen.has(file) || !existsSync(file)) return;

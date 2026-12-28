@@ -181,3 +181,13 @@ select { padding: 0.4rem 0.6rem; }
 /* An app's own page is the app's: the frame gives it a surface and a hairline, nothing else. */
 iframe { width: 100%; height: 26rem; border: 1px solid var(--border); border-radius: var(--radius); background: var(--card); }
 [hidden] { display: none !important; }
+
+/* A page of ours that could not open what it is for: what happened, another try, the way back, the reason to unfold. */
+.failed:not([hidden]) { display: grid; gap: 0.75rem; justify-items: start; max-width: 30rem; margin: 18vh auto 0; }
+.failed :is(h1, p) { margin: 0; }
+.failed > p, .failed details { color: var(--muted-foreground); }
+.failed > div { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 0.5rem 0; }
+.failed > div button:first-child { background: var(--primary); border-color: var(--primary); color: var(--primary-foreground); }
+.failed > div button:first-child:hover { background: var(--primary-hover); }
+.failed details p { margin-top: 0.5rem; font: 0.8125rem/1.5 var(--font-mono); overflow-wrap: anywhere; }
+.has-failed main > :not(.failed) { display: none; }

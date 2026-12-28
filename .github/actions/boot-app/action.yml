@@ -1,0 +1,20 @@
+name: the boot app
+description: >
+  Builds and verifies the home page's boot app (model/foundation/home) from the one model with the prism-code the shell
+  pins, as pages.yml does, and puts it with its pin into hosts/web/home/, where the page asks for it. Before the release is made (`npm run
+  precache`, then
+  release.mjs), which reads it by name. Nothing is fetched from the website.
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      working-directory: ${{ github.workspace }}
+      run: |
+        pc="prism-code@$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")"
+        node tools/place.mjs
+        cd model/foundation/home
+        npx -y "$pc" build --json > build.json || { cat build.json; exit 1; }
+        npx -y "$pc" verify --json > verify.json || { cat verify.json; exit 1; }
+        cd ../../../hosts/web
+        mkdir -p home && cp ../../model/foundation/home/app/.prism/site/app.holo ../../model/foundation/home/app/.prism/site/app.holo.json home/
+        HOLOGRAM_BOOT_APP="$PWD/home/app.holo" node --test test/reprove.test.mjs
