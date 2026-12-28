@@ -13,6 +13,7 @@
 
 <p align="center">
   <a href="https://gethologram.ai/space.html">Try it</a> &nbsp;•&nbsp;
+  <a href="https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2">Windows preview</a> &nbsp;•&nbsp;
   <a href="docs/README.md">Docs</a> &nbsp;•&nbsp;
   <a href="https://github.com/Hologram-Technologies/Hologram/issues/new/choose">Report a problem</a>
 </p>
@@ -29,18 +30,24 @@
 
 <p align="center"><img src="model/foundation/brand/generated/Hologram_Readme_Demo.svg" alt="Creating a Hologram app and proving it with prism-code" width="760"></p>
 
-Every app in Hologram is named by a fingerprint of its contents, shown as κ. Change one byte, and the name no longer matches. The main rules for what an app may do are written so that a computer can prove them.
+Everything in Hologram is meant to be named by a fingerprint of its contents, shown as κ. Change one byte, and the name no longer matches. The main rules for what an app may do are written so that a computer can prove them.
 
-**Hologram** is a computer that opens in a browser tab, with apps, files, a terminal, Linux and Q, an AI agent. There is nothing to install. It is early, not yet a finished product.
+**Hologram** is your own computer that you can check instead of trust, with apps, files, a terminal, Linux and Q, an AI agent. Its apps, files and terminal open in a browser tab, with nothing to install. The app for Windows starts real, unmodified Linux on your own processor. It is early, not yet a finished product.
 
-## Try it
+## What works today
+
+**In a browser tab**
 
 1. Open [gethologram.ai/space.html](https://gethologram.ai/space.html) and choose **New Project**.
 2. In the terminal, type `prism-code init`. It makes a starter app. `prism-code` is the tool that builds and checks Hologram apps.
 
 Linux opens on a page of its own, the [System Console](https://gethologram.ai/console.html).
 
-To check an app on your own computer, with Node.js 22 or later:
+**On Windows, as an early preview**
+
+The [preview for Windows](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2) starts Alpine Linux on your own processor. It is not signed yet, so Windows will warn you, and it has limits. Read its page before you install it.
+
+**Check an app on your own computer**, with Node.js 22 or later:
 
 ```sh
 curl -O https://gethologram.ai/starter/app.holo
@@ -50,6 +57,16 @@ npx prism-code@latest verify app.holo
 In Windows PowerShell, write `curl.exe` instead of `curl`.
 
 `verify` reads the rules carried in the file and proves them again on your computer. It cannot tell you that this is the file you meant to get. For that, compare its κ with one from someone you trust.
+
+## What is planned
+
+Not there yet:
+
+- Signing in with one Prism ID, and a Linux for each person.
+- A new window that you can change by saying what should be different, with widgets and undo.
+- Passing a task, a game or a workspace to a person or an agent, with what they may do and until when.
+- Linux drawing on the graphics card.
+- A signed release for Windows, then Mac, Linux and ARM.
 
 ## How it is checked
 
