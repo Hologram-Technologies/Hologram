@@ -36,6 +36,8 @@ export const KEYCODES = {
 
 // A key event without a code (some on-screen and remote keyboards send only the key): its US key by what it types.
 const CODE_OF_KEY = {
+  ...Object.fromEntries([..."abcdefghijklmnopqrstuvwxyz"].flatMap((c) => [[c, `Key${c.toUpperCase()}`], [c.toUpperCase(), `Key${c.toUpperCase()}`]])),
+  ...Object.fromEntries([..."0123456789"].map((c) => [c, `Digit${c}`])),
   " ": "Space", "-": "Minus", _: "Minus", "=": "Equal", "+": "Equal", "[": "BracketLeft", "{": "BracketLeft", "]": "BracketRight", "}": "BracketRight",
   ";": "Semicolon", ":": "Semicolon", "'": "Quote", '"': "Quote", "`": "Backquote", "~": "Backquote", "\\": "Backslash", "|": "Backslash",
   ",": "Comma", "<": "Comma", ".": "Period", ">": "Period", "/": "Slash", "?": "Slash",
@@ -44,7 +46,7 @@ const CODE_OF_KEY = {
 };
 
 const SHIFTED = new Set([..."_+{}:\"~|<>?!@#$%^&*()"]);
-const codeOfKey = (key) => CODE_OF_KEY[key] ?? (/^[a-z]$/i.test(key) ? `Key${key.toUpperCase()}` : /^\d$/.test(key) ? `Digit${key}` : /^[A-Z][A-Za-z0-9]+$/.test(key) ? key : "");
+const codeOfKey = (key) => CODE_OF_KEY[key] ?? (/^[A-Z][A-Za-z0-9]+$/.test(key) ? key : "");
 /**
  * Keys from a keyboard that is not the canvas's (a phone's on-screen keyboard relayed from an input): items of
  * { key, code, text, down }. An item with `text` is typed whole, each character a press and release, with Shift held
@@ -214,7 +216,7 @@ export function attachDisplay(canvas, display, { onFrame = null } = {}) {
     held.clear();
   };
   const key = (down) => (event) => {
-    const code = KEYCODES[event.code] ?? KEYCODES[CODE_OF_KEY[event.key] ?? (/^[a-z]$/i.test(event.key) ? `Key${event.key.toUpperCase()}` : /^\d$/.test(event.key) ? `Digit${event.key}` : "")];
+    const code = KEYCODES[event.code] ?? KEYCODES[codeOfKey(event.key)];
     if (code === undefined) return;
     // Alt+F4 closes the window that shows Linux, never a program in Linux: what is held is let go, and the key is left
     // to the window. With Ctrl it is Linux's own (Ctrl+Alt+F4, and AltGr, which Windows tells as Ctrl and Alt).
