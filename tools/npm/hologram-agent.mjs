@@ -34,7 +34,7 @@ const pkg = {
   engines: { node: ">=20" },
   dependencies: { playwright: PLAYWRIGHT },
   homepage: "https://gethologram.ai/llms.txt",
-  repository: { type: "git", url: "git+https://github.com/Hologram-Technologies/holospace.git", directory: "hosts/web/mcp-bridge" },
+  repository: { type: "git", url: "git+https://github.com/Hologram-Technologies/Hologram.git", directory: "hosts/web/mcp-bridge" },
   keywords: ["mcp", "model-context-protocol", "agent", "hologram", "prism", "lexlean"],
 };
 pkg.files = [...files, "README.md"];
@@ -58,7 +58,7 @@ As an MCP server in a client's config:
 { "mcpServers": { "hologram": { "command": "npx", "args": ["-y", "hologram-agent"] } } }
 \`\`\`
 
-Then call the tool \`account\` with \`{"action":"create"}\`: it makes the agent's Prism ID, kept in the browser
+Then call the tool \`q\` with no arguments: Q makes the agent's Prism ID, kept in the browser
 profile under \`~/.hologram\`, so the next start finds the same account. Read the resource \`hologram://welcome\` first.
 
 ## Options

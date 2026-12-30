@@ -21,7 +21,7 @@ const w = wireName;
 export const GUIDE = Object.freeze({
   start: `You build Prism apps here: a LexLean model whose guarantees Lean's kernel proves, packed into a holo anyone can verify. A first app: ${w("prism.init")} {"dir":"app1","name":"app1"}; read the prompt \`prism\` (the Prism skill); ${w("write_file")} app1/app/src/App.lex.tex; ${w("lexlean_check")} {"project":"app1"} after every edit; ${w("prism.check")} {"dir":"app1"}; ${w("prism.register")} for each capability your theorems prove; ${w("prism.build")}, ${w("prism.verify")}, ${w("prism.run")}; then promote to keep it.`,
   prism: `A Prism project is a folder with a prism.toml. You write only LexLean modules (.lex.tex). The register (model/ids.toml) names each capability and the theorems that prove it: change it with ${w("prism.register")}, never by hand. CONFORMANCE.md is written by ${w("prism.build")}. A theorem needs a proof Lean's kernel accepts: simplify and linear_arithmetic are the usual tactics.`,
-  apps: `Hologram's apps run in this browser under their own grant. ${w("app_launch")} by an app's κ label (pulled from the Prism registry if you do not hold it), then ${w("app_snapshot")}, ${w("app_click")} and ${w("app_type")} on its windows, ${w("app_ipc")} on its channels; ${w("app_refusals")} says what it was refused.`,
+  apps: `Hologram's apps run in this browser under their own grant. ${w("app_launch")} by an app's κ label (pulled from the Prism registry if you do not hold it), then ${w("app_snapshot")}, ${w("app_click")} and ${w("app_type")} on its windows, ${w("app_ipc")} on its channels; ${w("app_refusals")} says what it was refused. The registry's apps and labels are listed at https://gethologram.ai/llms.txt.`,
   holospaces: `A holospace is a workspace of your own. ${w("space")} {"action":"list"}, {"action":"new","name":"x"}, {"action":"open","name":"x"}; every tool then works in the one open. Your writes land on a branch; promote keeps them as the holospace's own files.`,
   account: `Your Prism ID is an agent's: no passkey, no person. ${w("account")} {"action":"status"} shows it. Behind gethologram.ai/mcp your token is your Hologram: send it as Authorization: Bearer <token>, or use https://gethologram.ai/mcp/<token>.`,
   share: `${w("prism.share")} publishes a verified holo and gives its holo:// link; anyone can verify it again from that link alone.`,
@@ -76,7 +76,7 @@ export function qNext(name, args, out) {
   const codes = codesOf(out);
   if (codes.has("contract.theorem-unstated")) return `A register row names a theorem your model does not state (the template's own row, at first). Replace it: ${w("prism.register")} {"dir":"<project>","id":"APP-01","statement":"...","theorems":["App.<your theorem>"]}.`;
   if (codes.has("contract.conformance") && codes.size === 1) return `Only CONFORMANCE.md is out of date: ${w("prism.build")} ${at} writes it.`;
-  if (codes.has("proof.rejected")) return "Lean's kernel did not accept a proof. Try simplify for definitions that compute, linear_arithmetic for sums and orders; state a smaller lemma if a theorem is too broad. The prompt `prism` has worked examples.";
+  if (codes.has("proof.rejected")) return "Undecided: Lean's kernel did not accept a proof, which does not by itself refute the theorem. Try simplify for definitions that compute, linear_arithmetic for sums and orders; state a smaller lemma if a theorem is too broad. The prompt `prism` has worked examples.";
   if ([...codes].some((c) => /^LL[LPT]\d/.test(c)) || (name === "lexlean_check" && failedCheck(out))) return `LexLean found a problem at the line it names. A \\title may use only words of the glossary; a string is (prim utf8_encode "...") in LexLean, but Lean's prover takes Bytes as hex (0x...). Fix it and run ${w("lexlean_check")} again.`;
   // A call that failed is not followed by the next step of one that worked.
   if (error || failedCheck(out)) return null;
@@ -84,8 +84,8 @@ export function qNext(name, args, out) {
     case "account": return args?.action === "create" ? greeting({ account: out.result, made: true, space: "home" }) : null;
     case "prism.init": return `Your project is ready. Read the prompt \`prism\`, write your model in ${dir}/app/src/App.lex.tex with ${w("write_file")}, then ${w("lexlean_check")} {"project":"${dir}"}.`;
     case "write_file": return /\.lex\.tex$/.test(args?.path ?? "") ? `Check it: ${w("lexlean_check")} {"project":"${String(args.path).split("/")[0]}"}.` : null;
-    case "lexlean_check": return `LexLean is satisfied. Now ${w("prism.check")} {"dir":"${dir}"}: Lean's kernel proves every theorem.`;
-    case "prism.check": return `Proved. Register what your theorems prove with ${w("prism.register")}, then ${w("prism.build")} ${at}.`;
+    case "lexlean_check": return `LexLean typed and linked the model. That is not a proof. Now ${w("prism.check")} {"dir":"${dir}"}: Lean's kernel answers proved, refuted or undecided for every theorem.`;
+    case "prism.check": return `Proved: Lean's kernel accepted every theorem. Register what your theorems prove with ${w("prism.register")}, then ${w("prism.build")} ${at}.`;
     case "prism.register": return `Registered. ${w("prism.build")} ${at} writes CONFORMANCE.md and the holo.`;
     case "prism.build": return `Built. ${w("prism.verify")} ${at} proves it all again from the holo; then ${w("prism.run")} ${at.replace("}", ',"input":"..."}')}.`;
     case "prism.verify": return `Verified. Try it with ${w("prism.run")}, keep it with promote, publish it with ${w("prism.share")}.`;

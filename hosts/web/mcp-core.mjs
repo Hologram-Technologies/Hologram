@@ -91,13 +91,13 @@ export const isoOf = (ms) => new Date(ms).toISOString();
  * own checks run as they do over HTTP. `host` is the name the core is told it is served at. Gives the JSON-RPC answer,
  * or null for a notification. The task table and the key are `state`'s, kept between messages.
  */
-export async function answerMessage(core, message, { effects = {}, host = "localhost", state, now = () => Date.now(), storeTag = 4 } = {}) {
+export async function answerMessage(core, message, { effects = {}, host = "localhost", allow = [], state, now = () => Date.now(), storeTag = 4 } = {}) {
   const version = message?.params?._meta?.["io.modelcontextprotocol/protocolVersion"] ?? "2026-07-28";
   const p = message?.params ?? {};
   const name = message?.method === "tools/call" || message?.method === "prompts/get" ? p.name : message?.method === "resources/read" ? p.uri : undefined;
   const headers = [["host", host], ["content-type", "application/json"], ["accept", "application/json, text/event-stream"], ["mcp-protocol-version", String(version)], ["mcp-method", String(message?.method ?? "")], ...(typeof name === "string" ? [["mcp-name", name]] : [])];
   state.calls ??= 0; state.table ??= new Uint8Array(0); state.tasks ??= 0;
-  const frame = requestFrame({ method: "POST", target: "/mcp", headers, body: enc.encode(JSON.stringify(message)), toolCalls: state.calls, nowMs: Math.floor(globalThis.performance?.now?.() ?? 0), nowIso: isoOf(now()), taskId: `task-${String(++state.tasks).padStart(4, "0")}`, table: state.table, key: state.key ?? null });
+  const frame = requestFrame({ method: "POST", target: "/mcp", headers, body: enc.encode(JSON.stringify(message)), toolCalls: state.calls, nowMs: Math.floor(globalThis.performance?.now?.() ?? 0), nowIso: isoOf(now()), taskId: `task-${String(++state.tasks).padStart(4, "0")}`, table: state.table, key: state.key ?? null, allow });
   if (message?.method === "tools/call") state.calls += 1;
   const out = await serve(core, frame, async (tag, payload) => {
     if (tag === storeTag) { const n = new DataView(payload.buffer, payload.byteOffset).getUint32(0); state.table = payload.slice(4, 4 + n); return new Uint8Array(4); }

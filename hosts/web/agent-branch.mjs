@@ -303,7 +303,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     if (answer !== "apply") return { answer, changes: [] };
     const changes = diff().filter((c) => only === null || only.includes(c.path));
     // A promote is a two-way door: the live tree as it was just before is kept by its label, so Undo puts it back.
-    const undo = await keep(changes.map((c) => [c.path, c.change === "deleted" ? null : vfs.fs.readFile(full(c.path))]), keepLive);
+    const undo = await keep(changes.map((c) => [c.path, c.change === "deleted" ? null : vfs.fs.readFile(full(c.path))]), keepLive); Object.assign(base, treeLabelOf(filesOf(live, root), known));
     return { answer, changes, undo };
   }
 
