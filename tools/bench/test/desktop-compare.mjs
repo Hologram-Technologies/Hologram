@@ -20,6 +20,8 @@ const sides = {
 };
 if (!sides.base.binary || !sides.head.binary || !existsSync(sides.base.binary) || !existsSync(sides.head.binary)) {
   console.error("usage: node tools/bench/test/desktop-compare.mjs --runs N --base-bin PATH --head-bin PATH ...");
+  console.error(`base-bin=${sides.base.binary} exists=${sides.base.binary ? existsSync(sides.base.binary) : false}`);
+  console.error(`head-bin=${sides.head.binary} exists=${sides.head.binary ? existsSync(sides.head.binary) : false}`);
   process.exit(2);
 }
 

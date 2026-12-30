@@ -1,12 +1,12 @@
 {
   "schema": "hologram/desktop-margins/1",
-  "note": "Starting margins for the first hosted run of 2026-12-30. Size margin is 64 KiB because installer bytes of one commit must not grow by more than a small pad. Time and memory margins are floors; the gate also adds twice the IQR observed in the same job. Idle CPU stays ungated until a hosted run shows its spread is small enough to gate. These figures are margins, not measurements of the app.",
+  "note": "Starting margins for the first hosted run of 2026-12-30. Size margin is 64 KiB because installer bytes of one commit must not grow by more than a small pad. Time and memory margins are floors; the gate also adds twice the IQR observed in the same job. Idle CPU stays ungated: the Linux hosted run of 2026-12-30 sat near 291% of one core. First paint stays ungated until every OS captures it; the Linux xvfb run of that date left the screenshot blank. These figures are margins, not measurements of the app.",
   "quantities": {
     "installer_bytes": { "kind": "size", "margin": 65536, "gated": true },
     "installed_bytes": { "kind": "size", "margin": 65536, "gated": true },
     "cold_page_loaded_ms": { "kind": "time", "margin": 250, "spread_k": 2, "gated": true },
     "warm_page_loaded_ms": { "kind": "time", "margin": 250, "spread_k": 2, "gated": true },
-    "cold_first_paint_ms": { "kind": "time", "margin": 250, "spread_k": 2, "gated": true },
+    "cold_first_paint_ms": { "kind": "time", "margin": 250, "spread_k": 2, "gated": false },
     "memory_bytes": { "kind": "time", "margin": 25000000, "spread_k": 2, "gated": true },
     "idle_cpu_pct": { "kind": "time", "margin": 50, "gated": false }
   }

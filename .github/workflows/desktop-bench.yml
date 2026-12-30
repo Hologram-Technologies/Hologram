@@ -326,8 +326,8 @@ jobs:
               installed=$(mktemp -d)
               (cd "$installed" && "$installer" --appimage-extract >/dev/null)
               installed=$installed/squashfs-root
-              file "$bin"
-              ldd "$bin" | tee "/tmp/ldd-$side.txt"
+              file "$bin" >&2
+              ldd "$bin" | tee "/tmp/ldd-$side.txt" >&2
               ! grep -q "not found" "/tmp/ldd-$side.txt"
             elif [ "${{ matrix.os }}" = windows ]; then
               installed="$RUNNER_TEMP/install-$side"

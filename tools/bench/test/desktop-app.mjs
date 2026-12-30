@@ -139,6 +139,8 @@ function framePainted(shotPath) {
   try {
     if (platform() === "linux") {
       execFileSync("import", ["-window", "root", shotPath], { timeout: 5000, stdio: "ignore" });
+      const colors = execFileSync("identify", ["-format", "%k", shotPath], { encoding: "utf8", timeout: 5000 }).trim();
+      return Number(colors) > 8;
     } else if (platform() === "win32") {
       execFileSync("powershell", ["-NoProfile", "-Command", `
         Add-Type -AssemblyName System.Windows.Forms,System.Drawing
@@ -331,11 +333,11 @@ const installed_bytes = dirBytes(installed) ?? (binary && existsSync(binary) ? s
 const paintMeasured = colds.filter((r) => r.first_paint_ms !== null).length;
 
 const unmeasured = {
-  linux_boot_hardware: platform() === "linux" && !existsSync("/dev/kvm")
-    ? "unmeasured: this runner has no /dev/kvm, so a hardware-virtualised Linux boot cannot start"
-    : platform() !== "linux"
-      ? "unmeasured: hardware-virtualised Linux boot is a Linux/KVM measurement; this runner is not Linux"
-      : "measured separately if the machine plugin starts; this bench does not boot the guest",
+  linux_boot_hardware: platform() !== "linux"
+    ? "unmeasured: hardware-virtualised Linux boot is a Linux measurement; this runner is not Linux"
+    : !existsSync("/dev/kvm")
+      ? "unmeasured: this runner has no /dev/kvm, so a hardware-virtualised Linux boot cannot start"
+      : "unmeasured: this bench measures the desktop app start, not a guest boot; /dev/kvm is present but the published Linux image was not started",
   input_to_pixel: "unmeasured: hosted runners have no reliable path from a trusted input event to a captured pixel of the Linux guest or the Hologram window",
   phone: "unmeasured: this bench runs the desktop app on GitHub-hosted Windows, macOS and Linux runners; phones are not on those runners",
 };
