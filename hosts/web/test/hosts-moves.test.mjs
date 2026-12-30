@@ -3,7 +3,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync, unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -112,4 +112,59 @@ test("a ledger row follows its file: one left at the old path is stale", () => {
   assert.equal(ok, false);
   assert.match(out, /^MISSING {2}hosts\/payments\/a\.mjs/m);
   assert.match(out, /^STALE {4}payments\/a\.mjs/m);
+});
+
+const refused = (r, says) => {
+  const { ok, out } = r.judge();
+  assert.equal(ok, false, out);
+  assert.match(out, says);
+  return out;
+};
+
+test("rule G1 refuses a new hand-written file in each counted language, and an added branch", () => {
+  for (const [path, text] of [["other/n.mjs", "export const n = 1;\n"], ["other/n.py", "n = 1\n"], ["other/n.rs", "fn n() {}\n"], ["other/n.sh", "n=1\n"]]) {
+    const r = repository({ "first/a.mjs": A }, {});
+    r.put(path, text);
+    refused(r, /NEW FILE/);
+  }
+  const added = repository({ "first/a.mjs": A }, {});
+  added.put("first/a.mjs", `${A}${B}`);
+  refused(added, /BRANCH|ROSE/);
+});
+
+test("rule G1 refuses a new file offset by a deletion, a false generated claim, a false vendored claim, a linguist override, and code wrapped in .tex", () => {
+  const offset = repository({ "first/a.mjs": A, "first/b.mjs": `${A}${B}` }, {});
+  unlinkSync(join(offset.at, "first/b.mjs"));
+  offset.put("first/c.mjs", B);
+  refused(offset, /NEW FILE/);
+  const generated = repository({ "first/g.rs": RUST, ".github/workflows/w.yml": "first/g.rs\n" }, {}, exported("first/g.rs").replace(/kappa = "[^"]+"/, 'kappa = "blake3:00"'));
+  refused(generated, /KAPPA|CLAIM|GENERATED/);
+  const vendored = repository({ "first/a.mjs": A }, {});
+  vendored.put("vendor/lib/x.mjs", A);
+  refused(vendored, /CLAIM|NEW FILE|ROSE/);
+  const linguist = repository({ "first/a.mjs": A, ".gitattributes": "* -text\n" }, {});
+  linguist.put(".gitattributes", "* -text\nfirst/a.mjs linguist-generated=true\n");
+  refused(linguist, /EVASION|linguist/);
+  const wrapped = repository({ "first/a.mjs": A }, {});
+  wrapped.put("notes.tex", "function stolen() { if (x) y(); }\n");
+  refused(wrapped, /EVASION|wrapped/);
+});
+
+test("rule G1 passes a documentation change and a real reduction, and refuses a missing base", () => {
+  const docs = repository({ "first/a.mjs": A, "docs/note.md": "one\n" }, {});
+  docs.put("docs/note.md", "two\n");
+  const pass = docs.judge();
+  assert.ok(pass.ok, pass.out);
+  const reduced = repository({ "first/a.mjs": A, "first/b.mjs": B }, {});
+  unlinkSync(join(reduced.at, "first/b.mjs"));
+  const down = reduced.judge();
+  assert.ok(down.ok, down.out);
+  const lex = repository({ "first/a.mjs": A }, {});
+  lex.put("model/x.lex.tex", "\\begin{lexlean}{X}\n\\end{lexlean}\n");
+  const only = lex.judge();
+  assert.ok(only.ok, only.out);
+  const missing = repository({ "first/a.mjs": A }, {});
+  const ran = spawnSync(python, ["-I", join(missing.at, SELF), "--require-base"], { cwd: missing.at, encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1", PRISM_CODE_DIR: prism } });
+  assert.equal(ran.status, 1);
+  assert.match(ran.stdout, /MISSING BASE/);
 });

@@ -74,7 +74,16 @@ def stored(text, path, holo_of):
                 if e.get(key) in found: found.remove(e[key])
     return len(found)
 SELF = "tools/hub/hosts.py"
-HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
+HOST = (".mjs", ".js", ".cjs", ".html", ".py", ".rs", ".ts", ".sh", ".bash", ".pl", ".c", ".css", ".nsh", ".lean")
+GATE_ANSWERS = "hosts/web/host-gate.answers"
+GATE_SAY = {
+    1: "MISSING BASE  give the pull request's base commit; a missing base is refused",
+    2: "NEW FILE  new behaviour starts in a LexLean model; do not add a hand-written running-code file",
+    3: "ROSE     hand-written files, lines or branches may only fall; translate a host, do not add to it",
+    4: "BRANCH   a hand-written file gained a decision; move that decision into LexLean",
+    5: "EVASION  do not hide hand-written code by reclassifying, renaming, minifying, a linguist override, or wrapping it in .tex",
+    6: "CLAIM    a generated file names its LexLean source and matches it; vendored code matches its recorded source",
+}
 LIST, MOST = ".answers", 1024
 TARGET = 0
 # Third-party code kept byte-for-byte is imported, not ours to rewrite: it is cited, never counted.
@@ -196,6 +205,14 @@ def code_of(text, path):
         text = re.sub(r'("""|\'\'\')(?:.|\n)*?\1', '""', text)
         text = re.sub(r"#[^\n]*", "", text)
         return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
+    if path.endswith((".sh", ".bash", ".pl")):
+        text = re.sub(r"#[^\n]*", "", text)
+        return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
+    if path.endswith(".css"):
+        return re.sub(r"/\*(?:.|\n)*?\*/", "", text)
+    if path.endswith((".c", ".lean")):
+        text = re.sub(r"/\*(?:.|\n)*?\*/|//[^\n]*", "", text)
+        return re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text)
     return script(text)
 
 # κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in hosts/web/toolchain/listing.json),
@@ -238,10 +255,13 @@ def kappa(path):
 JS = [r"\bif\s*\(", r"\bwhile\s*\(", r"\bcase\b", r"\bcatch\b", r"&&", r"\|\|", r"\?\?", r"(?<!\?)\?(?![.?:])", r"\.filter\(", r"\.find\(", r"\.some\(", r"\.every\("]
 RS = [r"\bif\b", r"\bwhile\b", r"=>", r"&&", r"\|\|", r"\?(?=[;.)\s])", r"\.filter\(", r"\.find\(", r"\.unwrap_or"]
 PY = [r"\bif\b", r"\belif\b", r"\bwhile\b", r"\bexcept\b", r"\band\b", r"\bor\b"]
+SH = [r"\bif\b", r"\belif\b", r"\bwhile\b", r"\buntil\b", r"\bcase\b", r"&&", r"\|\|"]
+C = [r"\bif\b", r"\bwhile\b", r"\bfor\b", r"\bswitch\b", r"&&", r"\|\|", r"\?"]
 
 def count_text(text, path):
     code = code_of(text, path)
-    return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
+    pats = PY if path.endswith(".py") else RS if path.endswith(".rs") else SH if path.endswith((".sh", ".bash", ".pl")) else C if path.endswith((".c", ".lean")) else [r"@media\b"] if path.endswith(".css") else JS
+    return sum(len(re.findall(p, code)) for p in pats)
 
 def prism(module, js, given, *args):
     """What a line of node says of one of prism-code's own modules, given JSON; None where it fails."""
@@ -338,6 +358,141 @@ def unproved(f, row, checked={}):
 def branches(path):
     return count_text((ROOT / path).read_text(encoding="utf-8"), path)
 
+def language_of(path, raw):
+    """The programming language of a tracked file, or None."""
+    name = path.rsplit("/", 1)[-1]
+    for ext, lang in ((".mjs", "javascript"), (".js", "javascript"), (".cjs", "javascript"), (".ts", "typescript"),
+                      (".py", "python"), (".rs", "rust"), (".html", "html"), (".sh", "shell"), (".bash", "shell"),
+                      (".pl", "perl"), (".c", "c"), (".css", "css"), (".nsh", "nsis"), (".lean", "lean")):
+        if path.endswith(ext): return lang
+    if name in ("Dockerfile", "Caddyfile"): return "config-script"
+    if raw and raw.startswith(b"#!"):
+        line = raw.split(b"\n", 1)[0].decode("utf-8", "replace").lower()
+        return "python" if "python" in line else "shell" if any(s in line for s in ("sh", "bash")) else "script"
+    return None
+
+def exception_of(path):
+    """Today's allowed classes, listed as exceptions, not as LexLean. An interpreter is not one of them."""
+    if any(s in "/" + path for s in IMPORTED) or path.startswith("vendor/"): return "third-party"
+    if is_test(path) or "/fixtures/" in path or path.startswith("fixtures/"): return "test"
+    if path.startswith(".github/") or path.startswith("deploy/"): return "ci"
+    if path.startswith("docs/") or path.endswith(".md"): return "documentation"
+    return None
+
+def inventory_at(ref, held):
+    """Debt and listed exceptions at ref: files, lines, branches, and the same by language and exception."""
+    names, _ = files_at(ref)
+    debt, excepted, langs = {}, {k: {"files": 0, "lines": 0, "branches": 0} for k in ("third-party", "test", "ci", "documentation")}, {}
+    for p in names:
+        raw = raw_at(ref, p)
+        lang = language_of(p, raw)
+        if not lang: continue
+        text = (raw or b"").decode("utf-8", "replace")
+        rec = {"lang": lang, "lines": len(text.splitlines()), "branches": count_text(text, p if "." in p.rsplit("/", 1)[-1] else p + ".sh"), "bytes": raw or b""}
+        langs[lang] = langs.get(lang, 0) + 1
+        klass = exception_of(p)
+        if p in held or klass:
+            bucket = excepted[klass or "third-party"]
+            bucket["files"] += 1; bucket["lines"] += rec["lines"]; bucket["branches"] += rec["branches"]
+            continue
+        if p == SELF: continue
+        debt[p] = rec
+    totals = {"files": len(debt), "lines": sum(r["lines"] for r in debt.values()), "branches": sum(r["branches"] for r in debt.values())}
+    return {"debt": debt, "excepted": excepted, "langs": langs, "totals": totals}
+
+def g1_flags(ref):
+    """Flags the LexLean rule judges, measured here. The measurement is tested; the decision is the model's."""
+    flags = {"missing": 0, "new": 0, "count": 0, "branch": 0, "evasion": 0, "claim": 0}
+    notes = []
+    if not ref or subprocess.run(["git", "cat-file", "-e", f"{ref}^{{commit}}"], cwd=ROOT, capture_output=True).returncode:
+        flags["missing"] = 1
+        notes.append(GATE_SAY[1])
+        return flags, notes, None, None
+    held_now, held_then = held_at(None, imported_at(None)[0]), held_at(ref, imported_at(ref)[0])
+    now, then = inventory_at(None, held_now), inventory_at(ref, held_then)
+    gone = {p: r for p, r in then["debt"].items() if p not in now["debt"]}
+    came = {p: r for p, r in now["debt"].items() if p not in then["debt"]}
+    moved = set()
+    for p, r in came.items():
+        match = next((q for q, s in gone.items() if s["bytes"] == r["bytes"] and q not in moved), None)
+        if match: moved.add(match)
+        else:
+            flags["new"] = 1
+            notes.append(f"NEW FILE  {p}: {GATE_SAY[2].split('  ', 1)[1]}")
+    for p, r in now["debt"].items():
+        was = then["debt"].get(p)
+        if was and r["branches"] > was["branches"]:
+            flags["branch"] = 1
+            notes.append(f"BRANCH   {p}: {was['branches']} at {ref}, {r['branches']} now: move the decision into LexLean")
+    if any(now["totals"][k] > then["totals"][k] for k in ("files", "lines", "branches")):
+        flags["count"] = 1
+        notes.append(f"ROSE     files {then['totals']['files']}->{now['totals']['files']}, lines {then['totals']['lines']}->{now['totals']['lines']}, branches {then['totals']['branches']}->{now['totals']['branches']}: {GATE_SAY[3].split('  ', 1)[1]}")
+    names_now, names_then = set(files_at(None)[0]), set(files_at(ref)[0])
+    for p, r in gone.items():
+        if p in moved: continue
+        if p in names_now and p not in now["debt"]:
+            flags["evasion"] = 1
+            notes.append(f"EVASION  {p}: still here, no longer counted: {GATE_SAY[5].split('  ', 1)[1]}")
+        elif p not in names_now:
+            hidden = [q for q in names_now - names_then if (raw_at(None, q) or b"") == r["bytes"] or r["bytes"][:80] in (raw_at(None, q) or b"")]
+            if hidden:
+                flags["evasion"] = 1
+                notes.append(f"EVASION  {p}: its bytes now sit in {hidden[0]}: {GATE_SAY[5].split('  ', 1)[1]}")
+    if now["totals"]["lines"] < then["totals"]["lines"] and now["totals"]["branches"] >= then["totals"]["branches"] and not (set(gone) - moved):
+        flags["evasion"] = 1
+        notes.append(f"EVASION  lines fell and branches did not: {GATE_SAY[5].split('  ', 1)[1]}")
+    for attr in (p for p in names_now if p.endswith(".gitattributes") or p == ".gitattributes"):
+        text, before = (raw_at(None, attr) or b"").decode("utf-8", "replace"), (raw_at(ref, attr) or b"").decode("utf-8", "replace")
+        added = [ln for ln in text.splitlines() if ln not in before.splitlines() and re.search(r"linguist-(generated|vendored|documentation|detectable)", ln)]
+        if added:
+            flags["evasion"] = 1
+            notes.append(f"EVASION  {attr}: linguist override {added[0]!r}: count the file; do not hide it")
+    for p in names_now:
+        if not p.endswith(".tex"): continue
+        text = (raw_at(None, p) or b"").decode("utf-8", "replace")
+        before = (raw_at(ref, p) or b"").decode("utf-8", "replace")
+        if text != before and (re.search(r"(?m)^(?:function |module\.exports|def |#!/)", text) or "if (" in text and "\\begin{lexlean}" not in text):
+            flags["evasion"] = 1
+            notes.append(f"EVASION  {p}: code wrapped as text: put the behaviour in a LexLean model")
+    for p in names_now - names_then:
+        if exception_of(p) == "third-party" and p not in imported_at(None)[0] and language_of(p, raw_at(None, p)):
+            flags["claim"] = 1
+            notes.append(f"CLAIM    {p}: marked third-party without a verified source: cite the upstream bytes or count it")
+        if "/vendor/" in "/" + p and language_of(p, raw_at(None, p)) and p not in imported_at(None)[0]:
+            flags["claim"] = 1
+            notes.append(f"CLAIM    {p}: vendored without a recorded source: cite the upstream revision and hash")
+    rows = ledger(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
+    for p, r in rows.items():
+        if r.get("generated") and p not in held_now and (ROOT / p).is_file():
+            flags["claim"] = 1
+            notes.append(f"CLAIM    {p}: generated is not verified: name the LexLean source and reproduce the file from it")
+        if r.get("class") in ("interpreter", "host-interpreter", "runtime"):
+            notes.append(f"COUNTED  {p}: a hand-written interpreter or host still counts; interpreting a model does not exempt it")
+    return flags, notes, now, then
+
+def gate_digit(flags):
+    """The proved list's answer for these flags, or None when the list is not here."""
+    raw = raw_at(None, GATE_ANSWERS)
+    if raw is None: return None
+    form = re.fullmatch(rb"((?:0|[1-9][0-9]{0,3})(?: (?:0|[1-9][0-9]{0,3}))*)\n([0-9]+)", raw)
+    if not form: return None
+    last, digits = [int(n) for n in form[1].split()], form[2]
+    kept = [min(flags[k], last[i]) for i, k in enumerate(("missing", "new", "count", "branch", "evasion", "claim"))]
+    idx = 0
+    for n, m in zip(kept, last): idx = idx * (m + 1) + n
+    return digits[idx] - 48 if idx < len(digits) else None
+
+def report_g1(then, now):
+    if not now: return
+    t, n = (then or now)["totals"], now["totals"]
+    print(f"report   hand-written files {t['files']} before, {n['files']} after, change {n['files'] - t['files']}, remaining {n['files']}")
+    print(f"report   hand-written lines {t['lines']} before, {n['lines']} after, change {n['lines'] - t['lines']}, remaining {n['lines']}")
+    print(f"report   hand-written branches {t['branches']} before, {n['branches']} after, change {n['branches'] - t['branches']}, remaining {n['branches']}")
+    print("report   languages " + ", ".join(f"{k} {v}" for k, v in sorted(now["langs"].items())))
+    for k, v in now["excepted"].items():
+        print(f"report   exception {k}: {v['files']} files, {v['lines']} lines, {v['branches']} branches (listed, not LexLean)")
+    print("report   proved: HostGate.judge theorems. tested: this checker. generated: host-gate.answers from the model.")
+
 def ledger(text):
     return {r["file"]: r for r in tomllib.loads(text).get("host", [])}
 
@@ -377,7 +532,10 @@ def main():
         areas = {}
         print("\n".join(f"{v:7d} {k}" for k, v in repo_counts(areas=areas).items()))
         print("\nhand-written branches by area, outside the ledger:")
-        print("\n".join(f"{v:7d} {k}" for k, v in sorted(areas.items(), key=lambda kv: -kv[1]) if v)); return 0
+        print("\n".join(f"{v:7d} {k}" for k, v in sorted(areas.items(), key=lambda kv: -kv[1]) if v))
+        inv = inventory_at(None, held_at(None, imported_at(None)[0]))
+        report_g1(inv, inv)
+        return 0
     for f in files:
         if f not in rows: print(f"MISSING  {f}: no row in model/network/hub/model/hosts.toml"); bad += 1
         elif rows[f].get("branches") != counted[f]: print(f"DIFFERS  {f}: ledger {rows[f].get('branches')}, counted {counted[f]}"); bad += 1
@@ -397,8 +555,12 @@ def main():
         for c in needs:
             if c not in caps: print(f"NEEDS    {f}: {c} is not a [[capability]] in the ledger"); bad += 1
     for c in sorted(caps - used - {d["id"] for d in declared if d.get("declared_for")}): print(f"UNUSED   capability {c}: no file needs it, and no session ledger is named in declared_for"); bad += 1
+    if "--require-base" in sys.argv and "--base" not in sys.argv:
+        print(GATE_SAY[1]); return 1
     if "--base" in sys.argv:
         ref = sys.argv[sys.argv.index("--base") + 1]
+        if not ref or subprocess.run(["git", "cat-file", "-e", f"{ref}^{{commit}}"], cwd=ROOT, capture_output=True).returncode:
+            print(GATE_SAY[1]); return 1
         for path in LEDGERS:
             base = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=ROOT, capture_output=True, text=True)
             if base.returncode == 0: break
@@ -470,6 +632,19 @@ def main():
                 if k.startswith("imported"): print(f"repo     {k} {v} ({then[k]} at {ref})")
                 elif v > then[k]: print(f"ROSE     {k} {then[k]} at {ref}, {v} now: generate it from the model"); bad += 1
                 else: print(f"repo     {k} {v} ({then[k]} at {ref}; target {TARGET})")
+        flags, notes, now_inv, then_inv = g1_flags(ref)
+        report_g1(then_inv, now_inv)
+        for line in notes: print(line)
+        if (ROOT / GATE_ANSWERS).is_file():
+            row = ledger(LEDGER.read_text(encoding="utf-8")).get(GATE_ANSWERS) if LEDGER.exists() else None
+            why = unproved(GATE_ANSWERS, row or {})
+            if why: print(f"UNPROVED {GATE_ANSWERS}: {why}"); bad += 1
+            decided = gate_digit(flags)
+            if decided is None: print(f"UNPROVED {GATE_ANSWERS}: the proved list does not answer"); bad += 1
+            elif decided: print(GATE_SAY.get(decided, f"REFUSED  HostGate.judge answered {decided}")); bad += 1
+            elif any(flags.values()): print("REFUSED  the checker and HostGate.judge disagree"); bad += 1
+        elif any(flags.values()):
+            bad += 1
     total = sum(counted.values())
     print(f"{'FAILED' if bad else 'ok'}     {len(files)} host files, {total} branches")
     return 1 if bad else 0

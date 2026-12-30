@@ -1,0 +1,58 @@
+\begin{lexlean}{HostGateAnswers}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HostGate}
+\importmodule{HostGateLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: digitText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else (if (n =? 5) then 0x35 else (if (n =? 6) then 0x36 else (if (n =? 7) then 0x37 else (if (n =? 8) then 0x38 else 0x39))))))))),
+  axioms: []
+}
+
+definition{
+  name: numberText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n <? 10) then (digitText n) else (prim append (digitText (prim quotient n 10 0 : Nat)) (digitText (prim remainder n 10 0 : Nat)) : Bytes)),
+  axioms: []
+}
+
+definition{
+  name: answersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (HostGate::judge (prim remainder (prim quotient i 32 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 16 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 8 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 2 0 : Nat) 2 0 : Nat) (prim remainder i 2 0 : Nat))) (answersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: object,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim append (numberText (HostGateLast::lastMissing)) (prim append 0x20 (prim append (numberText (HostGateLast::lastNewFile)) (prim append 0x20 (prim append (numberText (HostGateLast::lastCountRose)) (prim append 0x20 (prim append (numberText (HostGateLast::lastAddedBranch)) (prim append 0x20 (prim append (numberText (HostGateLast::lastEvasion)) (prim append 0x20 (prim append (numberText (HostGateLast::lastFalseClaim)) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (answersFrom 64 0) : Bytes),
+  axioms: []
+}
+
+theorem{
+  name: the_file_is_every_answer,
+  parameters: [],
+  statement: ((object) = 0x31203120312031203120310a30363536343635363336353634363536323232323232323232323232323232323131313131313131313131313131313131313131313131313131313131313131),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: every_request_is_answered_at_listed_numbers,
+  parameters: [missing : Nat, newFile : Nat, countRose : Nat, addedBranch : Nat, evasion : Nat, falseClaim : Nat],
+  statement: ((HostGate::judge missing newFile countRose addedBranch evasion falseClaim) = (HostGate::judgeOf (HostGateLast::atMost (HostGateLast::lastMissing) missing) (HostGateLast::atMost (HostGateLast::lastNewFile) newFile) (HostGateLast::atMost (HostGateLast::lastCountRose) countRose) (HostGateLast::atMost (HostGateLast::lastAddedBranch) addedBranch) (HostGateLast::atMost (HostGateLast::lastEvasion) evasion) (HostGateLast::atMost (HostGateLast::lastFalseClaim) falseClaim))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

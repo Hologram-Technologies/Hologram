@@ -91,6 +91,14 @@ Feature: browser
     And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
     And the hosts gate holds the shell's mirror-draw-node.answers and mirror-draw-attr.answers to the lists, and the shell's test mirror-draw holds the page's copies to those files, and its reading
 
+  @BROWSER-14 @build
+  Scenario: The host gate's rule is its complete list of answers, and refuses what rule G1 refuses
+    Given the model in app/src/HostGate.lex.tex and app/src/HostGateLast.lex.tex
+    When prism-code check has Lean's kernel prove the two theorems of HostGateAnswers, the one of HostGateLast, and the seven of HostGate
+    Then the list is the rule's answer to every request it covers, a clean change passes, and a missing base, a new hand-written file, a rise, an added branch, an evasion and a false claim are refused
+    And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
+    And the hosts gate holds hosts/web/host-gate.answers to the list
+
   @BROWSER-09 @build @rejects
   Scenario: A request that is not six bytes is refused
     Given the model in app/src/App.lex.tex
