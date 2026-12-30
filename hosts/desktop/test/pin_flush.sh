@@ -99,13 +99,15 @@ else
 fi
 set -e
 
-# The old pin's guest sync does not keep the file, so this disk is saved by a clean sleep.
+# The old pin cannot save while its default filter is on: guest sync fails with an I/O error.
+# The old disk is therefore made by that same old pin with the filter off, then opened by the new pin.
 dir="$work/old-disk"
 fresh "$dir"
 export HV_STORE="$dir/store" HV_DISK="$dir/disk.img" HV_DISK_DIR="$dir/disk" HV_SCRATCH="$dir/scratch"
 export HV_MARK="old-pin"
-"$work/old" clean-sleep | tee "$dir/save.log"
+HV_SECCOMP=off "$work/old" clean-sleep | tee "$dir/save.log"
 grep -q "CLEAN_SLEEP $HV_MARK" "$dir/save.log"
+unset HV_SECCOMP
 "$work/new" read | tee "$dir/read.log"
 grep -q "READ $HV_MARK" "$dir/read.log"
-echo "old_disk_clean_sleep_opens ok"
+echo "old_disk_made_with_filter_off_opens ok"
