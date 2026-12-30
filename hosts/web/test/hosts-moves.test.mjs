@@ -168,3 +168,59 @@ test("rule G1 passes a documentation change and a real reduction, and refuses a 
   assert.equal(ran.status, 1);
   assert.match(ran.stdout, /MISSING BASE/);
 });
+
+// A row that says a page file is a model's print. No printer is allowed until the owner names one, so each is refused.
+const printed = (file, text) => `[[host]]\nfile = "${file}"\ngenerated = true\nfrom = "model/x/app/src/P.lex.tex"\npage = "P.page"\nkappa = "${kappa(new TextEncoder().encode(text))}"\n`;
+
+test("rule G1 refuses a page file called printed while no printer is allowed, and any kind but .mjs and .css", () => {
+  for (const path of ["first/p.mjs", "first/p.css"]) {
+    const r = repository({ "first/a.mjs": A }, {});
+    r.put(path, "\n"); r.rows({}, printed(path, "\n"));
+    refused(r, /^UNPRINTED .*no printer is allowed yet/m);
+  }
+  for (const path of ["first/p.js", "first/p.html", "first/p.sh"]) {
+    const r = repository({ "first/a.mjs": A }, {});
+    r.put(path, "\n"); r.rows({}, printed(path, "\n"));
+    refused(r, /^GENERATED /m);
+  }
+});
+
+test("rule G1 never relabels a hand-written page file: not in its place, not as a copy, not under a new first line", () => {
+  const there = repository({ "first/a.mjs": A }, {});
+  there.rows({}, printed("first/a.mjs", A));
+  refused(there, /^RELABEL {2}first\/a\.mjs/m);
+  for (const text of [A, `/* Printed from model/x/app/src/P.lex.tex. */\n${A}`]) {
+    const r = repository({ "first/a.mjs": A }, {});
+    unlinkSync(join(r.at, "first/a.mjs")); r.put("first/b.mjs", text); r.rows({}, printed("first/b.mjs", text));
+    refused(r, /^RELABEL {2}first\/b\.mjs/m);
+  }
+});
+
+// What the gate's own functions say, asked without its main: the last line, which runs it, is left out.
+const asked = (code, given) => {
+  const ran = spawnSync(python, ["-I", "-c", `import json, sys\nsource = open(sys.argv[1], encoding="utf-8").read()\nassert source.rstrip().endswith("\\nsys.exit(main())")\ngate = {"__file__": sys.argv[1]}\nexec(source.rstrip().rpartition("\\n")[0], gate)\ngiven = json.loads(sys.argv[2])\n${code}`, gate, JSON.stringify(given)], { encoding: "utf8", env: { ...process.env, PYTHONUTF8: "1", PRISM_CODE_DIR: prism } });
+  assert.equal(ran.stderr, "");
+  return JSON.parse(ran.stdout);
+};
+
+test("rule G1 finds a choice a printed page makes by itself, and none in a look-up", () => {
+  const none = [
+    ["p.mjs", 'const T = "0112";\nbox.onclick = (e) => [none, stop, go][Number(T[Math.min(3, keys.indexOf(e.key) + 1)])](e);\nfor (const k of keys) add(k);\n'],
+    ["p.mjs", 'say("if (a < b) && c?.d"); // a === b\n'],
+    ["p.css", "/* @media */\n#w > a:hover { color: red; }\n"],
+  ];
+  const some = [
+    ["p.mjs", "if (a) b();"], ["p.mjs", "a && b();"], ["p.mjs", "a ? b() : c();"], ["p.mjs", "[x, y][+(a < 3)]();"], ["p.mjs", "[x, y][+(a >= 3)]();"],
+    ["p.mjs", "[x, y][+(a === b)]();"], ["p.mjs", "a?.b();"], ["p.mjs", "for (let i = 0; i; ) b();"], ["p.mjs", "l.findIndex(f);"], ["p.mjs", "`${a ? 1 : 2}`;"],
+    ["p.css", "@media (prefers-reduced-motion: reduce) { a { color: red; } }"], ["p.css", "@container tab (max-width: 99px) { a { color: red; } }"],
+  ];
+  const say = asked('print(json.dumps([gate["choices"](text, path) for path, text in given]))', [...none, ...some]);
+  assert.deepEqual(say.slice(0, none.length), none.map(() => 0));
+  for (const [i, n] of say.slice(none.length).entries()) assert.ok(n > 0, some[i][1]);
+});
+
+test("rule G1 leaves the allowed printer's own address out of the stored hashes, there only, and counts any other", () => {
+  const [a, b] = ["a", "b"].map((c) => `blake3:${c.repeat(64)}`);
+  const count = (allowed, text, path) => asked('gate["PRINTER"]["kappa"] = given[0]\nprint(json.dumps(gate["stored"](given[1], given[2], None)))', [allowed, text, path]);
+  assert.deepEqual([[null, a, SELF], [a, a, SELF], [a, `${a} ${b}`, SELF], [a, a, "x.mjs"]].map((x) => count(...x)), [1, 0, 1, 1]);
+});
