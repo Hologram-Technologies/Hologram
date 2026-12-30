@@ -278,3 +278,36 @@ Feature: kappa-release
     And prism-code check has Lean's kernel prove Kappa.Release.KN_44_differs_and_nothing_is_kept_as_a_new_device
     And prism-code check has Lean's kernel prove Kappa.Release.KN_44_a_damaged_whole_record_counts_as_none
     Then prism-code build replays the hub vectors
+
+  @KN-45 @build
+  Scenario: No single key changes which Hologram version is current; a head needs M distinct trusted signatures of the policy in force
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Current.KN_45_an_accepted_head_names_a_chain
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_an_accepted_head_has_a_higher_sequence
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_an_accepted_head_has_at_least_m_distinct_trusted_keys
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_an_accepted_head_has_m_at_least_one
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_an_accepted_head_has_m_at_most_n
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_m_zero_is_never_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_m_above_n_is_never_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_one_key_never_accepts_when_m_is_at_least_two
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_policy_change_without_the_old_policy_is_never_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_rollback_that_names_no_earlier_version_is_never_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_kept_head_at_the_maximum_sequence_is_never_replaced
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_sequence_past_the_maximum_is_never_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_count_above_n_is_never_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_duplicate_signature_counts_once
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_an_unknown_key_counts_as_none
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_revoked_key_counts_as_none
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_two_distinct_trusted_keys_count_as_two
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_two_of_three_at_a_higher_sequence_is_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_one_of_three_is_refused_as_under_signed
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_m_zero_is_refused_as_policy_needs_none
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_m_above_n_is_refused_as_policy_m_above_n
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_kept_head_at_sequence_4096_is_refused_as_seq_at_maximum
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_replay_at_the_same_sequence_is_refused_as_not_higher
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_rollback_at_a_higher_sequence_naming_an_earlier_version_is_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_policy_change_approved_under_the_old_policy_is_accepted
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_a_head_that_names_no_chain_is_refused
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_reuse_quorum_needs_at_least_one
+    And prism-code check has Lean's kernel prove Kappa.Current.KN_45_reuse_pointer_kept_only_when_trusted_and_higher
+    Then prism-code build replays the hub vectors

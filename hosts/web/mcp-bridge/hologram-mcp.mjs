@@ -20,7 +20,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
 const BODY_MOST = 4 << 20;
-const OPEN_TO_ANYONE = new Set(["initialize", "ping", "server/discover", "tools/list", "resources/list", "resources/read", "resources/templates/list", "prompts/list", "prompts/get"]);
+const OPEN_TO_ANYONE = new Set(["initialize", "notifications/initialized", "ping", "server/discover", "tools/list", "resources/list", "resources/read", "resources/templates/list", "prompts/list", "prompts/get"]);
 const TOKEN = /^[A-Za-z0-9_-]{43}$/;
 const hashOf = (token) => createHash("sha256").update(token).digest("hex");
 
@@ -167,7 +167,7 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
           log(`hologram-mcp: a new agent ${hash.slice(0, 12)}`);
           return send(200, out);
         }
-        if (!OPEN_TO_ANYONE.has(message.method)) return send(401, rpcError(message.id, -32001, `start with Q: call the tool q with no arguments (or account with {"action":"create"}); Q makes your Prism ID and gives your token. Then send Authorization: Bearer <token>, or use ${base}/<token>`), { "www-authenticate": "Bearer" });
+        if (!OPEN_TO_ANYONE.has(message.method)) return send(401, rpcError(message.id, -32001, `start with Q: call the tool q with no arguments; Q makes your Prism ID and gives your token. Then send Authorization: Bearer <token>, or use ${base}/<token>`), { "www-authenticate": "Bearer" });
         const out = await (await pool.lobby()).mcp(message);
         return out === null ? send(202, null) : send(200, out);
       }

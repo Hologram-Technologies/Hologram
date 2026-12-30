@@ -212,7 +212,7 @@ export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = global
   async function mcp(message) {
     const version = message?.params?._meta?.["io.modelcontextprotocol/protocolVersion"];
     if (message?.method === "initialize" || version === undefined) return older(message);
-    return answerMessage(await coreOf(), message, { effects, state, host });
+    return answerMessage(await coreOf(), message, { effects, state, host, allow: [String(host).replace(/:\d+$/, "")] });
   }
   return Object.freeze({ mcp, call, list, get space() { return space.name; }, get kept() { return space.kept; } });
 }
