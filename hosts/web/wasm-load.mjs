@@ -61,10 +61,10 @@ export function loadModuleSync(address, expected) {
     } else {
       const request = new XMLHttpRequest();
       request.open("GET", url.href, false);
-      request.responseType = "arraybuffer";
+      request.overrideMimeType("text/plain; charset=x-user-defined");
       request.send();
       if (request.status !== 200 && request.status !== 0) refuse("wasm.missing", `${url.href} is not here`);
-      bytes = new Uint8Array(request.response);
+      bytes = Uint8Array.from(request.responseText, (c) => c.charCodeAt(0) & 0xff);
     }
   } catch (error) {
     if (error && error.code) throw error;
