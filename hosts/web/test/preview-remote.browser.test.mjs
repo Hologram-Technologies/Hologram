@@ -112,9 +112,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await b.evaluate(LINKED, { first: false });
 
       // The first device: a server and a WebSocket server in its container, the two ports shared.
-      const sharing = await a.evaluate(async ({ SERVER, WS_SERVER }) => {
+      const sharing = await a.evaluate(async ({ SERVER, WS_SERVER, zone }) => {
         const { WebContainer } = await import("./api.mjs");
-        const c = await WebContainer.boot({});
+        const c = await WebContainer.boot({ preview: { zones: [zone] } });
         window.container = c;
         // Shared before any server starts: each port is shared as it opens.
         window.stop = await c.shareWith(window.ports);
@@ -124,7 +124,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         await c.spawn("node", ["ws.js", "5180"]);
         await ready;
         return [...window.ports.keys()].sort();
-      }, { SERVER, WS_SERVER });
+      }, { SERVER, WS_SERVER, zone: host.zone });
 
       assert.deepEqual(sharing, ["http.5173", "http.5180", "tcp.5173", "tcp.5180"], "each port shared as it opened");
 

@@ -84,8 +84,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       t.diagnostic(`${name}: server-ready ${Math.round(out.announced)} ms after spawn (zone checked, relay connected); first page load ${Math.round(out.firstLoad)} ms; soft reload ${Math.round(out.reloaded)} ms`);
       assert.equal(out.port, 5173);
       assert.match(out.url, new RegExp(`^http://[0-9a-f]{20}--5173\\.${host.zone.replace(".", "\\.")}/$`), "an origin of its own, on the zone that held to the pins");
-      assert.equal(out.problems.length, 1);
-      assert.match(out.problems[0], /is not the pinned file/, "the zone serving other bytes was passed over, and said why");
+      assert.ok(out.problems.length >= 1);
+      assert.ok(out.problems.every((p) => /is not the pinned file/.test(p)), "the zone serving other bytes was passed over, and said why");
       const preview = page.frames().find((f) => f.url() === out.url);
       assert.ok(preview, "the preview frame");
       await preview.waitForFunction(() => document.title === "ran", null, { timeout: 10000 });

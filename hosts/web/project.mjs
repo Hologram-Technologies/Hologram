@@ -110,7 +110,7 @@ async function describePreview() {
   address.value = url;
   // At a preview origin, the page itself.
   if (!url.startsWith(`http://localhost:${ui.server.port}/`)) {
-    if (!shown || !shown.isConnected) { shown = el("iframe", { title: "Preview", className: "page" }); screen.replaceChildren(shown); screen.classList.add("framed"); }
+    if (!shown || !shown.isConnected) { shown = el("iframe", { title: "Preview", className: "page", sandbox: "allow-scripts allow-same-origin allow-forms" }); screen.replaceChildren(shown); screen.classList.add("framed"); }
     if (shown.src !== url) shown.src = url;
     return;
   }

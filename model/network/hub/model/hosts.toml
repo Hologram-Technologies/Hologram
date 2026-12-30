@@ -586,6 +586,15 @@ kept = "HostGateAnswers.every_request_is_answered_at_listed_numbers"
 rule = "HostGate.judge"
 
 [[host]]
+file = "hosts/web/project-origin.answers"
+generated = true
+kappa = "blake3:c027bb4647dc5fd9079ef210b08443a7be3965e0dc26e00d2388b2ac47a5cf09"
+from = "model/network/browser/app/src/ProjectOriginAnswers.lex.tex"
+theorem = "ProjectOriginAnswers.the_file_is_every_answer"
+kept = "ProjectOriginAnswers.every_request_is_answered_at_listed_numbers"
+rule = "ProjectOrigin.judge"
+
+[[host]]
 file = "tools/hub/hosts.py"
 branches = 163
 lines = 652

@@ -347,6 +347,10 @@ export class WebContainer {
   // A preview's id when boot gives no preview.name: one made for this container.
   #randomId = null;
   #previewId() { return (this.#randomId ??= Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => b.toString(16).padStart(2, "0")).join("")); }
+  async #originHost() {
+    if (!this.#previewsReady) throw failure("preview.zone", "This project needs a preview zone, and none is available.");
+    return this.#previewsReady;
+  }
 
   get workdir() { this.#alive(); return this.#workdir; }
   /**
@@ -500,7 +504,7 @@ export class WebContainer {
     const { spawnNode } = await import("./node-host.mjs");
     const cwd = this.#at(options.cwd ?? ".");
     const env = Object.fromEntries(Object.entries(options.env ?? {}).map(([k, v]) => [k, String(v)]));
-    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, SHELL: "/bin/jsh", PWD: cwd, ...env }, cwd, root: CONTAINER_ROOT, table, version: this.#options.nodeVersion, network: this.#network, onSpawn: (spec, sink) => this.#child(spec, sink) });
+    const spawned = await spawnNode({ vfs: this.#vfs, argv: args.map(String), env: { PATH: this.path, HOME: this.#workdir, SHELL: "/bin/jsh", PWD: cwd, ...env }, cwd, root: CONTAINER_ROOT, table, version: this.#options.nodeVersion, network: this.#network, originHost: typeof document !== "undefined" ? await this.#originHost() : null, onSpawn: (spec, sink) => this.#child(spec, sink) });
     const output = options.output === false ? new ReadableStream({ start() {} }) : spawned.output;
     return { output, input: spawned.input, exit: spawned.exit, kill: spawned.kill, resize: spawned.resize };
   }
@@ -575,7 +579,7 @@ export class WebContainer {
       let table;
       try { table = await this.#nodeTable(); } catch (error) { sink.error(error); return null; }
       const { spawnNode } = await import("./node-host.mjs");
-      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: CONTAINER_ROOT, table, worker: spec.worker ?? null, version: this.#options.nodeVersion, network: this.#network, ipc: Boolean(spec.ipc), onMessage: (m) => sink.message?.(m), onDisconnect: () => sink.disconnected?.(), onData: (fd, data) => sink.output(fd, data), onSpawn: (spec, inner) => this.#child(spec, inner) });
+      const p = await spawnNode({ vfs: this.#vfs, argv: args, env, cwd, root: CONTAINER_ROOT, table, worker: spec.worker ?? null, version: this.#options.nodeVersion, network: this.#network, ipc: Boolean(spec.ipc), originHost: typeof document !== "undefined" ? await this.#originHost() : null, onMessage: (m) => sink.message?.(m), onDisconnect: () => sink.disconnected?.(), onData: (fd, data) => sink.output(fd, data), onSpawn: (spec, inner) => this.#child(spec, inner) });
       p.exit.then((code) => sink.exit(code));
       const writer = p.input.getWriter();
       return { input: (text) => writer.write(text).catch(() => {}), end: () => writer.close().catch(() => {}), kill: () => p.kill(), send: (m) => p.send(m), disconnect: () => p.disconnect() };

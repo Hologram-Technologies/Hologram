@@ -12,6 +12,7 @@ import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "./browser-test.mjs";
 import { noting } from "./page-errors.mjs";
+import { previewZone } from "./preview-zone.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -19,7 +20,7 @@ const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
 // console.html's policy, the strictest the site has: no 'wasm-unsafe-eval' on the page, workers only from the site, trusted
 // types required. The API opens its kernels in a worker (kernel-worker.mjs), so the page compiles no WebAssembly.
-const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "console.html"), "utf8"))[0];
+const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "project.html"), "utf8"))[0];
 const headers = [];
 const server = createServer(async (request, response) => {
   try {
@@ -34,17 +35,18 @@ const server = createServer(async (request, response) => {
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
 const url = `http://127.0.0.1:${server.address().port}/quickstart.html`;
-test.after(() => server.close());
+const zone = await previewZone();
+test.after(() => { server.close(); zone.close(); });
 
 // The quickstart's steps, as a page writes them, with `npm install` a WASI command.
-const quickstart = async () => {
+const quickstart = async (zone) => {
   const { WebContainer } = await import("./api.mjs");
   const files = {
     "index.js": { file: { contents: "import express from 'express';\nconst app = express();\n" } },
     "package.json": { file: { contents: JSON.stringify({ name: "example-app", type: "module", dependencies: { express: "latest" } }) } },
   };
   const started = performance.now();
-  const webcontainerInstance = await WebContainer.boot();
+  const webcontainerInstance = await WebContainer.boot({ preview: { zones: [zone] } });
   const boot = performance.now() - started;
   webcontainerInstance.holospace.commands.add("probe", new Uint8Array(await (await fetch("./fixtures/wasi/probe.wasm")).arrayBuffer()));
   await webcontainerInstance.mount(files);
@@ -96,7 +98,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", noting(errors));
       await page.goto(url);
-      const run = await page.evaluate(quickstart);
+      const run = await page.evaluate(quickstart, zone.zone);
       t.diagnostic(`${name}: boot ${run.boot.toFixed(1)} ms; first spawn to exit ${Math.round(run.spawnToExit)} ms (kernels and jco opened on the way); zip ${run.zip} bytes`);
       assert.equal(run.isolated, false, "no cross-origin isolation was needed");
       assert.equal(JSON.parse(run.packageJSON).name, "example-app");

@@ -1,0 +1,121 @@
+\begin{lexlean}{ProjectOrigin}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{ProjectOriginLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: accept, parameters: [], result: Nat, body: 0, executable: true}
+definition{name: refuseNoZone, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: refusePins, parameters: [], result: Nat, body: 2, executable: true}
+definition{name: refuseChannel, parameters: [], result: Nat, body: 3, executable: true}
+definition{name: refuseMessage, parameters: [], result: Nat, body: 4, executable: true}
+definition{name: refuseShell, parameters: [], result: Nat, body: 5, executable: true}
+
+definition{name: shellOrigin, parameters: [], result: Nat, body: 0, executable: true}
+
+definition{
+  name: originOf,
+  parameters: [key : Nat],
+  result: Nat,
+  body: key,
+  executable: true
+}
+
+definition{
+  name: shareOrigin,
+  parameters: [left : Nat, right : Nat],
+  result: Nat,
+  body: (if ((originOf left) =? (originOf right)) then 1 else 0),
+  executable: true
+}
+
+definition{
+  name: judgeOf,
+  parameters: [zone : Nat, pins : Nat, expected : Nat, listed : Nat, size : Nat, shell : Nat],
+  result: Nat,
+  body: (if (shell =? 0) then (if (zone =? 0) then (refuseNoZone) else (if (pins =? 0) then (refusePins) else (if (expected =? 0) then (refuseChannel) else (if (listed =? 0) then (refuseMessage) else (if (size =? 0) then (refuseMessage) else (accept)))))) else (refuseShell)),
+  executable: true
+}
+
+definition{
+  name: judge,
+  parameters: [zone : Nat, pins : Nat, expected : Nat, listed : Nat, size : Nat, shell : Nat],
+  result: Nat,
+  body: (judgeOf (ProjectOriginLast::atMost (ProjectOriginLast::lastZone) zone) (ProjectOriginLast::atMost (ProjectOriginLast::lastPins) pins) (ProjectOriginLast::atMost (ProjectOriginLast::lastExpected) expected) (ProjectOriginLast::atMost (ProjectOriginLast::lastListed) listed) (ProjectOriginLast::atMost (ProjectOriginLast::lastSize) size) (ProjectOriginLast::atMost (ProjectOriginLast::lastShell) shell)),
+  executable: true
+}
+
+theorem{
+  name: a_ready_channel_is_accepted,
+  parameters: [],
+  statement: ((judge 1 1 1 1 1 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_zone_is_refused,
+  parameters: [pins : Nat, expected : Nat, listed : Nat, size : Nat],
+  statement: ((judge 0 pins expected listed size 0) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: pins_that_do_not_match_are_refused,
+  parameters: [expected : Nat, listed : Nat, size : Nat],
+  statement: ((judge 1 0 expected listed size 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_message_from_another_frame_or_origin_is_refused,
+  parameters: [listed : Nat, size : Nat],
+  statement: ((judge 1 1 0 listed size 0) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unlisted_or_misshapen_message_is_refused,
+  parameters: [size : Nat],
+  statement: ((judge 1 1 1 0 size 0) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_oversized_message_is_refused,
+  parameters: [],
+  statement: ((judge 1 1 1 1 0 0) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: running_on_the_shell_origin_is_refused,
+  parameters: [zone : Nat, pins : Nat, expected : Nat, listed : Nat, size : Nat],
+  statement: ((judge zone pins expected listed size 1) = 5),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: two_projects_share_an_origin_only_when_they_are_the_same_project,
+  parameters: [left : Nat, right : Nat],
+  statement: ((shareOrigin left right) = (if (left =? right) then 1 else 0)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_project_never_gets_the_shell_origin,
+  parameters: [key : Nat],
+  statement: ((originOf (key + 1)) = (key + 1)),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

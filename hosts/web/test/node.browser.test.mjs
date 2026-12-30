@@ -8,12 +8,13 @@ import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "./browser-test.mjs";
+import { previewZone } from "./preview-zone.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm" };
-const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "console.html"), "utf8"))[0];
+const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "project.html"), "utf8"))[0];
 const server = createServer(async (request, response) => {
   try {
     const pathname = new URL(request.url, "http://localhost").pathname;
@@ -25,7 +26,8 @@ const server = createServer(async (request, response) => {
   } catch { response.writeHead(404).end(); }
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
-test.after(() => server.close());
+const zone = await previewZone();
+test.after(() => { server.close(); zone.close(); });
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: node runs CommonJS and ES modules in the tab, as Node does; npm start serves HTTP the page and another process reach`, async (t) => {
@@ -35,9 +37,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
       await page.goto(`http://127.0.0.1:${server.address().port}/node.html`);
-      const out = await page.evaluate(async () => {
+      const out = await page.evaluate(async (zone) => {
         const { WebContainer } = await import("./api.mjs");
-        const c = await WebContainer.boot();
+        const c = await WebContainer.boot({ preview: { zones: [zone] } });
         await c.mount({
           "cjs.js": { file: { contents: `const { join } = require("path").posix; const { Transform } = require("stream"); require("fs").writeFileSync("made.txt", "by node"); const t = new Transform({ transform(c, _e, cb) { cb(null, c.toString().toUpperCase()); } }); t.on("data", (d) => console.log(join("a", "b"), d.toString())); t.end("stream");` } },
           "main.mjs": { file: { contents: `import greet, { twice } from "./lib.mjs"; import cjs from "./counter.cjs"; import { posix } from "node:path"; const lazy = await import("./lazy.mjs"); console.log(greet("tab"), twice(21), cjs.count, posix.basename("/x/y.js"), lazy.default, import.meta.url.endsWith("/main.mjs"));` } },
@@ -86,7 +88,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const piped = await run(["parent.mjs"]);
         c.teardown();
         return { cjs, esm, family, shy, threads, made, first, network, piped };
-      });
+      }, zone.zone);
       t.diagnostic(`${name}: first node run ${Math.round(out.first)} ms (the runtime kernel opened on the way)`);
       assert.deepEqual(out.cjs, [0, "a/b STREAM\r\n"]);
       assert.deepEqual(out.esm, [0, "hello tab 42 3 y.js lazy true\r\n"]);
@@ -94,7 +96,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.deepEqual(out.threads, [0, "from a worker 42\r\nworker exit 0\r\n"], "a worker_threads Worker in a Web Worker of its own");
       assert.deepEqual(out.family, [0, "parent got kid says hi from the kid\r\n"], "a child process in a worker of its own; the parent reads what it wrote");
       assert.deepEqual(out.shy, [0, "shy got kid says again handed 0\r\n"], "a program's message listener is never handed the runtime's messages");
-      assert.deepEqual(out.network, { announced: [3000, "http://localhost:3000"], fetched: "served GET /from-page", client: [0, "200 served GET /from-node\r\n"], stopped: 143, jsh: [0, "late\r\nA B\r\n"] });
+      assert.equal(out.network.announced[0], 3000);
+      assert.match(out.network.announced[1], /^http:\/\/[a-z0-9-]+--3000\.localhost:\d+\/$/);
+      assert.equal(out.network.fetched, "served GET /from-page");
+      assert.deepEqual(out.network.client, [0, "200 served GET /from-node\r\n"]);
+      assert.equal(out.network.stopped, 143);
+      assert.deepEqual(out.network.jsh, [0, "late\r\nA B\r\n"]);
       assert.deepEqual(out.piped, [0, '{"code":0,"whole":true}\r\n'], "a child's stdin, written before it started, arrives whole");
       assert.deepEqual(errors, []);
     } finally { await browser.close(); }

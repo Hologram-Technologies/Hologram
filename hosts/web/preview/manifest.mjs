@@ -12,9 +12,9 @@ export const MANIFEST = Object.freeze({
     "blake3": "62846113c9cdff9b78590abbfa4187a83b6a795cdd840663e2b918281cc25152"
   },
   "/__holospace/relay.mjs": {
-    "size": 1708,
-    "sha256": "260983ced25d5fb3b86aeb7295541bc5710ba7079fe9d9d7ff3f876eb638f190",
-    "blake3": "ab262739a645c60d38867e3c552a1ccd69178f41217a0aca3ff984a8eb2d25b0"
+    "size": 2896,
+    "sha256": "844b697e31fc79a73c1337d5d82001b6ccb21015bcffcf0eba9dddd2019e47be",
+    "blake3": "8077d8fe9be088f9fe9e75eacdd342510160b75b0773e54f18f485b6bafc840d"
   },
   "/__holospace/preview.mjs": {
     "size": 5945,

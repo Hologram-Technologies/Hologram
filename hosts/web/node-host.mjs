@@ -18,10 +18,10 @@ const KEEP = 16;
 /** How many Node processes are running now. */
 export const nodeProcesses = () => live;
 
-async function startWorker(entry, { stackSizeMb } = {}) {
+async function startWorker(entry, { stackSizeMb, originHost } = {}) {
   if (inBrowser()) {
-    const worker = new Worker(scriptURL(entry), { type: "module" });
-    return { post: (m, transfer = []) => worker.postMessage(m, transfer), end: () => worker.terminate(), set onmessage(f) { worker.onmessage = (e) => f(e.data); }, set onerror(f) { worker.onerror = (e) => { e.preventDefault?.(); f(new Error(e.message || "Programs can't run here.")); }; } };
+    if (!originHost) throw Object.assign(new Error("This project needs a preview zone, and none is available."), { code: "preview.zone" });
+    return originHost.startWorker();
   }
   const { Worker: NodeWorker } = await import(/* @vite-ignore */ "node:worker_threads");
   // A worker_threads Worker's stack, as asked (resourceLimits.stackSizeMb); a page's workers have the browser's.
@@ -39,8 +39,8 @@ async function startWorker(entry, { stackSizeMb } = {}) {
  * module). `guard(path)` is asked before a change the process made is taken into the live tree: a refusal's name
  * keeps it out, and the process is told so on stderr. `nativeAddon` names the refusal a require of a .node file gives.
  */
-export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onData = null, onSpawn = null, version, network = null, worker = null, ipc = false, onMessage = null, onDisconnect = null, channel = null, guard = null, nativeAddon = null }) {
-  const port = await startWorker(entry, { stackSizeMb: worker?.stackSizeMb });
+export async function spawnNode({ vfs, argv, env = {}, cwd = "/", root = "/", table, entry = ENTRY(), onOutput = null, onData = null, onSpawn = null, version, network = null, worker = null, ipc = false, onMessage = null, onDisconnect = null, channel = null, guard = null, nativeAddon = null, originHost = null }) {
+  const port = await startWorker(entry, { stackSizeMb: worker?.stackSizeMb, originHost });
   live += 1;
   let ended = false;
   let controller;

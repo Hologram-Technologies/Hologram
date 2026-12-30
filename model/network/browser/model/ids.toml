@@ -123,6 +123,13 @@ statement = "The host gate's rule is its complete list of answers for the number
 theorems = ["HostGateAnswers.the_file_is_every_answer", "HostGateAnswers.every_request_is_answered_at_listed_numbers", "HostGateLast.keeping_twice_is_keeping_once", "HostGate.a_clean_change_passes", "HostGate.a_missing_base_is_refused", "HostGate.a_new_hand_written_file_is_refused", "HostGate.a_rise_in_hand_written_counts_is_refused", "HostGate.an_added_branch_is_refused", "HostGate.an_evasion_is_refused", "HostGate.a_false_generated_or_vendored_claim_is_refused"]
 
 [[id]]
+id = "BROWSER-15"
+level = "build"
+suite = "browser"
+statement = "A project runs only on an origin of its own: no zone, pins that do not match, a message from another frame or origin, an unlisted or oversized message, and running on the shell origin are refused; two projects share an origin only when they are the same project"
+theorems = ["ProjectOrigin.a_ready_channel_is_accepted", "ProjectOrigin.no_zone_is_refused", "ProjectOrigin.pins_that_do_not_match_are_refused", "ProjectOrigin.a_message_from_another_frame_or_origin_is_refused", "ProjectOrigin.an_unlisted_or_misshapen_message_is_refused", "ProjectOrigin.an_oversized_message_is_refused", "ProjectOrigin.running_on_the_shell_origin_is_refused", "ProjectOrigin.two_projects_share_an_origin_only_when_they_are_the_same_project", "ProjectOrigin.a_project_never_gets_the_shell_origin", "ProjectOriginAnswers.the_file_is_every_answer", "ProjectOriginAnswers.every_request_is_answered_at_listed_numbers", "ProjectOriginLast.keeping_twice_is_keeping_once"]
+
+[[id]]
 id = "BROWSER-09"
 level = "build"
 suite = "browser"

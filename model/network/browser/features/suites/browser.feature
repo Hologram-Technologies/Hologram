@@ -99,6 +99,14 @@ Feature: browser
     And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
     And the hosts gate holds hosts/web/host-gate.answers to the list
 
+  @BROWSER-15 @build
+  Scenario: A project runs only on an origin of its own
+    Given the model in app/src/ProjectOrigin.lex.tex and app/src/ProjectOriginLast.lex.tex
+    When prism-code check has Lean's kernel prove the theorems of ProjectOrigin, the two of ProjectOriginAnswers, and the one of ProjectOriginLast
+    Then a ready channel is accepted, and no zone, pins that do not match, another frame or origin, an unlisted or oversized message, and the shell origin are refused
+    And two projects share an origin only when they are the same project
+    And the hosts gate holds hosts/web/project-origin.answers to the list
+
   @BROWSER-09 @build @rejects
   Scenario: A request that is not six bytes is refused
     Given the model in app/src/App.lex.tex

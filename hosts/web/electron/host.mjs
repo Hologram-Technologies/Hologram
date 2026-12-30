@@ -229,10 +229,16 @@ export async function launchElectron({ store = null, label = null, files = null,
   const { spawnNode } = await import("../node-host.mjs");
   table ??= await pinnedTable();
   const main = normalize(pkg.main ?? "index.js", APP);
+  let originHost = null;
+  if (typeof document !== "undefined") {
+    if (!preview?.zones?.length) throw failure("preview.zone", "This project needs a preview zone, and none is available.");
+    const { createPreviewHost } = await import("../preview-host.mjs");
+    originHost = createPreviewHost({ zones: preview.zones, id: String(label ?? "app").replace(/[^a-z0-9]/gi, "").slice(0, 20) || "app", fetchPort: async () => new Response("not found", { status: 404 }) });
+  }
   const proc = await spawnNode({
     vfs, argv: [main], env: { HOME: "/home/user", NODE_ENV: "production" }, cwd: APP, root: "/", table,
     channel: { port: processPort, data: { appPath: APP, versions, refusals: REASONS, unsupported } },
-    guard, nativeAddon: unsupported.nativeAddon, onOutput,
+    guard, nativeAddon: unsupported.nativeAddon, onOutput, originHost,
   });
   proc.output.pipeTo(new WritableStream()).catch(() => {});
 
@@ -243,7 +249,7 @@ export async function launchElectron({ store = null, label = null, files = null,
   // The preload as Electron runs it: a function of require, process, module and the rest, given what the host said.
   const wrapPreload = ({ path, source }) => `(function(){const run=window[Symbol.for("holospace.preload")];run(${JSON.stringify({ ...windowConfig, path })},function(require,process,module,exports,__filename,__dirname,global){\n${source}\n});})();\n//# sourceURL=${path}`;
   // With a preview zone: one origin for the app, every path of it answered from the app's κ-mounted files.
-  const served = preview ? await previewWindows({ zones: preview.zones, serve: (path) => serveApp(path) }) : null;
+  const served = preview?.zones && preview.windows !== false ? await previewWindows({ zones: preview.zones, serve: (path) => serveApp(path) }) : null;
   const serveApp = (path) => {
     const url = new URL(path, "http://app");
     if (url.pathname === "/__electron/renderer.js") return reply(rendererText, "text/javascript");

@@ -24,7 +24,7 @@ const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", {
 const playwright = await import(pathToFileURL(moduleAt).href);
 const root = fileURLToPath(new URL("../", import.meta.url));
 const types = { ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".cjs": "text/javascript", ".json": "application/json", ".wasm": "application/wasm", ".holo": "application/octet-stream" };
-const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "console.html"), "utf8"))[0];
+const policy = /<meta http-equiv="Content-Security-Policy" content="[^"]+">/.exec(await readFile(join(root, "project.html"), "utf8"))[0];
 const headers = [];
 const server = createServer(async (request, response) => {
   try {
@@ -45,7 +45,7 @@ test.after(() => { server.close(); zoneHost.server.close(); });
 // under console.html's policy), and a preview origin of the app's own whose files are served by κ (a zone on this
 // machine's loopback, preview/serve.mjs, as test/preview.browser.test.mjs runs it).
 const MODES = {
-  sandboxed: { url: `http://127.0.0.1:${server.address().port}/electron-test.html`, zones: null },
+  sandboxed: { url: `http://127.0.0.1:${server.address().port}/electron-test.html`, zones: [zoneHost.zone], windows: false },
   "preview origin": { url: `http://127.0.0.1:${server.address().port}/electron-preview.html`, zones: [zoneHost.zone] },
 };
 
@@ -62,7 +62,7 @@ const APPS = {
 
 // In the page: the app's files put in a store (each file by κ, then its folder's manifest, or one .asar blob), and
 // the app launched from that one label.
-const launch = async ({ name, names, asar, user, zones }) => {
+const launch = async ({ name, names, asar, user, zones, windowFrames }) => {
   const host = await import("./electron/host.mjs");
   const { startWindows } = await import("./wm.mjs");
   const { openStore, memoryBacking } = await import("./store.mjs");
@@ -77,7 +77,7 @@ const launch = async ({ name, names, asar, user, zones }) => {
   const windows = startWindows({ layer: document.getElementById("layer"), dock: document.getElementById("dock") });
   const output = [];
   const started = performance.now();
-  const run = await host.launchElectron({ store, label, windows, userFiles, preview: zones ? { zones } : null, onOutput: (fd, text) => output.push([fd, text]) });
+  const run = await host.launchElectron({ store, label, windows, userFiles, preview: zones ? { zones, windows: windowFrames } : null, onOutput: (fd, text) => output.push([fd, text]) });
   window.__electron = { run, userFiles, output, windows, started };
   return label;
 };
@@ -101,9 +101,10 @@ const appFrame = (page) => page.frameLocator("iframe.electron-window").first();
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) for (const mode of Object.keys(MODES)) {
   const zones = MODES[mode].zones;
+  const windowFrames = MODES[mode].windows;
   test(`${name}, ${mode}: electron-quick-start runs unchanged and shows its versions`, async (t) => {
     await withPage(name, mode, t, async (page) => {
-      const label = await page.evaluate(launch, { name: "quick-start", names: APPS["quick-start"], zones });
+      const label = await page.evaluate(launch, { name: "quick-start", names: APPS["quick-start"], zones, windowFrames });
       assert.match(label, /^blake3:[0-9a-f]{64}$/);
       const frame = appFrame(page);
       await frame.locator("#electron-version").filter({ hasText: /\d/ }).waitFor({ timeout: 60000 });
@@ -129,7 +130,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
   test(`${name}, ${mode}: a Markdown editor opens, edits and saves a file through dialog, ipc, preload and contextBridge`, async (t) => {
     await withPage(name, mode, t, async (page) => {
-      await page.evaluate(launch, { name: "markdown-editor", names: APPS["markdown-editor"], asar: true, user: { "/notes.md": "# Notes\n\n- *one*\n" } });
+      await page.evaluate(launch, { name: "markdown-editor", names: APPS["markdown-editor"], asar: true, user: { "/notes.md": "# Notes\n\n- *one*\n" }, zones, windowFrames });
       const frame = appFrame(page);
       await frame.locator("#open").click({ timeout: 60000 });
       // Hologram's file picker, on the shell's page: the app sees only what is picked.
@@ -159,7 +160,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
   test(`${name}, ${mode}: an agent drives the editor as a person does, under the same grant`, async (t) => {
     await withPage(name, mode, t, async (page) => {
-      await page.evaluate(launch, { name: "markdown-editor", names: APPS["markdown-editor"], zones });
+      await page.evaluate(launch, { name: "markdown-editor", names: APPS["markdown-editor"], zones, windowFrames });
       const frame = appFrame(page);
       await frame.locator("#source").waitFor({ timeout: 60000 });
       const out = await page.evaluate(async () => {
@@ -187,7 +188,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
 
   test(`${name}, ${mode}: each feature a browser cannot give shows its named refusal`, async (t) => {
     await withPage(name, mode, t, async (page) => {
-      await page.evaluate(launch, { name: "refusals", names: APPS.refusals, zones });
+      await page.evaluate(launch, { name: "refusals", names: APPS.refusals, zones, windowFrames });
       const frame = appFrame(page);
       await frame.locator("body[data-done=yes]").waitFor({ timeout: 60000 });
       const shown = Object.fromEntries((await frame.locator("#results li").allInnerTexts()).map((line) => line.split(": ")));

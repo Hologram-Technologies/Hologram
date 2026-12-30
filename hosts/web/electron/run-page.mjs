@@ -17,7 +17,12 @@ else {
     const windows = startWindows({ layer: document.getElementById("layer"), dock: document.getElementById("dock") });
     // A registry other than the Prism registry may be named for a test; the bytes are held to the κ wherever they come from.
     const registry = new URLSearchParams(location.search).get("registry") ?? undefined;
-    const { run, pulled, ms } = await openByLabel({ label, store, registry, windows, userFiles: createVfs().fs });
+    let zones = (new URLSearchParams(location.search).get("zones") ?? "").split(",").map((z) => z.trim()).filter(Boolean);
+    if (!zones.length && location.protocol === "http:" && location.hostname === "localhost") {
+      const here = await fetch(`http://holospace-zone.${location.host}/__holospace-sw.js`, { cache: "no-cache", signal: AbortSignal.timeout(1500) }).then((r) => r.ok, () => false);
+      if (here) zones = [location.host];
+    }
+    const { run, pulled, ms } = await openByLabel({ label, store, registry, windows, userFiles: createVfs().fs, preview: zones.length ? { zones } : null });
     say(`${pulled ? "Pulled from the registry and opened" : "Opened from this browser's store"} in ${Math.round(ms)} ms${run.minimal ? " · minimal grant" : ""}`, "open");
     window.__run = { run, pulled, ms };
     const code = await run.exit;

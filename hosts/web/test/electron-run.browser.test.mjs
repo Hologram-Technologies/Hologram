@@ -15,6 +15,7 @@ import { noting } from "./page-errors.mjs";
 import { storeApp } from "../electron/host.mjs";
 import { memoryBacking, openStore } from "../store.mjs";
 import { kernels } from "./helpers.mjs";
+import { previewZone } from "./preview-zone.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -55,9 +56,10 @@ const server = createServer(async (request, response) => {
   } catch { response.writeHead(404).end(); }
 });
 await new Promise((done) => server.listen(0, "127.0.0.1", done));
+const zone = await previewZone();
 const origin = `http://127.0.0.1:${server.address().port}`;
-const link = (κ) => `${origin}/run.html?registry=${encodeURIComponent(origin)}&app=${κ.slice(7, 15)}#${κ}`;
-test.after(() => server.close());
+const link = (κ) => `${origin}/run.html?registry=${encodeURIComponent(origin)}&zones=${encodeURIComponent(zone.zone)}&app=${κ.slice(7, 15)}#${κ}`;
+test.after(() => { server.close(); zone.close(); });
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: an app opened by its κ is pulled once, verified, and opened from the browser's own store after`, async (t) => {

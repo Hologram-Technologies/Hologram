@@ -24,5 +24,22 @@ window.addEventListener("message", async (event) => {
   tab = port;
   try { await registered; } catch (error) { port.postMessage({ type: "failed", message: String(error?.message ?? error) }); return; }
   for (const queued of pending.splice(0)) tab.postMessage(queued.data, queued.data.body ? [queued.ports[0], queued.data.body] : [queued.ports[0]]);
+  const workers = new Map();
+  port.onmessage = (event) => {
+    const data = event.data;
+    if (data?.protocol !== PROTOCOL) return;
+    if (data.type === "worker-start" && typeof data.id === "string" && typeof data.href === "string") {
+      try {
+        const worker = new Worker(data.href, { type: "module" });
+        workers.set(data.id, worker);
+        worker.onmessage = (e) => port.postMessage({ protocol: PROTOCOL, type: "worker-out", id: data.id, data: e.data }, e.ports);
+        worker.onerror = (e) => { e.preventDefault?.(); port.postMessage({ protocol: PROTOCOL, type: "worker-error", id: data.id, message: String(e.message || "Programs can't run here.") }); };
+        port.postMessage({ protocol: PROTOCOL, type: "worker-ready", id: data.id });
+      } catch (error) { port.postMessage({ protocol: PROTOCOL, type: "worker-error", id: data.id, message: String(error?.message ?? error) }); }
+      return;
+    }
+    if (data.type === "worker-in" && workers.has(data.id)) { workers.get(data.id).postMessage(data.data, event.ports); return; }
+    if (data.type === "worker-end" && workers.has(data.id)) { workers.get(data.id).terminate(); workers.delete(data.id); }
+  };
   port.postMessage({ type: "ready", origin: location.origin });
 });

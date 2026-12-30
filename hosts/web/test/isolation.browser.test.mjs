@@ -10,6 +10,7 @@ import { createServer } from "node:http";
 import { extname, join, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import test from "./browser-test.mjs";
+import { previewZone } from "./preview-zone.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -27,7 +28,8 @@ const site = createServer(async (request, response) => {
 });
 const host = createServer((_request, response) => { response.setHeader("content-type", "text/html"); response.end(`<!doctype html><meta charset="utf-8"><title>host</title>`); });
 await Promise.all([new Promise((r) => site.listen(0, "127.0.0.1", r)), new Promise((r) => host.listen(0, "localhost", r))]);
-test.after(() => { site.close(); host.close(); });
+const zone = await previewZone();
+test.after(() => { site.close(); host.close(); zone.close(); });
 const HS = `http://127.0.0.1:${site.address().port}/`;
 
 const PROJECT = {
@@ -59,13 +61,13 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const errors = [];
       page.on("pageerror", (error) => errors.push(String(error)));
 
-      await page.goto(`${HS}project.html#project=${encoded}`);
+      await page.goto(`${HS}project.html?zones=${encodeURIComponent(zone.zone)}#project=${encoded}`);
       assert.equal(await settled(page, () => globalThis.crossOriginIsolated, (v) => v === true), true, "the project page is cross-origin isolated");
       const ran = await settled(page, terminalOf, (t) => t.includes("shared memory:"), 120000);
       assert.match(ran, /shared memory: function true/, `its program runs in an isolated worker, with shared memory: ${ran.slice(-800)}`);
 
       // With no project in its URL it waits for its opener, and is not isolated, so the opener can reach it.
-      await page.goto(`${HS}project.html`);
+      await page.goto(`${HS}project.html?zones=${encodeURIComponent(zone.zone)}`);
       assert.equal(await page.evaluate(() => navigator.serviceWorker.controller !== null), true, "the service worker controls the page");
       assert.equal(await page.evaluate(() => globalThis.crossOriginIsolated), false, "a project page with no project is not isolated");
       const opener = await context.newPage();

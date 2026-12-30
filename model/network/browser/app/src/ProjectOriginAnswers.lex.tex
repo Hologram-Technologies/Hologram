@@ -1,0 +1,58 @@
+\begin{lexlean}{ProjectOriginAnswers}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{ProjectOrigin}
+\importmodule{ProjectOriginLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: digitText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else (if (n =? 5) then 0x35 else (if (n =? 6) then 0x36 else (if (n =? 7) then 0x37 else (if (n =? 8) then 0x38 else 0x39))))))))),
+  axioms: []
+}
+
+definition{
+  name: numberText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n <? 10) then (digitText n) else (prim append (digitText (prim quotient n 10 0 : Nat)) (digitText (prim remainder n 10 0 : Nat)) : Bytes)),
+  axioms: []
+}
+
+definition{
+  name: answersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (ProjectOrigin::judge (prim remainder (prim quotient i 32 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 16 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 8 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 2 0 : Nat) 2 0 : Nat) (prim remainder i 2 0 : Nat))) (answersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: object,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim append (numberText (ProjectOriginLast::lastZone)) (prim append 0x20 (prim append (numberText (ProjectOriginLast::lastPins)) (prim append 0x20 (prim append (numberText (ProjectOriginLast::lastExpected)) (prim append 0x20 (prim append (numberText (ProjectOriginLast::lastListed)) (prim append 0x20 (prim append (numberText (ProjectOriginLast::lastSize)) (prim append 0x20 (prim append (numberText (ProjectOriginLast::lastShell)) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (answersFrom 64 0) : Bytes),
+  axioms: []
+}
+
+theorem{
+  name: the_file_is_every_answer,
+  parameters: [],
+  statement: ((object) = 0x31203120312031203120310a31353135313531353135313531353135313531353135313531353135313531353235323532353235323532353235323533353335333533353435343534353035),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: every_request_is_answered_at_listed_numbers,
+  parameters: [zone : Nat, pins : Nat, expected : Nat, listed : Nat, size : Nat, shell : Nat],
+  statement: ((ProjectOrigin::judge zone pins expected listed size shell) = (ProjectOrigin::judgeOf (ProjectOriginLast::atMost (ProjectOriginLast::lastZone) zone) (ProjectOriginLast::atMost (ProjectOriginLast::lastPins) pins) (ProjectOriginLast::atMost (ProjectOriginLast::lastExpected) expected) (ProjectOriginLast::atMost (ProjectOriginLast::lastListed) listed) (ProjectOriginLast::atMost (ProjectOriginLast::lastSize) size) (ProjectOriginLast::atMost (ProjectOriginLast::lastShell) shell))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
