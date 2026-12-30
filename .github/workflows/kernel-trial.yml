@@ -66,8 +66,16 @@ jobs:
           # LexLean 0.4.7 reads bin/lean, bin/lake and bin/leanchecker with no .exe suffix.
           # Git Bash treats lean and lean.exe as the same name, so the copies are written by Python.
           if [ "$RUNNER_OS" = "Windows" ]; then
-            python -c "import os; home=os.environ.get('USERPROFILE') or os.path.expanduser('~'); tc=os.path.join(home,'.elan','toolchains','leanprover--lean4---v4.32.2','bin');
-[(open(os.path.join(tc,name),'wb').write(open(os.path.join(tc,name+'.exe'),'rb').read()), print(name, os.path.getsize(os.path.join(tc,name)))) for name in ('lean','lake','leanchecker')]"
+            python - <<'PY'
+          import os
+          home = os.environ.get("USERPROFILE") or os.path.expanduser("~")
+          tc = os.path.join(home, ".elan", "toolchains", "leanprover--lean4---v4.32.2", "bin")
+          for name in ("lean", "lake", "leanchecker"):
+              src = os.path.join(tc, name + ".exe")
+              dst = os.path.join(tc, name)
+              open(dst, "wb").write(open(src, "rb").read())
+              print(name, os.path.getsize(dst))
+          PY
           fi
           base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.7
           mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
