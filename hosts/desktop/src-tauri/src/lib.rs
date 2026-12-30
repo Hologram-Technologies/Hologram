@@ -132,18 +132,59 @@ fn serve_checked(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str, he
     let release = RELEASE.get().and_then(Option::as_ref);
     let path = Release::path_of(url_path);
     let listed = path.as_ref().zip(release).is_some_and(|(name, held)| held.label(name).is_ok());
-    let asset = path.as_ref().and_then(|name| resolver.get(name.clone()));
-    let checked = asset.as_ref().zip(path.as_ref()).zip(release).and_then(|((got, name), held)| held.check(name, &got.bytes).ok());
-    let cause = [release.is_none(), path.is_none(), !listed, asset.is_none(), checked.is_none()].iter().position(|missing| *missing).map_or(0, |at| (at as u64) + 1);
-    let file = checked.or(Some(&[][..])).expect("a checked release file");
-    let kind = path.as_deref().map_or("application/octet-stream", release::content_type);
-    let answer = hologram_range_judge::run(hologram_range_judge::Adt0::C0(cause, file.len() as u64, hologram_range_judge::Bytes::lit(header), hologram_range_judge::Bytes::lit(file), hologram_range_judge::Bytes::lit(kind.as_bytes()))).expect("the serve decision");
-    let hologram_range_judge::Adt1::C0(status, _, _, content_type, content_range, nosniff, body) = answer;
-    let mut response = Response::builder().status(StatusCode::from_u16(status as u16).expect("a status the model named")).header(header::CONTENT_TYPE, content_type.octets()).body(body.octets().to_vec()).unwrap();
-    if !content_range.octets().is_empty() { response.headers_mut().insert(header::CONTENT_RANGE, content_range.octets().try_into().expect("a content range")); }
-    if !nosniff.octets().is_empty() { response.headers_mut().insert("X-Content-Type-Options", "nosniff".try_into().expect("nosniff")); }
+    let asset = listed
+        .then(|| path.as_ref().and_then(|name| resolver.get(name.clone())))
+        .flatten();
+    let checked = asset
+        .as_ref()
+        .zip(path.as_ref())
+        .zip(release)
+        .and_then(|((got, name), held)| held.check(name, &got.bytes).ok());
+    let cause = [release.is_none(), path.is_none(), !listed, asset.is_none(), checked.is_none()]
+        .iter()
+        .position(|missing| *missing)
+        .map_or(0, |at| (at as u64) + 1);
+    let file = checked.unwrap_or(&[]);
+    let kind = path
+        .as_deref()
+        .filter(|_| cause == 0)
+        .map_or("application/octet-stream", release::content_type);
+    let decided = hologram_range_judge::run(hologram_range_judge::Adt0::C0(
+        cause,
+        file.len() as u64,
+        hologram_range_judge::Bytes::lit(header),
+        hologram_range_judge::Bytes::lit(file),
+        hologram_range_judge::Bytes::lit(kind.as_bytes()),
+    ));
+    let Ok(hologram_range_judge::Adt1::C0(status, _, _, content_type, content_range, nosniff, body)) = decided else {
+        return Response::builder()
+            .status(StatusCode::BAD_REQUEST)
+            .header(header::CONTENT_TYPE, "text/plain; charset=utf-8")
+            .body(b"the range request could not be read".to_vec())
+            .unwrap();
+    };
+    let status = StatusCode::from_u16(u16::try_from(status).unwrap_or(500)).unwrap_or(StatusCode::INTERNAL_SERVER_ERROR);
+    let mut response = Response::builder()
+        .status(status)
+        .header(header::CONTENT_TYPE, content_type.octets())
+        .body(body.octets().to_vec())
+        .unwrap();
+    if !content_range.octets().is_empty() {
+        if let Ok(value) = content_range.octets().try_into() {
+            response.headers_mut().insert(header::CONTENT_RANGE, value);
+        }
+    }
+    if !nosniff.octets().is_empty() {
+        if let Ok(value) = "nosniff".try_into() {
+            response.headers_mut().insert("X-Content-Type-Options", value);
+        }
+    }
     response
 }
+
+#[cfg(test)]
+#[path = "../test/range.rs"]
+mod range;
 
 /// For the exit test only (desktop-tauri.yml): when HOLOGRAM_PROBE names a file, the page is asked, once it has loaded,
 /// whether the shell's own script ran (the front page's script gives the way to Linux), and the answer is written there.

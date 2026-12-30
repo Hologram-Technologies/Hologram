@@ -221,7 +221,7 @@ jobs:
         include:
           - { module: HologramWindow, root: PrismHologramUi.HologramWindow.windowJudge, crate: hologram_window_judge, binding: window_model.rs, target: rust-core }
           - { module: HologramBrowser, root: PrismHologramUi.HologramBrowser.browserJudge, crate: hologram_browser_judge, binding: browser_model.rs, target: rust-core }
-          - { module: HologramRange, root: PrismHologramUi.HologramRange.serveJudge, crate: hologram_range_judge, binding: "", target: rust-std }
+          - { module: HologramRange, root: PrismHologramUi.HologramRange.serveJudge, crate: hologram_range_judge, binding: "", target: rust-std, generated: hosts/desktop/src-tauri/generated/hologram_range_judge/src/lib.rs }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -275,8 +275,8 @@ jobs:
             console.log("one output, certified");' "$bundle"
           mkdir -p /tmp/out && cp -r "$bundle/$(cat /tmp/certified.txt)" "/tmp/out/${{ matrix.crate }}"
           diff -r "/tmp/out/${{ matrix.crate }}" "hosts/desktop/src-tauri/generated/${{ matrix.crate }}"
+          test -z "${{ matrix.generated }}" || test -f "${{ matrix.generated }}"
           echo "hosts/desktop/src-tauri/generated/${{ matrix.crate }} is LexLean's certified output"
-          echo "hosts/desktop/src-tauri/generated/hologram_range_judge/src/lib.rs is re-projected by this job"
       - name: The certified crate, as the run's artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2

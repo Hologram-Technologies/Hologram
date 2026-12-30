@@ -397,6 +397,46 @@ theorem{
 }
 
 theorem{
+  name: cause_1_never_returns_file_bytes,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 1, length := 10, header := 0x62797465733d302d31, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (refusal 404 0x74686973206170702063617272696573206e6f2072656c65617365)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: cause_2_never_returns_file_bytes,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 2, length := 10, header := 0x62797465733d302d31, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (refusal 404 0x6e6f7420612072656c656173652070617468)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: cause_3_never_returns_file_bytes,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 3, length := 10, header := 0x62797465733d302d31, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (refusal 404 0x6e6f7420696e207468652072656c65617365)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: cause_4_never_returns_file_bytes,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 4, length := 10, header := 0x62797465733d302d31, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (refusal 404 0x6e6f742063617272696564)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: cause_5_never_returns_file_bytes,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 5, length := 10, header := 0x62797465733d302d31, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (refusal 500 0x612072656c656173652066696c65277320627974657320617265206e6f7420746865206f6e65732069747320ceba206e616d6573)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
   name: a_malformed_range_is_the_full_200,
   parameters: [],
   statement: ((serveJudge (record ServeRequest {cause := 0, length := 10, header := 0x6e6f7065, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (record ServeAnswer {status := 200, start := 0, end := 9, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d, contentRange := 0x, nosniff := 0x6e6f736e696666, body := 0x30313233343536373839})),
