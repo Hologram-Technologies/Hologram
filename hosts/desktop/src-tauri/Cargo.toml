@@ -28,6 +28,8 @@ tauri-plugin-deep-link = "=2.6.3"
 hologram_window_judge = { path = "generated/hologram_window_judge" }
 # Hologram's Browser judge (model/foundation/interface/app/src/HologramBrowser.lex.tex), the same way: projections.yml's judge job holds it.
 hologram_browser_judge = { path = "generated/hologram_browser_judge" }
+# Hologram's Range judge (model/foundation/interface/app/src/HologramRange.lex.tex), certified rust-std: projections.yml holds the crate to that output.
+hologram_range_judge = { path = "generated/hologram_range_judge" }
 # The shell release served by κ (src/release.rs): each file held to its BLAKE3 label, the manifest to the release root.
 blake3 = "=1.8.7"
 serde_json = "=1.0.156"

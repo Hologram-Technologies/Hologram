@@ -19,6 +19,7 @@ on:
       - "hosts/web/test/specs/app*.json"
       - "model/foundation/interface/app/src/HologramWindow.lex.tex"
       - "model/foundation/interface/app/src/HologramBrowser.lex.tex"
+      - "model/foundation/interface/app/src/HologramRange.lex.tex"
       - "hosts/desktop/src-tauri/generated/**"
       - "hosts/desktop/src-tauri/src/window_model.rs"
       - "hosts/desktop/src-tauri/src/browser_model.rs"
@@ -218,8 +219,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { module: HologramWindow, root: PrismHologramUi.HologramWindow.windowJudge, crate: hologram_window_judge, binding: window_model.rs }
-          - { module: HologramBrowser, root: PrismHologramUi.HologramBrowser.browserJudge, crate: hologram_browser_judge, binding: browser_model.rs }
+          - { module: HologramWindow, root: PrismHologramUi.HologramWindow.windowJudge, crate: hologram_window_judge, binding: window_model.rs, target: rust-core }
+          - { module: HologramBrowser, root: PrismHologramUi.HologramBrowser.browserJudge, crate: hologram_browser_judge, binding: browser_model.rs, target: rust-core }
+          - { module: HologramRange, root: PrismHologramUi.HologramRange.serveJudge, crate: hologram_range_judge, binding: "", target: rust-std }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -257,7 +259,7 @@ jobs:
           cd /tmp/ui
           lexlean --color never lock
           lexlean --color never check | tee /tmp/check.txt
-          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock             --root ${{ matrix.root }} ${{ matrix.crate }} rust-core > /tmp/request.json
+          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock             --root ${{ matrix.root }} ${{ matrix.crate }} ${{ matrix.target }} > /tmp/request.json
           cat /tmp/request.json
           lexlean --color never production build --request /tmp/request.json
       - name: The core's crate is the certified output, byte for byte
@@ -274,6 +276,7 @@ jobs:
           mkdir -p /tmp/out && cp -r "$bundle/$(cat /tmp/certified.txt)" "/tmp/out/${{ matrix.crate }}"
           diff -r "/tmp/out/${{ matrix.crate }}" "hosts/desktop/src-tauri/generated/${{ matrix.crate }}"
           echo "hosts/desktop/src-tauri/generated/${{ matrix.crate }} is LexLean's certified output"
+          echo "hosts/desktop/src-tauri/generated/hologram_range_judge/src/lib.rs is re-projected by this job"
       - name: The certified crate, as the run's artifact
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
@@ -282,6 +285,7 @@ jobs:
           path: /tmp/out/${{ matrix.crate }}
           if-no-files-found: ignore
       - name: The core's binding is generated from the model and the crate, never written by hand
+        if: ${{ matrix.binding != '' }}
         run: node tools/projections/bind.mjs model/foundation/interface/app/src/${{ matrix.module }}.lex.tex hosts/desktop/src-tauri/generated/${{ matrix.crate }} ${{ matrix.crate }} hosts/desktop/src-tauri/src/${{ matrix.binding }} --check
       - name: The crate builds on its own, with no dependency
         working-directory: hosts/desktop/src-tauri/generated/${{ matrix.crate }}
@@ -289,6 +293,7 @@ jobs:
       # The judge as a WebAssembly module of its own, for a tab or a core that swaps it by its label. The wrapper is
       # generated and outside the certificate; rustc and the engine are trusted, not proved.
       - name: The judge as WebAssembly, built in two places, is one module
+        if: ${{ matrix.binding != '' }}
         run: |
           crate="hosts/desktop/src-tauri/generated/${{ matrix.crate }}"
           mkdir -p /tmp/elsewhere/deeper
@@ -302,6 +307,7 @@ jobs:
           cmp "/tmp/judge-wasm/$wasm" "/tmp/elsewhere/deeper/judge-wasm/$wasm"
           ls -l "/tmp/judge-wasm/$wasm"
       - name: Every request, natively and as WebAssembly, has one answer
+        if: ${{ matrix.binding != '' }}
         run: |
           (cd /tmp/judge-wasm && cargo run --release --offline --example vectors > /tmp/native.txt)
           mkdir -p out
@@ -309,6 +315,7 @@ jobs:
           node tools/projections/judge-wasm-witness.mjs "$wasm" /tmp/native.txt /tmp/crate "out/${{ matrix.crate }}.json"
           cp "$wasm" "out/${{ matrix.crate }}.wasm"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: ${{ matrix.binding != '' }}
         with:
           name: ${{ matrix.crate }}-wasm
           path: out/

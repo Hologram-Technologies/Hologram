@@ -121,29 +121,28 @@ fn judge(url: Option<&Url>, home: &Url, kind: Kind, device: Option<&PermissionKi
 
 /// A release file as the scheme answers it: its bytes when they are the ones its κ names, else 404 (not in the
 /// release) or 500 (altered), never another file in its place.
-fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) -> Response<Vec<u8>> {
+fn serve_release(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str, range: Option<&str>) -> Response<Vec<u8>> {
     let began = std::time::Instant::now();
-    let response = serve_checked(resolver, url_path);
+    let response = serve_checked(resolver, url_path, range.map_or(&[][..], str::as_bytes));
     mark(&format!("served {url_path} {} {}", response.body().len(), began.elapsed().as_micros()));
     response
 }
 
-fn serve_checked(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) -> Response<Vec<u8>> {
-    let refuse = |status: StatusCode, why: &str| Response::builder().status(status).header(header::CONTENT_TYPE, "text/plain; charset=utf-8").body(why.as_bytes().to_vec()).unwrap();
-    let Some(Some(release)) = RELEASE.get() else { return refuse(StatusCode::NOT_FOUND, "this app carries no release") };
-    let Some(path) = Release::path_of(url_path) else { return refuse(StatusCode::NOT_FOUND, "not a release path") };
-    if release.label(&path).is_err() {
-        return refuse(StatusCode::NOT_FOUND, "not in the release");
-    }
-    let Some(asset) = resolver.get(path.clone()) else { return refuse(StatusCode::NOT_FOUND, "not carried") };
-    match release.check(&path, &asset.bytes) {
-        Ok(_) => Response::builder()
-            .header(header::CONTENT_TYPE, release::content_type(&path))
-            .header("X-Content-Type-Options", "nosniff")
-            .body(asset.bytes)
-            .unwrap(),
-        Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "a release file's bytes are not the ones its κ names"),
-    }
+fn serve_checked(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str, header: &[u8]) -> Response<Vec<u8>> {
+    let release = RELEASE.get().and_then(Option::as_ref);
+    let path = Release::path_of(url_path);
+    let listed = path.as_ref().zip(release).is_some_and(|(name, held)| held.label(name).is_ok());
+    let asset = path.as_ref().and_then(|name| resolver.get(name.clone()));
+    let checked = asset.as_ref().zip(path.as_ref()).zip(release).and_then(|((got, name), held)| held.check(name, &got.bytes).ok());
+    let cause = [release.is_none(), path.is_none(), !listed, asset.is_none(), checked.is_none()].iter().position(|missing| *missing).map_or(0, |at| (at as u64) + 1);
+    let file = checked.or(Some(&[][..])).expect("a checked release file");
+    let kind = path.as_deref().map_or("application/octet-stream", release::content_type);
+    let answer = hologram_range_judge::run(hologram_range_judge::Adt0::C0(cause, file.len() as u64, hologram_range_judge::Bytes::lit(header), hologram_range_judge::Bytes::lit(file), hologram_range_judge::Bytes::lit(kind.as_bytes()))).expect("the serve decision");
+    let hologram_range_judge::Adt1::C0(status, _, _, content_type, content_range, nosniff, body) = answer;
+    let mut response = Response::builder().status(StatusCode::from_u16(status as u16).expect("a status the model named")).header(header::CONTENT_TYPE, content_type.octets()).body(body.octets().to_vec()).unwrap();
+    if !content_range.octets().is_empty() { response.headers_mut().insert(header::CONTENT_RANGE, content_range.octets().try_into().expect("a content range")); }
+    if !nosniff.octets().is_empty() { response.headers_mut().insert("X-Content-Type-Options", "nosniff".try_into().expect("nosniff")); }
+    response
 }
 
 /// For the exit test only (desktop-tauri.yml): when HOLOGRAM_PROBE names a file, the page is asked, once it has loaded,
@@ -275,7 +274,7 @@ pub fn run() {
     builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::init())
-        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path()))
+        .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path(), request.headers().get(header::RANGE).and_then(|value| value.to_str().ok())))
         .setup(move |app| {
             mark("setup");
             let release = RELEASE.get_or_init(|| {

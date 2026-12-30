@@ -1547,6 +1547,7 @@ dependencies = [
  "hologram-hv",
  "hologram-hv-policy",
  "hologram_browser_judge",
+ "hologram_range_judge",
  "hologram_window_judge",
  "rustls",
  "serde",
@@ -1629,6 +1630,10 @@ dependencies = [
 
 [[package]]
 name = "hologram_browser_judge"
+version = "0.1.0"
+
+[[package]]
+name = "hologram_range_judge"
 version = "0.1.0"
 
 [[package]]

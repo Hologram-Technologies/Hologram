@@ -1,0 +1,407 @@
+\begin{lexlean}{HologramRange}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+structure{
+  name: RangeRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: length, type: Nat},
+    {name: header, type: Bytes}
+  ]
+}
+
+structure{
+  name: RangeAnswer,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: kind, type: Nat},
+    {name: start, type: Nat},
+    {name: end, type: Nat}
+  ]
+}
+
+definition{name: wholeKind, parameters: [], result: Nat, body: 0, executable: true}
+definition{name: sliceKind, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: refuseKind, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{
+  name: wholeFile,
+  parameters: [],
+  result: RangeAnswer,
+  body: (record RangeAnswer {kind := (wholeKind), start := 0, end := 0}),
+  executable: true
+}
+
+definition{
+  name: unsatisfiable,
+  parameters: [],
+  result: RangeAnswer,
+  body: (record RangeAnswer {kind := (refuseKind), start := 0, end := 0}),
+  executable: true
+}
+
+definition{
+  name: sliceOf,
+  parameters: [start : Nat, finish : Nat],
+  result: RangeAnswer,
+  body: (record RangeAnswer {kind := (sliceKind), start := start, end := finish}),
+  executable: true
+}
+
+definition{
+  name: byteNat,
+  parameters: [value : Bytes, offset : Nat],
+  result: (Option Nat),
+  body: (match (prim index value offset : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: isDigit,
+  parameters: [b : Nat],
+  result: Bool,
+  body: ((48 <=? b) && (b <=? 57)),
+  executable: true
+}
+
+definition{name: scanFuel, parameters: [], result: Nat, body: 128, executable: true}
+
+definition{
+  name: byteIs,
+  parameters: [header : Bytes, i : Nat, want : Nat],
+  result: Bool,
+  body: (match (byteNat header i)
+    | Option.none => false
+    | Option.some b => (b =? want)),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hasCommaFrom,
+  parameters: [fuel : Nat, header : Bytes, i : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => false
+    | Nat.succ rest => (match (byteNat header i)
+      | Option.none => false
+      | Option.some b => (if (b =? 44) then true else (hasCommaFrom rest header (i + 1))))),
+  executable: true,
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: dashFrom,
+  parameters: [fuel : Nat, header : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match fuel
+    | Nat.zero => (ctor Option.none [Nat])
+    | Nat.succ rest => (match (byteNat header i)
+      | Option.none => (ctor Option.none [Nat])
+      | Option.some b => (if (b =? 45) then (ctor Option.some [Nat] i) else (dashFrom rest header (i + 1))))),
+  executable: true,
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: digitsFrom,
+  parameters: [fuel : Nat, header : Bytes, i : Nat, stop : Nat, acc : Nat, seen : Bool],
+  result: (Option Nat),
+  body: (match fuel
+    | Nat.zero => (if seen then (ctor Option.some [Nat] acc) else (ctor Option.none [Nat]))
+    | Nat.succ rest => (if (stop <=? i) then (if seen then (ctor Option.some [Nat] acc) else (ctor Option.none [Nat])) else (match (byteNat header i)
+      | Option.none => (if seen then (ctor Option.some [Nat] acc) else (ctor Option.none [Nat]))
+      | Option.some b => (if (isDigit b) then (digitsFrom rest header (i + 1) stop ((prim multiply acc 10 : Nat) + (prim subtract b 48 : Nat)) true) else (ctor Option.none [Nat]))))),
+  executable: true,
+  recursive_argument: fuel,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: prefixOk,
+  parameters: [header : Bytes],
+  result: Bool,
+  body: ((byteIs header 0 98) && ((byteIs header 1 121) && ((byteIs header 2 116) && ((byteIs header 3 101) && ((byteIs header 4 115) && (byteIs header 5 61)))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: suffixAnswer,
+  parameters: [length : Nat, suffix : Nat],
+  result: RangeAnswer,
+  body: (if ((suffix =? 0) || (length =? 0)) then (unsatisfiable) else (if (length <=? suffix) then (sliceOf 0 (prim subtract length 1 : Nat)) else (sliceOf (prim subtract length suffix : Nat) (prim subtract length 1 : Nat)))),
+  executable: true
+}
+
+definition{
+  name: openAnswer,
+  parameters: [length : Nat, start : Nat],
+  result: RangeAnswer,
+  body: (if ((length =? 0) || (length <=? start)) then (unsatisfiable) else (sliceOf start (prim subtract length 1 : Nat))),
+  executable: true
+}
+
+definition{
+  name: closedAnswer,
+  parameters: [length : Nat, start : Nat, last : Nat],
+  result: RangeAnswer,
+  body: (if (last <? start) then (wholeFile) else (if ((length =? 0) || (length <=? start)) then (unsatisfiable) else (sliceOf start (if (last <? length) then last else (prim subtract length 1 : Nat))))),
+  executable: true
+}
+
+definition{
+  name: afterDash,
+  parameters: [length : Nat, header : Bytes, dash : Nat],
+  result: RangeAnswer,
+  body: (match (digitsFrom (scanFuel) header 6 dash 0 false)
+    | Option.none => (if (dash =? 6) then (match (digitsFrom (scanFuel) header (dash + 1) (scanFuel) 0 false)
+      | Option.none => (wholeFile)
+      | Option.some suffix => (suffixAnswer length suffix)) else (wholeFile))
+    | Option.some start => (match (byteNat header (dash + 1))
+      | Option.none => (openAnswer length start)
+      | Option.some ignored => (match (digitsFrom (scanFuel) header (dash + 1) (scanFuel) 0 false)
+        | Option.none => (wholeFile)
+        | Option.some last => (closedAnswer length start last)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: rangeJudge,
+  parameters: [request : RangeRequest],
+  result: RangeAnswer,
+  body: (match (byteNat (project request header) 0)
+    | Option.none => (wholeFile)
+    | Option.some first => (if (not (prefixOk (project request header))) then (wholeFile) else (if (hasCommaFrom (scanFuel) (project request header) 0) then (wholeFile) else (match (dashFrom (scanFuel) (project request header) 6)
+      | Option.none => (wholeFile)
+      | Option.some dash => (afterDash (project request length) (project request header) dash))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+structure{
+  name: ServeRequest,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: cause, type: Nat},
+    {name: length, type: Nat},
+    {name: header, type: Bytes},
+    {name: file, type: Bytes},
+    {name: contentType, type: Bytes}
+  ]
+}
+
+structure{
+  name: ServeAnswer,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: status, type: Nat},
+    {name: start, type: Nat},
+    {name: end, type: Nat},
+    {name: contentType, type: Bytes},
+    {name: contentRange, type: Bytes},
+    {name: nosniff, type: Bytes},
+    {name: body, type: Bytes}
+  ]
+}
+
+definition{
+  name: digitByte,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (match (prim slice 0x30313233343536373839 n 1 : (Option Bytes))
+    | Option.none => 0x30
+    | Option.some digit => digit),
+  executable: true
+}
+
+definition{
+  name: decimalFrom,
+  parameters: [fuel : Nat, n : Nat],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => (digitByte (prim remainder n 10 0 : Nat))
+    | Nat.succ rest => (if (n <? 10) then (digitByte n) else (prim append (decimalFrom rest (prim quotient n 10 0 : Nat)) (digitByte (prim remainder n 10 0 : Nat)) : Bytes))),
+  executable: true,
+  recursive_argument: fuel
+}
+
+definition{
+  name: decimal,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (decimalFrom 20 n),
+  executable: true
+}
+
+definition{
+  name: sliceBody,
+  parameters: [file : Bytes, start : Nat, finish : Nat],
+  result: Bytes,
+  body: (match (prim slice file start ((prim subtract finish start : Nat) + 1) : (Option Bytes))
+    | Option.none => 0x
+    | Option.some part => part),
+  executable: true
+}
+
+definition{
+  name: rangeHeader,
+  parameters: [start : Nat, finish : Nat, length : Nat],
+  result: Bytes,
+  body: (prim append 0x627974657320 (prim append (decimal start) (prim append 0x2d (prim append (decimal finish) (prim append 0x2f (decimal length) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes),
+  executable: true
+}
+
+definition{
+  name: refuseHeader,
+  parameters: [length : Nat],
+  result: Bytes,
+  body: (prim append 0x6279746573202a2f (decimal length) : Bytes),
+  executable: true
+}
+
+definition{
+  name: refusal,
+  parameters: [status : Nat, body : Bytes],
+  result: ServeAnswer,
+  body: (record ServeAnswer {status := status, start := 0, end := 0, contentType := 0x746578742f706c61696e3b20636861727365743d7574662d38, contentRange := 0x, nosniff := 0x, body := body}),
+  executable: true
+}
+
+definition{
+  name: servedRange,
+  parameters: [request : ServeRequest],
+  result: ServeAnswer,
+  body: (if ((project (rangeJudge (record RangeRequest {length := (project request length), header := (project request header)})) kind) =? 1) then (record ServeAnswer {status := 206, start := (project (rangeJudge (record RangeRequest {length := (project request length), header := (project request header)})) start), end := (project (rangeJudge (record RangeRequest {length := (project request length), header := (project request header)})) end), contentType := (project request contentType), contentRange := (rangeHeader (project (rangeJudge (record RangeRequest {length := (project request length), header := (project request header)})) start) (project (rangeJudge (record RangeRequest {length := (project request length), header := (project request header)})) end) (project request length)), nosniff := 0x6e6f736e696666, body := (sliceBody (project request file) (project (rangeJudge (record RangeRequest {length := (project request length), header := (project request header)})) start) (project (rangeJudge (record RangeRequest {length := (project request length), header := (project request header)})) end))}) else (if ((project (rangeJudge (record RangeRequest {length := (project request length), header := (project request header)})) kind) =? 2) then (record ServeAnswer {status := 416, start := 0, end := 0, contentType := (project request contentType), contentRange := (refuseHeader (project request length)), nosniff := 0x, body := 0x}) else (record ServeAnswer {status := 200, start := 0, end := (prim subtract (project request length) 1 : Nat), contentType := (project request contentType), contentRange := 0x, nosniff := 0x6e6f736e696666, body := (project request file)}))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: serveJudge,
+  parameters: [request : ServeRequest],
+  result: ServeAnswer,
+  body: (if ((project request cause) =? 1) then (refusal 404 0x74686973206170702063617272696573206e6f2072656c65617365) else (if ((project request cause) =? 2) then (refusal 404 0x6e6f7420612072656c656173652070617468) else (if ((project request cause) =? 3) then (refusal 404 0x6e6f7420696e207468652072656c65617365) else (if ((project request cause) =? 4) then (refusal 404 0x6e6f742063617272696564) else (if ((project request cause) =? 5) then (refusal 500 0x612072656c656173652066696c65277320627974657320617265206e6f7420746865206f6e65732069747320ceba206e616d6573) else (servedRange request)))))),
+  executable: true,
+  production: {effects: [allocation, overflow, recursion], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_missing_header_gives_the_whole_file,
+  parameters: [],
+  statement: ((rangeJudge (record RangeRequest {length := 100, header := 0x})) = (wholeFile)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_malformed_header_gives_the_whole_file,
+  parameters: [],
+  statement: ((rangeJudge (record RangeRequest {length := 100, header := 0x6e6f7065})) = (wholeFile)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_multi_part_header_gives_the_whole_file,
+  parameters: [],
+  statement: ((rangeJudge (record RangeRequest {length := 100, header := 0x62797465733d302d312c322d33})) = (wholeFile)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_range_past_the_end_is_refused,
+  parameters: [],
+  statement: ((project (rangeJudge (record RangeRequest {length := 100, header := 0x62797465733d3130302d})) kind) = (refuseKind)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_accepted_range_is_the_one_asked_for,
+  parameters: [],
+  statement: ((rangeJudge (record RangeRequest {length := 100, header := 0x62797465733d352d39})) = (sliceOf 5 9)),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_accepted_range_is_never_empty,
+  parameters: [],
+  statement: (((project (rangeJudge (record RangeRequest {length := 100, header := 0x62797465733d352d39})) start) <=? (project (rangeJudge (record RangeRequest {length := 100, header := 0x62797465733d352d39})) end)) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_accepted_range_never_passes_the_end,
+  parameters: [],
+  statement: (((project (rangeJudge (record RangeRequest {length := 100, header := 0x62797465733d352d39})) end) <? 100) = true),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_valid_range_is_206_with_the_exact_slice_and_content_range,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 0, length := 10, header := 0x62797465733d322d35, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (record ServeAnswer {status := 206, start := 2, end := 5, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d, contentRange := 0x627974657320322d352f3130, nosniff := 0x6e6f736e696666, body := 0x32333435})),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_suffix_range_is_206_with_the_exact_slice_and_content_range,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 0, length := 10, header := 0x62797465733d2d33, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (record ServeAnswer {status := 206, start := 7, end := 9, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d, contentRange := 0x627974657320372d392f3130, nosniff := 0x6e6f736e696666, body := 0x373839})),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_open_ended_range_is_206_with_the_exact_slice_and_content_range,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 0, length := 10, header := 0x62797465733d372d, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (record ServeAnswer {status := 206, start := 7, end := 9, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d, contentRange := 0x627974657320372d392f3130, nosniff := 0x6e6f736e696666, body := 0x373839})),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_unsatisfiable_range_is_416,
+  parameters: [],
+  statement: ((project (serveJudge (record ServeRequest {cause := 0, length := 10, header := 0x62797465733d31302d, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) status) = 416),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_absent_range_is_the_full_200,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 0, length := 10, header := 0x, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (record ServeAnswer {status := 200, start := 0, end := 9, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d, contentRange := 0x, nosniff := 0x6e6f736e696666, body := 0x30313233343536373839})),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_malformed_range_is_the_full_200,
+  parameters: [],
+  statement: ((serveJudge (record ServeRequest {cause := 0, length := 10, header := 0x6e6f7065, file := 0x30313233343536373839, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d})) = (record ServeAnswer {status := 200, start := 0, end := 9, contentType := 0x6170706c69636174696f6e2f6f637465742d73747265616d, contentRange := 0x, nosniff := 0x6e6f736e696666, body := 0x30313233343536373839})),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

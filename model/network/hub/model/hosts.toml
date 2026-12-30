@@ -658,6 +658,13 @@ from = "model/foundation/interface/app/src/HologramWindow.lex.tex"
 kappa = "blake3:89110ed636b429f5fc3820c00f729aa443eaa8a2b22d05e48c75a59329cbb1fb"
 checked_by = "projections.yml"
 
+[[host]]
+file = "hosts/desktop/src-tauri/generated/hologram_range_judge/src/lib.rs"
+generated = true
+from = "model/foundation/interface/app/src/HologramRange.lex.tex"
+kappa = "blake3:3cbef01c1bbd1a2f29e623b12d2c346ea7e3936db53f146fa72c6e70c85760f2"
+checked_by = "projections.yml"
+
 # Outside code kept as fetched: cited, never counted, while its bytes have the recorded upstream SHA-256.
 # Origin decides: code from Hologram's own organisations (afflom, UOR-Foundation, Hologram-Technologies) is
 # never cited, toolchain or not; it counts toward 0 until it is generated from its model in its own repository. A toolchain or library,
