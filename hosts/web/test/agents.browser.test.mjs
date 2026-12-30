@@ -163,11 +163,11 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await page.textContent("#title"), made.name);
       assert.equal(await page.getAttribute("#ide", "href"), `./space.html#new=${made.id}`);
       assert.equal(await page.inputValue("#start"), made.id, "the chat now belongs to that project");
-      assert.match(await page.textContent("#projects"), /prove-that-answering-a/);
       assert.match(await page.textContent("#projects"), /Prove that answering a request twice/);
-      // The sidebar, drawn from AgentsSideSurface: the project in its section, its chats nested under it; moved by its
+      // The sidebar, drawn from AgentsSideSurface: each workflow is one compact row under Today; moved by its
       // menu into a section the person names, which is kept, and folded away.
       assert.equal(await page.getAttribute(`.side-section[data-section="projects"] .row.project[data-project="${made.id}"]`, "aria-current"), "true");
+      assert.equal(await page.locator('.side-section[data-section="projects"] .side-section-name').textContent(), "Today");
       await page.hover(`.row.project[data-project="${made.id}"]`);
       await page.click(`[aria-label="More for ${made.name}"]`);
       await page.click('.side-menu button:has-text("New section…")');
@@ -179,7 +179,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await proofs.locator(".side-section-name").click();
       assert.equal(await proofs.locator(".row.project").count(), 0, "a folded section hides its projects");
       await proofs.locator(".side-section-name").click();
-      assert.match(await proofs.textContent(), /Prove that answering a request twice/, "and shows them again, chats nested");
+      assert.match(await proofs.textContent(), /Prove that answering a request twice/, "and shows the workflow row again");
 
       // What the agent did, as the panel shows it, and what it was handed: the tools, and init's own files to work on.
       const tools = await chat.locator(".tool .name").allTextContents();

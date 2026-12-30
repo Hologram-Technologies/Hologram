@@ -3,7 +3,7 @@
 // kind, its own fields, and the addresses of its children; its address is the record address of kappa.mjs (BLAKE3 of
 // the canonical text), so one address covers everything under it. A frame carries a root address and only the pieces
 // the other side has not been sent. The receiver recomputes every address before it keeps a piece.
-import { recordAddress } from "./kappa.mjs";
+import { recordAddress } from "../../kappa.mjs";
 
 /** `kinds`: [[name, field kind, ...]], field kinds "nat", "string", "list". */
 export function sender(kinds) {

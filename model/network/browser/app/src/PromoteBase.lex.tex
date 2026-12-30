@@ -1,0 +1,118 @@
+\begin{lexlean}{PromoteBase}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{PromoteBaseLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: actPromote, parameters: [], result: Nat, body: 0, executable: true}
+definition{name: actUndo, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: leaveBase, parameters: [], result: Nat, body: 0, executable: true}
+definition{name: takeLabel, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: dropPath, parameters: [], result: Nat, body: 2, executable: true}
+
+definition{
+  name: moveBaseOf,
+  parameters: [act : Nat, kept : Nat, present : Nat],
+  result: Nat,
+  body: (if (kept =? 0) then (leaveBase) else (if (present =? 0) then (dropPath) else (takeLabel))),
+  executable: true
+}
+
+definition{
+  name: moveBase,
+  parameters: [act : Nat, kept : Nat, present : Nat],
+  result: Nat,
+  body: (moveBaseOf (PromoteBaseLast::atMost (PromoteBaseLast::lastAct) act) (PromoteBaseLast::atMost (PromoteBaseLast::lastKept) kept) (PromoteBaseLast::atMost (PromoteBaseLast::lastPresent) present)),
+  executable: true
+}
+
+theorem{
+  name: a_path_not_kept_keeps_its_base,
+  parameters: [act : Nat, present : Nat],
+  statement: ((moveBase act 0 present) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_kept_path_that_is_present_takes_the_new_label,
+  parameters: [act : Nat],
+  statement: ((moveBase act 1 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_kept_path_that_is_gone_leaves_the_base,
+  parameters: [act : Nat],
+  statement: ((moveBase act 1 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: writeAllowedOf,
+  parameters: [isAgent : Nat, isToolchain : Nat],
+  result: Nat,
+  body: (if (isAgent =? 1) then 1 else (if (isToolchain =? 1) then 1 else 0)),
+  executable: true
+}
+
+definition{
+  name: writeAllowed,
+  parameters: [isAgent : Nat, isToolchain : Nat],
+  result: Nat,
+  body: (writeAllowedOf (PromoteBaseLast::atMost (PromoteBaseLast::lastKept) isAgent) (PromoteBaseLast::atMost (PromoteBaseLast::lastPresent) isToolchain)),
+  executable: true
+}
+
+definition{
+  name: resetsProjectsOf,
+  parameters: [isRemove : Nat, isPrism : Nat, isNestedPrism : Nat],
+  result: Nat,
+  body: (if (isRemove =? 1) then 1 else (if (isPrism =? 1) then 1 else (if (isNestedPrism =? 1) then 1 else 0))),
+  executable: true
+}
+
+definition{
+  name: resetsProjects,
+  parameters: [isRemove : Nat, isPrism : Nat, isNestedPrism : Nat],
+  result: Nat,
+  body: (resetsProjectsOf (PromoteBaseLast::atMost (PromoteBaseLast::lastAct) isRemove) (PromoteBaseLast::atMost (PromoteBaseLast::lastKept) isPrism) (PromoteBaseLast::atMost (PromoteBaseLast::lastPresent) isNestedPrism)),
+  executable: true
+}
+
+theorem{
+  name: only_an_agent_or_the_toolchain_may_write,
+  parameters: [],
+  statement: ((writeAllowed 0 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_agent_may_write,
+  parameters: [isToolchain : Nat],
+  statement: ((writeAllowed 1 isToolchain) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_remove_resets_the_projects,
+  parameters: [isPrism : Nat, isNestedPrism : Nat],
+  statement: ((resetsProjects 1 isPrism isNestedPrism) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: promote_and_undo_move_a_kept_path_alike,
+  parameters: [kept : Nat, present : Nat],
+  statement: ((moveBase 0 kept present) = (moveBase 1 kept present)),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

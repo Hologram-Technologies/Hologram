@@ -41,8 +41,13 @@ every whole number, the rule answers from each number kept to the last listed. T
 twice is kept once, so one past the last gets the answer of the last. prism-code's evaluator tests two more: every digit
 is the rule's answer to its own request; and the text asks the rule, each request in its place (with the rule replaced by the
 place of its request, the text must give the places). These are tests, not proofs: a text built to pass them and still type
-its answers would pass, so a reviewer reads how a new list's text is made. JavaScript a model prints is hand-written: no
-proof reaches how a browser reads it. The reader of the lists is hand-written too, counted and reviewed. `node
+its answers would pass, so a reviewer reads how a new list's text is made. A page file (.mjs or
+.css) a model prints is generated only while this gate, on every run, prints it afresh and gets its bytes: its row names the
+page (page) and its module (from), its first line is that module's address, and the one printer allowed is the module whose
+BLAKE3 stands in PRINTER. That is generated, never proved: no proof reaches how a browser reads it. A page file that was
+hand-written at the base is never relabelled, nor is a copy of one. It holds no decision of its own: one place that
+chooses, seen by CHOICE, and it is refused. Any other JavaScript or style sheet is hand-written.
+The reader of the lists is hand-written too, counted and reviewed. `node
 tools/place.mjs` puts the models' shared files in place first (hub-hosts.yml).
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
@@ -64,6 +69,8 @@ HOLO = re.compile(r"kernels/[a-z0-9-]+\.holo")
 def stored(text, path, holo_of):
     """κ literals typed by hand: a kernel pin whose sha256 is its holo's is left out, with the blake3 beside it."""
     found = STORED.findall(text)
+    # The allowed printer's address is the owner's own line here; any other address in this file counts.
+    if path == SELF: return sum(k != PRINTER["kappa"] for k in found)
     if path != PINS: return len(found)
     pins = json.loads(text)
     for e in [pins, *pins.get("onDemand", [])]:
@@ -85,6 +92,17 @@ GATE_SAY = {
     6: "CLAIM    a generated file names its LexLean source and matches it; vendored code matches its recorded source",
 }
 LIST, MOST = ".answers", 1024
+# The one printer of page files: its module in a model's app, the function and the type of page for each kind, and the
+# BLAKE3 of its file. While kappa is None no printer is allowed and every page row is refused. The owner sets it, and sets it again
+# for every change of the printer: whoever can change the printer can make any text count as generated.
+PRINTER = {"module": "PagePrinter", "prints": {".mjs": ("script", "Script"), ".css": ("sheet", "Sheet")}, "kappa": None}
+PAGE = tuple(PRINTER["prints"])
+# What a printed page may not hold beside what is counted below: a comparison, a question answered yes or no, an optional step,
+# any loop but one step for every item, a search or a sort by a test; in a style sheet, what asks the screen or the person's
+# wishes. A number, a place in a list and a look-up cost nothing, nor does a sheet that follows marks.
+CHOICE = {".mjs": r"!|==|<|(?<!=)>|\?\.|\bfor\b(?!\s*\((?:const|let)\s[^;()=]*\sof\s)|\b(?:switch|in|instanceof)\b|\bObject\.is\(|"
+                  r"\.(?:findIndex|findLast|findLastIndex|sort|toSorted|includes|startsWith|endsWith|has|test|isArray)\(",
+          ".css": r"(?i)@(?:media|container|supports|when|else|import)\b|\b(?:if|light-dark)\("}
 TARGET = 0
 # Third-party code kept byte-for-byte is imported, not ours to rewrite: it is cited, never counted.
 IMPORTED = ("/vendor/", "/node_modules/", "/.prism/", "/third_party/")
@@ -146,6 +164,14 @@ def area(p):
 def held_at(ref, imported):
     return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
 
+def address(ref, row):
+    """The first line a printed page file must have: the module it is printed from, and the BLAKE3 of that module at ref."""
+    at = str(row.get("from", ""))
+    return f"/* Printed from {at} {kappas_at(ref, [at])[at]}. Change the model, not this file. */\n".encode()
+
+def pages_at(ref):
+    return {r["file"]: r for r in ledger_at(ref).get("host", []) if r.get("generated") and r["file"].endswith(PAGE)}
+
 def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset()):
     """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
     and κ literals stored in shipped files. Counted live on both sides, so nothing here is stored to drift."""
@@ -160,10 +186,12 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
     # The ledger holds the κ the gate checks; it is not shipped.
     shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p not in LEDGERS and p not in allowed]
     each = {p: count_text(read(p), p) for p in outside}
+    # A printed page's own first line is computed here, not typed: that one κ is left out, any other in the file counts.
+    addressed = sum((raw_at(ref, p) or b"").startswith(address(ref, r)) for p, r in pages_at(ref).items() if p in shipped)
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
     return {"outside_files": len(outside), "outside_branches": sum(each.values()),
-            "stored_kappa": sum(stored(read(p), p, lambda q: raw_at(ref, q)) for p in shipped),
+            "stored_kappa": sum(stored(read(p), p, lambda q: raw_at(ref, q)) for p in shipped) - addressed,
             "imported_files": len(cited), "imported_branches": sum(count_text(read(p), p) for p in cited)}
 
 def is_test(path):
@@ -355,6 +383,51 @@ def unproved(f, row, checked={}):
     if root not in checked: checked[root] = proves(root)
     return None if checked[root] else f"prism-code check, run here, does not prove {root}"
 
+def calls(node):
+    """Every function a typed term names, as (module, name)."""
+    if isinstance(node, list): return set().union(*map(calls, node))
+    if not isinstance(node, dict): return set()
+    own = {(node["function"].get("module"), node["function"]["name"])} if isinstance(node.get("function"), dict) else set()
+    return own.union(*(calls(v) for v in node.values()))
+
+def choices(text, path):
+    """The places a page file chooses by itself: what is counted everywhere, and what only a printed page may not hold."""
+    return count_text(text, path) + len(re.findall(CHOICE[path[path.rindex("."):]], code_of(text, path).replace("=>", "")))
+
+def unprinted(f, row, checked={}):
+    """What is missing before a page file counts as its model's print, or None. The print is made here, on every run."""
+    if not PRINTER["kappa"]: return "no printer is allowed yet (PRINTER in tools/hub/hosts.py)"
+    root, _, inner = str(row.get("from", "")).partition("/app/src/")
+    page, (prints, form) = tuple(str(row.get("page", "")).rpartition(".")[::2]), PRINTER["prints"][f[f.rindex("."):]]
+    if not (root.startswith("model/") and (ROOT / root).resolve() == ROOT / root and inner.endswith(".lex.tex") and all(page) and inner[:-len(".lex.tex")].replace("/", ".") == page[0]): return "names its page (page: Module.name) and that page's module under model/ (from)"
+    printer = f"{root}/app/src/{PRINTER['module']}.lex.tex"
+    if kappas_at(None, [printer])[printer] != PRINTER["kappa"]: return f"{printer} is not the printer the owner allowed"
+    snapshot = prism("src/journey/lexlean-wasm.mjs", "m => m.wasmSnapshot(process.argv[2]).then(r => r.ok ? r.snapshot : null)", None, str(ROOT / root / "app"))
+    if not snapshot: return f"LexLean does not accept the model {root}"
+    held = {}
+    for m in snapshot["modules"]:
+        for d in placed(m["semantic"]["declarations"], m["name"]): held.setdefault((m["name"], d["name"]), []).append(d)
+    at = (PRINTER["module"], prints)
+    if [(d["kind"], len(d["parameters"])) for d in held.get(at, [])] != [("definition", 1)]: return f"the printer has no one function {prints} of one page"
+    if [(d["kind"], len(d["parameters"])) for d in held.get(page, [])] != [("definition", 0)]: return f"the model {root} builds no one page {row['page']}"
+    if held[page][0]["result"] != {"arguments": [], "kind": "named", "member": {"module": PRINTER["module"], "name": form}}: return f"{row['page']} is not a page of the printer's own type {form}: finished text is no page"
+    if any(m != PRINTER["module"] for k, ds in held.items() if k[0] == PRINTER["module"] for m, _ in calls(ds)): return "the printer calls a function outside its own file, which its address does not hold"
+    if valued(snapshot, {"kind": "bytes", "hex": "31"}) != b"1": return f"prism-code cannot run the model {root} from App.dispatch, its app's entry"
+    fresh = valued(snapshot, call(at, [call(page, [])]))
+    if not fresh: return f"prism-code cannot print {row['page']}"
+    if raw_at(None, f) != address(None, row) + fresh: return f"its bytes are not {row['page']} printed afresh under its module's address"
+    if choices(fresh.decode("utf-8", "replace"), f): return "it makes a choice of its own: every choice in a printed page is a look-up in a rule's list of answers"
+    if root not in checked: checked[root] = proves(root)
+    return None if checked[root] else f"prism-code check, run here, does not prove {root}"
+
+def relabelled(ref):
+    """Printed page files that were hand-written at ref, by their path or by their bytes."""
+    pages, then = pages_at(None), held_at(ref, imported_at(ref)[0])
+    if not pages: return []
+    body = lambda b: b.partition(b"\n")[2]
+    texts = {t for p in files_at(ref)[0] if p.endswith(HOST) and p not in then for b in [raw_at(ref, p)] for t in (b, body(b))} - {b""}
+    return sorted(p for p in pages if (raw_at(ref, p) is not None and p not in then) or p not in then and {raw_at(None, p), body(raw_at(None, p) or b"")} & texts)
+
 def branches(path):
     return count_text((ROOT / path).read_text(encoding="utf-8"), path)
 
@@ -518,12 +591,13 @@ def main():
     for f in sorted(generated):
         r, k = rows[f], kappa(f)
         check = ROOT / ".github" / "workflows" / str(r.get("checked_by", ""))
-        answers = f.endswith(LIST)
-        if not (answers or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, and a rule's list of answers, are declared generated"); bad += 1
-        why = unproved(f, r) if answers else None
-        if why: print(f"UNPROVED {f}: {why}"); bad += 1
+        answers, page = f.endswith(LIST), f.endswith(PAGE)
+        if not (answers or page or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, a rule's list of answers, and a page file this gate prints afresh, are declared generated"); bad += 1
+        why = unproved(f, r) if answers else unprinted(f, r) if page else None
+        if why: print(f"{'UNPRINTED' if page else 'UNPROVED'} {f}: {why}"); bad += 1
+        elif page: print(f"PRINTED  {f}: 0 choices of its own, printed afresh from {r['from']}; generated, not proved")
         if r.get("kappa") != k: print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {k}"); bad += 1
-        if not answers and (not check.is_file() or f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
+        if not (answers or page) and (not check.is_file() or f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
             print(f"UNCHECKED {f}: checked_by must name a workflow that re-projects this file"); bad += 1
         if not r.get("from"): print(f"SOURCE   {f}: a generated file names the LexLean module it is projected from"); bad += 1
     if "--write" in sys.argv:
@@ -632,6 +706,7 @@ def main():
                 if k.startswith("imported"): print(f"repo     {k} {v} ({then[k]} at {ref})")
                 elif v > then[k]: print(f"ROSE     {k} {then[k]} at {ref}, {v} now: generate it from the model"); bad += 1
                 else: print(f"repo     {k} {v} ({then[k]} at {ref}; target {TARGET})")
+        for f in relabelled(ref): print(f"RELABEL  {f}: hand-written at {ref}, by its path or its bytes: a printed page is a new file, and the old one goes"); bad += 1
         flags, notes, now_inv, then_inv = g1_flags(ref)
         report_g1(then_inv, now_inv)
         for line in notes: print(line)

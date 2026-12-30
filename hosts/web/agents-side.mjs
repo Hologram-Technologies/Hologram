@@ -1,5 +1,4 @@
-// The home's sidebar, as Claude Desktop's: icons over the rows that begin things, then the person's sections of
-// projects, each project with its chats nested beneath it.
+// The home's sidebar: icons over the rows that begin things, then workflows as one line each (state, title, age) under Today.
 // Its chrome is LexLean data (ui/app/src/AgentsSideSurface.lex.tex), drawn by the one renderer; its element ids are
 // the page's own (agents.mjs binds new-chat, customize, side-find … by id). What fills the projects region is the
 // page's: the projects begun here (agents.mjs remembered), placed in sections the person names, folds and orders.
@@ -62,9 +61,9 @@ const DEFAULT = "projects";
 function layoutOf() {
   try {
     const kept = JSON.parse(localStorage.getItem(LAYOUT) ?? "null");
-    if (kept && Array.isArray(kept.sections)) return { sections: kept.sections.filter((s) => typeof s?.id === "string" && typeof s?.name === "string"), placed: kept.placed ?? {}, folded: kept.folded ?? {}, pinned: Array.isArray(kept.pinned) ? kept.pinned : [] };
+    if (kept && Array.isArray(kept.sections)) return { sections: kept.sections.filter((s) => typeof s?.id === "string" && typeof s?.name === "string").map((s) => (s.id === DEFAULT && s.name === "Projects" ? { ...s, name: "Today" } : s)), placed: kept.placed ?? {}, folded: kept.folded ?? {}, pinned: Array.isArray(kept.pinned) ? kept.pinned : [] };
   } catch { /* drawn as new */ }
-  return { sections: [{ id: DEFAULT, name: "Projects" }], placed: {}, folded: {}, pinned: [] };
+  return { sections: [{ id: DEFAULT, name: "Today" }], placed: {}, folded: {}, pinned: [] };
 }
 const keep = (layout) => { try { localStorage.setItem(LAYOUT, JSON.stringify(layout)); } catch { /* not kept */ } };
 
@@ -117,8 +116,9 @@ export function sideProjects({ root, choose, forget = () => {}, ageOf = () => ""
   const place = (project, section) => { if (section === "pinned") { if (!layout.pinned.includes(project)) layout.pinned.push(project); } else { layout.pinned = layout.pinned.filter((x) => x !== project); layout.placed[project] = section; } save(); };
 
   function projectRow(p) {
-    const folded = layout.folded[p.id] ?? (p.id !== view.current);
-    const chats = (p.chats ?? []).slice(0, 8);
+    const chats = p.chats ?? [];
+    const title = chats[0]?.title || p.name;
+    const at = chats[0]?.at ?? p.at;
     const changed = view.changes.get(p.id) ?? p.changed ?? 0;
     const more = el("button", { type: "button", class: "side-more", "aria-label": `More for ${p.name}`, title: "More", on: { click: (event) => { event.stopPropagation(); openMenu(more, [
       { name: layout.pinned.includes(p.id) ? "Unpin" : "Pin", run: () => (layout.pinned.includes(p.id) ? place(p.id, layout.placed[p.id] ?? DEFAULT) : place(p.id, "pinned")) },
@@ -127,15 +127,15 @@ export function sideProjects({ root, choose, forget = () => {}, ageOf = () => ""
       { name: "New section…", run: () => newSection(p.id) },
       "-", { name: "Remove from the sidebar", danger: true, run: () => forget(p.id) },
     ]); } } }, glyph(ICON.more, "row-icon"));
-    const fold = el("button", { type: "button", class: `side-fold${folded ? " folded" : ""}`, "aria-label": `${folded ? "Show" : "Hide"} the chats of ${p.name}`, "aria-expanded": String(!folded), on: { click: (event) => { event.stopPropagation(); layout.folded[p.id] = !folded; save(); } } }, glyph(ICON.chevron, "chev"));
-    const row = el("div", { class: "row project", role: "button", tabindex: "0", draggable: "true", "data-project": p.id, "aria-current": p.id === view.current ? "true" : null,
+    const state = view.working.has(p.id) ? " working" : view.unread.has(p.id) ? " unread" : "";
+    const row = el("div", { class: "row project", role: "button", tabindex: "0", draggable: "true", "data-project": p.id, title: p.name, "aria-current": p.id === view.current ? "true" : null,
       on: { click: () => choose(p.id), keydown: (event) => { if (event.key === "Enter" || event.key === " ") { event.preventDefault(); choose(p.id); } }, dragstart: (event) => { event.dataTransfer.setData("text/x-holospace-project", p.id); event.dataTransfer.effectAllowed = "move"; row.classList.add("dragging"); }, dragend: () => row.classList.remove("dragging") } },
-      el("span", { class: "name", text: p.name }), chats.length ? fold : null,
+      el("span", { class: `side-dot${state}`, title: view.working.has(p.id) ? "Q is working" : view.unread.has(p.id) ? "Q answered" : "" }),
+      el("span", { class: "name", text: title }),
       changed ? el("span", { class: "side-changes", title: `${changed} file${changed === 1 ? "" : "s"} changed on Q's branch` }, glyph(ICON.branch, "row-icon"), el("span", { text: String(changed) })) : null,
       more,
-      el("span", { class: `side-dot${view.working.has(p.id) ? " working" : view.unread.has(p.id) ? " unread" : ""}`, title: view.working.has(p.id) ? "Q is working" : view.unread.has(p.id) ? "Q answered" : "" }));
-    const nested = folded ? [] : chats.map((c) => el("div", { class: "row chat", role: "button", tabindex: "0", title: c.title, on: { click: () => choose(p.id) } }, el("span", { class: "name", text: c.title }), el("span", { class: "age", text: ageOf(c.at) })));
-    return el("div", { class: "side-project" }, row, nested.length ? el("div", { class: "side-chats" }, nested) : null);
+      el("span", { class: "age", text: ageOf(at) }));
+    return row;
   }
 
   function sectionBlock(section, projects) {

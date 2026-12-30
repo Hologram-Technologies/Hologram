@@ -8,6 +8,9 @@
 # from (the module that states the list), theorem (Module.name: the list's text is exactly the file's bytes), kept
 # (Module.name: the rule answers from each number kept to the last listed) and rule (Module.name), in place of
 # checked_by: the gate itself reads the theorems, runs the rule on every request and has the model proved, on every run.
+# A page file, .mjs or .css, may be a model's print. Its row has generated = true, kappa, from (the module that holds the
+# page) and page (Module.name), in place of checked_by: the gate itself prints it afresh on every run, by the one printer
+# PRINTER in tools/hub/hosts.py allows. Its first line is its module's address, and it holds no choice of its own. A hand-written page file is never relabelled.
 # Owner: all code is generated from LexLean, never hand-written. Each hand-written row names in needs the LexLean
 # capabilities that would let it be generated; [[capability]] is the closed list, and the requests to afflom.
 # declared_for names the session ledgers (in the shared notes) that use a capability no file here needs yet.
@@ -586,9 +589,36 @@ kept = "HostGateAnswers.every_request_is_answered_at_listed_numbers"
 rule = "HostGate.judge"
 
 [[host]]
+file = "hosts/web/promote-base.answers"
+generated = true
+kappa = "blake3:4a0fcd2240898d9fe598ee24a9c53b607202e4ecdb4600d987745390afb73355"
+from = "model/network/browser/app/src/PromoteBaseAnswers.lex.tex"
+theorem = "PromoteBaseAnswers.the_file_is_every_answer"
+kept = "PromoteBaseAnswers.every_move_is_answered_at_listed_numbers"
+rule = "PromoteBase.moveBase"
+
+[[host]]
+file = "hosts/web/write-guard.answers"
+generated = true
+kappa = "blake3:538a24ca2ad9a055d98b9204f6fdebf26f9b40c46e49de40a97c611c7271b03c"
+from = "model/network/browser/app/src/WriteGuardAnswers.lex.tex"
+theorem = "WriteGuardAnswers.the_file_is_every_answer"
+kept = "WriteGuardAnswers.every_write_is_answered_at_listed_numbers"
+rule = "PromoteBase.writeAllowed"
+
+[[host]]
+file = "hosts/web/reset-projects.answers"
+generated = true
+kappa = "blake3:afcf7ab3e64460a03e73d1944e38fd4db1a1ca025d3970cdb42c7589dfbb2d66"
+from = "model/network/browser/app/src/ResetProjectsAnswers.lex.tex"
+theorem = "ResetProjectsAnswers.the_file_is_every_answer"
+kept = "ResetProjectsAnswers.every_reset_is_answered_at_listed_numbers"
+rule = "PromoteBase.resetsProjects"
+
+[[host]]
 file = "tools/hub/hosts.py"
-branches = 163
-lines = 652
+branches = 172
+lines = 727
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches. Outside code is moved, not new, when its bytes were at the base and no base path still holds them: a rename passes, a second copy does not."

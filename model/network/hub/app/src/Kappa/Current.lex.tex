@@ -1,0 +1,321 @@
+\begin{lexlean}{Kappa.Current}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Storage}
+\importmodule{Kappa.Channel}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: accept, parameters: [], result: Nat, body: 0}
+
+definition{name: refuseNeedNone, parameters: [], result: Nat, body: 1}
+
+definition{name: refuseMAboveN, parameters: [], result: Nat, body: 2}
+
+definition{name: refuseNoChain, parameters: [], result: Nat, body: 3}
+
+definition{name: refuseSeqMax, parameters: [], result: Nat, body: 4}
+
+definition{name: refuseNotHigher, parameters: [], result: Nat, body: 5}
+
+definition{name: refuseUnderSigned, parameters: [], result: Nat, body: 6}
+
+definition{name: refusePolicy, parameters: [], result: Nat, body: 7}
+
+definition{name: refuseRollback, parameters: [], result: Nat, body: 8}
+
+definition{name: refuseCountAboveN, parameters: [], result: Nat, body: 9}
+
+definition{
+  name: inList,
+  parameters: [xs : (List Nat), x : Nat],
+  result: Bool,
+  body: (match xs | List.nil => false | List.cons y more => (if (y =? x) then true else (inList more x))),
+  recursive_argument: xs
+}
+
+definition{
+  name: keyCounts,
+  parameters: [trusted : (List Nat), revoked : (List Nat), seen : (List Nat), key : Nat, sigOk : Nat],
+  result: Nat,
+  body: (if (not (sigOk =? 1)) then 0 else (if (inList revoked key) then 0 else (if (not (inList trusted key)) then 0 else (if (inList seen key) then 0 else 1))))
+}
+
+definition{
+  name: distinctFrom,
+  parameters: [trusted : (List Nat), revoked : (List Nat), keys : (List Nat), oks : (List Nat), seen : (List Nat)],
+  result: Nat,
+  body: (match keys | List.nil => 0 | List.cons k moreKeys => (match oks | List.nil => 0 | List.cons ok moreOks => ((keyCounts trusted revoked seen k ok) + (distinctFrom trusted revoked moreKeys moreOks (if ((keyCounts trusted revoked seen k ok) =? 1) then (cons k seen) else seen))))),
+  recursive_argument: keys
+}
+
+definition{
+  name: distinctTrusted,
+  parameters: [trusted : (List Nat), revoked : (List Nat), keys : (List Nat), oks : (List Nat)],
+  result: Nat,
+  body: (distinctFrom trusted revoked keys oks (nil Nat))
+}
+
+definition{
+  name: afterPointer,
+  parameters: [kept : Nat, haveKept : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Nat,
+  body: (if (kept =? 1) then (refuseUnderSigned) else (if ((kept =? 2) || (kept =? 3)) then (refuseNotHigher) else (if (policyN <? distinct) then (refuseCountAboveN) else (if (((haveKept =? 1) && (policyChange =? 1)) && (not (oldApproves =? 1))) then (refusePolicy) else (if ((rollback =? 1) && (not (earlierNamed =? 1))) then (refuseRollback) else (accept))))))
+}
+
+definition{
+  name: currentAnswer,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Nat,
+  body: (if (policyM =? 0) then (refuseNeedNone) else (if (not (policyM <=? policyN)) then (refuseMAboveN) else (if (not (namesChain =? 1)) then (refuseNoChain) else (if ((seqMax <? seq) || ((haveKept =? 1) && (not (keptSeq <? seqMax)))) then (refuseSeqMax) else (afterPointer (Kappa.Storage::pointerKept (Kappa.Channel::quorum distinct policyM) (haveKept =? 1) keptSeq seq) haveKept policyN distinct policyChange oldApproves rollback earlierNamed)))))
+}
+
+definition{
+  name: refusalName,
+  parameters: [code : Nat],
+  result: String,
+  body: (if (code =? 0) then "current.accept" else (if (code =? 1) then "current.policy-needs-none" else (if (code =? 2) then "current.policy-m-above-n" else (if (code =? 3) then "current.names-no-chain" else (if (code =? 4) then "current.seq-at-maximum" else (if (code =? 5) then "current.not-higher-sequence" else (if (code =? 6) then "current.under-signed" else (if (code =? 7) then "current.policy-unapproved" else (if (code =? 8) then "current.rollback-unnamed" else (if (code =? 9) then "current.count-above-n" else "current.unknown"))))))))))
+}
+
+definition{
+  name: breaks_an_accepted_head_names_a_chain,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: (((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (not (namesChain =? 1)))
+}
+
+theorem{
+  name: KN_45_an_accepted_head_names_a_chain,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_an_accepted_head_names_a_chain namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_an_accepted_head_names_a_chain, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_accepted_head_has_a_higher_sequence,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: ((((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (haveKept =? 1)) && (not (keptSeq <? seq)))
+}
+
+theorem{
+  name: KN_45_an_accepted_head_has_a_higher_sequence,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_an_accepted_head_has_a_higher_sequence namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_an_accepted_head_has_a_higher_sequence, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_accepted_head_has_at_least_m_distinct_trusted_keys,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: (((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (not (policyM <=? distinct)))
+}
+
+theorem{
+  name: KN_45_an_accepted_head_has_at_least_m_distinct_trusted_keys,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_an_accepted_head_has_at_least_m_distinct_trusted_keys namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_an_accepted_head_has_at_least_m_distinct_trusted_keys, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_accepted_head_has_m_at_least_one,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: (((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (policyM =? 0))
+}
+
+theorem{
+  name: KN_45_an_accepted_head_has_m_at_least_one,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_an_accepted_head_has_m_at_least_one namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_an_accepted_head_has_m_at_least_one, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_accepted_head_has_m_at_most_n,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: (((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (not (policyM <=? policyN)))
+}
+
+theorem{
+  name: KN_45_an_accepted_head_has_m_at_most_n,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_an_accepted_head_has_m_at_most_n namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_an_accepted_head_has_m_at_most_n, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_m_zero_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: ((currentAnswer namesChain haveKept keptSeq seq seqMax 0 policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept))
+}
+
+theorem{
+  name: KN_45_m_zero_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_m_zero_is_never_accepted namesChain haveKept keptSeq seq seqMax policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_m_zero_is_never_accepted, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_m_above_n_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: (((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (policyN <? policyM))
+}
+
+theorem{
+  name: KN_45_m_above_n_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_m_above_n_is_never_accepted namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_m_above_n_is_never_accepted, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_one_key_never_accepts_when_m_is_at_least_two,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: ((((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (2 <=? policyM)) && (distinct <=? 1))
+}
+
+theorem{
+  name: KN_45_one_key_never_accepts_when_m_is_at_least_two,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_one_key_never_accepts_when_m_is_at_least_two namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_one_key_never_accepts_when_m_is_at_least_two, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_policy_change_without_the_old_policy_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: ((((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && ((haveKept =? 1) && (policyChange =? 1))) && (not (oldApproves =? 1)))
+}
+
+theorem{
+  name: KN_45_a_policy_change_without_the_old_policy_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_a_policy_change_without_the_old_policy_is_never_accepted namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_a_policy_change_without_the_old_policy_is_never_accepted, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_rollback_that_names_no_earlier_version_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: ((((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (rollback =? 1)) && (not (earlierNamed =? 1)))
+}
+
+theorem{
+  name: KN_45_a_rollback_that_names_no_earlier_version_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_a_rollback_that_names_no_earlier_version_is_never_accepted namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_a_rollback_that_names_no_earlier_version_is_never_accepted, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_kept_head_at_the_maximum_sequence_is_never_replaced,
+  parameters: [namesChain : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: (((currentAnswer namesChain 1 keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (not (keptSeq <? seqMax)))
+}
+
+theorem{
+  name: KN_45_a_kept_head_at_the_maximum_sequence_is_never_replaced,
+  parameters: [namesChain : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_a_kept_head_at_the_maximum_sequence_is_never_replaced namesChain keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_a_kept_head_at_the_maximum_sequence_is_never_replaced, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_sequence_past_the_maximum_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: (((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (seqMax <? seq))
+}
+
+theorem{
+  name: KN_45_a_sequence_past_the_maximum_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_a_sequence_past_the_maximum_is_never_accepted namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_a_sequence_past_the_maximum_is_never_accepted, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_count_above_n_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  result: Bool,
+  body: (((currentAnswer namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) =? (accept)) && (policyN <? distinct))
+}
+
+theorem{
+  name: KN_45_a_count_above_n_is_never_accepted,
+  parameters: [namesChain : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, seqMax : Nat, policyM : Nat, policyN : Nat, distinct : Nat, policyChange : Nat, oldApproves : Nat, rollback : Nat, earlierNamed : Nat],
+  statement: ((breaks_a_count_above_n_is_never_accepted namesChain haveKept keptSeq seq seqMax policyM policyN distinct policyChange oldApproves rollback earlierNamed) = false),
+  proof: linear_arithmetic{definitions: [accept, afterPointer, breaks_a_count_above_n_is_never_accepted, currentAnswer, refuseCountAboveN, refuseMAboveN, refuseNeedNone, refuseNoChain, refuseNotHigher, refusePolicy, refuseRollback, refuseSeqMax, refuseUnderSigned]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{name: keysABC, parameters: [], result: (List Nat), body: (cons 1 (cons 2 (cons 3 (nil Nat))))}
+
+definition{name: noKeys, parameters: [], result: (List Nat), body: (nil Nat)}
+
+definition{name: keyATwice, parameters: [], result: (List Nat), body: (cons 1 (cons 1 (nil Nat)))}
+
+definition{name: bothOk, parameters: [], result: (List Nat), body: (cons 1 (cons 1 (nil Nat)))}
+
+definition{name: keysAB, parameters: [], result: (List Nat), body: (cons 1 (cons 2 (nil Nat)))}
+
+definition{name: keyUnknown, parameters: [], result: (List Nat), body: (cons 9 (nil Nat))}
+
+definition{name: oneOk, parameters: [], result: (List Nat), body: (cons 1 (nil Nat))}
+
+definition{name: revokedA, parameters: [], result: (List Nat), body: (cons 1 (nil Nat))}
+
+theorem{name: KN_45_a_duplicate_signature_counts_once, parameters: [], statement: ((distinctTrusted (keysABC) (noKeys) (keyATwice) (bothOk)) = 1), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_an_unknown_key_counts_as_none, parameters: [], statement: ((distinctTrusted (keysABC) (noKeys) (keyUnknown) (oneOk)) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_a_revoked_key_counts_as_none, parameters: [], statement: ((distinctTrusted (keysABC) (revokedA) (cons 1 (nil Nat)) (oneOk)) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_two_distinct_trusted_keys_count_as_two, parameters: [], statement: ((distinctTrusted (keysABC) (noKeys) (keysAB) (bothOk)) = 2), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_two_of_three_at_a_higher_sequence_is_accepted, parameters: [], statement: ((currentAnswer 1 1 4 5 4096 2 3 2 0 0 0 0) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_one_of_three_is_refused_as_under_signed, parameters: [], statement: ((refusalName (currentAnswer 1 1 4 5 4096 2 3 1 0 0 0 0)) = "current.under-signed"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_m_zero_is_refused_as_policy_needs_none, parameters: [], statement: ((refusalName (currentAnswer 1 1 4 5 4096 0 3 3 0 0 0 0)) = "current.policy-needs-none"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_m_above_n_is_refused_as_policy_m_above_n, parameters: [], statement: ((refusalName (currentAnswer 1 1 4 5 4096 4 3 3 0 0 0 0)) = "current.policy-m-above-n"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_a_kept_head_at_sequence_4096_is_refused_as_seq_at_maximum, parameters: [], statement: ((refusalName (currentAnswer 1 1 4096 4097 4096 2 3 2 0 0 0 0)) = "current.seq-at-maximum"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_a_replay_at_the_same_sequence_is_refused_as_not_higher, parameters: [], statement: ((refusalName (currentAnswer 1 1 5 5 4096 2 3 2 0 0 0 0)) = "current.not-higher-sequence"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_a_rollback_at_a_higher_sequence_naming_an_earlier_version_is_accepted, parameters: [], statement: ((currentAnswer 1 1 4 5 4096 2 3 2 0 0 1 1) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_a_policy_change_approved_under_the_old_policy_is_accepted, parameters: [], statement: ((currentAnswer 1 1 4 5 4096 2 3 2 1 1 0 0) = 0), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_a_head_that_names_no_chain_is_refused, parameters: [], statement: ((refusalName (currentAnswer 0 1 4 5 4096 2 3 2 0 0 0 0)) = "current.names-no-chain"), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_45_reuse_quorum_needs_at_least_one, parameters: [v : Nat], statement: ((Kappa.Channel::quorum v 0) = false), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_45_reuse_pointer_kept_only_when_trusted_and_higher, parameters: [], statement: (((((Kappa.Storage::pointerKept true true 3 4) =? 0) && ((Kappa.Storage::pointerKept true true 4 4) =? 2)) && ((Kappa.Storage::pointerKept false true 3 9) =? 1)) = true), proof: reflexivity{}, axioms: []}
+\end{semanticmodule}
+\end{lexlean}
