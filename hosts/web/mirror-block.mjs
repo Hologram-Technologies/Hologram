@@ -5,13 +5,6 @@
 // and nothing here touches a site's own content, paywall or access rules: a stopped request simply is not made.
 //
 // The list names hosts that serve advertising, written for this file. A host matches itself and its subdomains.
-// The answers come from the LexLean model MirrorKind, projected to certified rust-std and compiled into origin.wasm.
-// The handwritten classifier this replaces is in git at origin/main.
-import { loadModule } from "./wasm-load.mjs";
-
-const module = await loadModule(new URL("./origin.wasm", import.meta.url), "blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7");
-const encode = new TextEncoder();
-
 export const REQUEST = { page: 0, listed: 1, other: 2 };
 
 export const AD_HOSTS = Object.freeze([
@@ -24,19 +17,19 @@ export const AD_HOSTS = Object.freeze([
   "imasdk.googleapis.com", "brightline.tv",
 ]);
 
-const listBytes = (list) => encode.encode(list.join("\n"));
-
 /** The model's stopRequest: 1 stop it, 0 let it through. */
 export function stopRequest(kind, on, allowed) {
-  return module.call("stop_request", module.put(0, Uint8Array.of(kind)), module.put(1, Uint8Array.of(on)), module.put(2, Uint8Array.of(allowed)))[0];
+  return on === 1 && allowed === 0 && kind === REQUEST.listed ? 1 : 0;
 }
+
+const listed = (host, list) => list.some((h) => host === h || host.endsWith(`.${h}`));
 
 /** The kind of a request to `host` from a page on `pageHost`: the page's own (same host or one of its own listed
  * family), to a listed host, or other. */
 export function requestKind(host, pageHost, list = AD_HOSTS) {
-  const named = String(host).toLowerCase();
-  const page = String(pageHost ?? "").toLowerCase();
-  return module.call("request_kind", module.put(0, encode.encode(named)), module.put(1, encode.encode(page)), module.put(2, listBytes(list)))[0];
+  host = String(host).toLowerCase(); pageHost = String(pageHost ?? "").toLowerCase();
+  if (host === pageHost || (pageHost && listed(pageHost, list))) return REQUEST.page;
+  return listed(host, list) ? REQUEST.listed : REQUEST.other;
 }
 
 /** The engine's blocked-URL patterns for a page on `pageHost` (empty when switched off, allowed, or a listed site). */

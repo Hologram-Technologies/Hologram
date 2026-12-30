@@ -17,6 +17,7 @@ import { labelOf } from "./store.mjs";
 import { ask, settle, standingWord } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { decideDoor, isCore, isCoreProject, projectName } from "./door.mjs";
+import { sourceKind } from "./source-kind.mjs";
 
 export const CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
 const LIVE_SCHEMA = "holospace/agent-live/1";
@@ -75,9 +76,7 @@ export function treeLabelOf(files, known = new WeakMap()) {
  * Opens a branch for `session` over `live` (a vfs), under `root` (the workspace folder). `store` keeps checkpoints.
  * Gives { vfs, base, write, remove, checkpoint, checkpoints, restore, diff, promote }.
  */
-export async function sourceKind(path, projects) {
-  return (await import("./source-kind.mjs")).sourceKind(path, projects);
-}
+export { sourceKind } from "./source-kind.mjs";
 /** The Prism project folders of a tree's files (path -> bytes), relative to its root. */
 export const prismProjects = (files) => new Set([...files.keys()].filter((p) => p === "prism.toml" || p.endsWith("/prism.toml")).map((p) => p.slice(0, -"prism.toml".length).replace(/\/$/, "")));
 
@@ -127,7 +126,6 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     // The tree's Prism projects, found once and again only when a write touches a prism.toml.
     const held = (projects ??= prismProjects(filesOf(vfs, root)));
     const projectOf = (path) => holderOf(path, held);
-    const { sourceKind } = await import("./source-kind.mjs");
     const said = await ask(kernels, "source", { path: sourceKind(rel, held), principal, mode: held.size ? "modelfirst" : "open" });
     if (said !== "write") {
       const kind = sourceKind(rel, held);

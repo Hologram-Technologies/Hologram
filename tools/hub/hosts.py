@@ -33,10 +33,8 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
   - a kernel pin in hosts/web/kernels/kernel.json is not a typed hash where its entry's sha256 is the SHA-256 of the
     kernels/<name>.holo it names, computed here; the blake3 beside it is held to the same bytes by shell test
     (kernels.test.mjs, "each pinned kernel passes exactly as many of its own vectors as its pin records").
-  - the owner approved one hand-written WebAssembly loader on 30 December 2026: hosts/web/wasm-load.mjs, pinned to
-    its exact bytes. While those bytes match, the file is listed as that exception and is not counted. One edited
-    byte and it is hand-written again. The blake3 of hosts/web/origin.wasm, written in that loader's caller, is not
-    a typed hash while it is the κ of those wasm bytes.
+  - the owner approved hosts/web/wasm-load.mjs on 30 December 2026. It is excepted only while its path and BLAKE3
+    match the pin; any other bytes are refused. The origin.wasm pin is not a typed hash while those bytes match.
 A rule with few small inputs ships as its complete list of answers, a *.answers file: the last number listed for each
 input, a line end, one digit for each request. No such file ships without a row, of at most 1,024 answers. The gate reads
 LexLean's own typed snapshot of the model, never its text, and proves the model itself on every run, so no other job's skip,
@@ -65,34 +63,24 @@ LEDGERS = ("model/network/hub/model/hosts.toml", "hub/model/hosts.toml")
 PINS = "hosts/web/kernels/kernel.json"
 HOLO = re.compile(r"kernels/[a-z0-9-]+\.holo")
 
-# The owner approved this one loader on 30 December 2026. The pin is the BLAKE3 of its exact bytes.
-LOADER = "hosts/web/wasm-load.mjs"
-LOADER_PIN = "blake3:6287388e517e7674cc8581e5fc977d8abf5d3a0802fad2e347bb0586d34d5350"
-ORIGIN_WASM = "hosts/web/origin.wasm"
-ORIGIN_WASM_PIN = "blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7"
-WASM_PIN_FILES = ("hosts/web/kappa-cid.mjs", "hosts/web/mirror-block.mjs", "hosts/web/mirror-draw.mjs", "hosts/web/origin.mjs", "hosts/web/source-kind.mjs", LOADER)
+# The owner approved this loader on 30 December 2026. Path and BLAKE3 must both match.
+LOADER, LOADER_PIN = "hosts/web/wasm-load.mjs", "blake3:6287388e517e7674cc8581e5fc977d8abf5d3a0802fad2e347bb0586d34d5350"
+WASM, WASM_PIN = "hosts/web/origin.wasm", "blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7"
 
 def blake3_of(raw):
-    """κ of bytes, from prism-code's BLAKE3, so the gate carries no second hash."""
     lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "blake3.mjs"
     js = "import(process.argv[1]).then(m => console.log(m.kappa(Buffer.from(require('fs').readFileSync(0)))))"
     return subprocess.run(["node", "-e", js, lib.as_uri()], input=raw, capture_output=True, check=True).stdout.decode().strip()
 
+def pinned(path, pin, ref=None):
+    raw = raw_at(ref, path)
+    return raw is not None and blake3_of(raw) == pin
+
 def stored(text, path, holo_of):
-    """κ literals typed by hand: a kernel pin whose sha256 is its holo's is left out, with the blake3 beside it.
-    The origin wasm pin is left out while it is the κ of hosts/web/origin.wasm."""
+    """κ literals typed by hand: a kernel pin whose sha256 is its holo's is left out, with the blake3 beside it."""
     found = STORED.findall(text)
-    if path in WASM_PIN_FILES and ORIGIN_WASM_PIN in found:
-        held = holo_of(ORIGIN_WASM)
-        if held is not None and blake3_of(held) == ORIGIN_WASM_PIN:
-            found.remove(ORIGIN_WASM_PIN)
-    if path == SELF:
-        loader, wasm = holo_of(LOADER), holo_of(ORIGIN_WASM)
-        if loader is not None and blake3_of(loader) == LOADER_PIN and LOADER_PIN in found:
-            found.remove(LOADER_PIN)
-        if wasm is not None and blake3_of(wasm) == ORIGIN_WASM_PIN and ORIGIN_WASM_PIN in found:
-            found.remove(ORIGIN_WASM_PIN)
-        return len(found)
+    if WASM_PIN in found and pinned(WASM, WASM_PIN): found.remove(WASM_PIN)
+    if path == SELF and LOADER_PIN in found and pinned(LOADER, LOADER_PIN): found.remove(LOADER_PIN)
     if path != PINS: return len(found)
     pins = json.loads(text)
     for e in [pins, *pins.get("onDemand", [])]:
@@ -173,9 +161,7 @@ def area(p):
     return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "model", "hosts", "services", "plugins") and len(parts) > 2 else parts[0]
 
 def loader_held(ref):
-    """The approved loader, only while its bytes are the pin. An edit counts it as hand-written again."""
-    raw = raw_at(ref, LOADER)
-    return {LOADER} if raw is not None and blake3_of(raw) == LOADER_PIN else set()
+    return {LOADER} if pinned(LOADER, LOADER_PIN, ref) else set()
 
 def held_at(ref, imported):
     return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported) | loader_held(ref)
@@ -525,13 +511,10 @@ def report_g1(then, now):
     print("report   languages " + ", ".join(f"{k} {v}" for k, v in sorted(now["langs"].items())))
     for k, v in now["excepted"].items():
         print(f"report   exception {k}: {v['files']} files, {v['lines']} lines, {v['branches']} branches (listed, not LexLean)")
-    raw = raw_at(None, LOADER)
-    if raw is None:
-        print(f"EXCEPTION wasm-loader {LOADER}: approved by the owner on 30 December 2026; the file is not here")
-    elif blake3_of(raw) == LOADER_PIN:
+    if pinned(LOADER, LOADER_PIN):
         print(f"EXCEPTION wasm-loader {LOADER}: approved by the owner on 30 December 2026; pinned {LOADER_PIN}")
     else:
-        print(f"EDITED   {LOADER}: not the bytes the owner approved on 30 December 2026, so it counts as hand-written")
+        print(f"EDITED   {LOADER}: path or BLAKE3 is not the pin approved by the owner on 30 December 2026")
     print("report   proved: HostGate.judge theorems. tested: this checker. generated: host-gate.answers from the model.")
 
 def ledger(text):

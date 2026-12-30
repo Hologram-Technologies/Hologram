@@ -1,6 +1,6 @@
 # Origin, source-kind, kappa-cid, mirror-block and mirror-draw, projected to WebAssembly
 
-The product modules `hosts/web/origin.mjs`, `hosts/web/source-kind.mjs`, `hosts/web/kappa-cid.mjs`, `hosts/web/mirror-block.mjs` and the tag and attribute classifiers in `hosts/web/mirror-draw.mjs` call one shared WebAssembly module, `hosts/web/origin.wasm`. The handwritten code they replace remains in git at `origin/main`.
+The product modules `hosts/web/origin.mjs`, `hosts/web/source-kind.mjs`, `hosts/web/kappa-cid.mjs` and the tag and attribute classifiers in `hosts/web/mirror-draw.mjs` call one shared WebAssembly module, `hosts/web/origin.wasm`. The handwritten code they replace remains in git at `origin/main`. `mirror-block.mjs` stays handwritten: its adapter was longer than the file it replaced.
 
 ## What runs
 
@@ -10,9 +10,9 @@ The product modules `hosts/web/origin.mjs`, `hosts/web/source-kind.mjs`, `hosts/
 
 ## Certificate
 
-Released LexLean 0.4.7 checked and verified the Origin, SourceKind, KappaCid, MirrorKind and MirrorDrawKind models. Production build projected their roots to certified `rust-std`.
+Released LexLean 0.4.7 checked and verified the Origin, SourceKind, KappaCid and MirrorDrawKind models. Production build projected their roots to certified `rust-std`.
 
-The 16 Origin theorems were proved on the unreleased snapshot `v05-snapshot-8150926` in the trial pull request. On LexLean 0.4.7, splitting `OriginProofs` into one theorem a module let `empty_bytes_encode_to_empty`, `rfc_f_encodes_to_my`, `rfc_fo_encodes_to_mzxq` and `rfc_foo_encodes_to_mzxw6` pass, each under 4 GB. The next theorem, `rfc_foob_encodes_to_mzxw6yq`, was killed by the memory cgroup at a peak of 15,200,592 KB; Lean's rejection of `OriginProof04` named no further diagnostic. The later theorems were not run after that. Until they pass on 0.4.7, they are not proved on the released version.
+The 16 Origin theorems were proved on the unreleased snapshot `v05-snapshot-8150926`. On LexLean 0.4.7, `empty_bytes_encode_to_empty`, `rfc_f_encodes_to_my`, `rfc_fo_encodes_to_mzxq` and `rfc_foo_encodes_to_mzxw6` proved when each was its own module. `rfc_foob_encodes_to_mzxw6yq` ran out of memory as one reflexivity proof, at 15,200,592 KB. Reframed as four `encodeStep` lemmas and one `finishEncode` lemma, those five lemmas proved, each under 2.6 GB. The whole encoding theorem is not yet closed from those lemmas, so `rfc_foob_encodes_to_mzxw6yq` stays undecided on 0.4.7. The later theorems are undecided on 0.4.7.
 
 The certificate covers the generated Rust on LexLean's declared Rust machine. It does not cover rustc, the WebAssembly, or the browser.
 
