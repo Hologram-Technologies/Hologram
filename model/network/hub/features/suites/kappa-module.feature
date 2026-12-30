@@ -176,3 +176,63 @@ Feature: kappa-module
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Module.KN_39_the_closure_of_bytes_that_are_no_release_is_refused
     Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: needs that name nothing are ready
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_needs_that_name_nothing_are_ready
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: a straight line of needs is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_a_straight_line_of_needs_is_accepted
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: a longer straight line of needs is accepted
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_a_longer_straight_line_of_needs_is_accepted
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: a self-need is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_a_self_need_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: a two-module cycle is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_a_two_module_cycle_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: a longer cycle is refused
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_a_longer_cycle_is_refused
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: the closure walk still accepts a self-need
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_the_closure_walk_still_accepts_a_self_need
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: the closure walk still accepts a two-module cycle
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_the_closure_walk_still_accepts_a_two_module_cycle
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: a missing need keeps the closure refusal
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_a_missing_need_keeps_the_closure_refusal
+    Then prism-code build replays the hub vectors
+
+  @KN-40 @build
+  Scenario: the peel bound is the number of modules
+    Given the model in app/src/Kappa/
+    When prism-code check has Lean's kernel prove Kappa.Module.KN_40_the_peel_bound_is_the_number_of_modules
+    Then prism-code build replays the hub vectors
