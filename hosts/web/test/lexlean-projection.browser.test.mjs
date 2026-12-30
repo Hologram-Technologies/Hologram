@@ -188,7 +188,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const A = await page.evaluate(async (path) => (await window.tool("read_file", { path })).result, MODEL);
       const B = A.replace('cargoDescription := "A Prism application."', 'cargoDescription := "An echo that answers twice."');
       assert.notEqual(A, B);
-      const snapshotOf = () => page.evaluate(async (holo) => {
+      const snapshotOf = () => page.evaluate(async ([holo, client]) => {
         // The holo Q's build made, read from the agent's own project (where what is derived stays), as base64.
         const home = globalThis.holospaceHome;
         const { labelOf } = await import("./holospace.mjs");
@@ -196,10 +196,10 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         const project = await home.h.project({ files: { "prism.project": new TextEncoder().encode(`id = "${own}"\n`) } });
         const bytes = await project.workspace.readFile(holo);
         const texts = {};
-        for (const name of ["world.js", "echo-twice-and-prove.js"]) texts[name] = new TextDecoder().decode(await project.workspace.readFile(`app/.prism/generate/js/${name}`));
+        for (const name of ["world.js", client]) texts[name] = new TextDecoder().decode(await project.workspace.readFile(`app/.prism/generate/js/${name}`));
         let binary = ""; for (let i = 0; i < bytes.length; i += 0x8000) binary += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
         return { holo: btoa(binary), texts };
-      }, HOLO);
+      }, [HOLO, `${NAME}.js`]);
       const runs = [];
       const a1 = await cycle(A); runs.push(a1);
       const heldA = await snapshotOf();
