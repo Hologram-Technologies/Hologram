@@ -44,7 +44,7 @@ jobs:
           dir=$(mktemp -d)
           if [ "$RUNNER_OS" = "Windows" ]; then
             curl -fsSL -o "$dir/elan.zip" https://github.com/leanprover/elan/releases/download/v4.2.4/elan-x86_64-pc-windows-msvc.zip
-            unzip -q "$dir/elan.zip" -d "$dir"
+            python -c "import zipfile,sys; zipfile.ZipFile(sys.argv[1]).extractall(sys.argv[2])" "$dir/elan.zip" "$dir"
             "$dir/elan-init.exe" -y --no-modify-path --default-toolchain none
           elif [ "$RUNNER_OS" = "macOS" ]; then
             arch=$(uname -m)
@@ -66,7 +66,8 @@ jobs:
           base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.7
           mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
           curl -fsSLO "$base/lexlean-0.4.7-binaries.tar.gz"
-          echo "7b13245ab3ea6f4f30734e67aa062017d388028a902cb04d6b138ec7154dd90d  lexlean-0.4.7-binaries.tar.gz" | sha256sum --check --strict -
+          python -c "import hashlib,sys; h=hashlib.sha256(open('lexlean-0.4.7-binaries.tar.gz','rb').read()).hexdigest();
+          sys.exit(0 if h=='7b13245ab3ea6f4f30734e67aa062017d388028a902cb04d6b138ec7154dd90d' else 1)"
           tar xzf lexlean-0.4.7-binaries.tar.gz
           if [ "$RUNNER_OS" = "Windows" ]; then
             bin=$(find . -type f -name lexlean.exe | head -1)
@@ -115,7 +116,7 @@ jobs:
           tmp=$(mktemp -d)
           fail=0
           while read -r n want; do
-            python3 -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/v"
+            python -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/v"
             got=$("$bin" hash "$tmp/v" | tr -d '\r\n')
             if [ "$got" = "blake3:$want" ]; then echo "same $n"; else echo "DIFFERS $n $got"; fail=1; fi
           done <<'VECTORS'
@@ -153,21 +154,21 @@ jobs:
           bin=model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/target/release/hologram_kernel_command
           [ -f "$bin.exe" ] && bin="$bin.exe"
           tmp=$(mktemp -d)
-          python3 - <<'PY'
+          python - <<'PY'
           import os
           tmp=os.environ.get('TMPDIR') or os.environ.get('TEMP') or '/tmp'
           PY
           for spec in 1024:1k 65536:64k 1048576:1m 67108864:64m; do
             n=${spec%%:*}; name=${spec##*:}
-            python3 -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/$name"
+            python -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/$name"
             "$measure" "$name" "$tmp/$name" 8
           done
           mkdir -p "$tmp/store"
           for i in $(seq 1 1000); do
-            python3 -c "import sys; sys.stdout.buffer.write(bytes([($i + j) % 251 for j in range(64)]))" > "$tmp/store/src$i"
+            python -c "import sys; sys.stdout.buffer.write(bytes([($i + j) % 251 for j in range(64)]))" > "$tmp/store/src$i"
             "$bin" record "$tmp/store" "$tmp/store/src$i" >/dev/null
           done
-          python3 - <<PY
+          python - <<PY
           import os, subprocess, time, statistics
           bin="$bin"
           store="$tmp/store"
@@ -185,10 +186,10 @@ jobs:
           times.sort()
           print(f"fetch1000 median={times[4]:.6f} min={times[0]:.6f} max={times[-1]:.6f}")
           PY
-          python3 -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range(67108864)))" > "$tmp/big"
+          python -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range(67108864)))" > "$tmp/big"
           "$bin" record "$tmp/store" "$tmp/big" >/dev/null
           k=$("$bin" hash "$tmp/big" | tr -d '\r\n')
-          python3 - <<PY
+          python - <<PY
           import subprocess, time
           bin="$bin"
           store="$tmp/store"
@@ -202,7 +203,7 @@ jobs:
           print(f"fetch64m median={times[4]:.6f} min={times[0]:.6f} max={times[-1]:.6f}")
           PY
           ls -l "$bin" "$measure"
-          python3 - <<PY
+          python - <<PY
           import os, subprocess, sys
           bin="$bin"
           p="$tmp/64m"
