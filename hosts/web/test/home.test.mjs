@@ -51,13 +51,13 @@ test("index.html runs home.mjs and nothing else (after old-webview.js, the updat
   assert.ok(html.includes('<link rel="alternate" type="text/plain" href="./llms.txt" title="For AI agents: how to use Hologram">'));
   assert.ok(html.includes('<link rel="alternate" type="application/json" href="./.well-known/mcp.json" title="Hologram\'s MCP server card">'));
   assert.match(html, /<noscript><p>AI agents: start at <a href="https:\/\/gethologram\.ai\/llms\.txt">/);
-  // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
-  // Getting the app comes first and is hidden until the page knows there is an installer for this system (get-app.mjs).
-  assert.match(html, /<div class="cta"><button class="btn solid" type="button" id="cta-login">/);
-  assert.match(html, /<a class="download get-app-link" [^>]*>.*<span>Download<\/span><\/a>/);
+  // One main button, Access: it asks for the app and offers it where there is none (front-app.mjs). Log in stands small
+  // beside it (login.mjs decides unlock or a new account). The welcome's own Download stays hidden; the bar has the app.
+  assert.match(html, /<div class="cta"><a class="btn solid" id="cta-guest" href="\.\/">Access<\/a>/);
+  assert.match(html, /<a class="download get-app-link" hidden [^>]*>.*<span>Download<\/span><\/a>/);
   assert.doesNotMatch(html, /id="cta-app"/);
-  assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in<\/button>/);
-  assert.match(html, /<a class="guest" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
+  assert.match(html, /<button class="guest" type="button" id="cta-login">Log in<\/button><\/div>/);
+  assert.match(html, /<span>Real Linux: get the app<\/span>/);
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
   const space = await text("space.mjs");
   assert.match(space, /if \(blank\) await welcome\(\); else await start\(fresh \? beginFresh : undefined\);/);
