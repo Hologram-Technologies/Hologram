@@ -1,6 +1,5 @@
 // Hologram for an agent, in a browser tab (docs/AGENTS-MCP.md 8e): the agent's own runtime, account and holospaces,
 // served to the agent over MCP by the page itself, with no person in the loop and no server of anyone's.
-//
 // Everything is the tab's: the pinned kernels decide every call; the store is the browser's own (OPFS, else IndexedDB),
 // so what the agent made is there when it comes back; its Prism ID (no passkey) is kept in IndexedDB, which holds a
 // non-extractable key as a browser holds a person's; the pinned prism-code with Lean's kernel runs in the page; the UOR
@@ -46,7 +45,8 @@ export function idbKeep(name = DB, { indexedDB = globalThis.indexedDB } = {}) {
  * The agent's Hologram in this page. `open` is openHolospace's options (the page's defaults when absent). `keep` holds
  * the account (idbKeep()); `fetch` is the one model calls go through. Gives { mcp, call, list, ready }.
  */
-export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = globalThis.fetch, core: coreBytes = null, host = globalThis.location?.host ?? "localhost" } = {}) {
+export async function openAgentTab({ open = {}, keep = idbKeep(), fetch = globalThis.fetch, core: coreBytes = null } = {}) {
+  const host = globalThis.location?.host ?? "localhost";
   const [{ openHolospace, labelOf }, { createVfs }, { openBranch }, { agentTools, mcpToolList }, { prismExec }, { withAgentRun, RUN, qSession }, { askAll }] = await Promise.all([
     import("./holospace.mjs"), import("./vfs.mjs"), import("./agent-branch.mjs"), import("./agent-tools.mjs"), import("./agent-prism.mjs"), import("./agent-headless.mjs"), import("./agent-kernel.mjs"),
   ]);
