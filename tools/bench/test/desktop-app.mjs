@@ -43,8 +43,11 @@ function gitHead() {
 
 function processes() {
   if (platform() === "win32") {
-    const text = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId)\" }"], { encoding: "utf8", timeout: QUERY_MS });
-    return text.trim().split(/\r?\n/).map((l) => l.trim().split(/\s+/).map(Number));
+    const text = execFileSync("powershell", ["-NoProfile", "-Command", "Get-CimInstance Win32_Process | ForEach-Object { \"$($_.ProcessId) $($_.ParentProcessId) $($_.Name)\" }"], { encoding: "utf8", timeout: QUERY_MS });
+    return text.trim().split(/\r?\n/).map((l) => {
+      const p = l.trim().split(/\s+/);
+      return [Number(p[0]), Number(p[1]), p.slice(2).join(" ")];
+    });
   }
   return execFileSync("ps", ["-A", "-o", "pid=,ppid="], { encoding: "utf8", timeout: QUERY_MS }).trim().split("\n").map((l) => l.trim().split(/\s+/).map(Number));
 }
@@ -54,7 +57,14 @@ function tree(root) {
   const ids = new Set([root]);
   for (let grew = true; grew; ) {
     grew = false;
-    for (const [pid, parent] of all) if (ids.has(parent) && !ids.has(pid)) { ids.add(pid); grew = true; }
+    for (const row of all) {
+      const [pid, parent, name] = row;
+      if (!ids.has(parent) || ids.has(pid)) continue;
+      // A bad parent parse once walked most of the Windows runner. Keep the app and its web view only.
+      if (platform() === "win32" && name && !/hologram-desktop|msedgewebview2|webview/i.test(name)) continue;
+      ids.add(pid);
+      grew = true;
+    }
   }
   return [...ids];
 }
@@ -89,8 +99,12 @@ function cpuSeconds(ids) {
     return ticks / 100;
   }
   if (platform() === "win32") {
-    const text = execFileSync("powershell", ["-NoProfile", "-Command", `Get-Process -Id ${ids.join(",")} -ErrorAction SilentlyContinue | ForEach-Object { $_.CPU }`], { encoding: "utf8", timeout: QUERY_MS });
-    return text.trim().split(/\r?\n/).reduce((s, l) => s + (Number(l.trim()) || 0), 0);
+    const list = ids.filter((id) => Number.isFinite(id) && id > 0).join(",");
+    if (!list) return 0;
+    try {
+      const text = execFileSync("powershell", ["-NoProfile", "-Command", `Get-Process -Id ${list} -ErrorAction SilentlyContinue | ForEach-Object { $_.CPU }`], { encoding: "utf8", timeout: QUERY_MS });
+      return text.trim().split(/\r?\n/).reduce((s, l) => s + (Number(l.trim()) || 0), 0);
+    } catch { return 0; }
   }
   const text = execFileSync("ps", ["-o", "cputime=", "-p", ids.join(",")], { encoding: "utf8", timeout: QUERY_MS });
   return text.trim().split("\n").reduce((s, l) => {

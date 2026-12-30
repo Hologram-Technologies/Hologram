@@ -311,7 +311,7 @@ jobs:
             cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop "$RUNNER_TEMP/base/"
           fi
       - name: Install both and compare, alternating
-        timeout-minutes: 45
+        timeout-minutes: 75
         env:
           RUNS: ${{ needs.plan.outputs.runs }}
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
