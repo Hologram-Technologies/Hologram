@@ -18,6 +18,10 @@ into the product, and nothing in the product reads these rules. The design is [.
 - `stress-result-4-one-count-2026-12-30.json`: the fourth form: every judgement through the drawing's one count for Read,
   Write and Own, compared with this model's table of 256 answers before each window starts; and kept answers switched
   off for Read by a room's owner.
+- `stress-result-5-talks-2026-12-30.json`: the fifth form: talks. A person's list of rooms, lines written at the same
+  moment in one order, delivered and read marks, a typing sign, muting. Tried, not proved by Lean.
+- `stress-result-6-older-lines-marks-2026-12-30.json`: the sixth form: starting a room by name, older lines for a
+  newcomer on request, one mark for each line. Tried, not proved by Lean.
 
 ## Where it stands
 

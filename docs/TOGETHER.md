@@ -301,6 +301,44 @@ Owner, 30 December: "users and agents can use their local or cloud LLMs to work 
 
 **State.** Stand-ins only: one graph, no sampler, exact. The real path is ENGINE.md's one call. Not settled there either: how a member who didn't work the answer out finds it when the device is part of its name, and anything about providers, which that model doesn't cover yet. The engine's rules above are as its own working page and model state them on 30 December.
 
+## People: rooms as a list, talks as lines
+
+The owner asked on 30 December for social features in the menu, as familiar as the messenger everyone knows. Only the idea is taken: no code, pictures or wording. The menu's shell is drawn elsewhere and is not in this repository; this section is what stands behind it. A talk is not a new thing: it is a room, and a line is one more change in it.
+
+**A person's list.** One entry for each room the person is in: the room's name, the latest line and who wrote it, when, how many lines are unread, whether it is muted, the person's level in it (Read, Write, Own), and how many people are in it. The entry is an object with its own address, so the list is drawn again only when an entry's address changes. It is the person's own: their level and their unread count are in it, and it never leaves their window. Newest first.
+
+**A talk's lines.** Every person has a line of their own in the room that only they may write, as with the counting in a shared app. So lines sent at the same moment never meet and none is lost. Each line carries a number one higher than the highest its writer had seen; the talk is all lines by that number, then by writer. That needs no clock and gives every window the same order. A line's address is the address of its signed change, so nobody can alter a line or write one in another's name.
+
+**Sending is judged like every act.** Saying needs Write. A hand that may only look sees "You can read here. Only looking is open to you in this room", and the box to write in is not offered. Q or an agent that may only look gets the desk's own sentence, "Q and agents may only look here. That is your level in this room". A window that goes round its own Q is refused by every other window.
+
+**What a familiar messenger does, and where each part stands.**
+
+| Behaviour | How | Stands |
+|---|---|---|
+| Starting a room, inviting, letting in | The room's first acts | Proved rules, tried |
+| Leaving; removing someone | The key is changed; Q asks first | Proved rules, tried |
+| Sending; who may write | Q's rule, need Write | Proved rule, tried |
+| Lines at the same moment, one order | One line per person, a number on each | Tried; the order is not proved |
+| Delivered and read marks | Each person's own tally of the highest number they got and read; a mark is a count of others at or past the line | Tried; not proved. No new right is needed, a new rule only if marks must be proved |
+| Typing sign | A sealed note that is not kept; fades after four seconds or with the line | Tried; no rule, and needs Write |
+| Muting | The person's own switch; nothing travels | Tried; no rule needed |
+| Unread count | The person's own; lines past the last they read | Tried |
+| A looker's marks | None travel: looking stays silent, and others never learn what a looker has read | Tried; Q's ruling, question 13 |
+| Older lines for a newcomer | The latest line of each writer arrives; more come when asked for, so many for each writer, by walking back from line to line | Tried; not proved |
+| One mark on a line | "sent", then "got" when all others who may write have it, then "read" when all of them read it; lookers are not counted | Tried; not proved |
+| Starting a room from the panel | A name gives a room and one invitation, good for one person | Proved rules, tried |
+| Pictures, voice notes, search, calls, a face picture, notices on the PC | | Neither designed here nor tried |
+
+**Tried on one PC, made-up people, in the built-in browser.** Three people wrote 300 lines at the same moment while a fourth looked: 300 lines in every window, the same order in all four, none lost, about 190 lines a second. One more line reached all in about 12 ms and cost about 900 bytes. Delivered: two of two who may write. Read: none before, one after one person read. The looker writing: not allowed, with the sentence above; going round its Q: refused by three of three. Writing a line or a mark in another's name: refused by three of three. Typing: shown to three of three, gone with the line; a looker's typing shown to nobody. After a member left, the key changed and the one who left opened nothing that followed. The relay held none of a talk's words (0 of 27,015 pieces). The whole run with everything earlier: 54 seconds, no fault.
+
+**Later the same day, on Q's order of work.** Starting a room by name: it stood in the starter's list at Own, a friend came in by the one invitation at Write and saw the first line, and the same invitation used again was turned away. Older lines: a newcomer had 3 of 332 lines; asking for 30 more of each writer brought 90 in about 0.3 s, the same lines in the same order as the others had, and the unread count did not move; five more asks brought all 332. One mark: "got" with two of two who may write, "read" after both read; the looker was not counted. Whole run: 80 seconds, no fault (the PC was short of memory; the run before took 54).
+
+**Limits of these three.** A starter's yes is given ahead of time for the one invitation. Older lines are fetched one after another for each writer, about 3 ms a line here, since each line names only the one before it. Lines sealed before a key change stay closed to a newcomer who never had that key, and nothing earlier is reopened (Q's ruling, 30 December). In a room of many, "read by all" may never come; a count beside the mark is in the data.
+
+**For a drawing without a relay.** A file of the drawing (not in this repository) gives a person's list and a talk's lines from these rooms, and carries the same blind relay in the page's memory, so a drawing can load it without a server. Every piece is still signed, sealed and checked; only the line between two machines is missing. In the trial three made-up people each started a room and let one person in, one of them only to look: the list came out newest first with four unread, a line to the first arrived, and Q writing into the third was refused.
+
+**What this is not.** Nothing crossed a network, there is one PC and no second person. A talk between two people is a room of two; whether a contact list exists, and how people find each other without the relay learning who talks to whom, is not designed. The whole talk is sorted again on each read, which the "ten times bigger" rule forbids for a long talk.
+
 ## Who is here: Q's orb
 
 Presence is shown by the one body Hologram already has. In a room the orb takes one more form: a small round for each person and agent in it, and it is still unless somebody arrives, leaves or acts. Pressing a round shows what that person holds (Read, Write, Own, until when) and offers three things: show them something, pass something on, or end their pass. A person who speaks is the round that swells, once, without pulsing.
@@ -418,11 +456,12 @@ Nothing crosses a line between two PCs before step 2 has passed.
 10. **What "Q as master" means.** Ruled by Q on 30 December: one Q for each person, bound by that person's level, one rule for all; no Q sees or does more than its person.
 11. **May a looker read kept answers?** Ruled by Q on 30 December: yes. A member with Read may read an answer already kept in the room, asking needs Write, and a room's owner may switch kept answers off for Read. The cost is stated: a kept answer can show the question behind it, so Read on answers is Read on other members' questions. A member with no right gets nothing. ENGINE.md's model is to gain the second fact (may read, may ask).
 12. **Who pays for a cloud answer** that a whole room then reads, and may a holder say no to answering for others?
-13. **The owner's decisions:** the key for one named person (G3); whether "Scene of names" is taken from its side branch; any second PC or phone for step 3.
+13. **Should a looker's reading be seen?** Ruled by Q on 30 December: no. A person at Read leaves no delivered mark, no read mark and no typing sign; looking stays silent and no narrow right is added.
+14. **The owner's decisions:** the key for one named person (G3); whether "Scene of names" is taken from its side branch; any second PC or phone for step 3.
 
 ## Where the files are
 
-In this repository, under `docs/prototypes/together`: the LexLean model (`model/src/Together.lex.tex`), what Lean said about it and about the planted faults (`VERDICTS.md`), and the stress trial's results as they came out (four files: the first form, the second with Q, apps and models, the third with the engine's rules, the fourth with one count for Read, Write and Own).
+In this repository, under `docs/prototypes/together`: the LexLean model (`model/src/Together.lex.tex`), what Lean said about it and about the planted faults (`VERDICTS.md`), and the stress trial's results as they came out (six files: the first form, the second with Q, apps and models, the third with the engine's rules, the fourth with one count for Read, Write and Own, the fifth with talks, the sixth with older lines and marks).
 
 **The trial's own files are not here.** They are hand-written JavaScript (a small server with a relay, the window, and the trial's driver), and rule G1 of GOVERNANCE.md refuses a new hand-written running-code file. They stay on the author's PC. So the trial can't be run again from this repository, and its figures stand on the recorded runs. The way to make it repeatable is the one G1 names: generate the window's code from the model.
 
@@ -441,7 +480,7 @@ Wabi, read or looked at on 30 December 2026:
 Hologram:
 - The working design pages STREAM, VISION, PHASE-1, Q, MEDIA, PROCESS and ENGINE; Q-BUILDS and BROWSER in part
 - The Stream model (`Stream.lex.tex`) and the pass rule's proofs (`blood/pass`, PS-01 to PS-09), both in working folders not in this repository yet; `docs/prototypes/together/model/src/Together.lex.tex`, here
-- The stress trial's results: `docs/prototypes/together/stress-result-2026-12-30.json`, `stress-result-2-with-q-apps-models-2026-12-30.json`, `stress-result-3-engine-rules-2026-12-30.json` and `stress-result-4-one-count-2026-12-30.json`
+- The stress trial's results: `docs/prototypes/together/stress-result-2026-12-30.json`, `stress-result-2-with-q-apps-models-2026-12-30.json`, `stress-result-3-engine-rules-2026-12-30.json`, `stress-result-4-one-count-2026-12-30.json`, `stress-result-5-talks-2026-12-30.json` and `stress-result-6-older-lines-marks-2026-12-30.json`
 - The playground proposal of 27 December (a working page, not in this repository): its ideas, none of its code
 - The drawing the trial was made in: its stream, relay, codes and objects
 - "Scene of names": `shell/test/pages/kappa-scene.html` and `kappa-scene.page.mjs`, branch `claude/kappa-scene`, commit 6aec2396; the files it loads were not read. Its figures: the owner's picture
