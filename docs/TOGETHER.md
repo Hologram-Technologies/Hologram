@@ -301,6 +301,33 @@ Owner, 30 December: "users and agents can use their local or cloud LLMs to work 
 
 **State.** Stand-ins only: one graph, no sampler, exact. The real path is ENGINE.md's one call. Not settled there either: how a member who didn't work the answer out finds it when the device is part of its name, and anything about providers, which that model doesn't cover yet. The engine's rules above are as its own working page and model state them on 30 December.
 
+## A room as a stream, in real time
+
+The owner asked on 30 December that multiplayer streams in real time, makes the most of names by κ, and spends time, energy and compute on the difference only. This is the measurement. It is the room's own stream of changes, as a moving thing or a playing picture makes them; the pixels of a screen as tiles (section "Showing a screen or one window") are a separate trial and were not in this one.
+
+**What a frame is.** One signed change, named by the BLAKE3 κ of its bytes, sealed for the room. Every receiver names the piece again before it counts; a piece whose name does not fit is dropped and asked for again. A frame carries only what changed, so its cost does not depend on how much the room holds.
+
+**Tried on one PC, six windows in the built-in browser, a steady 60 frames a second:**
+
+| Check | Reached | Arrived | Delay, send to standing in a window | Later than 50 ms | One frame |
+|---|---|---|---|---|---|
+| One sender, 300 frames | 60.1 a second | 1,500 of 1,500, in order | 3.8 ms typical, 5.3 ms for 95 of 100, 9.6 ms at most | 0 | 574 bytes |
+| Three senders at once, 900 frames | 59.8 a second each | 4,500 of 4,500, in order | 5.5 ms, 9.3 ms, 24.6 ms | 0 | 622 bytes |
+| The relay damages every third piece | 60.1 a second | 1,500 of 1,500, in order | 8.8 ms, 92.8 ms, 277 ms | 172 of 1,500 | 575 bytes |
+| A picture of ten frames that repeat, 200 frames | 60.1 a second | 1,000 of 1,000 | 4.7 ms, 6.9 ms, 13.6 ms | 0 | see below |
+| The room holds 1,000 things | 60.4 a second | all | 4.3 ms, 6.2 ms, 11.5 ms | 0 | 575 bytes |
+| The room holds 10,000 things | 60.0 a second | all | 3.2 ms, 4.8 ms, 6.8 ms | 0 | 575 bytes |
+
+**Only the difference.** One frame costs 575 bytes in a nearly empty room, with 1,000 things and with 10,000, and the delay does not grow. That is the "ten times bigger" test, passed twice over.
+
+**Worked out once, by name.** A picture of 1,200 bytes cost 1,954 bytes the first time it was sent and 637 bytes every time after: the frame then carries the picture's name only, and no window fetches or checks the picture again. The same holds for a model's answer (50 worked out, 150 read from the room). This is what "compute by proof" means here: an answer travels with its name, the name is checked by whoever receives it, and what is already held is never worked out twice. It is not a proof that the answer is right, only that it is the same bytes.
+
+**A damaged line stays whole, and is late.** With every third piece damaged nothing was lost and the order held, but 172 of 1,500 arrivals came later than 50 ms, the worst after 277 ms. Real time on a bad line needs frames that may be skipped when a newer one is already there; that is not built.
+
+**A fault found by this run, and repaired.** Repeating the damaged-relay check showed windows disagreeing for good in 2 of 6 runs: a window that could not fetch a piece after seven tries gave up on it. Earlier runs had passed by luck. Now a change that could not be fetched is owed and asked for again with whatever comes next; ten runs in a row then agreed, and the whole trial after it. That is a count of runs, not a proof.
+
+**What this is not.** One PC, one browser, a relay on the same machine: no network delay, loss or reordering beyond the planted damage. Sixty a second is the rate asked for, not a limit found. Energy was not measured. Every frame is signed and checked, and what that costs by itself was not measured; a film at full size would travel as tiles, not as signed changes.
+
 ## People: rooms as a list, talks as lines
 
 The owner asked on 30 December for social features in the menu, as familiar as the messenger everyone knows. Only the idea is taken: no code, pictures or wording. The menu's shell is drawn elsewhere and is not in this repository; this section is what stands behind it. A talk is not a new thing: it is a room, and a line is one more change in it.
@@ -461,7 +488,7 @@ Nothing crosses a line between two PCs before step 2 has passed.
 
 ## Where the files are
 
-In this repository, under `docs/prototypes/together`: the LexLean model (`model/src/Together.lex.tex`), what Lean said about it and about the planted faults (`VERDICTS.md`), and the stress trial's results as they came out (six files: the first form, the second with Q, apps and models, the third with the engine's rules, the fourth with one count for Read, Write and Own, the fifth with talks, the sixth with older lines and marks).
+In this repository, under `docs/prototypes/together`: the LexLean model (`model/src/Together.lex.tex`), what Lean said about it and about the planted faults (`VERDICTS.md`), and the stress trial's results as they came out (seven files: the first form, the second with Q, apps and models, the third with the engine's rules, the fourth with one count for Read, Write and Own, the fifth with talks, the sixth with older lines and marks, the seventh with the stream).
 
 **The trial's own files are not here.** They are hand-written JavaScript (a small server with a relay, the window, and the trial's driver), and rule G1 of GOVERNANCE.md refuses a new hand-written running-code file. They stay on the author's PC. So the trial can't be run again from this repository, and its figures stand on the recorded runs. The way to make it repeatable is the one G1 names: generate the window's code from the model.
 
@@ -480,7 +507,7 @@ Wabi, read or looked at on 30 December 2026:
 Hologram:
 - The working design pages STREAM, VISION, PHASE-1, Q, MEDIA, PROCESS and ENGINE; Q-BUILDS and BROWSER in part
 - The Stream model (`Stream.lex.tex`) and the pass rule's proofs (`blood/pass`, PS-01 to PS-09), both in working folders not in this repository yet; `docs/prototypes/together/model/src/Together.lex.tex`, here
-- The stress trial's results: `docs/prototypes/together/stress-result-2026-12-30.json`, `stress-result-2-with-q-apps-models-2026-12-30.json`, `stress-result-3-engine-rules-2026-12-30.json`, `stress-result-4-one-count-2026-12-30.json`, `stress-result-5-talks-2026-12-30.json` and `stress-result-6-older-lines-marks-2026-12-30.json`
+- The stress trial's results: `docs/prototypes/together/stress-result-2026-12-30.json`, `stress-result-2-with-q-apps-models-2026-12-30.json`, `stress-result-3-engine-rules-2026-12-30.json`, `stress-result-4-one-count-2026-12-30.json`, `stress-result-5-talks-2026-12-30.json`, `stress-result-6-older-lines-marks-2026-12-30.json` and `stress-result-7-stream-2026-12-30.json`
 - The playground proposal of 27 December (a working page, not in this repository): its ideas, none of its code
 - The drawing the trial was made in: its stream, relay, codes and objects
 - "Scene of names": `shell/test/pages/kappa-scene.html` and `kappa-scene.page.mjs`, branch `claude/kappa-scene`, commit 6aec2396; the files it loads were not read. Its figures: the owner's picture

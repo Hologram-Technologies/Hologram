@@ -22,6 +22,9 @@ into the product, and nothing in the product reads these rules. The design is [.
   moment in one order, delivered and read marks, a typing sign, muting. Tried, not proved by Lean.
 - `stress-result-6-older-lines-marks-2026-12-30.json`: the sixth form: starting a room by name, older lines for a
   newcomer on request, one mark for each line. Tried, not proved by Lean.
+- `stress-result-7-stream-2026-12-30.json`: the seventh form: the room as a stream at a steady 60 frames a second
+  (one and three senders, a damaging relay, a repeating picture, a room of 1,000 and of 10,000 things), after the
+  repair of a window that gave up on a piece it could not fetch.
 
 ## Where it stands
 
