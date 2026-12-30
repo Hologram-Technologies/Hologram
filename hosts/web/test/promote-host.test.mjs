@@ -103,3 +103,32 @@ test("undo after promote puts the base back, and another promote is not a confli
   assert.equal(again.answer, "apply", JSON.stringify(again));
   assert.equal(new TextDecoder().decode(live.fs.readFile("/workspace/app/src/Note.lex.tex")), "promoted\n");
 });
+
+test("a person's own edit after a promote is a conflict", async () => {
+  const { live, branch } = await opened("promote-person");
+  await branch.write("app/src/Note.lex.tex", "promoted\n");
+  await judged(branch);
+  assert.equal((await branch.promote({ grant: true })).answer, "apply");
+  live.fs.writeFile("/workspace/app/src/Note.lex.tex", "person\n");
+  await branch.write("app/src/Note.lex.tex", "again\n");
+  await judged(branch);
+  const clash = await branch.promote({ grant: true });
+  assert.equal(clash.answer, "conflict", JSON.stringify(clash));
+  assert.equal(new TextDecoder().decode(live.fs.readFile("/workspace/app/src/Note.lex.tex")), "person\n");
+});
+
+test("a person's own edit after an undo is a conflict", async () => {
+  const { live, branch } = await opened("undo-person");
+  await branch.write("app/src/Note.lex.tex", "promoted\n");
+  await judged(branch);
+  const done = await branch.promote({ grant: true });
+  assert.equal(done.answer, "apply");
+  const undone = await branch.undoPromote(done.undo, { as: standingOf(filesOf(live, "/workspace")) });
+  assert.equal(undone.answer, "apply", JSON.stringify(undone));
+  live.fs.writeFile("/workspace/app/src/Note.lex.tex", "person\n");
+  await branch.write("app/src/Note.lex.tex", "again\n");
+  await judged(branch);
+  const clash = await branch.promote({ grant: true });
+  assert.equal(clash.answer, "conflict", JSON.stringify(clash));
+  assert.equal(new TextDecoder().decode(live.fs.readFile("/workspace/app/src/Note.lex.tex")), "person\n");
+});

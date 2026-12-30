@@ -99,6 +99,15 @@ Feature: browser
     And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
     And the hosts gate holds hosts/web/host-gate.answers to the list
 
+  @BROWSER-15 @build
+  Scenario: After a promote or an undo, the base of a kept path moves to the new label or leaves, and a path not kept stays
+    Given the model in app/src/PromoteBase.lex.tex and app/src/PromoteBaseLast.lex.tex
+    When prism-code check has Lean's kernel prove the four theorems of PromoteBase, the two of PromoteBaseAnswers and the one of PromoteBaseLast
+    Then a path not kept keeps its base, a kept path that is present takes the new label, a kept path that is gone leaves the base, and promote and undo answer alike
+    And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
+    And the hosts gate holds hosts/web/promote-base.answers to the list
+    And that the host writes the label the change or the undo record holds is tested, not proved: the labels are hashes of file bytes
+
   @BROWSER-09 @build @rejects
   Scenario: A request that is not six bytes is refused
     Given the model in app/src/App.lex.tex

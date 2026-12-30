@@ -18,8 +18,15 @@ import { ask, settle, standingWord } from "./agent-kernel.mjs";
 import { canonical } from "./agent-context.mjs";
 import { decideDoor, isCore, isCoreProject, projectName } from "./door.mjs";
 import { sourceKind } from "./source-kind.mjs";
+import { openAnswers } from "./browser-act.mjs";
 
 export const CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
+export const BASE_MOVE = "1 1 1\n00210021";
+export const WRITE_GUARD = "1 1\n0111";
+export const RESET_PROJECTS = "1 1 1\n01111111";
+const moveBase = openAnswers(BASE_MOVE);
+const writeAllowed = openAnswers(WRITE_GUARD);
+const resetsProjects = openAnswers(RESET_PROJECTS);
 const LIVE_SCHEMA = "holospace/agent-live/1";
 const enc = new TextEncoder();
 const dec = new TextDecoder();
@@ -124,7 +131,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   async function change(kind, path, bytes, expect, principal = "agent") {
     // The model is the source (HK-71): an agent writes only LexLean modules, and only where the tree holds a Prism
     // project; what is derived from the model (under .prism/) is written only by the toolchain.
-    if (principal !== "agent" && principal !== "toolchain") refuse("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
+    if (writeAllowed(Number(principal === "agent"), Number(principal === "toolchain")) === 0) refuse("agent.source", `${JSON.stringify(principal)} does not write on an agent's branch`);
     const rel = full(path).slice(root.replace(/\/$/, "").length + 1);
     // The tree's Prism projects, found once and again only when a write touches a prism.toml.
     const held = (projects ??= prismProjects(filesOf(vfs, root)));
@@ -157,7 +164,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     await standing(() => projects === held && (expect === undefined || expect === head), true, `the branch moved past what was read, or changed while ${rel} was being written; read it again`, { principal: "agent", action: "write", target: "branch", accept: "none" });
     const at = full(path);
     put(vfs, at, typeof bytes === "string" ? enc.encode(bytes) : bytes);
-    if (kind === "remove" || rel === "prism.toml" || rel.endsWith("/prism.toml")) projects = null;
+    if (resetsProjects(Number(kind === "remove"), Number(rel === "prism.toml"), Number(rel.endsWith("/prism.toml"))) === 1) projects = null;
   }
 
   async function checkpoint(note = "") {
@@ -309,7 +316,8 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const undo = await keep(changes.map((c) => [c.path, c.change === "deleted" ? null : vfs.fs.readFile(full(c.path))]), keepLive);
     const listing = { ...base.listing };
     for (const change of changes) {
-      if (change.to === null) delete listing[change.path];
+      const move = moveBase(0, 1, Number(change.to !== null));
+      if (move === 2) delete listing[change.path];
       else listing[change.path] = change.to;
     }
     keepBase(listing);
@@ -342,9 +350,12 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     await save(writes, "undone");
     for (const [path, bytes] of writes) put(live, full(path), bytes);
     const listing = { ...base.listing };
-    for (const path of only ?? Object.keys({ ...listing, ...record.files })) {
-      if (path in record.files) listing[path] = record.files[path];
-      else delete listing[path];
+    let paths = only;
+    if (only === undefined) paths = Object.keys({ ...listing, ...record.files });
+    for (const path of paths) {
+      const move = moveBase(1, 1, Number(path in record.files));
+      if (move === 2) delete listing[path];
+      else listing[path] = record.files[path];
     }
     keepBase(listing);
     return { answer: "apply", restored: writes.filter(([, bytes]) => bytes !== null).length };

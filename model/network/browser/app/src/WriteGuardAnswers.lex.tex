@@ -1,0 +1,61 @@
+\begin{lexlean}{WriteGuardAnswers}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{PromoteBase}
+\importmodule{PromoteBaseLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: lastAgent, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: lastToolchain, parameters: [], result: Nat, body: 1, executable: true}
+
+definition{
+  name: digitText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else (if (n =? 5) then 0x35 else (if (n =? 6) then 0x36 else (if (n =? 7) then 0x37 else (if (n =? 8) then 0x38 else 0x39))))))))),
+  axioms: []
+}
+
+definition{
+  name: numberText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n <? 10) then (digitText n) else (prim append (digitText (prim quotient n 10 0 : Nat)) (digitText (prim remainder n 10 0 : Nat)) : Bytes)),
+  axioms: []
+}
+
+definition{
+  name: answersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (PromoteBase::writeAllowed (prim remainder (prim quotient i 2 0 : Nat) 2 0 : Nat) (prim remainder i 2 0 : Nat))) (answersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: object,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim append (numberText (lastAgent)) (prim append 0x20 (prim append (numberText (lastToolchain)) 0x0a : Bytes) : Bytes) : Bytes) (answersFrom 4 0) : Bytes),
+  axioms: []
+}
+
+theorem{
+  name: the_file_is_every_answer,
+  parameters: [],
+  statement: ((object) = 0x3120310a30313131),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: every_write_is_answered_at_listed_numbers,
+  parameters: [isAgent : Nat, isToolchain : Nat],
+  statement: ((PromoteBase::writeAllowed isAgent isToolchain) = (PromoteBase::writeAllowedOf (PromoteBaseLast::atMost (PromoteBaseLast::lastKept) isAgent) (PromoteBaseLast::atMost (PromoteBaseLast::lastPresent) isToolchain))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
