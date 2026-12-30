@@ -1070,5 +1070,400 @@ theorem{
   axioms: [Quot.sound, propext]
 }
 
+definition{
+  name: lineNumber,
+  parameters: [seen : Nat],
+  result: Nat,
+  body: (seen + 1),
+  axioms: []
+}
+
+definition{
+  name: breaksALineComesAfterAllItsWriterSaw,
+  parameters: [seen : Nat],
+  result: Bool,
+  body: ((lineNumber seen) <? (seen + 1)),
+  axioms: []
+}
+
+theorem{
+  name: aLineComesAfterAllItsWriterSaw,
+  parameters: [seen : Nat],
+  statement: ((breaksALineComesAfterAllItsWriterSaw seen) = false),
+  proof: linear_arithmetic{definitions: [breaksALineComesAfterAllItsWriterSaw, lineNumber]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: comesBefore,
+  parameters: [numA : Nat, whoA : Nat, numB : Nat, whoB : Nat],
+  result: Nat,
+  body: (if (numA <? numB) then 1 else (if (numB <? numA) then 0 else (if (whoA <? whoB) then 1 else 0))),
+  axioms: []
+}
+
+definition{
+  name: breaksNeverBothBeforeEachOther,
+  parameters: [numA : Nat, whoA : Nat, numB : Nat, whoB : Nat],
+  result: Bool,
+  body: (((comesBefore numA whoA numB whoB) =? 1) && ((comesBefore numB whoB numA whoA) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: neverBothBeforeEachOther,
+  parameters: [numA : Nat, whoA : Nat, numB : Nat, whoB : Nat],
+  statement: ((breaksNeverBothBeforeEachOther numA whoA numB whoB) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverBothBeforeEachOther, comesBefore]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTwoLinesAlwaysHaveAnOrder,
+  parameters: [numA : Nat, whoA : Nat, numB : Nat, whoB : Nat],
+  result: Bool,
+  body: (((not (numA =? numB)) || (not (whoA =? whoB))) && (((comesBefore numA whoA numB whoB) =? 0) && ((comesBefore numB whoB numA whoA) =? 0))),
+  axioms: []
+}
+
+theorem{
+  name: twoLinesAlwaysHaveAnOrder,
+  parameters: [numA : Nat, whoA : Nat, numB : Nat, whoB : Nat],
+  statement: ((breaksTwoLinesAlwaysHaveAnOrder numA whoA numB whoB) = false),
+  proof: linear_arithmetic{definitions: [breaksTwoLinesAlwaysHaveAnOrder, comesBefore]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheOrderCarriesOn,
+  parameters: [numA : Nat, whoA : Nat, numB : Nat, whoB : Nat, numC : Nat, whoC : Nat],
+  result: Bool,
+  body: (((comesBefore numA whoA numB whoB) =? 1) && (((comesBefore numB whoB numC whoC) =? 1) && ((comesBefore numA whoA numC whoC) =? 0))),
+  axioms: []
+}
+
+theorem{
+  name: theOrderCarriesOn,
+  parameters: [numA : Nat, whoA : Nat, numB : Nat, whoB : Nat, numC : Nat, whoC : Nat],
+  statement: ((breaksTheOrderCarriesOn numA whoA numB whoB numC whoC) = false),
+  proof: linear_arithmetic{definitions: [breaksTheOrderCarriesOn, comesBefore]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnAnswerComesAfterWhatItAnswers,
+  parameters: [seen : Nat, whoA : Nat, numB : Nat, whoB : Nat],
+  result: Bool,
+  body: ((not (seen <? numB)) && ((comesBefore (lineNumber seen) whoA numB whoB) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: anAnswerComesAfterWhatItAnswers,
+  parameters: [seen : Nat, whoA : Nat, numB : Nat, whoB : Nat],
+  statement: ((breaksAnAnswerComesAfterWhatItAnswers seen whoA numB whoB) = false),
+  proof: linear_arithmetic{definitions: [breaksAnAnswerComesAfterWhatItAnswers, comesBefore, lineNumber]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lineTaken,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  result: Nat,
+  body: (if (3 <? level) then 0 else (if (level <? 2) then 0 else (if (ownName =? 0) then 0 else (if (fits =? 0) then 0 else 1)))),
+  axioms: []
+}
+
+definition{
+  name: breaksNeverALineFromOneWhoMayOnlyLook,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  result: Bool,
+  body: ((level <? 2) && ((lineTaken level ownName fits) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: neverALineFromOneWhoMayOnlyLook,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  statement: ((breaksNeverALineFromOneWhoMayOnlyLook level ownName fits) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverALineFromOneWhoMayOnlyLook, lineTaken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverALineInAnothersName,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  result: Bool,
+  body: ((ownName =? 0) && ((lineTaken level ownName fits) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: neverALineInAnothersName,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  statement: ((breaksNeverALineInAnothersName level ownName fits) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverALineInAnothersName, lineTaken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverALineThatIsTooLong,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  result: Bool,
+  body: ((fits =? 0) && ((lineTaken level ownName fits) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: neverALineThatIsTooLong,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  statement: ((breaksNeverALineThatIsTooLong level ownName fits) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverALineThatIsTooLong, lineTaken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksASoundLineIsTaken,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  result: Bool,
+  body: ((not (level <? 2)) && ((not (3 <? level)) && ((0 <? ownName) && ((0 <? fits) && ((lineTaken level ownName fits) =? 0))))),
+  axioms: []
+}
+
+theorem{
+  name: aSoundLineIsTaken,
+  parameters: [level : Nat, ownName : Nat, fits : Nat],
+  statement: ((breaksASoundLineIsTaken level ownName fits) = false),
+  proof: linear_arithmetic{definitions: [breaksASoundLineIsTaken, lineTaken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: leavesAMark,
+  parameters: [level : Nat],
+  result: Nat,
+  body: (if (3 <? level) then 0 else (if (level <? 2) then 0 else 1)),
+  axioms: []
+}
+
+definition{
+  name: breaksLookingStaysSilent,
+  parameters: [level : Nat],
+  result: Bool,
+  body: ((level <? 2) && ((leavesAMark level) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: lookingStaysSilent,
+  parameters: [level : Nat],
+  statement: ((breaksLookingStaysSilent level) = false),
+  proof: linear_arithmetic{definitions: [breaksLookingStaysSilent, leavesAMark]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lineMark,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  result: Nat,
+  body: (if (others =? 0) then 0 else (if (not (readBy <? others)) then 2 else (if (not (gotBy <? others)) then 1 else 0))),
+  axioms: []
+}
+
+definition{
+  name: breaksNeverReadBeforeAllHaveRead,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  result: Bool,
+  body: ((readBy <? others) && ((lineMark gotBy readBy others) =? 2)),
+  axioms: []
+}
+
+theorem{
+  name: neverReadBeforeAllHaveRead,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  statement: ((breaksNeverReadBeforeAllHaveRead gotBy readBy others) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverReadBeforeAllHaveRead, lineMark]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverGotBeforeAllHaveIt,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  result: Bool,
+  body: ((gotBy <? others) && ((readBy <? others) && (not ((lineMark gotBy readBy others) =? 0)))),
+  axioms: []
+}
+
+theorem{
+  name: neverGotBeforeAllHaveIt,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  statement: ((breaksNeverGotBeforeAllHaveIt gotBy readBy others) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverGotBeforeAllHaveIt, lineMark]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAloneItStaysSent,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  result: Bool,
+  body: ((others =? 0) && (not ((lineMark gotBy readBy others) =? 0))),
+  axioms: []
+}
+
+theorem{
+  name: aloneItStaysSent,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  statement: ((breaksAloneItStaysSent gotBy readBy others) = false),
+  proof: linear_arithmetic{definitions: [breaksAloneItStaysSent, lineMark]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksReadByAllIsRead,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  result: Bool,
+  body: ((0 <? others) && ((not (readBy <? others)) && (not ((lineMark gotBy readBy others) =? 2)))),
+  axioms: []
+}
+
+theorem{
+  name: readByAllIsRead,
+  parameters: [gotBy : Nat, readBy : Nat, others : Nat],
+  statement: ((breaksReadByAllIsRead gotBy readBy others) = false),
+  proof: linear_arithmetic{definitions: [breaksReadByAllIsRead, lineMark]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: countsUnread,
+  parameters: [ownLine : Nat, olderLine : Nat, num : Nat, readTo : Nat],
+  result: Nat,
+  body: (if (0 <? ownLine) then 0 else (if (0 <? olderLine) then 0 else (if (not (readTo <? num)) then 0 else 1))),
+  axioms: []
+}
+
+definition{
+  name: breaksOwnLinesAreNeverUnread,
+  parameters: [ownLine : Nat, olderLine : Nat, num : Nat, readTo : Nat],
+  result: Bool,
+  body: ((0 <? ownLine) && ((countsUnread ownLine olderLine num readTo) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: ownLinesAreNeverUnread,
+  parameters: [ownLine : Nat, olderLine : Nat, num : Nat, readTo : Nat],
+  statement: ((breaksOwnLinesAreNeverUnread ownLine olderLine num readTo) = false),
+  proof: linear_arithmetic{definitions: [breaksOwnLinesAreNeverUnread, countsUnread]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOlderLinesAreNeverUnread,
+  parameters: [ownLine : Nat, olderLine : Nat, num : Nat, readTo : Nat],
+  result: Bool,
+  body: ((0 <? olderLine) && ((countsUnread ownLine olderLine num readTo) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: olderLinesAreNeverUnread,
+  parameters: [ownLine : Nat, olderLine : Nat, num : Nat, readTo : Nat],
+  statement: ((breaksOlderLinesAreNeverUnread ownLine olderLine num readTo) = false),
+  proof: linear_arithmetic{definitions: [breaksOlderLinesAreNeverUnread, countsUnread]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksReadLinesAreNeverUnread,
+  parameters: [ownLine : Nat, olderLine : Nat, num : Nat, readTo : Nat],
+  result: Bool,
+  body: ((not (readTo <? num)) && ((countsUnread ownLine olderLine num readTo) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: readLinesAreNeverUnread,
+  parameters: [ownLine : Nat, olderLine : Nat, num : Nat, readTo : Nat],
+  statement: ((breaksReadLinesAreNeverUnread ownLine olderLine num readTo) = false),
+  proof: linear_arithmetic{definitions: [breaksReadLinesAreNeverUnread, countsUnread]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: opensFor,
+  parameters: [lineKey : Nat, firstKey : Nat],
+  result: Nat,
+  body: (if (lineKey <? firstKey) then 0 else 1),
+  axioms: []
+}
+
+definition{
+  name: breaksNothingEarlierIsReopened,
+  parameters: [lineKey : Nat, firstKey : Nat],
+  result: Bool,
+  body: ((lineKey <? firstKey) && ((opensFor lineKey firstKey) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: nothingEarlierIsReopened,
+  parameters: [lineKey : Nat, firstKey : Nat],
+  statement: ((breaksNothingEarlierIsReopened lineKey firstKey) = false),
+  proof: linear_arithmetic{definitions: [breaksNothingEarlierIsReopened, opensFor]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: beforeFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (comesBefore (prim remainder (prim quotient i 64 0 : Nat) 4 0 : Nat) (prim remainder (prim quotient i 16 0 : Nat) 4 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 4 0 : Nat) (prim remainder i 4 0 : Nat))) (beforeFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+theorem{
+  name: before_table_is_every_answer,
+  parameters: [],
+  statement: ((beforeFrom 256 0) = 0x30313131313131313131313131313131303031313131313131313131313131313030303131313131313131313131313130303030313131313131313131313131303030303031313131313131313131313030303030303131313131313131313130303030303030313131313131313131303030303030303031313131313131313030303030303030303131313131313130303030303030303030313131313131303030303030303030303031313131313030303030303030303030303131313130303030303030303030303030313131303030303030303030303030303031313030303030303030303030303030303130303030303030303030303030303030),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: marksFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (lineMark (prim remainder (prim quotient i 16 0 : Nat) 4 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 4 0 : Nat) (prim remainder i 4 0 : Nat))) (marksFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+theorem{
+  name: mark_table_is_every_answer,
+  parameters: [],
+  statement: ((marksFrom 64 0) = 0x30303030303230303032323030323232303130303032303030323230303232323031313030323130303232303032323230313131303231313032323130323232),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: unreadFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (countsUnread (prim remainder (prim quotient i 32 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 16 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 4 0 : Nat) (prim remainder i 4 0 : Nat))) (unreadFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+theorem{
+  name: unread_table_is_every_answer,
+  parameters: [],
+  statement: ((unreadFrom 64 0) = 0x30303030313030303131303031313130303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030),
+  proof: reflexivity{},
+  axioms: []
+}
+
 \end{semanticmodule}
 \end{lexlean}

@@ -345,14 +345,14 @@ The owner asked on 30 December for social features in the menu, as familiar as t
 | Starting a room, inviting, letting in | The room's first acts | Proved rules, tried |
 | Leaving; removing someone | The key is changed; Q asks first | Proved rules, tried |
 | Sending; who may write | Q's rule, need Write | Proved rule, tried |
-| Lines at the same moment, one order | One line per person, a number on each | Tried; the order is not proved |
-| Delivered and read marks | Each person's own tally of the highest number they got and read; a mark is a count of others at or past the line | Tried; not proved. No new right is needed, a new rule only if marks must be proved |
+| Lines at the same moment, one order | One line per person, a number on each | Proved rule (never both ways, always an order, it carries on, an answer comes after what it answers), tried |
+| Delivered and read marks | Each person's own tally of the highest number they got and read; a mark is a count of others at or past the line | Tried; the mark made from them is a proved rule |
 | Typing sign | A sealed note that is not kept; fades after four seconds or with the line | Tried; no rule, and needs Write |
 | Muting | The person's own switch; nothing travels | Tried; no rule needed |
 | Unread count | The person's own; lines past the last they read | Tried |
 | A looker's marks | None travel: looking stays silent, and others never learn what a looker has read | Tried; Q's ruling, question 13 |
-| Older lines for a newcomer | The latest line of each writer arrives; more come when asked for, so many for each writer, by walking back from line to line | Tried; not proved |
-| One mark on a line | "sent", then "got" when all others who may write have it, then "read" when all of them read it; lookers are not counted | Tried; not proved |
+| Older lines for a newcomer | The latest line of each writer arrives; more come when asked for, so many for each writer, by walking back from line to line | Tried; proved only that nothing sealed before the newcomer's first key is reopened and that an older line never counts as unread |
+| One mark on a line | "sent", then "got" when all others who may write have it, then "read" when all of them read it; lookers are not counted | Proved rule, tried |
 | Starting a room from the panel | A name gives a room and one invitation, good for one person | Proved rules, tried |
 | Pictures, voice notes, search, calls, a face picture, notices on the PC | | Neither designed here nor tried |
 
@@ -361,6 +361,8 @@ The owner asked on 30 December for social features in the menu, as familiar as t
 **Later the same day, on Q's order of work.** Starting a room by name: it stood in the starter's list at Own, a friend came in by the one invitation at Write and saw the first line, and the same invitation used again was turned away. Older lines: a newcomer had 3 of 332 lines; asking for 30 more of each writer brought 90 in about 0.3 s, the same lines in the same order as the others had, and the unread count did not move; five more asks brought all 332. One mark: "got" with two of two who may write, "read" after both read; the looker was not counted. Whole run: 80 seconds, no fault (the PC was short of memory; the run before took 54).
 
 **Limits of these three.** A starter's yes is given ahead of time for the one invitation. Older lines are fetched one after another for each writer, about 3 ms a line here, since each line names only the one before it. Lines sealed before a key change stay closed to a newcomer who never had that key, and nothing earlier is reopened (Q's ruling, 30 December). In a room of many, "read by all" may never come; a count beside the mark is in the data.
+
+**Proved since, the same day.** The talk's rules are now in the model, 21 more claims, and Lean proved all of them: the order of two lines (4 claims), who may write a line (4), that looking stays silent (1), the one mark on a line (4), what counts as unread (3), that nothing sealed earlier is reopened (1), that a line comes after all its writer saw (1), and three tables of every answer over small numbers. The trial's code for the order, the mark and the unread count is compared with those tables before each window starts. Who may write a line, the silence of a looker and the closed earlier lines are followed by the trial's code by hand; no table ties them to it. A copy in which two lines with the same number both come before each other fails the gate, as intended: 77 of 79 proved, 2 left open; Lean's kernel did not confirm the input the gate names, so the fault is caught, not proved false.
 
 **For a drawing without a relay.** A file of the drawing (not in this repository) gives a person's list and a talk's lines from these rooms, and carries the same blind relay in the page's memory, so a drawing can load it without a server. Every piece is still signed, sealed and checked; only the line between two machines is missing. In the trial three made-up people each started a room and let one person in, one of them only to look: the list came out newest first with four unread, a line to the first arrived, and Q writing into the third was refused.
 
@@ -423,7 +425,7 @@ This is the room with yourself in it twice. Your phone or second PC knocks with 
 | | State |
 |---|---|
 | The stream between two windows | Tried in the drawing, one PC (STREAM.md) |
-| The rules of a room: hand on, knock, change, leave, what comes back | Written in LexLean in `docs/prototypes/together/model`, a folder of its own; the canonical model is untouched. Lean proved 58 of 58 through the gate on 30 December, κ `blake3:461ef90f5249dc1a678503b46dbc6984180b7342dcb3a3530625a8249be095ef` (the first form, 40 of 40, was κ `blake3:16ff4ef10095bf22e1e9e004cd816050476ad5db81443a686b38efa448c51f9c`). Nothing in the product reads them; the drawing reads two of their tables |
+| The rules of a room: hand on, knock, change, leave, what comes back | Written in LexLean in `docs/prototypes/together/model`, a folder of its own; the canonical model is untouched. Lean proved 79 of 79 through the gate on 30 December, κ `blake3:426ec19bf008f95c8f2c98262dc3ce5522c98558f5cd10da6da046878175dc53` (the form before talks, 58 of 58, was κ `blake3:461ef90f5249dc1a678503b46dbc6984180b7342dcb3a3530625a8249be095ef`; the first form, 40 of 40, was κ `blake3:16ff4ef10095bf22e1e9e004cd816050476ad5db81443a686b38efa448c51f9c`). Nothing in the product reads them; the drawing reads six of their tables |
 | Rooms with signed passes and sealed pieces, up to seven windows | Tried in the drawing, one PC, made-up data: the stress trial of 30 December, every check passed in the last run. The keys are stand-ins |
 | The pass rule | Proved in LexLean in `blood/pass`. Not in the product |
 | Tiles with step back | A test page on a side branch, sender and receiver in one tab. Figures from the owner's picture |
@@ -443,6 +445,7 @@ This is the room with yourself in it twice. Your phone or second PC knocks with 
 
 - **Q in a room** (14 claims, a table of 256 cases): Q never acts beyond the person's level, never beyond what it was allowed, does nothing when Off, nothing at an unknown level; what can't be undone needs a yes; Q asks only for what the person may do; what is allowed is done; Q never gives more than the person holds or than it was allowed; Q sees nothing outside the person's rooms, nothing when Off, and all the person may see; and Q's level is Reach's `pass`.
 - **A block** (4 claims): never one of an unknown kind, never one too large, never one without the right; a sound block is shown.
+- **A talk** (18 claims, three tables of 256, 64 and 64 cases): two lines are never both before each other, two different lines always have an order, the order carries on, and an answer comes after what it answers; a line is never taken from one who may only look, never in another's name, never too long; looking leaves no mark; a line is never marked read before all who may write have read it; one's own lines, older lines and read lines never count as unread; nothing sealed before a newcomer's first key is reopened.
 
 **With a planted fault** (the line that refuses a wider right taken out, in a scratch copy): Lean said "a right never grows" fails, and where: a holder of nothing handing on Read was given. It proved two of the twelve examples false. The other 37 claims still held.
 
@@ -456,7 +459,7 @@ After Preview 3, and never holding it. Each step ships when its test passes. It 
 
 | Step | What | Test |
 |---|---|---|
-| 1 | The pass and the room as rules in the model: invitation, knock, pass, hand on, withdraw, take back | Lean proves them; each planted fault (wider, longer, unnamed, used twice, withdrawn) is caught. **State: written, `prototypes/together`. Lean proved 58 of 58. One fault planted in a scratch copy (a wider right no longer refused): caught. The other four faults are not planted yet** |
+| 1 | The pass and the room as rules in the model: invitation, knock, pass, hand on, withdraw, take back | Lean proves them; each planted fault (wider, longer, unnamed, used twice, withdrawn) is caught. **State: written, `prototypes/together`. Lean proved 79 of 79. Three faults planted, each in its own scratch copy, and each makes the model fail: a wider right no longer refused, Q taking the larger level, two lines both before each other. Longer, unnamed, used twice and withdrawn are not planted yet** |
 | 2 | Signed passes and sealed pieces with Prism ID, still between two windows on one PC | 1,000 forged passes and 1,000 pieces under a wrong key: none accepted, none shown. **State: tried in the drawing with stand-in keys; every kind of forgery refused, each tried once or a few times, not 1,000. Prism ID and the generated code are still to come** |
 | 3 | Two PCs on one network, Hologram's own windows only | The figures of STREAM.md measured again over a real line; both end at the same κ |
 | 4 | Pass on and back for apps made from the model | 1,000 round trips; every wrong return refused; a taken result undone exactly |
