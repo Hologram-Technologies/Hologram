@@ -17,7 +17,7 @@ One call, `pipeline(task, model)`. Behind it one implementation, generated from 
 | Thing | State |
 |---|---|
 | This design, with 16 steps and a test for each | Written |
-| The decisions of the path as LexLean rules ([engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex)) | Lean proved 53 of 53 claims. Read by no engine code |
+| The decisions of the path as LexLean rules ([engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex)) | Lean proved 71 of 71 claims. Read by no engine code |
 | Trials with an unchanged transformers.js pointed at holohub.io | Run in one browser, on small models; results below |
 | Hologram's earlier engine: one small model answering in a browser tab, whole numbers only | Exists; the starting point for steps 1 to 4 |
 | The engine of this design | Not started |
@@ -39,7 +39,7 @@ Every host (a browser tab, the app, Linux inside Hologram, an agent's call) is a
 The whole implementation is meant as a drop-in replacement for the Hugging Face Hub and for transformers.js. Nothing Hologram adds may require a call those two do not have.
 
 - **The hub half.** holohub.io answers the Hugging Face Hub's calls: a tool needs one setting (`HF_ENDPOINT=https://holohub.io`, or `env.remoteHost` in transformers.js) and no other change. Tried, below.
-- **The engine half.** A page written for transformers.js changes its import line and nothing else: the same names (`pipeline`, `env`, the tokenizer, model and streamer classes) and options (`device`, `dtype`, `progress_callback`, `revision`). **Not built, so not claimed.** It may be claimed only when the engine passes a test with unchanged transformers.js calls.
+- **The engine half.** A page written for transformers.js changes its import line and nothing else: the same names (`pipeline`, `env`, the tokenizer, model and streamer classes) and options (`device`, `dtype`, `progress_callback`, `revision`). **Not built, so not claimed.** It may be claimed only when the engine passes a test with unchanged transformers.js calls. No engine code is published here on purpose: this repository takes only code printed from the model, and LexLean does not yet print the JavaScript and WebAssembly the engine needs. The code used in the trials below was hand-written measuring code and stays out.
 
 | Level | For whom | What changes for them |
 |---|---|---|
@@ -60,7 +60,7 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 
 ## The decisions as a LexLean model
 
-[engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex). Lean's kernel proved all 53 claims (prism-code 0.11.15; κ of the checked model `blake3:08cf4cdf8c4ec9ff9d8c1af1d26f4d8a9da6fa711b41d0d37031380d9f0ba551`). Each rule is a small table of yes-or-no facts, so using one is a lookup.
+[engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex). Lean's kernel proved all 71 claims (prism-code 0.11.15; κ of the checked model `blake3:46c5bf39a4086bfe726dca28433f8b8f1047c5bcbfdc4d72a6abb8982a42feb0`). Each rule is a small table of yes-or-no facts, so using one is a lookup.
 
 | Rule | Decides | Proved, in words |
 |---|---|---|
@@ -69,11 +69,18 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 | `computes`, `testSuffices` | Whole-number rule or a decimal worker | No worker untested or that differed; a test needs every operation tried, enough questions, on this device |
 | `afterArrival` | Use the bytes, ask the next source, or give up | Unequal bytes are never used; a refusal asks the next source; it gives up only with none left |
 | `mayBeChosen`, `preferred` | Which listed model may be picked, and which of two | Never without an open licence, for another task, if it cannot run, or beyond the room; a lower measured score is never preferred |
+| `usedAfterRead` | Whether bytes read back from the device's own store are used | Never unless they equal their name now; the own store gets no trust |
+| `mayBeNamed` | When bytes get their BLAKE3 name | Never before they equal the hub's own SHA-256; a BLAKE3 name handed over must match too |
+| `sameScore` | When a kept test score may be reused | Another model or another test is another score |
+| `pick` | Which of two models that may both be chosen, and why | Never both; one that meets the need is never passed over for one that does not; among those that meet it, one already here is never beaten by one to fetch; below the need a lower score is never picked; the reason given is the reason |
+| `engineIsAsked` | Whether the engine is entered at all | Never when a skill answers, an answer is kept, or no model on the device may be chosen; and it needs no yes, because nothing leaves |
 | `route` (6 facts, 64 cases) | Who answers a task | A skill means no model; a kept answer comes before any model; nothing leaves without a yes; this device before anywhere else |
 
 **What this proves and what it does not.** It proves that these rules, as written, have these properties. The facts they take (is this piece faulty, does it fit, does this model suit the task) are measured by code that does not exist yet. The file was printed by a script from each rule written once; the script is not part of the model.
 
-**Planted faults.** Ten times, one rule in a scratch copy was changed to do a forbidden thing (run beyond the room, use an untested worker, let a question leave without a yes, choose without a licence, and so on). The check passed none of them. One fault, a wrong reason given, was at first caught only by the table of all cases; claims in words were added and now catch it too.
+**What `pick` does not weigh:** speed. No speed of a model on a device has been measured, so there is no fact to give it. It compares two models; that the result among many does not depend on the order of comparing is not proved.
+
+**Planted faults.** Fifteen times, one rule in a scratch copy was changed to do a forbidden thing (run beyond the room, use an untested worker, let a question leave without a yes, choose without a licence, and so on). The check passed none of them. One fault, a wrong reason given, was at first caught only by the table of all cases; claims in words were added and now catch it too.
 
 ## Trials, 30 December 2026
 
