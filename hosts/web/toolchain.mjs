@@ -27,7 +27,7 @@ import { TOOLCHAIN_COMMANDS, resolvePath } from "./prism-shell.mjs";
 import { scriptURL } from "./trusted-types.mjs";
 import { admitBytes } from "./vendor/prism-code/src/journey/toolchain.mjs";
 import { derive } from "./vendor/prism-code/src/journey/proof-cache.mjs";
-import { EXIT, REPORT_SCHEMA, SKIPPED_FOLDERS, buildKey, imageKey, modelFilesOf, staticImportsOf, verdictKey } from "./toolchain-job.mjs";
+import { EXIT, REPORT_SCHEMA, SKIPPED_FOLDERS, blobMount, buildKey, imageKey, modelFilesOf, staticImportsOf, verdictKey, withNodeStandIns } from "./toolchain-job.mjs";
 import { runInit } from "./toolchain-init.mjs";
 
 export { TOOLCHAIN };
@@ -474,6 +474,35 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     };
     return { index, object, page, skill };
   };
+  /** The pinned release's own nameApp, appNames and nameFromDirectory, loaded from the listing and held to their labels. */
+  let naming = null;
+  const publishedNaming = () => (naming ??= (async () => {
+    const { files, root } = await read();
+    const seen = new Map();
+    const visit = async (path) => {
+      if (seen.has(path)) return;
+      if (!Object.hasOwn(files, root + path)) refuse("toolchain.listing", `${root}${path} is imported and is not a file of the toolchain`);
+      const bytes = await admit(root + path);
+      seen.set(path, bytes);
+      await Promise.all(staticImportsOf(path, bytes).map(visit));
+    };
+    await Promise.all(["journey/template.mjs", "init.mjs"].map(visit));
+    // Node imports a file URL; a page imports the same bytes from a blob, with node: written as the job's stand-ins.
+    let urlOf;
+    if (typeof process !== "undefined" && process.versions?.node) {
+      const { mkdtemp, mkdir, writeFile } = await import("node:fs/promises");
+      const { tmpdir } = await import("node:os");
+      const { join, dirname } = await import("node:path");
+      const { pathToFileURL } = await import("node:url");
+      const at = await mkdtemp(join(tmpdir(), "prism-naming-"));
+      for (const [path, bytes] of seen) { await mkdir(dirname(join(at, path)), { recursive: true }); await writeFile(join(at, path), bytes); }
+      await writeFile(join(at, "package.json"), '{"type":"module"}\n');
+      urlOf = (path) => pathToFileURL(join(at, path)).href;
+    } else urlOf = blobMount(withNodeStandIns(seen));
+    const named = await import(urlOf("journey/template.mjs"));
+    const init = await import(urlOf("init.mjs"));
+    return { nameApp: named.nameApp, appNames: named.appNames, nameFromDirectory: init.nameFromDirectory };
+  })().catch((error) => { naming = null; throw error; }));
   /** Lean's kernel's three files, decoded and held to their pins, kept in the store by label as reprove keeps them. */
   const kernelStore = store ? { get: (label) => store.getBlob(label).catch(() => null), put: (bytes) => (store.writable === false ? null : store.putBlob(bytes)) } : null;
   // Lean's kernel's files, read and held to their pins once: each job is given the same bytes, never read again.
@@ -701,7 +730,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
       if (!workspace) { say(2, `${command}: there is no workspace\n`); return { code: EXIT.REFUSED }; }
       if (command === "init") {
         const { prismCode } = await read();
-        const code = await runInit(args, { workspace, dir: cwd, resolvePath, template: await template(), version: prismCode.version, say });
+        const code = await runInit(args, { workspace, dir: cwd, resolvePath, template: await template(), version: prismCode.version, say, naming: await publishedNaming() });
         return { code };
       }
       if (command === "inspect") {

@@ -12,9 +12,6 @@
 export const PROJECT_FILE = "prism.project";
 export const APP_FOLDER = "app";
 const PAGE_FOLDER = "view";
-const TEMPLATE_APP_NAME = "template";
-const NAMED_FILES = Object.freeze(["app/lexlean.toml", "app/lakefile.toml", "app/lake-manifest.json", "app/prismpm.toml", "app/src/App.lex.tex"]);
-const LOCK = "app/lexlean.lock";
 const SKILL_FOLDER = ".agents/skills/prism";
 const SKILL_POINTER = ".claude/skills/prism";
 const SKILL_FOLDERS = Object.freeze([SKILL_POINTER, SKILL_FOLDER]);
@@ -58,19 +55,6 @@ export function parseInit(argv) {
   return { positional, options };
 }
 
-/** A project name from a directory name (init.mjs nameFromDirectory). */
-export function nameFromDirectory(directory) {
-  const base = directory.split(/[\\/]/).filter(Boolean).pop() ?? "";
-  const name = base.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^[^a-z]+/, "").replace(/-+$/, "").slice(0, 63);
-  return name || "app";
-}
-
-/** The forms of an app's name (journey/template.mjs appNames). */
-export function appNames(name) {
-  const upper = name.split("-").filter(Boolean).map((part) => part[0].toUpperCase() + part.slice(1)).join("");
-  return { name, module: `Prism${upper}`, crate: `prism-${name}` };
-}
-
 /** The app's prism.toml (init-cli.mjs templateManifest). */
 export function templateManifest(name) {
   return [
@@ -101,36 +85,6 @@ export function projectFileText(id, version) {
   ].join("\n") + `# The prism-code that made this project. An older prism-code started here runs this one instead.\nprism-code = "${version}"\n`;
 }
 
-const sha256Hex = async (bytes) => [...new Uint8Array(await globalThis.crypto.subtle.digest("SHA-256", bytes))].map((b) => b.toString(16).padStart(2, "0")).join("");
-
-/** The template's files with its app named `name` (journey/template.mjs nameApp), the lock's hashes written again. */
-export async function nameApp(files, name) {
-  const from = appNames(TEMPLATE_APP_NAME);
-  const to = appNames(name);
-  const forms = [[from.crate, to.crate], [from.module, to.module], [JSON.stringify(from.name), JSON.stringify(to.name)]];
-  const out = new Map(files);
-  const found = new Set();
-  for (const path of NAMED_FILES) {
-    if (!out.has(path)) throw initError("template.altered", `the template has no ${path}, which names its app`);
-    let text = dec.decode(out.get(path));
-    for (const [old, now] of forms) {
-      if (text.includes(old)) found.add(old);
-      text = text.split(old).join(now);
-    }
-    out.set(path, enc.encode(text));
-  }
-  const missing = forms.map(([old]) => old).filter((old) => !found.has(old));
-  if (missing.length > 0) throw initError("template.altered", `the template's app is not named ${missing.join(", ")} where its TEMPLATE-CONTRACT.md says: nothing was written`);
-  if (!out.has(LOCK)) throw initError("template.altered", `the template has no ${LOCK}`);
-  const digests = new Map();
-  for (const path of out.keys()) if (path.startsWith("app/")) digests.set(path.slice(4), await sha256Hex(out.get(path)));
-  let lock = dec.decode(out.get(LOCK));
-  lock = lock.replace(/^project_config_sha256 = "[0-9a-f]{64}"$/m, () => `project_config_sha256 = "${digests.get("lexlean.toml")}"`);
-  lock = lock.replace(/(\[\[workspace_file\]\]\npath = "([^"\n]+)"\nsha256 = ")[0-9a-f]{64}"/g, (all, head, file) => (digests.has(file) ? `${head}${digests.get(file)}"` : all));
-  out.set(LOCK, enc.encode(lock));
-  return out;
-}
-
 /** The lines init prints last (init.mjs nextSteps), in the shell's own spelling: its verbs are prism-code's. */
 export function nextSteps(directory) {
   const step = (verb, what) => `  ${verb.padEnd(26)}${what}`;
@@ -156,7 +110,8 @@ export function nextSteps(directory) {
  * { index: { repository, commit, label, files }, object(label) -> bytes, page: Map(name -> bytes) }, every byte
  * already held to its label. `say(fd, text)` prints. Resolves the exit code: 0 written, 2 refused, 64 usage.
  */
-export async function runInit(argv, { workspace, dir: cwd, resolvePath, template, version, say, random = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)) }) {
+export async function runInit(argv, { workspace, dir: cwd, resolvePath, template, version, say, naming, random = (n) => globalThis.crypto.getRandomValues(new Uint8Array(n)) }) {
+  const { nameFromDirectory, appNames, nameApp } = naming;
   const parsed = parseInit(argv);
   if (parsed.error) { say(2, `${parsed.error}\n\n${INIT_USAGE}`); return 64; }
   const { positional, options } = parsed;
@@ -218,7 +173,7 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     const index = template.index;
     let files = new Map();
     for (const [path, label] of Object.entries(index.files)) files.set(path, await template.object(label));
-    files = await nameApp(files, name);
+    try { files = nameApp(files, name); } catch (error) { throw initError(error?.code ?? "template.altered", error?.message ?? String(error)); }
     const same = async (path) => { const there = await read(at(path)); return there !== null && there.length === files.get(path).length && there.every((b, i) => b === files.get(path)[i]); };
     const yours = [];
     for (const path of YOURS) if (files.has(path) && (await stat(at(path))) && !(await same(path))) yours.push(path);
