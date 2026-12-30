@@ -1,0 +1,58 @@
+\begin{lexlean}{QWalletAnswers}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{QWallet}
+\importmodule{QWalletLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: digitText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else (if (n =? 5) then 0x35 else (if (n =? 6) then 0x36 else (if (n =? 7) then 0x37 else (if (n =? 8) then 0x38 else 0x39))))))))),
+  axioms: []
+}
+
+definition{
+  name: numberText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n <? 10) then (digitText n) else (prim append (digitText (prim quotient n 10 0 : Nat)) (digitText (prim remainder n 10 0 : Nat)) : Bytes)),
+  axioms: []
+}
+
+definition{
+  name: answersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (QWallet::walletGate (prim quotient (prim quotient (prim quotient (prim quotient i ((QWalletLast::lastDevice) + 1) 0 : Nat) ((QWalletLast::lastTestNet) + 1) 0 : Nat) ((QWalletLast::lastWords) + 1) 0 : Nat) ((QWalletLast::lastAsk) + 1) 0 : Nat) (prim remainder (prim quotient (prim quotient (prim quotient i ((QWalletLast::lastDevice) + 1) 0 : Nat) ((QWalletLast::lastTestNet) + 1) 0 : Nat) ((QWalletLast::lastWords) + 1) 0 : Nat) ((QWalletLast::lastAsk) + 1) 0 : Nat) (prim remainder (prim quotient (prim quotient i ((QWalletLast::lastDevice) + 1) 0 : Nat) ((QWalletLast::lastTestNet) + 1) 0 : Nat) ((QWalletLast::lastWords) + 1) 0 : Nat) (prim remainder (prim quotient i ((QWalletLast::lastDevice) + 1) 0 : Nat) ((QWalletLast::lastTestNet) + 1) 0 : Nat) (prim remainder i ((QWalletLast::lastDevice) + 1) 0 : Nat))) (answersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: object,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (prim append (numberText (QWalletLast::lastWho)) (prim append 0x20 (prim append (numberText (QWalletLast::lastAsk)) (prim append 0x20 (prim append (numberText (QWalletLast::lastWords)) (prim append 0x20 (prim append (numberText (QWalletLast::lastTestNet)) (prim append 0x20 (prim append (numberText (QWalletLast::lastDevice)) 0x0a : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) (answersFrom 108 0) : Bytes),
+  axioms: []
+}
+
+theorem{
+  name: the_file_is_every_answer,
+  parameters: [],
+  statement: ((object) = 0x3120312032203220320a303030303030303030303030313231303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030313231303030303030303030303030303030303030303030303030303030303030303030303030303030),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: every_ask_is_answered_at_listed_numbers,
+  parameters: [who : Nat, ask : Nat, wordsCarryName : Nat, testNet : Nat, deviceChecked : Nat],
+  statement: ((QWallet::walletGate who ask wordsCarryName testNet deviceChecked) = (QWallet::walletGate (QWalletLast::atMost (QWalletLast::lastWho) who) (QWalletLast::atMost (QWalletLast::lastAsk) ask) (QWalletLast::atMost (QWalletLast::lastWords) wordsCarryName) (QWalletLast::atMost (QWalletLast::lastTestNet) testNet) (QWalletLast::atMost (QWalletLast::lastDevice) deviceChecked))),
+  proof: linear_arithmetic{definitions: [QWallet::walletGate, QWalletLast::atMost, QWalletLast::lastAsk, QWalletLast::lastDevice, QWalletLast::lastTestNet, QWalletLast::lastWho, QWalletLast::lastWords]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

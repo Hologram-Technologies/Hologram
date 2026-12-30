@@ -34,7 +34,20 @@ test("the wallet signs readable words that carry the record's name", () => {
   assert.ok(w.length <= 1000);
 });
 
-import { GATE, WHO, walletAsk, walletGate } from "../mirror-own.mjs";
+import { readFileSync } from "node:fs";
+import { GATE, LIST, WHO, walletAsk, walletGate } from "../mirror-own.mjs";
+
+test("the page's wallet list is the proved file, byte for byte", () => {
+  assert.equal(LIST, readFileSync(new URL("../q-wallet.answers", import.meta.url), "utf8"));
+});
+
+test("what is not five whole numbers from 0 up still answers as it did", () => {
+  for (const bad of [undefined, null, true, false, "1", "0", 1.5, NaN, Infinity, -1]) {
+    assert.equal(walletGate(0, 0, 1, 1, bad), 1);
+    assert.equal(walletGate(0, bad, 1, 1, 1), 0);
+  }
+  assert.equal(walletGate(0, -0, 1, 1, 1), 2);
+});
 
 test("walletGate keeps the five proved rules of QWallet on every input", () => {
   for (const who of [0, 1]) for (const ask of [0, 1, 2]) for (const w of [0, 1]) for (const t of [0, 1]) for (const d of [0, 1]) {
