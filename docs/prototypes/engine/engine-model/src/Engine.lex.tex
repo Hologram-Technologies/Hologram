@@ -1,0 +1,1081 @@
+\begin{lexlean}{Engine}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+definition{
+  name: refused,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  axioms: []
+}
+
+definition{
+  name: givenKept,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: notListed,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: operationMissing,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  axioms: []
+}
+
+definition{
+  name: waitsForRoom,
+  parameters: [],
+  result: Nat,
+  body: 4,
+  axioms: []
+}
+
+definition{
+  name: piecesAsked,
+  parameters: [],
+  result: Nat,
+  body: 5,
+  axioms: []
+}
+
+definition{
+  name: runs,
+  parameters: [],
+  result: Nat,
+  body: 6,
+  axioms: []
+}
+
+definition{
+  name: answer,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Nat,
+  body: (if (mayAsk =? 0) then (if (mayRead =? 0) then (refused) else (if (0 <? kept) then (givenKept) else (refused))) else (if (0 <? kept) then (givenKept) else (if (listed =? 0) then (notListed) else (if (known =? 0) then (operationMissing) else (if (fits =? 0) then (waitsForRoom) else (if (0 <? faulty) then (piecesAsked) else (if (here =? 0) then (piecesAsked) else (runs)))))))),
+  axioms: []
+}
+
+definition{
+  name: breaksNothingWithoutTheRight,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((mayRead =? 0) && (mayAsk =? 0)) && (not ((answer mayRead mayAsk kept listed known fits here faulty) =? (refused)))),
+  axioms: []
+}
+
+theorem{
+  name: nothingWithoutTheRight,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNothingWithoutTheRight mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNothingWithoutTheRight, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksReadingAloneNeverStartsWork,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((mayAsk =? 0) && (not (((answer mayRead mayAsk kept listed known fits here faulty) =? (refused)) || ((answer mayRead mayAsk kept listed known fits here faulty) =? (givenKept))))),
+  axioms: []
+}
+
+theorem{
+  name: readingAloneNeverStartsWork,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksReadingAloneNeverStartsWork mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksReadingAloneNeverStartsWork, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksReadingAloneGetsAKeptAnswer,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((((0 <? mayRead) && (mayAsk =? 0)) && (0 <? kept)) && (not ((answer mayRead mayAsk kept listed known fits here faulty) =? (givenKept)))),
+  axioms: []
+}
+
+theorem{
+  name: readingAloneGetsAKeptAnswer,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksReadingAloneGetsAKeptAnswer mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksReadingAloneGetsAKeptAnswer, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAKeptAnswerMeansNoWork,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((0 <? mayAsk) && (0 <? kept)) && (not ((answer mayRead mayAsk kept listed known fits here faulty) =? (givenKept)))),
+  axioms: []
+}
+
+theorem{
+  name: aKeptAnswerMeansNoWork,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksAKeptAnswerMeansNoWork mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksAKeptAnswerMeansNoWork, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverRunsUnlisted,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((listed =? 0) && ((answer mayRead mayAsk kept listed known fits here faulty) =? (runs))),
+  axioms: []
+}
+
+theorem{
+  name: neverRunsUnlisted,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNeverRunsUnlisted mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNeverRunsUnlisted, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverRunsAnUnknownOperation,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((known =? 0) && ((answer mayRead mayAsk kept listed known fits here faulty) =? (runs))),
+  axioms: []
+}
+
+theorem{
+  name: neverRunsAnUnknownOperation,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNeverRunsAnUnknownOperation mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNeverRunsAnUnknownOperation, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverRunsBeyondTheRoom,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((fits =? 0) && ((answer mayRead mayAsk kept listed known fits here faulty) =? (runs))),
+  axioms: []
+}
+
+theorem{
+  name: neverRunsBeyondTheRoom,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNeverRunsBeyondTheRoom mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNeverRunsBeyondTheRoom, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverRunsOnAFaultyPiece,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((0 <? faulty) && ((answer mayRead mayAsk kept listed known fits here faulty) =? (runs))),
+  axioms: []
+}
+
+theorem{
+  name: neverRunsOnAFaultyPiece,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNeverRunsOnAFaultyPiece mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNeverRunsOnAFaultyPiece, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverRunsWithAPieceMissing,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((here =? 0) && ((answer mayRead mayAsk kept listed known fits here faulty) =? (runs))),
+  axioms: []
+}
+
+theorem{
+  name: neverRunsWithAPieceMissing,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNeverRunsWithAPieceMissing mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNeverRunsWithAPieceMissing, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoPieceAskedWithoutRoom,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((fits =? 0) && ((answer mayRead mayAsk kept listed known fits here faulty) =? (piecesAsked))),
+  axioms: []
+}
+
+theorem{
+  name: noPieceAskedWithoutRoom,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNoPieceAskedWithoutRoom mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNoPieceAskedWithoutRoom, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoPieceAskedForAnUnknownOperation,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((known =? 0) && ((answer mayRead mayAsk kept listed known fits here faulty) =? (piecesAsked))),
+  axioms: []
+}
+
+theorem{
+  name: noPieceAskedForAnUnknownOperation,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNoPieceAskedForAnUnknownOperation mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNoPieceAskedForAnUnknownOperation, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEverythingInPlaceRuns,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((((0 <? mayAsk) && (kept =? 0)) && (((0 <? listed) && (0 <? known)) && (((0 <? fits) && (0 <? here)) && (faulty =? 0)))) && (not ((answer mayRead mayAsk kept listed known fits here faulty) =? (runs)))),
+  axioms: []
+}
+
+theorem{
+  name: everythingInPlaceRuns,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksEverythingInPlaceRuns mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksEverythingInPlaceRuns, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksRefusedOnlyWithoutTheRightToAsk,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((answer mayRead mayAsk kept listed known fits here faulty) =? (refused)) && (0 <? mayAsk)),
+  axioms: []
+}
+
+theorem{
+  name: refusedOnlyWithoutTheRightToAsk,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksRefusedOnlyWithoutTheRightToAsk mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksRefusedOnlyWithoutTheRightToAsk, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAKeptAnswerOnlyWhenOneIsKept,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((answer mayRead mayAsk kept listed known fits here faulty) =? (givenKept)) && (kept =? 0)),
+  axioms: []
+}
+
+theorem{
+  name: aKeptAnswerOnlyWhenOneIsKept,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksAKeptAnswerOnlyWhenOneIsKept mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksAKeptAnswerOnlyWhenOneIsKept, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNotListedOnlyWhenNotListed,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((answer mayRead mayAsk kept listed known fits here faulty) =? (notListed)) && (0 <? listed)),
+  axioms: []
+}
+
+theorem{
+  name: notListedOnlyWhenNotListed,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNotListedOnlyWhenNotListed mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNotListedOnlyWhenNotListed, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOperationMissingOnlyWhenOneIs,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((answer mayRead mayAsk kept listed known fits here faulty) =? (operationMissing)) && (0 <? known)),
+  axioms: []
+}
+
+theorem{
+  name: operationMissingOnlyWhenOneIs,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksOperationMissingOnlyWhenOneIs mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksOperationMissingOnlyWhenOneIs, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWaitsOnlyWhenThereIsNoRoom,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((answer mayRead mayAsk kept listed known fits here faulty) =? (waitsForRoom)) && (0 <? fits)),
+  axioms: []
+}
+
+theorem{
+  name: waitsOnlyWhenThereIsNoRoom,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksWaitsOnlyWhenThereIsNoRoom mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksWaitsOnlyWhenThereIsNoRoom, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksPiecesAskedOnlyWhenOneIsMissingOrFaulty,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((answer mayRead mayAsk kept listed known fits here faulty) =? (piecesAsked)) && ((0 <? here) && (faulty =? 0))),
+  axioms: []
+}
+
+theorem{
+  name: piecesAskedOnlyWhenOneIsMissingOrFaulty,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksPiecesAskedOnlyWhenOneIsMissingOrFaulty mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksPiecesAskedOnlyWhenOneIsMissingOrFaulty, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNotListedIsSaidBeforeAnythingElse,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: ((((0 <? mayAsk) && (kept =? 0)) && (listed =? 0)) && (not ((answer mayRead mayAsk kept listed known fits here faulty) =? (notListed)))),
+  axioms: []
+}
+
+theorem{
+  name: notListedIsSaidBeforeAnythingElse,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksNotListedIsSaidBeforeAnythingElse mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksNotListedIsSaidBeforeAnythingElse, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAMissingOperationIsSaidBeforeRoom,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  result: Bool,
+  body: (((((0 <? mayAsk) && (kept =? 0)) && (0 <? listed)) && (known =? 0)) && (not ((answer mayRead mayAsk kept listed known fits here faulty) =? (operationMissing)))),
+  axioms: []
+}
+
+theorem{
+  name: aMissingOperationIsSaidBeforeRoom,
+  parameters: [mayRead : Nat, mayAsk : Nat, kept : Nat, listed : Nat, known : Nat, fits : Nat, here : Nat, faulty : Nat],
+  statement: ((breaksAMissingOperationIsSaidBeforeRoom mayRead mayAsk kept listed known fits here faulty) = false),
+  proof: linear_arithmetic{definitions: [answer, breaksAMissingOperationIsSaidBeforeRoom, givenKept, notListed, operationMissing, piecesAsked, refused, runs, waitsForRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sameQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  result: Bool,
+  body: ((model =? model2) && ((graph =? graph2) && ((input =? input2) && ((sampler =? sampler2) && (device =? device2))))),
+  axioms: []
+}
+
+definition{
+  name: breaksAnotherModelIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  result: Bool,
+  body: ((not (model =? model2)) && (sameQuestion model graph input sampler device model2 graph2 input2 sampler2 device2)),
+  axioms: []
+}
+
+theorem{
+  name: anotherModelIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  statement: ((breaksAnotherModelIsAnotherQuestion model graph input sampler device model2 graph2 input2 sampler2 device2) = false),
+  proof: linear_arithmetic{definitions: [breaksAnotherModelIsAnotherQuestion, sameQuestion]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnotherGraphIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  result: Bool,
+  body: ((not (graph =? graph2)) && (sameQuestion model graph input sampler device model2 graph2 input2 sampler2 device2)),
+  axioms: []
+}
+
+theorem{
+  name: anotherGraphIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  statement: ((breaksAnotherGraphIsAnotherQuestion model graph input sampler device model2 graph2 input2 sampler2 device2) = false),
+  proof: linear_arithmetic{definitions: [breaksAnotherGraphIsAnotherQuestion, sameQuestion]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnotherInputIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  result: Bool,
+  body: ((not (input =? input2)) && (sameQuestion model graph input sampler device model2 graph2 input2 sampler2 device2)),
+  axioms: []
+}
+
+theorem{
+  name: anotherInputIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  statement: ((breaksAnotherInputIsAnotherQuestion model graph input sampler device model2 graph2 input2 sampler2 device2) = false),
+  proof: linear_arithmetic{definitions: [breaksAnotherInputIsAnotherQuestion, sameQuestion]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnotherSamplerIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  result: Bool,
+  body: ((not (sampler =? sampler2)) && (sameQuestion model graph input sampler device model2 graph2 input2 sampler2 device2)),
+  axioms: []
+}
+
+theorem{
+  name: anotherSamplerIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  statement: ((breaksAnotherSamplerIsAnotherQuestion model graph input sampler device model2 graph2 input2 sampler2 device2) = false),
+  proof: linear_arithmetic{definitions: [breaksAnotherSamplerIsAnotherQuestion, sameQuestion]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnotherDeviceIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  result: Bool,
+  body: ((not (device =? device2)) && (sameQuestion model graph input sampler device model2 graph2 input2 sampler2 device2)),
+  axioms: []
+}
+
+theorem{
+  name: anotherDeviceIsAnotherQuestion,
+  parameters: [model : Nat, graph : Nat, input : Nat, sampler : Nat, device : Nat, model2 : Nat, graph2 : Nat, input2 : Nat, sampler2 : Nat, device2 : Nat],
+  statement: ((breaksAnotherDeviceIsAnotherQuestion model graph input sampler device model2 graph2 input2 sampler2 device2) = false),
+  proof: linear_arithmetic{definitions: [breaksAnotherDeviceIsAnotherQuestion, sameQuestion]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: byTheRule,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  axioms: []
+}
+
+definition{
+  name: byTheWorker,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: computes,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  result: Nat,
+  body: (if (offered =? 0) then (byTheRule) else (if (tested =? 0) then (byTheRule) else (if (0 <? differed) then (byTheRule) else (byTheWorker)))),
+  axioms: []
+}
+
+definition{
+  name: breaksNoWorkerUntested,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  result: Bool,
+  body: ((tested =? 0) && ((computes offered tested differed) =? (byTheWorker))),
+  axioms: []
+}
+
+theorem{
+  name: noWorkerUntested,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  statement: ((breaksNoWorkerUntested offered tested differed) = false),
+  proof: linear_arithmetic{definitions: [breaksNoWorkerUntested, byTheRule, byTheWorker, computes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoWorkerThatDiffered,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  result: Bool,
+  body: ((0 <? differed) && ((computes offered tested differed) =? (byTheWorker))),
+  axioms: []
+}
+
+theorem{
+  name: noWorkerThatDiffered,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  statement: ((breaksNoWorkerThatDiffered offered tested differed) = false),
+  proof: linear_arithmetic{definitions: [breaksNoWorkerThatDiffered, byTheRule, byTheWorker, computes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksATestedEqualWorkerIsUsed,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  result: Bool,
+  body: ((((0 <? offered) && (0 <? tested)) && (differed =? 0)) && (not ((computes offered tested differed) =? (byTheWorker)))),
+  axioms: []
+}
+
+theorem{
+  name: aTestedEqualWorkerIsUsed,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  statement: ((breaksATestedEqualWorkerIsUsed offered tested differed) = false),
+  proof: linear_arithmetic{definitions: [breaksATestedEqualWorkerIsUsed, byTheRule, byTheWorker, computes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWithoutAWorkerTheRuleAnswers,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  result: Bool,
+  body: ((offered =? 0) && (not ((computes offered tested differed) =? (byTheRule)))),
+  axioms: []
+}
+
+theorem{
+  name: withoutAWorkerTheRuleAnswers,
+  parameters: [offered : Nat, tested : Nat, differed : Nat],
+  statement: ((breaksWithoutAWorkerTheRuleAnswers offered tested differed) = false),
+  proof: linear_arithmetic{definitions: [breaksWithoutAWorkerTheRuleAnswers, byTheRule, byTheWorker, computes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: testSuffices,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  result: Bool,
+  body: (((0 <? operations) && (operations <=? tried)) && (((0 <? needed) && (needed <=? questions)) && (0 <? thisDevice))),
+  axioms: []
+}
+
+definition{
+  name: breaksNoTestWithAnOperationUntried,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  result: Bool,
+  body: ((tried <? operations) && (testSuffices operations tried questions needed thisDevice)),
+  axioms: []
+}
+
+theorem{
+  name: noTestWithAnOperationUntried,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  statement: ((breaksNoTestWithAnOperationUntried operations tried questions needed thisDevice) = false),
+  proof: linear_arithmetic{definitions: [breaksNoTestWithAnOperationUntried, testSuffices]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoTestWithTooFewQuestions,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  result: Bool,
+  body: ((questions <? needed) && (testSuffices operations tried questions needed thisDevice)),
+  axioms: []
+}
+
+theorem{
+  name: noTestWithTooFewQuestions,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  statement: ((breaksNoTestWithTooFewQuestions operations tried questions needed thisDevice) = false),
+  proof: linear_arithmetic{definitions: [breaksNoTestWithTooFewQuestions, testSuffices]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoTestFromAnotherDevice,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  result: Bool,
+  body: ((thisDevice =? 0) && (testSuffices operations tried questions needed thisDevice)),
+  axioms: []
+}
+
+theorem{
+  name: noTestFromAnotherDevice,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  statement: ((breaksNoTestFromAnotherDevice operations tried questions needed thisDevice) = false),
+  proof: linear_arithmetic{definitions: [breaksNoTestFromAnotherDevice, testSuffices]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnEmptyTestNeverSuffices,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  result: Bool,
+  body: (((operations =? 0) || (needed =? 0)) && (testSuffices operations tried questions needed thisDevice)),
+  axioms: []
+}
+
+theorem{
+  name: anEmptyTestNeverSuffices,
+  parameters: [operations : Nat, tried : Nat, questions : Nat, needed : Nat, thisDevice : Nat],
+  statement: ((breaksAnEmptyTestNeverSuffices operations tried questions needed thisDevice) = false),
+  proof: linear_arithmetic{definitions: [breaksAnEmptyTestNeverSuffices, testSuffices]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pieceUsed,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  axioms: []
+}
+
+definition{
+  name: nextSourceAsked,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: noSourceLeft,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: afterArrival,
+  parameters: [equal : Nat, left : Nat],
+  result: Nat,
+  body: (if (0 <? equal) then (pieceUsed) else (if (0 <? left) then (nextSourceAsked) else (noSourceLeft))),
+  axioms: []
+}
+
+definition{
+  name: breaksUnequalBytesNeverUsed,
+  parameters: [equal : Nat, left : Nat],
+  result: Bool,
+  body: ((equal =? 0) && ((afterArrival equal left) =? (pieceUsed))),
+  axioms: []
+}
+
+theorem{
+  name: unequalBytesNeverUsed,
+  parameters: [equal : Nat, left : Nat],
+  statement: ((breaksUnequalBytesNeverUsed equal left) = false),
+  proof: linear_arithmetic{definitions: [afterArrival, breaksUnequalBytesNeverUsed, nextSourceAsked, noSourceLeft, pieceUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEqualBytesAreUsed,
+  parameters: [equal : Nat, left : Nat],
+  result: Bool,
+  body: ((0 <? equal) && (not ((afterArrival equal left) =? (pieceUsed)))),
+  axioms: []
+}
+
+theorem{
+  name: equalBytesAreUsed,
+  parameters: [equal : Nat, left : Nat],
+  statement: ((breaksEqualBytesAreUsed equal left) = false),
+  proof: linear_arithmetic{definitions: [afterArrival, breaksEqualBytesAreUsed, nextSourceAsked, noSourceLeft, pieceUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksARefusalAsksTheNextSource,
+  parameters: [equal : Nat, left : Nat],
+  result: Bool,
+  body: (((equal =? 0) && (0 <? left)) && (not ((afterArrival equal left) =? (nextSourceAsked)))),
+  axioms: []
+}
+
+theorem{
+  name: aRefusalAsksTheNextSource,
+  parameters: [equal : Nat, left : Nat],
+  statement: ((breaksARefusalAsksTheNextSource equal left) = false),
+  proof: linear_arithmetic{definitions: [afterArrival, breaksARefusalAsksTheNextSource, nextSourceAsked, noSourceLeft, pieceUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverAsksASourceThatIsNotThere,
+  parameters: [equal : Nat, left : Nat],
+  result: Bool,
+  body: ((left =? 0) && ((afterArrival equal left) =? (nextSourceAsked))),
+  axioms: []
+}
+
+theorem{
+  name: neverAsksASourceThatIsNotThere,
+  parameters: [equal : Nat, left : Nat],
+  statement: ((breaksNeverAsksASourceThatIsNotThere equal left) = false),
+  proof: linear_arithmetic{definitions: [afterArrival, breaksNeverAsksASourceThatIsNotThere, nextSourceAsked, noSourceLeft, pieceUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksGivesUpOnlyWithNoneLeft,
+  parameters: [equal : Nat, left : Nat],
+  result: Bool,
+  body: ((0 <? left) && ((afterArrival equal left) =? (noSourceLeft))),
+  axioms: []
+}
+
+theorem{
+  name: givesUpOnlyWithNoneLeft,
+  parameters: [equal : Nat, left : Nat],
+  statement: ((breaksGivesUpOnlyWithNoneLeft equal left) = false),
+  proof: linear_arithmetic{definitions: [afterArrival, breaksGivesUpOnlyWithNoneLeft, nextSourceAsked, noSourceLeft, pieceUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mayBeChosen,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  result: Bool,
+  body: (((0 <? open) && (0 <? suits)) && ((0 <? canRun) && (0 <? room))),
+  axioms: []
+}
+
+definition{
+  name: breaksNeverChosenWithoutAnOpenLicence,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  result: Bool,
+  body: ((open =? 0) && (mayBeChosen open suits canRun room)),
+  axioms: []
+}
+
+theorem{
+  name: neverChosenWithoutAnOpenLicence,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  statement: ((breaksNeverChosenWithoutAnOpenLicence open suits canRun room) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverChosenWithoutAnOpenLicence, mayBeChosen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverChosenForAnotherTask,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  result: Bool,
+  body: ((suits =? 0) && (mayBeChosen open suits canRun room)),
+  axioms: []
+}
+
+theorem{
+  name: neverChosenForAnotherTask,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  statement: ((breaksNeverChosenForAnotherTask open suits canRun room) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverChosenForAnotherTask, mayBeChosen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverChosenIfItCannotRun,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  result: Bool,
+  body: ((canRun =? 0) && (mayBeChosen open suits canRun room)),
+  axioms: []
+}
+
+theorem{
+  name: neverChosenIfItCannotRun,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  statement: ((breaksNeverChosenIfItCannotRun open suits canRun room) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverChosenIfItCannotRun, mayBeChosen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverChosenBeyondTheRoom,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  result: Bool,
+  body: ((room =? 0) && (mayBeChosen open suits canRun room)),
+  axioms: []
+}
+
+theorem{
+  name: neverChosenBeyondTheRoom,
+  parameters: [open : Nat, suits : Nat, canRun : Nat, room : Nat],
+  statement: ((breaksNeverChosenBeyondTheRoom open suits canRun room) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverChosenBeyondTheRoom, mayBeChosen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: preferred,
+  parameters: [score : Nat, size : Nat, score2 : Nat, size2 : Nat],
+  result: Bool,
+  body: ((score2 <? score) || ((score =? score2) && (size <? size2))),
+  axioms: []
+}
+
+definition{
+  name: breaksNeverBothPreferred,
+  parameters: [score : Nat, size : Nat, score2 : Nat, size2 : Nat],
+  result: Bool,
+  body: ((preferred score size score2 size2) && (preferred score2 size2 score size)),
+  axioms: []
+}
+
+theorem{
+  name: neverBothPreferred,
+  parameters: [score : Nat, size : Nat, score2 : Nat, size2 : Nat],
+  statement: ((breaksNeverBothPreferred score size score2 size2) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverBothPreferred, preferred]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksALowerScoreIsNeverPreferred,
+  parameters: [score : Nat, size : Nat, score2 : Nat, size2 : Nat],
+  result: Bool,
+  body: ((score <? score2) && (preferred score size score2 size2)),
+  axioms: []
+}
+
+theorem{
+  name: aLowerScoreIsNeverPreferred,
+  parameters: [score : Nat, size : Nat, score2 : Nat, size2 : Nat],
+  statement: ((breaksALowerScoreIsNeverPreferred score size score2 size2) = false),
+  proof: linear_arithmetic{definitions: [breaksALowerScoreIsNeverPreferred, preferred]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bySkill,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  axioms: []
+}
+
+definition{
+  name: byKeptAnswer,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: byLocalModel,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: byNetworkCompute,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  axioms: []
+}
+
+definition{
+  name: byHostedModel,
+  parameters: [],
+  result: Nat,
+  body: 4,
+  axioms: []
+}
+
+definition{
+  name: saysWhyNot,
+  parameters: [],
+  result: Nat,
+  body: 5,
+  axioms: []
+}
+
+definition{
+  name: route,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Nat,
+  body: (if (0 <? skill) then (bySkill) else (if (0 <? kept) then (byKeptAnswer) else (if (0 <? local) then (byLocalModel) else (if (yes =? 0) then (saysWhyNot) else (if (0 <? network) then (byNetworkCompute) else (if (0 <? hosted) then (byHostedModel) else (saysWhyNot))))))),
+  axioms: []
+}
+
+definition{
+  name: breaksASkillMeansNoModel,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((0 <? skill) && (not ((route skill kept local network hosted yes) =? (bySkill)))),
+  axioms: []
+}
+
+theorem{
+  name: aSkillMeansNoModel,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksASkillMeansNoModel skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksASkillMeansNoModel, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNothingLeavesWithoutAYes,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((yes =? 0) && (((route skill kept local network hosted yes) =? (byNetworkCompute)) || ((route skill kept local network hosted yes) =? (byHostedModel)))),
+  axioms: []
+}
+
+theorem{
+  name: nothingLeavesWithoutAYes,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksNothingLeavesWithoutAYes skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksNothingLeavesWithoutAYes, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksThisPcBeforeAway,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((0 <? local) && (((route skill kept local network hosted yes) =? (byNetworkCompute)) || ((route skill kept local network hosted yes) =? (byHostedModel)))),
+  axioms: []
+}
+
+theorem{
+  name: thisPcBeforeAway,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksThisPcBeforeAway skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksThisPcBeforeAway, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAKeptAnswerBeforeAnyModel,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: (((skill =? 0) && (0 <? kept)) && (not ((route skill kept local network hosted yes) =? (byKeptAnswer)))),
+  axioms: []
+}
+
+theorem{
+  name: aKeptAnswerBeforeAnyModel,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksAKeptAnswerBeforeAnyModel skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksAKeptAnswerBeforeAnyModel, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNetworkBeforeHosted,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((0 <? network) && ((route skill kept local network hosted yes) =? (byHostedModel))),
+  axioms: []
+}
+
+theorem{
+  name: networkBeforeHosted,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksNetworkBeforeHosted skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksNetworkBeforeHosted, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverRoutedToWhatIsNotThere,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((((local =? 0) && ((route skill kept local network hosted yes) =? (byLocalModel))) || ((network =? 0) && ((route skill kept local network hosted yes) =? (byNetworkCompute)))) || ((hosted =? 0) && ((route skill kept local network hosted yes) =? (byHostedModel)))),
+  axioms: []
+}
+
+theorem{
+  name: neverRoutedToWhatIsNotThere,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksNeverRoutedToWhatIsNotThere skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverRoutedToWhatIsNotThere, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksSaysWhyNotOnlyWhenNothingMayAnswer,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: (((route skill kept local network hosted yes) =? (saysWhyNot)) && (((0 <? skill) || (0 <? kept)) || ((0 <? local) || ((0 <? yes) && ((0 <? network) || (0 <? hosted)))))),
+  axioms: []
+}
+
+theorem{
+  name: saysWhyNotOnlyWhenNothingMayAnswer,
+  parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksSaysWhyNotOnlyWhenNothingMayAnswer skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksSaysWhyNotOnlyWhenNothingMayAnswer, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: routeDigit,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else 0x35))))),
+  axioms: []
+}
+
+definition{
+  name: routesFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (routeDigit (route (prim remainder (prim quotient i 32 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 16 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 8 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 2 0 : Nat) 2 0 : Nat) (prim remainder i 2 0 : Nat))) (routesFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+theorem{
+  name: route_table_is_every_answer,
+  parameters: [],
+  statement: ((routesFrom 64 0) = 0x35353534353335333232323232323232313131313131313131313131313131313030303030303030303030303030303030303030303030303030303030303030),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: digitText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else (if (n =? 5) then 0x35 else 0x36)))))),
+  axioms: []
+}
+
+definition{
+  name: answersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (answer (prim remainder (prim quotient i 128 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 64 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 32 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 16 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 8 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 2 0 : Nat) 2 0 : Nat) (prim remainder i 2 0 : Nat))) (answersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+theorem{
+  name: table_is_every_answer,
+  parameters: [],
+  statement: ((answersFrom 256 0) = 0x30303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030323232323232323232323232323232323333333333333333343434343535363531313131313131313131313131313131313131313131313131313131313131313030303030303030303030303030303030303030303030303030303030303030313131313131313131313131313131313131313131313131313131313131313132323232323232323232323232323232333333333333333334343434353536353131313131313131313131313131313131313131313131313131313131313131),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
