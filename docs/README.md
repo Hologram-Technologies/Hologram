@@ -38,6 +38,7 @@ Each of these records one piece of work on the day it was done. Read the date an
 
 - [AGENTS-MCP.md](AGENTS-MCP.md): how outside agents connect, over MCP (Model Context Protocol)
 - [AGENTS-INSIDE.md](AGENTS-INSIDE.md): agents working inside Hologram
+- [TOGETHER.md](TOGETHER.md): more than one person or agent in one thing, a design; its rules and a stress trial are in [prototypes/together](prototypes/together/README.md)
 - [ONE-Q.md](ONE-Q.md): making Q one agent everywhere
 - [Q-HARNESS.md](Q-HARNESS.md): Q's plugins, skills and helpers
 - [Q-COMPUTE.md](Q-COMPUTE.md): Q's speed and reuse of results
