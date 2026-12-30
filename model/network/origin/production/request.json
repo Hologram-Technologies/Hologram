@@ -1,0 +1,83 @@
+{
+  "spec": "lexlean/production-request/2",
+  "roots": [
+    {
+      "package": {
+        "name": "base32",
+        "version": "0.1.0"
+      },
+      "root": "HologramOrigin.Origin.base32",
+      "targets": [
+        {
+          "id": "js-std",
+          "digest": "blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "domain_of",
+        "version": "0.1.0"
+      },
+      "root": "HologramOrigin.Origin.domainOf",
+      "targets": [
+        {
+          "id": "js-std",
+          "digest": "blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "from_base32",
+        "version": "0.1.0"
+      },
+      "root": "HologramOrigin.Origin.fromBase32",
+      "targets": [
+        {
+          "id": "js-std",
+          "digest": "blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "host_of",
+        "version": "0.1.0"
+      },
+      "root": "HologramOrigin.Origin.hostOf",
+      "targets": [
+        {
+          "id": "js-std",
+          "digest": "blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "label_of_host",
+        "version": "0.1.0"
+      },
+      "root": "HologramOrigin.Origin.labelOfHost",
+      "targets": [
+        {
+          "id": "js-std",
+          "digest": "blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "place_of",
+        "version": "0.1.0"
+      },
+      "root": "HologramOrigin.Origin.placeOf",
+      "targets": [
+        {
+          "id": "js-std",
+          "digest": "blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef"
+        }
+      ]
+    }
+  ]
+}

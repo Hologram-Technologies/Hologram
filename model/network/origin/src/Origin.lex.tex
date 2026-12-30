@@ -1,0 +1,402 @@
+\begin{lexlean}{Origin}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{name: alphabet, parameters: [], result: Bytes, body: 0x6162636465666768696a6b6c6d6e6f707172737475767778797a323334353637, executable: true}
+
+definition{name: hexAlphabet, parameters: [], result: Bytes, body: 0x30313233343536373839616263646566, executable: true}
+
+definition{name: labelPrefix, parameters: [], result: Bytes, body: 0x626c616b65333a, executable: true}
+
+definition{name: okTag, parameters: [], result: Bytes, body: 0x00, executable: true}
+
+definition{name: noneTag, parameters: [], result: Bytes, body: 0x01, executable: true}
+
+definition{name: refuseTag, parameters: [], result: Bytes, body: 0x02, executable: true}
+
+definition{
+  name: byteNat,
+  parameters: [input : Bytes, position : Nat],
+  result: Nat,
+  body: (match (prim index input position : (Option UInt8))
+    | Option.none => 256
+    | Option.some b => (prim to_nat b : Nat)),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sliceOr,
+  parameters: [input : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice input start count : (Option Bytes))
+    | Option.some piece => piece
+    | Option.none => 0x),
+  executable: true,
+}
+
+definition{
+  name: pick,
+  parameters: [table : Bytes, value : Nat],
+  result: Bytes,
+  body: (sliceOr table value 1),
+  executable: true,
+}
+
+definition{
+  name: pow2,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (if (n =? 0) then 1 else (if (n =? 1) then 2 else (if (n =? 2) then 4 else (if (n =? 3) then 8 else (if (n =? 4) then 16 else (if (n =? 5) then 32 else (if (n =? 6) then 64 else (if (n =? 7) then 128 else (if (n =? 8) then 256 else (if (n =? 9) then 512 else (if (n =? 10) then 1024 else (if (n =? 11) then 2048 else (if (n =? 12) then 4096 else 0))))))))))))),
+  executable: true,
+}
+
+definition{
+  name: fiveBits,
+  parameters: [value : Nat, bits : Nat],
+  result: Nat,
+  body: (prim remainder (prim quotient value (pow2 (prim subtract bits 5 : Nat)) 0 : Nat) 32 0 : Nat),
+  executable: true,
+}
+
+definition{
+  name: drainStep,
+  parameters: [state : (Nat * (Nat * Bytes))],
+  result: (Option (Nat * (Nat * Bytes))),
+  body: (let value : Nat := (first state); (let bits : Nat := (first (second state)); (let out : Bytes := (second (second state)); (if (5 <=? bits) then (ctor Option.some [(Nat * (Nat * Bytes))] (value, ((prim subtract bits 5 : Nat), (prim append out (pick (alphabet) (fiveBits value bits)) : Bytes)))) else (ctor Option.none [(Nat * (Nat * Bytes))]))))),
+  executable: true,
+}
+
+definition{
+  name: drain,
+  parameters: [value : Nat, bits : Nat, out : Bytes],
+  result: (Nat * Bytes),
+  body: (let held : (Nat * (Nat * Bytes)) := (first (prim iterate_until (fun (state : (Nat * (Nat * Bytes))) => (drainStep state)) 3 (value, (bits, out)) : ((Nat * (Nat * Bytes)) * Bool))); ((first (second held)), (second (second held)))),
+  executable: true,
+}
+
+definition{
+  name: encodeStep,
+  parameters: [input : Bytes, state : (Nat * (Nat * (Nat * Bytes)))],
+  result: (Option (Nat * (Nat * (Nat * Bytes)))),
+  body: (let position : Nat := (first state); (match (prim index input position : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * (Nat * (Nat * Bytes)))])
+    | Option.some b => (let value : Nat := ((prim multiply (first (second state)) 256 : Nat) + (prim to_nat b : Nat)); (let bits : Nat := ((first (second (second state))) + 8); (let drained : (Nat * Bytes) := (drain value bits (second (second (second state)))); (let kept : Nat := (if ((first drained) =? 0) then 0 else (prim remainder value (pow2 (first drained)) 0 : Nat)); (ctor Option.some [(Nat * (Nat * (Nat * Bytes)))] ((position + 1), (kept, drained))))))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: finishEncode,
+  parameters: [value : Nat, bits : Nat, out : Bytes],
+  result: Bytes,
+  body: (if (bits =? 0) then out else (prim append out (pick (alphabet) (prim remainder (prim multiply value (pow2 (prim subtract 5 bits : Nat)) : Nat) 32 0 : Nat)) : Bytes)),
+  executable: true,
+}
+
+definition{
+  name: base32,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (let total : Nat := (prim length input : Nat); (let held : (Nat * (Nat * (Nat * Bytes))) := (first (prim iterate_until (fun [input] (state : (Nat * (Nat * (Nat * Bytes)))) => (encodeStep input state)) total (0, (0, (0, 0x))) : ((Nat * (Nat * (Nat * Bytes))) * Bool))); (finishEncode (first (second held)) (first (second (second held))) (second (second (second held)))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [js-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: alphaIndex,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if ((97 <=? code) && (code <=? 122)) then (prim subtract code 97 : Nat) else (if ((50 <=? code) && (code <=? 55)) then (prim subtract code 24 : Nat) else 32)),
+  executable: true,
+}
+
+definition{name: allBytes, parameters: [], result: Bytes, body: 0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff, executable: true}
+
+definition{
+  name: decodeGood,
+  parameters: [position : Nat, value : Nat, bits : Nat, out : Bytes, idx : Nat],
+  result: (Nat * (Nat * (Nat * (Bytes * Bool)))),
+  body: (let value2 : Nat := ((prim multiply value 32 : Nat) + idx); (let bits2 : Nat := (bits + 5); (if (8 <=? bits2) then (let bits3 : Nat := (prim subtract bits2 8 : Nat); (let byte : Nat := (prim remainder (prim quotient value2 (pow2 bits3) 0 : Nat) 256 0 : Nat); (let kept : Nat := (if (bits3 =? 0) then 0 else (prim remainder value2 (pow2 bits3) 0 : Nat)); ((position + 1), (kept, (bits3, ((prim append out (pick (allBytes) byte) : Bytes), true))))))) else ((position + 1), (value2, (bits2, (out, true))))))),
+  executable: true
+}
+
+definition{
+  name: decodeStep,
+  parameters: [input : Bytes, state : (Nat * (Nat * (Nat * (Bytes * Bool))))],
+  result: (Option (Nat * (Nat * (Nat * (Bytes * Bool))))),
+  body: (let position : Nat := (first state); (let value : Nat := (first (second state)); (let bits : Nat := (first (second (second state))); (let out : Bytes := (first (second (second (second state)))); (let good : Bool := (second (second (second (second state)))); (match (prim index input position : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * (Nat * (Nat * (Bytes * Bool))))])
+    | Option.some b => (let idx : Nat := (alphaIndex (prim to_nat b : Nat)); (if ((not good) || (32 <=? idx)) then (ctor Option.some [(Nat * (Nat * (Nat * (Bytes * Bool))))] ((position + 1), (value, (bits, (out, false))))) else (ctor Option.some [(Nat * (Nat * (Nat * (Bytes * Bool))))] (decodeGood position value bits out idx)))))))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: leftoverZero,
+  parameters: [value : Nat, bits : Nat],
+  result: Bool,
+  body: (if (bits =? 0) then true else ((prim remainder value (pow2 bits) 0 : Nat) =? 0)),
+  executable: true,
+}
+
+definition{
+  name: fromBase32,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (let total : Nat := (prim length input : Nat); (let held : (Nat * (Nat * (Nat * (Bytes * Bool)))) := (first (prim iterate_until (fun [input] (state : (Nat * (Nat * (Nat * (Bytes * Bool))))) => (decodeStep input state)) total (0, (0, (0, (0x, true)))) : ((Nat * (Nat * (Nat * (Bytes * Bool)))) * Bool))); (let value : Nat := (first (second held)); (let bits : Nat := (first (second (second held))); (let out : Bytes := (first (second (second (second held)))); (let good : Bool := (second (second (second (second held)))); (if (good && (leftoverZero value bits)) then (prim append (okTag) out : Bytes) else (noneTag)))))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [js-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lowerByte,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if ((65 <=? code) && (code <=? 90)) then (code + 32) else code),
+  executable: true,
+}
+
+definition{
+  name: lowerStep,
+  parameters: [input : Bytes, state : (Nat * Bytes)],
+  result: (Option (Nat * Bytes)),
+  body: (let position : Nat := (first state); (match (prim index input position : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * Bytes)])
+    | Option.some b => (ctor Option.some [(Nat * Bytes)] ((position + 1), (prim append (second state) (pick (allBytes) (lowerByte (prim to_nat b : Nat))) : Bytes))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: asciiLower,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (second (first (prim iterate_until (fun [input] (state : (Nat * Bytes)) => (lowerStep input state)) (prim length input : Nat) (0, 0x) : ((Nat * Bytes) * Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: isAlnum,
+  parameters: [code : Nat],
+  result: Bool,
+  body: (((97 <=? code) && (code <=? 122)) || ((48 <=? code) && (code <=? 57))),
+  executable: true,
+}
+
+definition{
+  name: isLabelChar,
+  parameters: [code : Nat],
+  result: Bool,
+  body: ((isAlnum code) || (code =? 45)),
+  executable: true,
+}
+
+definition{
+  name: labelStep,
+  parameters: [input : Bytes, state : (Nat * (Nat * (Nat * (Nat * Bool))))],
+  result: (Option (Nat * (Nat * (Nat * (Nat * Bool))))),
+  body: (let position : Nat := (first state); (let start : Nat := (first (second state)); (let last : Nat := (first (second (second state))); (let size : Nat := (first (second (second (second state)))); (let good : Bool := (second (second (second (second state)))); (match (prim index input position : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * (Nat * (Nat * (Nat * Bool))))])
+    | Option.some b => (let code : Nat := (prim to_nat b : Nat); (if (code =? 46) then (let labelOk : Bool := (good && ((1 <=? size) && ((size <=? 63) && ((isAlnum (byteNat input start)) && (isAlnum last))))); (ctor Option.some [(Nat * (Nat * (Nat * (Nat * Bool))))] ((position + 1), ((position + 1), (0, (0, labelOk)))))) else (let nextSize : Nat := (size + 1); (let nextGood : Bool := (good && ((isLabelChar code) && (nextSize <=? 63))); (ctor Option.some [(Nat * (Nat * (Nat * (Nat * Bool))))] ((position + 1), (start, (code, (nextSize, nextGood))))))))))))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: domainOk,
+  parameters: [input : Bytes],
+  result: Bool,
+  body: (let total : Nat := (prim length input : Nat); (if ((total =? 0) || (190 <? total)) then false else (let held : (Nat * (Nat * (Nat * (Nat * Bool)))) := (first (prim iterate_until (fun [input] (state : (Nat * (Nat * (Nat * (Nat * Bool))))) => (labelStep input state)) total (0, (0, (0, (0, true)))) : ((Nat * (Nat * (Nat * (Nat * Bool)))) * Bool))); (let start : Nat := (first (second held)); (let last : Nat := (first (second (second held))); (let size : Nat := (first (second (second (second held)))); (let good : Bool := (second (second (second (second held)))); (good && ((1 <=? size) && ((size <=? 63) && ((isAlnum (byteNat input start)) && (isAlnum last)))))))))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: domainOf,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (let name : Bytes := (asciiLower input); (if (domainOk name) then (prim append (okTag) name : Bytes) else (prim append (refuseTag) 0x6f726967696e2e646f6d61696e : Bytes))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [js-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hexValue,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if ((48 <=? code) && (code <=? 57)) then (prim subtract code 48 : Nat) else (if ((97 <=? code) && (code <=? 102)) then (prim subtract code 87 : Nat) else 16)),
+  executable: true,
+}
+
+definition{
+  name: hexStep,
+  parameters: [input : Bytes, state : (Nat * (Bytes * Bool))],
+  result: (Option (Nat * (Bytes * Bool))),
+  body: (let position : Nat := (first state); (let out : Bytes := (first (second state)); (let good : Bool := (second (second state)); (match (prim index input position : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * (Bytes * Bool))])
+    | Option.some hi => (match (prim index input (position + 1) : (Option UInt8))
+      | Option.none => (ctor Option.some [(Nat * (Bytes * Bool))] ((position + 1), (out, false)))
+      | Option.some lo => (let hv : Nat := (hexValue (prim to_nat hi : Nat)); (let lv : Nat := (hexValue (prim to_nat lo : Nat)); (if ((not good) || ((16 <=? hv) || (16 <=? lv))) then (ctor Option.some [(Nat * (Bytes * Bool))] ((position + 2), (out, false))) else (ctor Option.some [(Nat * (Bytes * Bool))] ((position + 2), ((prim append out (pick (allBytes) ((prim multiply hv 16 : Nat) + lv)) : Bytes), true))))))))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: startsWith,
+  parameters: [input : Bytes, prefix : Bytes],
+  result: Bool,
+  body: (match (prim slice input 0 (prim length prefix : Nat) : (Option Bytes))
+    | Option.some head => (prim equal head prefix : Bool)
+    | Option.none => false),
+  executable: true
+}
+
+definition{
+  name: labelBytes,
+  parameters: [label : Bytes],
+  result: Bytes,
+  body: (if ((not ((prim length label : Nat) =? 71)) || (not (startsWith label (labelPrefix)))) then (noneTag) else (let hex : Bytes := (sliceOr label 7 64); (let held : (Nat * (Bytes * Bool)) := (first (prim iterate_until (fun [hex] (state : (Nat * (Bytes * Bool))) => (hexStep hex state)) 32 (0, (0x, true)) : ((Nat * (Bytes * Bool)) * Bool))); (if ((second (second held)) && ((prim length (first (second held)) : Nat) =? 32)) then (prim append (okTag) (first (second held)) : Bytes) else (noneTag))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hostOf,
+  parameters: [label : Bytes, domain : Bytes],
+  result: Bytes,
+  body: (let raw : Bytes := (labelBytes label); (if (not ((byteNat raw 0) =? 0)) then (prim append (refuseTag) 0x6f726967696e2e6c6162656c : Bytes) else (let named : Bytes := (domainOf domain); (if (not ((byteNat named 0) =? 0)) then named else (prim append (okTag) (prim append (base32 (sliceOr raw 1 32)) (prim append 0x2e (sliceOr named 1 (prim subtract (prim length named : Nat) 1 : Nat)) : Bytes) : Bytes) : Bytes))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [js-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hexByte,
+  parameters: [byte : Nat],
+  result: Bytes,
+  body: (prim append (pick (hexAlphabet) (prim quotient byte 16 0 : Nat)) (pick (hexAlphabet) (prim remainder byte 16 0 : Nat)) : Bytes),
+  executable: true,
+}
+
+definition{
+  name: hexStepOut,
+  parameters: [input : Bytes, state : (Nat * Bytes)],
+  result: (Option (Nat * Bytes)),
+  body: (let position : Nat := (first state); (match (prim index input position : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * Bytes)])
+    | Option.some b => (ctor Option.some [(Nat * Bytes)] ((position + 1), (prim append (second state) (hexByte (prim to_nat b : Nat)) : Bytes))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: toHex,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (second (first (prim iterate_until (fun [input] (state : (Nat * Bytes)) => (hexStepOut input state)) (prim length input : Nat) (0, 0x) : ((Nat * Bytes) * Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: endsWith,
+  parameters: [input : Bytes, suffix : Bytes],
+  result: Bool,
+  body: (let total : Nat := (prim length input : Nat); (let size : Nat := (prim length suffix : Nat); (if (size <=? total) then (match (prim slice input (prim subtract total size : Nat) size : (Option Bytes))
+    | Option.some tail => (prim equal tail suffix : Bool)
+    | Option.none => false) else false))),
+  executable: true
+}
+
+definition{
+  name: labelOfHost,
+  parameters: [hostname : Bytes, domain : Bytes],
+  result: Bytes,
+  body: (let named : Bytes := (domainOf domain); (if (not ((byteNat named 0) =? 0)) then named else (let host : Bytes := (asciiLower hostname); (let suffix : Bytes := (prim append 0x2e (sliceOr named 1 (prim subtract (prim length named : Nat) 1 : Nat)) : Bytes); (if (not (endsWith host suffix)) then (noneTag) else (let name : Bytes := (sliceOr host 0 (prim subtract (prim length host : Nat) (prim length suffix : Nat) : Nat)); (if (not ((prim length name : Nat) =? 52)) then (noneTag) else (let decoded : Bytes := (fromBase32 name); (if ((not ((byteNat decoded 0) =? 0)) || (not ((prim length decoded : Nat) =? 33))) then (noneTag) else (prim append (okTag) (prim append (labelPrefix) (toHex (sliceOr decoded 1 32)) : Bytes) : Bytes)))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [js-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: findByte,
+  parameters: [input : Bytes, code : Nat, start : Nat],
+  result: Nat,
+  body: (first (prim iterate_until (fun [code, input] (position : Nat) => (match (prim index input position : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (if ((prim to_nat b : Nat) =? code) then (ctor Option.none [Nat]) else (ctor Option.some [Nat] (position + 1))))) (prim length input : Nat) start : (Nat * Bool))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hostEnd,
+  parameters: [input : Bytes, start : Nat],
+  result: Nat,
+  body: (first (prim iterate_until (fun [input] (position : Nat) => (let code : Nat := (byteNat input position); (if ((code =? 256) || ((code =? 58) || ((code =? 47) || ((code =? 63) || (code =? 35))))) then (ctor Option.none [Nat]) else (ctor Option.some [Nat] (position + 1))))) (prim length input : Nat) start : (Nat * Bool))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: schemeEnd,
+  parameters: [input : Bytes],
+  result: Nat,
+  body: (findByte input 58 0),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: authorityStart,
+  parameters: [input : Bytes],
+  result: Nat,
+  body: (let colon : Nat := (schemeEnd input); (if ((colon =? (prim length input : Nat)) || ((not ((byteNat input (colon + 1)) =? 47)) || (not ((byteNat input (colon + 2)) =? 47)))) then (prim length input : Nat) else (colon + 3))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hostStart,
+  parameters: [input : Bytes],
+  result: Nat,
+  body: (let start : Nat := (authorityStart input); (let stop : Nat := (hostEnd input start); (let at : Nat := (findByte (sliceOr input start (prim subtract stop start : Nat)) 64 0); (if (at =? (prim subtract stop start : Nat)) then start else ((start + at) + 1))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hostnameOf,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (let start : Nat := (hostStart input); (asciiLower (sliceOr input start (prim subtract (hostEnd input start) start : Nat)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: replaceHost,
+  parameters: [input : Bytes, host : Bytes],
+  result: Bytes,
+  body: (let start : Nat := (hostStart input); (let stop : Nat := (hostEnd input start); (prim append (sliceOr input 0 start) (prim append host (sliceOr input stop (prim subtract (prim length input : Nat) stop : Nat)) : Bytes) : Bytes))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: placeOf,
+  parameters: [here : Bytes, label : Bytes, domain : Bytes],
+  result: Bytes,
+  body: (if ((prim length domain : Nat) =? 0) then (noneTag) else (let host : Bytes := (hostOf label domain); (if (not ((byteNat host 0) =? 0)) then host else (if ((authorityStart here) =? (prim length here : Nat)) then (prim append (refuseTag) 0x6f726967696e2e75726c : Bytes) else (let want : Bytes := (sliceOr host 1 (prim subtract (prim length host : Nat) 1 : Nat)); (if (prim equal (hostnameOf here) want : Bool) then (noneTag) else (prim append (okTag) (replaceHost here want) : Bytes))))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [js-std]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
