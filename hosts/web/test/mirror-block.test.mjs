@@ -3,13 +3,26 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { AD_HOSTS, REQUEST, patternsFor, requestKind, stopRequest } from "../mirror-block.mjs";
+import { AD_HOSTS, LIST, REQUEST, patternsFor, requestKind, stopRequest } from "../mirror-block.mjs";
 
 const model = readFileSync(new URL("../../../model/network/browser/app/src/MirrorBlock.lex.tex", import.meta.url), "utf8");
 const bodyOf = (name) => model.match(new RegExp(`name: ${name},[\\s\\S]*?body: (.*),\\n`))?.[1];
 
-test("the model's body is the one this rule replays", () => {
+test("the model's body is the one this list looks up", () => {
   assert.equal(bodyOf("stopRequest"), "(if ((on =? 1) && ((allowed =? 0) && (kind =? 1))) then 1 else 0)");
+});
+
+test("the page's list is the proved file, byte for byte", () => {
+  assert.equal(LIST, readFileSync(new URL("../mirror-block.answers", import.meta.url), "utf8"));
+});
+
+test("what is not three whole numbers from 0 up still answers as it did", () => {
+  for (const bad of [undefined, null, true, false, "1", "0", 1.5, NaN, Infinity, -1]) {
+    assert.equal(stopRequest(bad, 1, 0), 0);
+    assert.equal(stopRequest(1, bad, 0), 0);
+    assert.equal(stopRequest(1, 1, bad), 0);
+  }
+  assert.equal(stopRequest(1, 1, -0), 1);
 });
 
 test("the proved sentences hold for the rule", () => {

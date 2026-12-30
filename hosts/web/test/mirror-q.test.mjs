@@ -2,13 +2,26 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import test from "node:test";
-import { BUTTON, buttonKind, matchLinks, outlineOf, pressConsent } from "../mirror-q.mjs";
+import { BUTTON, LIST, buttonKind, matchLinks, outlineOf, pressConsent } from "../mirror-q.mjs";
 
 const model = readFileSync(new URL("../../../model/network/browser/app/src/MirrorConsent.lex.tex", import.meta.url), "utf8");
 const bodyOf = (name) => model.match(new RegExp(`name: ${name},[\\s\\S]*?body: (.*),\\n`))?.[1];
 
-test("the consent model's body is the one replayed", () => {
+test("the consent model's body is the one this list looks up", () => {
   assert.equal(bodyOf("pressConsent"), "(if ((on =? 1) && ((inBanner =? 1) && (kind =? 0))) then 1 else 0)");
+});
+
+test("the page's consent list is the proved file, byte for byte", () => {
+  assert.equal(LIST, readFileSync(new URL("../mirror-consent.answers", import.meta.url), "utf8"));
+});
+
+test("what is not three whole numbers from 0 up still answers as it did", () => {
+  for (const bad of [undefined, null, true, false, "1", "0", 1.5, NaN, Infinity, -1]) {
+    assert.equal(pressConsent(bad, 1, 1), 0);
+    assert.equal(pressConsent(0, bad, 1), 0);
+    assert.equal(pressConsent(0, 1, bad), 0);
+  }
+  assert.equal(pressConsent(-0, 1, 1), 1);
 });
 
 test("the consent model's proved sentences hold", () => {

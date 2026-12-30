@@ -1,7 +1,10 @@
 // mirror-q.mjs: rules for Q on the open web, with no language model. Each takes plain text and gives a decision a test
 // can check: which link or button a person's words name (matchLinks), what a consent banner's button does
-// (buttonKind, with pressConsent replaying the LexLean model browser/app/src/MirrorConsent.lex.tex), and a page as
-// parts and a brief made of each part's first sentence (outlineOf).
+// (buttonKind), and a page as parts and a brief made of each part's first sentence (outlineOf).
+// pressConsent is not written here: LIST is the complete list of answers of MirrorConsent.lex.tex, and openAnswers
+// reads it. LIST is the text of mirror-consent.answers, which Lean proves is the model's. A request the reader
+// refuses is left, as it was. buttonKind classifies words and is left as it is.
+import { openAnswers } from "./browser-act.mjs";
 
 /** Words as compared: lower case, letters and digits only, single spaces. */
 export const wordsOf = (s) => String(s ?? "").toLowerCase().normalize("NFKD").replace(/[̀-ͯ]/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
@@ -47,9 +50,13 @@ export function buttonKind(text) {
   return BUTTON.other;
 }
 
+export const LIST = "3 2 2\n000010000000000000000000000000000000";
+const pressListed = openAnswers(LIST);
+
 /** The model's pressConsent: 1 press it, 0 leave it. */
 export function pressConsent(kind, on, inBanner) {
-  return on === 1 && inBanner === 1 && kind === BUTTON.decline ? 1 : 0;
+  try { return pressListed(kind, on, inBanner); }
+  catch { return 0; }
 }
 
 /** Whether an element's own names say it is a consent banner. */
