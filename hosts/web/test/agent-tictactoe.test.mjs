@@ -99,7 +99,9 @@ test("1.16: an agent builds a tic-tac-toe app whose moves are proved legal, fail
     assert.deepEqual([by.w1.result.error, by.w2.result.error], ["agent.source", "agent.source"]);
     for (const path of REGISTERS) assert.ok(read(path).endsWith("# registered by the person\n") && read(path) !== registers[path], path);
     assert.notEqual(by.b1.result.status, 0, "the broken model does not build");
-    assert.ok(by.b1.result.report.diagnostics.some((d) => d.code === "proof.rejected"), JSON.stringify(by.b1.result.report.diagnostics));
+    // 0.11.21 checks the examples before Lean's kernel: a taken square answered legal disagrees with the vector, so the
+    // build stops at build.vectors and the theorem is not judged.
+    assert.ok(by.b1.result.report.diagnostics.some((d) => d.code === "build.vectors" && /....X....4/.test(d.message) && /illegal/.test(d.message) && /legal/.test(d.message)), JSON.stringify(by.b1.result.report.diagnostics));
     assert.equal(by.b2.result.status, 0, JSON.stringify(by.b2.result.report?.diagnostics));
     assert.equal(by.b2.result.report.summary.theoremsVerified, 1);
     assert.deepEqual([by.b2.result.report.summary.vectorsPassed, by.b2.result.report.summary.vectorsTotal], [2, 2]);
@@ -110,7 +112,7 @@ test("1.16: an agent builds a tic-tac-toe app whose moves are proved legal, fail
     assert.match(by.r1.result.output, /illegal/);
     assert.match(by.r2.result.output, /(^|[^l])legal/);
     // The model saw the refusal: the build's diagnostics went back to it as the tool's result.
-    assert.ok(JSON.stringify(prompts[2]).includes("proof.rejected"), "the failure reached the model");
+    assert.ok(JSON.stringify(prompts[2]).includes("build.vectors"), "the failure reached the model");
     assert.equal(live.fs.exists("/workspace/app"), false, "the live tree never saw any of it");
 
     // The holo is npx's: the same files on disk, built by the pinned release.

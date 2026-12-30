@@ -70,7 +70,8 @@ test("2.10: of three candidates, only the one whose own check passed is verified
     const ms = performance.now() - t0;
     assert.deepEqual(ranked.map((r) => [r.id, r.claim]), [["good", "verified"], ["good-again", "verified"], ["broken", "failed"], ["garbled", "failed"]], JSON.stringify(ranked.map((r) => [r.id, r.report?.error ?? r.report?.diagnostics?.map((d) => d.code + ": " + String(d.message).slice(0, 120))])));
     assert.equal(checks, 3, "two candidates with one tree are checked once");
-    assert.ok(ranked[2].report.diagnostics.some((d) => d.code === "proof.rejected"));
+    // 0.11.21 refuses the broken rule at the vector that a taken square answers legal, before the theorem is judged.
+    assert.ok(ranked[2].report.diagnostics.some((d) => d.code === "build.vectors" && /....X....4/.test(d.message)), JSON.stringify(ranked[2].report.diagnostics));
     // A badge shown against another tree is never verified, though the verdict passed.
     assert.equal(await claimOf(kernels, { shown: ranked[2].tree, verdict: ranked[0].verdict, pinned: TOOLCHAIN.label }), "unverified");
     assert.equal(await claimOf(kernels, { shown: ranked[0].tree, verdict: { ...ranked[0].verdict, toolchain: "blake3:" + "0".repeat(64) }, pinned: TOOLCHAIN.label }), "unverified", "another toolchain's verdict");
