@@ -10,6 +10,8 @@ into the product, and nothing in the product reads these rules. The design is [.
   what comes back on a pass. Two of its rules are also given as whole tables (64 and 32 cases).
 - `VERDICTS.md`: what Lean's kernel said about those rules, and about a copy with one planted fault.
 - `stress-result-2026-12-30.json`: the result of the stress trial, as the trial printed it.
+- `stress-result-2-with-q-apps-models-2026-12-30.json`: the second form of the trial, the same day: every earlier check again, and Q's rule for
+  every act, apps as trees of blocks, and questions to stand-in models.
 
 ## Where it stands
 
@@ -17,6 +19,10 @@ into the product, and nothing in the product reads these rules. The design is [.
   author's PC on 30 December 2026. Not run in this repository's CI.
 - **Tested:** the stress trial, once on the finished files: up to seven windows in one browser on one PC, made-up
   data, keys that live in a window's memory. Every check in it passed. Its figures are measurements, not proofs.
+- **Written, not judged:** Q's rule for every act (thirteen claims and a table of 256 answers) and four claims on blocks are
+  written in a draft of the model. Lean has not judged the draft, so it is not in this folder and nothing about Q or blocks
+  is called proved. The second trial read Q's answers from that draft.
+- **Stand-ins:** the models in the second trial are two fixed rules. No real model ran and no provider was called.
 - **Not here:** the trial's own files. They are hand-written JavaScript, and GOVERNANCE.md rule G1 refuses a new
   hand-written running-code file, so the trial can't be run again from this repository.
 - **Not proved, and not claimed:** that a signature can't be forged or a key guessed (properties of the ciphers);
