@@ -118,10 +118,9 @@ jobs:
           test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_fetch_bytes/src/lib.rs"
           test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_label/src/lib.rs"
           test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_well_formed/src/lib.rs"
-      - name: Build the generated command and the measurement harness
+      - name: Build the generated command
         run: |
           cargo build --release --manifest-path model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/Cargo.toml
-          cargo build --release --manifest-path model/compute/tensor/kernel-trial/measure/Cargo.toml
       - name: Official BLAKE3 vectors, refusals, two writers, killed write
         run: |
           set -euo pipefail
@@ -160,115 +159,9 @@ jobs:
           printf 'partial' > "$tmp/killed/.tmpdead"
           "$bin" fetch "$tmp/killed" blake3:edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb && fail=1 || true
           test "$fail" -eq 0
-      - name: Measure hash, fetch, size and memory
-        run: |
-          set -euo pipefail
-          measure=model/compute/tensor/kernel-trial/measure/target/release/kernel_trial_measure
-          [ -f "$measure.exe" ] && measure="$measure.exe"
-          bin=model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/target/release/hologram_kernel_command
-          [ -f "$bin.exe" ] && bin="$bin.exe"
-          tmp=$(mktemp -d)
-          log="$GITHUB_WORKSPACE/kernel-trial-measure-${{ matrix.os }}.txt"
-          # cygpath is set before the pipe: a brace group piped to tee cannot export variables.
-          pytmp="$tmp"
-          pybin="$bin"
-          if command -v cygpath >/dev/null; then
-            pytmp=$(cygpath -w "$tmp")
-            pybin=$(cygpath -w "$bin")
-          fi
-          {
-          echo "runner $RUNNER_OS"
-          for spec in 1024:1k 1048576:1m 59768832:57m 67108864:64m; do
-            n=${spec%%:*}; name=${spec##*:}
-            python -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/$name"
-            "$measure" "$name" "$tmp/$name" 8
-          done
-          python - <<PY
-          import os, subprocess, time
-          bin=r"$pybin"
-          tmp=r"$pytmp"
-          open(os.path.join(tmp,"empty"),"wb").write(b"")
-          def timed(path):
-              xs=[]
-              for _ in range(8):
-                  t=time.perf_counter()
-                  subprocess.check_output([bin,"hash",path])
-                  xs.append(time.perf_counter()-t)
-              xs.sort()
-              return xs
-          start=timed(os.path.join(tmp,"empty"))
-          print(f"process_start_empty_cli median={start[4]:.6f} min={start[0]:.6f} max={start[-1]:.6f}")
-          for name in ("1k","1m","57m","64m"):
-              xs=timed(os.path.join(tmp,name))
-              print(f"cli_hash_{name} median={xs[4]:.6f} min={xs[0]:.6f} max={xs[-1]:.6f}")
-          PY
-          } | tee "$log"
-          mkdir -p "$tmp/store"
-          for i in $(seq 1 1000); do
-            python -c "import sys; sys.stdout.buffer.write(bytes([($i + j) % 251 for j in range(64)]))" > "$tmp/store/src$i"
-            "$bin" record "$tmp/store" "$tmp/store/src$i" >/dev/null
-          done
-          pystore="$tmp/store"
-          if command -v cygpath >/dev/null; then
-            pystore=$(cygpath -w "$tmp/store")
-          fi
-          python - <<PY
-          import os, subprocess, time, statistics
-          bin=r"$pybin"
-          store=r"$pystore"
-          ks=[]
-          for i in range(1,1001):
-              src=os.path.join(store, f"src{i}")
-              ks.append(subprocess.check_output([bin,"hash",src], text=True).strip())
-          times=[]
-          for run in range(8):
-              t=time.perf_counter()
-              order=range(1,1001) if run%2==0 else range(1000,0,-1)
-              for i,k in zip(order, ks if run%2==0 else list(reversed(ks))):
-                  subprocess.check_output([bin,"fetch",store,k])
-              times.append(time.perf_counter()-t)
-          times.sort()
-          print(f"fetch1000 median={times[4]:.6f} min={times[0]:.6f} max={times[-1]:.6f}")
-          PY
-          python -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range(67108864)))" > "$tmp/big"
-          "$bin" record "$tmp/store" "$tmp/big" >/dev/null
-          k=$("$bin" hash "$tmp/big" | tr -d '\r\n')
-          python - <<PY
-          import subprocess, time
-          bin=r"$pybin"
-          store=r"$pystore"
-          k="$k"
-          times=[]
-          for run in range(8):
-              t=time.perf_counter()
-              subprocess.check_output([bin,"fetch",store,k])
-              times.append(time.perf_counter()-t)
-          times.sort()
-          print(f"fetch64m median={times[4]:.6f} min={times[0]:.6f} max={times[-1]:.6f}")
-          PY
-          ls -l "$bin" "$measure"
-          py64="$tmp/64m"
-          if command -v cygpath >/dev/null; then
-            py64=$(cygpath -w "$tmp/64m")
-          fi
-          python - <<PY
-          import os, subprocess, sys
-          bin=r"$pybin"
-          p=r"$py64"
-          # peak RSS of one generated 64 MiB hash, where the host reports it
-          if sys.platform.startswith("linux"):
-              subprocess.check_call(["/usr/bin/time","-f","maxrss_kb=%M", bin, "hash", p])
-          elif sys.platform=="darwin":
-              subprocess.check_call(["/usr/bin/time","-l", bin, "hash", p])
-          else:
-              print("memory: Windows runner reports size only in this job")
-          PY
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: kernel-trial-${{ matrix.os }}
           path: |
             model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/provenance.json
-            kernel-trial-measure-${{ matrix.os }}.txt
-            model/compute/tensor/kernel-trial/measure/src/main.rs
-            model/compute/tensor/kernel-trial/measure/Cargo.toml
