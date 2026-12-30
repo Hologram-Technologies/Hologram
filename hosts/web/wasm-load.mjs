@@ -20,7 +20,13 @@ async function bytesOf(url) {
   }
 }
 
-function bind(instance) {
+export async function loadModule(address, expected) {
+  const url = address instanceof URL ? address : new URL(address, import.meta.url);
+  const bytes = await bytesOf(url);
+  if (kappa(bytes) !== expected) refuse("wasm.altered", `${url.href} is not ${expected}`);
+  let instance;
+  try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
+  catch (error) { refuse("wasm.trap", error instanceof Error ? error.message : String(error)); }
   const exported = instance.exports;
   const memory = () => new Uint8Array(exported.memory.buffer);
   const put = (which, input) => {
@@ -43,44 +49,4 @@ function bind(instance) {
     }
   };
   return { put, take, call };
-}
-
-function hold(bytes, expected, href) {
-  if (kappa(bytes) !== expected) refuse("wasm.altered", `${href} is not ${expected}`);
-}
-
-/** The same checks as loadModule, for a classic script that cannot await. */
-export function loadModuleSync(address, expected) {
-  const url = address instanceof URL ? address : new URL(address, import.meta.url);
-  let bytes;
-  try {
-    if (url.protocol === "file:") {
-      const { readFileSync } = process.getBuiltinModule("node:fs");
-      const { fileURLToPath } = process.getBuiltinModule("node:url");
-      bytes = new Uint8Array(readFileSync(fileURLToPath(url)));
-    } else {
-      const request = new XMLHttpRequest();
-      request.open("GET", url.href, false);
-      request.overrideMimeType("text/plain; charset=x-user-defined");
-      request.send();
-      if (request.status !== 200 && request.status !== 0) refuse("wasm.missing", `${url.href} is not here`);
-      bytes = Uint8Array.from(request.responseText, (c) => c.charCodeAt(0) & 0xff);
-    }
-  } catch (error) {
-    if (error && error.code) throw error;
-    refuse("wasm.missing", `${url.href} is not here`);
-  }
-  hold(bytes, expected, url.href);
-  try { return bind(new WebAssembly.Instance(new WebAssembly.Module(bytes), {})); }
-  catch (error) { refuse("wasm.trap", error instanceof Error ? error.message : String(error)); }
-}
-
-export async function loadModule(address, expected) {
-  const url = address instanceof URL ? address : new URL(address, import.meta.url);
-  const bytes = await bytesOf(url);
-  hold(bytes, expected, url.href);
-  let instance;
-  try { ({ instance } = await WebAssembly.instantiate(bytes, {})); }
-  catch (error) { refuse("wasm.trap", error instanceof Error ? error.message : String(error)); }
-  return bind(instance);
 }

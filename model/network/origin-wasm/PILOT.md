@@ -1,12 +1,12 @@
 # Origin, source-kind, kappa-cid, mirror-block and mirror-draw, projected to WebAssembly
 
-The product modules `hosts/web/origin.mjs`, `hosts/web/source-kind.mjs`, `hosts/web/kappa-cid.mjs` and the tag and attribute classifiers in `hosts/web/mirror-draw.mjs` call one shared WebAssembly module, `hosts/web/origin.wasm`. The handwritten code they replace remains in git at `origin/main`. `mirror-block.mjs` stays handwritten: its adapter was longer than the file it replaced.
+The product modules `hosts/web/origin.mjs`, `hosts/web/source-kind.mjs` and the tag and attribute classifiers in `hosts/web/mirror-draw.mjs` call one shared WebAssembly module, `hosts/web/origin.wasm`. The handwritten code they replace remains in git at `origin/main`. `kappa-cid.mjs` stays handwritten: the classic mirror worker bundles it, and a synchronous loader path made `wasm-load.mjs` 86 lines. `mirror-block.mjs` stays handwritten: its adapter was longer than the file it replaced.
 
 ## What runs
 
 - `hosts/web/wasm-load.mjs` is the one hand-written loader the owner approved on 30 December 2026. It loads the module, holds the bytes to the expected blake3 address, copies bytes in and the answer out. Wrong bytes, a missing file, or a trap refuse. There is no fallback to the old code.
 - Each adapter maps strings, `null`, and throws. Unicode `toLowerCase` and the browser `URL` parser stay in `origin.mjs`, so callers keep the same answers.
-- `space.mjs` loads `origin.mjs` only when `origin.json` names a domain. `space-source.mjs` loads that adapter when a space name is first needed. `kappa-cid.mjs` loads the module synchronously, because the mirror worker is one classic script and cannot await.
+- `space.mjs` loads `origin.mjs` only when `origin.json` names a domain. `space-source.mjs` loads that adapter when a space name is first needed. The classic mirror worker does not load the module.
 
 ## Certificate
 
