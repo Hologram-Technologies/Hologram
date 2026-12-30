@@ -1,0 +1,75 @@
+{
+  "expect": {
+    "lock_kappa": "blake3:403be0e03e3257e437ddc71e7d9c8d97861a61c76f99503f386238df7a26e8a8",
+    "semantic_id": "blake3:19d08ba1c1be9816801cbd52f334f12080f2da068481ad051b652b21bf77cf32",
+    "source_id": "blake3:81f9a589dcd2d0c5566dcc7c3695201fb20fe960c19d7e48956bf82c2957cac3"
+  },
+  "roots": [
+    {
+      "package": {
+        "name": "hologram_kernel_command",
+        "version": "0.1.0"
+      },
+      "root": "HologramKernelTrial.Command.step",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "hologram_kernel_fetch_answer",
+        "version": "0.1.0"
+      },
+      "root": "HologramKernelTrial.Store.fetchAnswer",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "hologram_kernel_fetch_bytes",
+        "version": "0.1.0"
+      },
+      "root": "HologramKernelTrial.Store.fetchBytes",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "hologram_kernel_label",
+        "version": "0.1.0"
+      },
+      "root": "HologramKernelTrial.Store.labelOf",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": {
+        "name": "hologram_kernel_well_formed",
+        "version": "0.1.0"
+      },
+      "root": "HologramKernelTrial.Store.wellFormed",
+      "targets": [
+        {
+          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
+          "id": "rust-std"
+        }
+      ]
+    }
+  ],
+  "spec": "lexlean/production-request/2"
+}

@@ -1,0 +1,111 @@
+\begin{lexlean}{Proofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Store}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: breaks_bytes_are_answered_only_when_the_computed_k_equals_the_requested_one,
+  parameters: [formed : Nat, present : Nat, same : Nat],
+  result: Bool,
+  body: (((Store::fetchAnswer formed present same) =? 0) && (not (same =? 1))),
+  executable: true
+}
+
+theorem{
+  name: bytes_are_answered_only_when_the_computed_k_equals_the_requested_one,
+  parameters: [formed : Nat, present : Nat, same : Nat],
+  statement: ((breaks_bytes_are_answered_only_when_the_computed_k_equals_the_requested_one formed present same) = false),
+  proof: linear_arithmetic{definitions: [Store::fetchAnswer, breaks_bytes_are_answered_only_when_the_computed_k_equals_the_requested_one]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_malformed_k_is_refused,
+  parameters: [formed : Nat, present : Nat, same : Nat],
+  result: Bool,
+  body: ((not (formed =? 1)) && (not ((Store::fetchAnswer formed present same) =? 3))),
+  executable: true
+}
+
+theorem{
+  name: a_malformed_k_is_refused,
+  parameters: [formed : Nat, present : Nat, same : Nat],
+  statement: ((breaks_a_malformed_k_is_refused formed present same) = false),
+  proof: linear_arithmetic{definitions: [Store::fetchAnswer, breaks_a_malformed_k_is_refused]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_missing_object_is_refused,
+  parameters: [formed : Nat, same : Nat],
+  result: Bool,
+  body: ((formed =? 1) && (not ((Store::fetchAnswer formed 0 same) =? 1))),
+  executable: true
+}
+
+theorem{
+  name: a_missing_object_is_refused,
+  parameters: [formed : Nat, same : Nat],
+  statement: ((breaks_a_missing_object_is_refused formed same) = false),
+  proof: linear_arithmetic{definitions: [Store::fetchAnswer, breaks_a_missing_object_is_refused]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_changed_bytes_are_refused,
+  parameters: [formed : Nat, same : Nat],
+  result: Bool,
+  body: (((formed =? 1) && (not (same =? 1))) && (not ((Store::fetchAnswer formed 1 same) =? 2))),
+  executable: true
+}
+
+theorem{
+  name: changed_bytes_are_refused,
+  parameters: [formed : Nat, same : Nat],
+  statement: ((breaks_changed_bytes_are_refused formed same) = false),
+  proof: linear_arithmetic{definitions: [Store::fetchAnswer, breaks_changed_bytes_are_refused]},
+  axioms: [Classical.choice, Quot.sound, propext]
+}
+
+definition{
+  name: breaks_record_does_not_replace_different_bytes,
+  parameters: [held : Nat, same : Nat],
+  result: Bool,
+  body: (((held =? 1) && (not (same =? 1))) && ((not ((Store::recordAnswer held same) =? 4)) || (not ((Store::recordWrites held same) =? 0)))),
+  executable: true
+}
+
+theorem{
+  name: record_does_not_replace_different_bytes,
+  parameters: [held : Nat, same : Nat],
+  statement: ((breaks_record_does_not_replace_different_bytes held same) = false),
+  proof: linear_arithmetic{definitions: [Store::recordAnswer, Store::recordWrites, breaks_record_does_not_replace_different_bytes]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: matching_bytes_are_answered,
+  parameters: [],
+  statement: ((Store::fetchAnswer 1 1 1) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_empty_k_is_malformed,
+  parameters: [],
+  statement: ((Store::wellFormed 0x) = false),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: fetch_of_bytes_uses_the_store_rule,
+  parameters: [k : Bytes, present : Bool, bytes : Bytes],
+  statement: ((Store::fetchBytes k present bytes) = (Store::fetchAnswer (Store::flag (Store::wellFormed k)) (Store::flag present) (Store::flag (Store::matches k bytes)))),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

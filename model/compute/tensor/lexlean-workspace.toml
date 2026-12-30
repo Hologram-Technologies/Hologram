@@ -1,2 +1,3 @@
 spec = "lexlean/workspace/1"
-members = ["model", "std"]
+members = ["kernel-trial", "model", "std"]
+

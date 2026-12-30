@@ -1,0 +1,221 @@
+# Trial only: LexLean 0.4.7 projects the folder-store model to certified rust-std, the committed crates must be those
+# bytes, the generated command is tested, and BLAKE3 / fetch are measured on Linux, Windows and macOS.
+name: kernel-trial
+
+on:
+  pull_request:
+    paths:
+      - "model/compute/tensor/kernel-trial/**"
+      - "model/compute/tensor/std/**"
+      - "model/compute/tensor/lexlean-workspace.toml"
+      - "model/network/hub/app/src/Kappa/KernelHead.lex.tex"
+      - ".github/workflows/kernel-trial.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  LEXLEAN_SHA256_LINUX: 3d9b0e150a212f6239d13a0dcc540f9157e91dbd1063047c65b08e4134baa0ea
+  RUST_TOOLCHAIN: 1.97.1
+
+jobs:
+  trial:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, windows-2022, macos-14]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 180
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          rustc --version
+      - name: Lean and LexLean 0.4.7
+        run: |
+          dir=$(mktemp -d)
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            curl -fsSL -o "$dir/elan.zip" https://github.com/leanprover/elan/releases/download/v4.2.4/elan-x86_64-pc-windows-msvc.zip
+            unzip -q "$dir/elan.zip" -d "$dir"
+            "$dir/elan-init.exe" -y --no-modify-path --default-toolchain none
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            arch=$(uname -m)
+            if [ "$arch" = "arm64" ]; then
+              curl -fsSL -o "$dir/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.2.4/elan-aarch64-apple-darwin.tar.gz
+            else
+              curl -fsSL -o "$dir/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.2.4/elan-x86_64-apple-darwin.tar.gz
+            fi
+            tar -xzf "$dir/elan.tar.gz" -C "$dir"
+            "$dir/elan-init" -y --no-modify-path --default-toolchain none
+          else
+            curl -fsSL -o "$dir/elan.tar.gz" https://github.com/leanprover/elan/releases/download/v4.2.4/elan-x86_64-unknown-linux-gnu.tar.gz
+            echo "42b94d4244e8353142c456ec0e4ca6528fd898a6c604d4059f494e706e431f63  $dir/elan.tar.gz" | sha256sum --check --strict -
+            tar -xzf "$dir/elan.tar.gz" -C "$dir"
+            "$dir/elan-init" -y --no-modify-path --default-toolchain none
+          fi
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.32.2
+          base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.7
+          mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
+          curl -fsSLO "$base/lexlean-0.4.7-binaries.tar.gz"
+          echo "7b13245ab3ea6f4f30734e67aa062017d388028a902cb04d6b138ec7154dd90d  lexlean-0.4.7-binaries.tar.gz" | sha256sum --check --strict -
+          tar xzf lexlean-0.4.7-binaries.tar.gz
+          if [ "$RUNNER_OS" = "Windows" ]; then
+            bin=$(find . -type f -name lexlean.exe | head -1)
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            arch=$(uname -m)
+            if [ "$arch" = "arm64" ]; then
+              bin=$(find . -type f -name lexlean -path '*aarch64-apple-darwin*' | head -1)
+            else
+              bin=$(find . -type f -name lexlean -path '*x86_64-apple-darwin*' | head -1)
+            fi
+          else
+            bin=$(find . -type f -name lexlean -path '*x86_64-unknown-linux*' | head -1)
+          fi
+          chmod +x "$bin" || true
+          echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
+          "$bin" --version
+      - name: Check, verify, rebuild, and hold the committed crates equal
+        working-directory: model/compute/tensor/kernel-trial
+        run: |
+          lexlean --color never lock --check
+          lexlean --color never check
+          lexlean --color never verify
+          lexlean --color never production build --request production/request.json
+          bundle=$(find .lexlean/production -mindepth 1 -maxdepth 1 -type d | head -1)
+          # The hosts gate reads these paths in this workflow: each generated crate is re-projected and held equal.
+          diff -r "$bundle/packages/rust-std/hologram_kernel_command" generated/rust-std/hologram_kernel_command/
+          diff -r "$bundle/packages/rust-std/hologram_kernel_fetch_answer" generated/rust-std/hologram_kernel_fetch_answer/
+          diff -r "$bundle/packages/rust-std/hologram_kernel_fetch_bytes" generated/rust-std/hologram_kernel_fetch_bytes/
+          diff -r "$bundle/packages/rust-std/hologram_kernel_label" generated/rust-std/hologram_kernel_label/
+          diff -r "$bundle/packages/rust-std/hologram_kernel_well_formed" generated/rust-std/hologram_kernel_well_formed/
+          test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/src/lib.rs"
+          test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/src/main.rs"
+          test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_fetch_answer/src/lib.rs"
+          test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_fetch_bytes/src/lib.rs"
+          test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_label/src/lib.rs"
+          test -f "$GITHUB_WORKSPACE/model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_well_formed/src/lib.rs"
+      - name: Build the generated command and the measurement harness
+        run: |
+          cargo build --release --manifest-path model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/Cargo.toml
+          cargo build --release --manifest-path model/compute/tensor/kernel-trial/measure/Cargo.toml
+      - name: Official BLAKE3 vectors, refusals, two writers, killed write
+        run: |
+          set -euo pipefail
+          bin=model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/target/release/hologram_kernel_command
+          [ -f "$bin.exe" ] && bin="$bin.exe"
+          tmp=$(mktemp -d)
+          fail=0
+          while read -r n want; do
+            python3 -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/v"
+            got=$("$bin" hash "$tmp/v" | tr -d '\r\n')
+            if [ "$got" = "blake3:$want" ]; then echo "same $n"; else echo "DIFFERS $n $got"; fail=1; fi
+          done <<'VECTORS'
+          0 af1349b9f5f9a1a6a0404dea36dcc9499bcb25c9adc112b7cc9a93cae41f3262
+          1 2d3adedff11b61f14c886e35afa036736dcd87a74d27b5c1510225d0f592e213
+          1024 42214739f095a406f3fc83deb889744ac00df831c10daa55189b5d121c855af7
+          102400 bc3e3d41a1146b069abffad3c0d44860cf664390afce4d9661f7902e7943e085
+          VECTORS
+          printf 'hello\n' > "$tmp/src"
+          "$bin" record "$tmp" "$tmp/src" >/dev/null
+          k=$("$bin" hash "$tmp/src" | tr -d '\r\n')
+          "$bin" fetch "$tmp" "$k" > "$tmp/got"
+          cmp "$tmp/src" "$tmp/got"
+          "$bin" fetch "$tmp" blake3:0000000000000000000000000000000000000000000000000000000000000000 && fail=1 || true
+          "$bin" fetch "$tmp" not-a-k && fail=1 || true
+          hex=${k#blake3:}
+          printf 'x' | dd of="$tmp/$hex" bs=1 seek=0 conv=notrunc status=none
+          "$bin" fetch "$tmp" "$k" && fail=1 || true
+          printf 'tampered\n' > "$tmp/$hex"
+          "$bin" record "$tmp" "$tmp/src" && fail=1 || true
+          mkdir -p "$tmp/race"
+          printf 'same-bytes' > "$tmp/race/a"
+          "$bin" record "$tmp/race" "$tmp/race/a" &
+          "$bin" record "$tmp/race" "$tmp/race/a" &
+          wait
+          mkdir -p "$tmp/killed"
+          printf 'partial' > "$tmp/killed/.tmpdead"
+          "$bin" fetch "$tmp/killed" blake3:edeaaff3f1774ad2888673770c6d64097e391bc362d7d6fb34982ddf0efd18cb && fail=1 || true
+          test "$fail" -eq 0
+      - name: Measure hash, fetch, size and memory
+        run: |
+          set -euo pipefail
+          measure=model/compute/tensor/kernel-trial/measure/target/release/kernel_trial_measure
+          [ -f "$measure.exe" ] && measure="$measure.exe"
+          bin=model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/target/release/hologram_kernel_command
+          [ -f "$bin.exe" ] && bin="$bin.exe"
+          tmp=$(mktemp -d)
+          python3 - <<'PY'
+          import os
+          tmp=os.environ.get('TMPDIR') or os.environ.get('TEMP') or '/tmp'
+          PY
+          for spec in 1024:1k 65536:64k 1048576:1m 67108864:64m; do
+            n=${spec%%:*}; name=${spec##*:}
+            python3 -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/$name"
+            "$measure" "$name" "$tmp/$name" 8
+          done
+          mkdir -p "$tmp/store"
+          for i in $(seq 1 1000); do
+            python3 -c "import sys; sys.stdout.buffer.write(bytes([($i + j) % 251 for j in range(64)]))" > "$tmp/store/src$i"
+            "$bin" record "$tmp/store" "$tmp/store/src$i" >/dev/null
+          done
+          python3 - <<PY
+          import os, subprocess, time, statistics
+          bin="$bin"
+          store="$tmp/store"
+          ks=[]
+          for i in range(1,1001):
+              src=os.path.join(store, f"src{i}")
+              ks.append(subprocess.check_output([bin,"hash",src], text=True).strip())
+          times=[]
+          for run in range(8):
+              t=time.perf_counter()
+              order=range(1,1001) if run%2==0 else range(1000,0,-1)
+              for i,k in zip(order, ks if run%2==0 else list(reversed(ks))):
+                  subprocess.check_output([bin,"fetch",store,k])
+              times.append(time.perf_counter()-t)
+          times.sort()
+          print(f"fetch1000 median={times[4]:.6f} min={times[0]:.6f} max={times[-1]:.6f}")
+          PY
+          python3 -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range(67108864)))" > "$tmp/big"
+          "$bin" record "$tmp/store" "$tmp/big" >/dev/null
+          k=$("$bin" hash "$tmp/big" | tr -d '\r\n')
+          python3 - <<PY
+          import subprocess, time
+          bin="$bin"
+          store="$tmp/store"
+          k="$k"
+          times=[]
+          for run in range(8):
+              t=time.perf_counter()
+              subprocess.check_output([bin,"fetch",store,k])
+              times.append(time.perf_counter()-t)
+          times.sort()
+          print(f"fetch64m median={times[4]:.6f} min={times[0]:.6f} max={times[-1]:.6f}")
+          PY
+          ls -l "$bin" "$measure"
+          python3 - <<PY
+          import os, subprocess, sys
+          bin="$bin"
+          p="$tmp/64m"
+          # peak RSS of one generated 64 MiB hash, where the host reports it
+          if sys.platform.startswith("linux"):
+              subprocess.check_call(["/usr/bin/time","-f","maxrss_kb=%M", bin, "hash", p])
+          elif sys.platform=="darwin":
+              subprocess.check_call(["/usr/bin/time","-l", bin, "hash", p])
+          else:
+              print("memory: Windows runner reports size only in this job")
+          PY
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: kernel-trial-${{ matrix.os }}
+          path: model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/provenance.json

@@ -1,0 +1,228 @@
+\begin{lexlean}{Command}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{LexLeanStd.Host}
+\importmodule{Store}
+\title{addition}
+\begin{semanticmodule}
+structure{
+  name: Session,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: next, type: Nat},
+    {name: folder, type: String},
+    {name: key, type: Bytes},
+    {name: path, type: String},
+    {name: temp, type: String},
+    {name: bytes, type: Bytes}
+  ]
+}
+
+definition{
+  name: named,
+  parameters: [raw : Bytes],
+  result: String,
+  body: (match (prim utf8_decode raw : (Option String))
+    | Option.some text => text
+    | Option.none => ""),
+  axioms: [Classical.choice, Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: nth,
+  parameters: [items : (List Bytes), n : Nat],
+  result: Bytes,
+  body: (match items
+    | List.nil => 0x
+    | List.cons head tail => (if (n =? 0) then head else (nth tail (prim subtract n 1 : Nat)))),
+  recursive_argument: items,
+  executable: true
+}
+
+definition{
+  name: arg,
+  parameters: [event : LexLeanStd.Host::Event, n : Nat],
+  result: Bytes,
+  body: (match event
+    | LexLeanStd.Host::Event.start begun => (nth (project begun arguments) n)
+    | LexLeanStd.Host::Event.read ignored1 => 0x
+    | LexLeanStd.Host::Event.finished ignored2 => 0x
+    | LexLeanStd.Host::Event.listed ignored3 => 0x
+    | LexLeanStd.Host::Event.stat ignored4 => 0x
+    | LexLeanStd.Host::Event.canonical ignored5 => 0x
+    | LexLeanStd.Host::Event.spawned ignored6 => 0x
+    | LexLeanStd.Host::Event.waited ignored7 => 0x),
+  executable: true
+}
+
+definition{
+  name: readBytes,
+  parameters: [event : LexLeanStd.Host::Event],
+  result: (Result Bytes LexLeanStd.Host::Failure),
+  body: (match event
+    | LexLeanStd.Host::Event.start ignored1 => (ctor Result.error [Bytes, LexLeanStd.Host::Failure] (record LexLeanStd.Host::Failure {kind := (ctor LexLeanStd.Host::FailureKind.other), message := 0x}))
+    | LexLeanStd.Host::Event.read result => result
+    | LexLeanStd.Host::Event.finished ignored2 => (ctor Result.error [Bytes, LexLeanStd.Host::Failure] (record LexLeanStd.Host::Failure {kind := (ctor LexLeanStd.Host::FailureKind.other), message := 0x}))
+    | LexLeanStd.Host::Event.listed ignored3 => (ctor Result.error [Bytes, LexLeanStd.Host::Failure] (record LexLeanStd.Host::Failure {kind := (ctor LexLeanStd.Host::FailureKind.other), message := 0x}))
+    | LexLeanStd.Host::Event.stat ignored4 => (ctor Result.error [Bytes, LexLeanStd.Host::Failure] (record LexLeanStd.Host::Failure {kind := (ctor LexLeanStd.Host::FailureKind.other), message := 0x}))
+    | LexLeanStd.Host::Event.canonical ignored5 => (ctor Result.error [Bytes, LexLeanStd.Host::Failure] (record LexLeanStd.Host::Failure {kind := (ctor LexLeanStd.Host::FailureKind.other), message := 0x}))
+    | LexLeanStd.Host::Event.spawned ignored6 => (ctor Result.error [Bytes, LexLeanStd.Host::Failure] (record LexLeanStd.Host::Failure {kind := (ctor LexLeanStd.Host::FailureKind.other), message := 0x}))
+    | LexLeanStd.Host::Event.waited ignored7 => (ctor Result.error [Bytes, LexLeanStd.Host::Failure] (record LexLeanStd.Host::Failure {kind := (ctor LexLeanStd.Host::FailureKind.other), message := 0x}))),
+  executable: true
+}
+
+definition{
+  name: finishedOk,
+  parameters: [event : LexLeanStd.Host::Event],
+  result: Bool,
+  body: (match event
+    | LexLeanStd.Host::Event.start ignored1 => false
+    | LexLeanStd.Host::Event.read ignored2 => false
+    | LexLeanStd.Host::Event.finished result => (match result | Result.ok ignored => true | Result.error failure => false)
+    | LexLeanStd.Host::Event.listed ignored3 => false
+    | LexLeanStd.Host::Event.stat ignored4 => false
+    | LexLeanStd.Host::Event.canonical ignored5 => false
+    | LexLeanStd.Host::Event.spawned ignored6 => false
+    | LexLeanStd.Host::Event.waited ignored7 => false),
+  executable: true
+}
+
+definition{
+  name: missingRead,
+  parameters: [event : LexLeanStd.Host::Event],
+  result: Bool,
+  body: (match (readBytes event)
+    | Result.ok raw => false
+    | Result.error failure => (match (project failure kind)
+      | LexLeanStd.Host::FailureKind.notFound => true
+      | LexLeanStd.Host::FailureKind.alreadyExists => false
+      | LexLeanStd.Host::FailureKind.denied => false
+      | LexLeanStd.Host::FailureKind.other => false)),
+  executable: true
+}
+
+definition{
+  name: slash,
+  parameters: [folder : String, name : String],
+  result: String,
+  body: (prim join (cons folder (cons "/" (cons name (nil String)))) "" : String),
+  axioms: [propext],
+  executable: true
+}
+
+definition{
+  name: objectPath,
+  parameters: [folder : String, k : Bytes],
+  result: String,
+  body: (slash folder (named (Store::hexOf k))),
+  axioms: [Classical.choice, Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: exitWith,
+  parameters: [session : Session, code : UInt8, out : Bytes],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (session, (ctor LexLeanStd.Host::Request.exit code out 0x)),
+  executable: true
+}
+
+definition{
+  name: refuse,
+  parameters: [session : Session, code : Nat, text : Bytes],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (exitWith session (match code | Nat.zero => (0 : UInt8) | Nat.succ rest => (match rest | Nat.zero => (1 : UInt8) | Nat.succ rest2 => (match rest2 | Nat.zero => (2 : UInt8) | Nat.succ rest3 => (match rest3 | Nat.zero => (3 : UInt8) | Nat.succ rest4 => (4 : UInt8))))) (prim append text 0x0a : Bytes)),
+  executable: true
+}
+
+definition{
+  name: begin,
+  parameters: [event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (let session : Session := (record Session {next := 0, folder := "", key := 0x, path := "", temp := "", bytes := 0x}); (if (prim equal (arg event 0) 0x68617368 : Bool) then ((record Session {next := 10, folder := "", key := 0x, path := (named (arg event 1)), temp := "", bytes := 0x}), (ctor LexLeanStd.Host::Request.read (named (arg event 1)))) else (if (prim equal (arg event 0) 0x6665746368 : Bool) then (if (not (Store::wellFormed (arg event 2))) then (refuse session (Store::malformed) 0x6d616c666f726d6564) else ((record Session {next := 20, folder := (named (arg event 1)), key := (arg event 2), path := (objectPath (named (arg event 1)) (arg event 2)), temp := "", bytes := 0x}), (ctor LexLeanStd.Host::Request.read (objectPath (named (arg event 1)) (arg event 2))))) else (if (prim equal (arg event 0) 0x7265636f7264 : Bool) then ((record Session {next := 30, folder := (named (arg event 1)), key := 0x, path := (named (arg event 2)), temp := "", bytes := 0x}), (ctor LexLeanStd.Host::Request.read (named (arg event 2)))) else (refuse session 3 0x6d616c666f726d6564))))),
+  axioms: [Classical.choice, Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterHashRead,
+  parameters: [session : Session, event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (match (readBytes event)
+    | Result.ok raw => (exitWith session (0 : UInt8) (prim append (Store::labelOf raw) 0x0a : Bytes))
+    | Result.error failure => (refuse session (Store::missing) 0x6d697373696e67)),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterFetchRead,
+  parameters: [session : Session, event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (match (readBytes event)
+    | Result.ok raw => (if (Store::matches (project session key) raw) then (exitWith session (0 : UInt8) raw) else (refuse session (Store::changed) 0x6368616e676564))
+    | Result.error failure => (if (missingRead event) then (refuse session (Store::missing) 0x6d697373696e67) else (refuse session (Store::missing) 0x6d697373696e67))),
+  axioms: [Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterRecordRead,
+  parameters: [session : Session, event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (match (readBytes event)
+    | Result.ok raw => (let k : Bytes := (Store::labelOf raw); (let held : Session := (record Session {next := 31, folder := (project session folder), key := k, path := (objectPath (project session folder) k), temp := (slash (project session folder) (named (prim append 0x2e746d70 (Store::hexOf k) : Bytes))), bytes := raw}); (held, (ctor LexLeanStd.Host::Request.lock (slash (project session folder) "lock")))))
+    | Result.error failure => (refuse session (Store::missing) 0x6d697373696e67)),
+  axioms: [Classical.choice, Quot.sound, propext],
+  executable: true
+}
+
+definition{
+  name: afterLock,
+  parameters: [session : Session, event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (if (finishedOk event) then ((record Session {next := 32, folder := (project session folder), key := (project session key), path := (project session path), temp := (project session temp), bytes := (project session bytes)}), (ctor LexLeanStd.Host::Request.read (project session path))) else (refuse session 4 0x6f63637570696564)),
+  executable: true
+}
+
+definition{
+  name: afterHeldRead,
+  parameters: [session : Session, event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (match (readBytes event)
+    | Result.ok raw => (if (prim equal raw (project session bytes) : Bool) then (exitWith session (0 : UInt8) (prim append (project session key) 0x0a : Bytes)) else (refuse session (Store::occupied) 0x6f63637570696564))
+    | Result.error failure => (if (missingRead event) then ((record Session {next := 33, folder := (project session folder), key := (project session key), path := (project session path), temp := (project session temp), bytes := (project session bytes)}), (ctor LexLeanStd.Host::Request.write (project session temp) (project session bytes))) else (refuse session (Store::occupied) 0x6f63637570696564))),
+  executable: true
+}
+
+definition{
+  name: afterTempWrite,
+  parameters: [session : Session, event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (if (finishedOk event) then ((record Session {next := 34, folder := (project session folder), key := (project session key), path := (project session path), temp := (project session temp), bytes := (project session bytes)}), (ctor LexLeanStd.Host::Request.rename (project session temp) (project session path))) else (refuse session (Store::occupied) 0x6f63637570696564)),
+  executable: true
+}
+
+definition{
+  name: afterRename,
+  parameters: [session : Session, event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (if (finishedOk event) then (exitWith session (0 : UInt8) (prim append (project session key) 0x0a : Bytes)) else (refuse session (Store::occupied) 0x6f63637570696564)),
+  executable: true
+}
+
+definition{
+  name: step,
+  parameters: [state : (Option Session), event : LexLeanStd.Host::Event],
+  result: (Session * LexLeanStd.Host::Request),
+  body: (match state
+    | Option.none => (begin event)
+    | Option.some held => (if ((project held next) =? 10) then (afterHashRead held event) else (if ((project held next) =? 20) then (afterFetchRead held event) else (if ((project held next) =? 30) then (afterRecordRead held event) else (if ((project held next) =? 31) then (afterLock held event) else (if ((project held next) =? 32) then (afterHeldRead held event) else (if ((project held next) =? 33) then (afterTempWrite held event) else (if ((project held next) =? 34) then (afterRename held event) else (refuse held 3 0x6d616c666f726d6564))))))))),
+  axioms: [Classical.choice, Quot.sound, propext],
+  executable: true,
+  production: {effects: [allocation, files, overflow, recursion], targets: [rust-std]}
+}
+\end{semanticmodule}
+\end{lexlean}

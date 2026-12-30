@@ -1,0 +1,83 @@
+\begin{lexlean}{Head}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Release}
+\importmodule{Kappa.Storage}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: candidateTakes,
+  parameters: [checked : Nat, signed : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat],
+  result: Nat,
+  body: (if (not (checked =? 1)) then 1 else (Kappa.Storage::pointerKept (signed =? 1) (haveKept =? 1) keptSeq seq)),
+  executable: true,
+  production: {effects: [overflow], targets: [rust-core, rust-std]}
+}
+
+definition{
+  name: headInForce,
+  parameters: [checked : Nat, signed : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, current : Nat, candidate : Nat],
+  result: Nat,
+  body: (Kappa.Release::wholeOrLast (if ((candidateTakes checked signed haveKept keptSeq seq) =? 0) then 1 else 0) candidate current),
+  executable: true,
+  production: {effects: [overflow], targets: [rust-core, rust-std]}
+}
+
+definition{
+  name: breaks_a_candidate_replaces_the_head_only_when_checked_signed_and_higher,
+  parameters: [checked : Nat, signed : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat],
+  result: Bool,
+  body: (((candidateTakes checked signed haveKept keptSeq seq) =? 0) && ((not (checked =? 1)) || ((not (signed =? 1)) || ((haveKept =? 1) && (not (keptSeq <? seq)))))),
+  executable: true
+}
+
+theorem{
+  name: a_candidate_replaces_the_head_only_when_checked_signed_and_higher,
+  parameters: [checked : Nat, signed : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat],
+  statement: ((breaks_a_candidate_replaces_the_head_only_when_checked_signed_and_higher checked signed haveKept keptSeq seq) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Storage::pointerKept, breaks_a_candidate_replaces_the_head_only_when_checked_signed_and_higher, candidateTakes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_unchecked_or_unsigned_or_older_head_keeps_the_current,
+  parameters: [checked : Nat, signed : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, current : Nat, candidate : Nat],
+  result: Bool,
+  body: ((not ((candidateTakes checked signed haveKept keptSeq seq) =? 0)) && (not ((headInForce checked signed haveKept keptSeq seq current candidate) =? current))),
+  executable: true
+}
+
+theorem{
+  name: an_unchecked_or_unsigned_or_older_head_keeps_the_current,
+  parameters: [checked : Nat, signed : Nat, haveKept : Nat, keptSeq : Nat, seq : Nat, current : Nat, candidate : Nat],
+  statement: ((breaks_an_unchecked_or_unsigned_or_older_head_keeps_the_current checked signed haveKept keptSeq seq current candidate) = false),
+  proof: linear_arithmetic{definitions: [Kappa.Release::wholeOrLast, Kappa.Storage::pointerKept, breaks_an_unchecked_or_unsigned_or_older_head_keeps_the_current, candidateTakes, headInForce]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: rollback_is_a_higher_sequence_naming_the_earlier_release,
+  parameters: [],
+  statement: (((candidateTakes 1 1 1 5 6) =? 0) && ((headInForce 1 1 1 5 6 20 10) =? 10)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_older_head_is_refused,
+  parameters: [],
+  statement: ((headInForce 1 1 1 5 4 20 10) = 20),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unsigned_head_is_refused,
+  parameters: [],
+  statement: ((headInForce 1 0 1 5 6 20 10) = 20),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

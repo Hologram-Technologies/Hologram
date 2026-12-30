@@ -640,6 +640,49 @@ from = "model/foundation/interface/app/src/HologramWindow.lex.tex"
 kappa = "blake3:89110ed636b429f5fc3820c00f729aa443eaa8a2b22d05e48c75a59329cbb1fb"
 checked_by = "projections.yml"
 
+# Kernel trial: LexLean 0.4.7 rust-std projections. kernel-trial.yml rebuilds them and holds the committed bytes equal.
+[[host]]
+file = "model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/src/lib.rs"
+generated = true
+from = "model/compute/tensor/kernel-trial/src/Command.lex.tex"
+kappa = "blake3:6083fcd75eb07a5e093763aac1dee140fd0dd8055adac450655560ecf59d3a45"
+checked_by = "kernel-trial.yml"
+
+[[host]]
+file = "model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/src/main.rs"
+generated = true
+from = "model/compute/tensor/kernel-trial/src/Command.lex.tex"
+kappa = "blake3:10ec219617dbcdfddc43320d5596dc0337f32592d17920377e9b0a7ca852a230"
+checked_by = "kernel-trial.yml"
+
+[[host]]
+file = "model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_fetch_answer/src/lib.rs"
+generated = true
+from = "model/compute/tensor/kernel-trial/src/Store.lex.tex"
+kappa = "blake3:903aeb5b0dde45550016b50821cb42977fd56f1760d7c0e45d9e9d83154a3d19"
+checked_by = "kernel-trial.yml"
+
+[[host]]
+file = "model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_fetch_bytes/src/lib.rs"
+generated = true
+from = "model/compute/tensor/kernel-trial/src/Store.lex.tex"
+kappa = "blake3:ead810943793ed8f0052e05b9002a84b1fc6fff632e2b657907e497c444dd695"
+checked_by = "kernel-trial.yml"
+
+[[host]]
+file = "model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_label/src/lib.rs"
+generated = true
+from = "model/compute/tensor/kernel-trial/src/Store.lex.tex"
+kappa = "blake3:6b9d0f38132ed211297361fe494dad4957b2ec8a7f108dd53a86f692108757a9"
+checked_by = "kernel-trial.yml"
+
+[[host]]
+file = "model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_well_formed/src/lib.rs"
+generated = true
+from = "model/compute/tensor/kernel-trial/src/Store.lex.tex"
+kappa = "blake3:37e97e6dea3530a4821b10a8982a05780bb72ce4044b267019cf50320b87e9c1"
+checked_by = "kernel-trial.yml"
+
 # Outside code kept as fetched: cited, never counted, while its bytes have the recorded upstream SHA-256.
 # Origin decides: code from Hologram's own organisations (afflom, UOR-Foundation, Hologram-Technologies) is
 # never cited, toolchain or not; it counts toward 0 until it is generated from its model in its own repository. A toolchain or library,
