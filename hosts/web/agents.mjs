@@ -65,7 +65,7 @@ import { frameMachines } from "./linux-machines.mjs";
 const $ = (id) => document.getElementById(id);
 // The sidebar's chrome is drawn from its model before anything here binds its buttons by id.
 drawSideChrome($("side"));
-// The person's sections of projects, each project with its chats nested beneath it (agents-side.mjs).
+// The person's workflows as compact rows under Today, or in a section they name (agents-side.mjs).
 const side = sideProjects({
   root: $("projects"),
   choose: (id) => choose(id),
