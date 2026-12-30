@@ -43,8 +43,8 @@ jobs:
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
         run: |
-          if [ -n "$BASE" ] && git cat-file -e "$BASE" 2>/dev/null; then
-            python3 -I tools/hub/hosts.py --base "$BASE"
-          else
-            python3 -I tools/hub/hosts.py
+          if [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            echo "MISSING BASE  give the pull request's base commit; a missing base is refused"
+            exit 1
           fi
+          python3 -I tools/hub/hosts.py --base "$BASE" --require-base
