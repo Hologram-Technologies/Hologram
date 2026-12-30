@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { createServer } from "node:http";
 import { readFile } from "node:fs/promises";
 import { extname, join } from "node:path";
-import test from "node:test";
+import test from "./browser-test.mjs";
 import { fileURLToPath } from "node:url";
 import { pathToFileURL } from "node:url";
 const playwrightAt = process.env.PLAYWRIGHT_MODULE ?? "/tmp/node_modules/playwright/index.mjs";

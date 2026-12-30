@@ -17,8 +17,6 @@
 // Every record is kept as a blob named by its BLAKE3 label; one tag names the newest list, written only if it still
 // names the list read (two windows never lose a save). Nothing here sends anything anywhere.
 
-import { toBlocks, fromBlocks, encode as cborEncode, decode as cborDecode, Link } from "./kappa-blocks.mjs";
-import { labelOfCid } from "./kappa-cid.mjs";
 import { kappa } from "./hash.mjs";
 export const SKILL_SCHEMA = "hologram.skill/1";
 export const SKILL_REPOSITORY = "holospace/skills";
@@ -558,12 +556,18 @@ export function sayResult(result, most = 20) {
 
 /** Keep an object's bytes as blocks in `store`; gives the CID of its first block. */
 export async function putBlocks(store, bytes) {
+  const { toBlocks } = await import("./kappa-blocks.mjs");
+  const { labelOfCid } = await import("./kappa-cid.mjs");
   const { root, blocks } = toBlocks(bytes);
   for (const [cid, block] of blocks) { const { label } = await store.putBlob(block); if (label !== labelOfCid(cid).label) refuse("blocks.store", "the store named a block by another digest"); }
   return root;
 }
 /** An object's bytes from its CID, each block read from `store` and checked against its κ. */
-export const getBlocks = (store, root) => fromBlocks(root, async (cid) => store.getBlob(labelOfCid(cid).label).catch(() => null));
+export const getBlocks = async (store, root) => {
+  const { fromBlocks } = await import("./kappa-blocks.mjs");
+  const { labelOfCid } = await import("./kappa-cid.mjs");
+  return fromBlocks(root, async (cid) => store.getBlob(labelOfCid(cid).label).catch(() => null));
+};
 
 /** A skill as blocks: gives the CID of its LexLean text. */
 export const putSkill = (store, record) => putBlocks(store, enc.encode(lexleanOf(record)));
@@ -575,11 +579,13 @@ export async function publicationBlocks(skills, store) {
   const cids = [];
   for (const e of await skills.list()) { if (!e.record || e.record.schema !== SKILL_SCHEMA || !publishable(e.record)) continue; cids.push(await putSkill(store, e.record)); }
   cids.sort();
+  const { encode: cborEncode, Link } = await import("./kappa-blocks.mjs");
   const root = await putBlocks(store, cborEncode({ schema: "hologram.skills-index/2", skills: cids.map((c) => new Link(c)) }));
   return { root, skills: cids };
 }
 /** The skills an index names, each pulled by CID and checked. */
 export async function skillsFromIndex(store, root, tools) {
+  const { decode: cborDecode, Link } = await import("./kappa-blocks.mjs");
   const index = cborDecode(await getBlocks(store, root));
   if (index?.schema !== "hologram.skills-index/2" || !Array.isArray(index.skills)) refuse("skills.index", "not a hologram.skills-index/2");
   const out = [];

@@ -10,7 +10,6 @@
 // it is keyed by content, so it holds no one's data and gives each the same bytes; their spaces, and so their origins and
 // what each app stored, are apart.
 import { ARCHITECTURES, identityOf } from "./host.mjs";
-import { base32 } from "./origin.mjs";
 
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
 const SOURCE = /^github:[a-z0-9](?:[a-z0-9-]{0,38})\/[a-z0-9._-]{1,100}$/;
@@ -25,7 +24,8 @@ export function sourceDefinition({ source, person = null, fresh = 0 } = {}) {
 }
 
 /** The space's κ, as holospace.mjs's spaces are named (identityOf of the definition, ARCHITECTURES[0] as app() and project() default to), and its base32 form. */
-export function sourceSpace(fields, arch = ARCHITECTURES[0]) {
+export async function sourceSpace(fields, arch = ARCHITECTURES[0]) {
+  const { base32 } = await import("./origin.mjs");
   const label = identityOf(sourceDefinition(fields), arch);
   const hex = label.slice("blake3:".length);
   return { label, name: base32(Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16))) };

@@ -25,7 +25,6 @@ import { servePlayer, serveCatalogue } from "./player.mjs";
 import { chooseIde } from "./ide.mjs";
 import { PROTOCOL as IDE_PROTOCOL, builds, serveIde, terminals } from "./ide-bridge.mjs";
 import { ideVoice } from "./ide-voice.mjs";
-import { labelOfHost, placeOf } from "./origin.mjs";
 import { openKernels, sha256 } from "./kernel.mjs";
 import { loadFrame, opensAt } from "./frame/mount.mjs";
 import { mountView } from "./view.mjs";
@@ -327,6 +326,7 @@ async function begin() {
   const setting = await fetch("./origin.json", { cache: "no-cache" }).then((response) => (response.ok ? response.json() : null)).catch(() => null);
   const domain = typeof setting?.domain === "string" && setting.domain !== "" ? setting.domain : null;
   if (domain !== null) {
+    const { labelOfHost, placeOf } = await import("./origin.mjs");
     const owner = labelOfHost(location.hostname, domain);
     if (owner !== null && owner !== address) refuse("app.origin", `this is the holospace of ${owner}; ${address} opens at its own origin`);
     const there = placeOf(location.href, address, domain);

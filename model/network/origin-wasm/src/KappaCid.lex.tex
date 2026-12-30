@@ -1,0 +1,116 @@
+\begin{lexlean}{KappaCid}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Origin}
+\title{addition}
+\begin{semanticmodule}
+definition{name: okTag, parameters: [], result: Bytes, body: 0x00, executable: true}
+definition{name: refuseTag, parameters: [], result: Bytes, body: 0x02, executable: true}
+definition{name: letterB, parameters: [], result: Bytes, body: 0x62, executable: true}
+definition{name: rawName, parameters: [], result: Bytes, body: 0x726177, executable: true}
+definition{name: cborName, parameters: [], result: Bytes, body: 0x6461672d63626f72, executable: true}
+definition{name: pbName, parameters: [], result: Bytes, body: 0x6461672d7062, executable: true}
+definition{name: labelPrefix, parameters: [], result: Bytes, body: 0x626c616b65333a, executable: true}
+
+definition{
+  name: byteNat,
+  parameters: [input : Bytes, position : Nat],
+  result: Nat,
+  body: (match (prim index input position : (Option UInt8))
+    | Option.none => 256
+    | Option.some b => (prim to_nat b : Nat)),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sliceOr,
+  parameters: [input : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice input start count : (Option Bytes))
+    | Option.some piece => piece
+    | Option.none => 0x),
+  executable: true,
+}
+
+definition{
+  name: refuse,
+  parameters: [code : Bytes],
+  result: Bytes,
+  body: (prim append (refuseTag) code : Bytes),
+  executable: true,
+}
+
+definition{
+  name: codecOf,
+  parameters: [name : Bytes],
+  result: Nat,
+  body: (if (prim equal name (rawName) : Bool) then 85 else (if (prim equal name (cborName) : Bool) then 113 else (if (prim equal name (pbName) : Bool) then 112 else 256))),
+  executable: true,
+}
+
+definition{
+  name: codecName,
+  parameters: [code : Nat],
+  result: Bytes,
+  body: (if (code =? 85) then (rawName) else (if (code =? 113) then (cborName) else (if (code =? 112) then (pbName) else 0x))),
+  executable: true,
+}
+
+definition{
+  name: varint,
+  parameters: [value : Nat],
+  result: Bytes,
+  body: (if (value <? 128) then (Origin::pick (Origin::allBytes) value) else (prim append (Origin::pick (Origin::allBytes) ((prim remainder value 128 0 : Nat) + 128)) (Origin::pick (Origin::allBytes) (prim quotient value 128 0 : Nat)) : Bytes)),
+  executable: true,
+}
+
+definition{
+  name: readVarint,
+  parameters: [input : Bytes, at : Nat],
+  result: (Nat * Nat),
+  body: (let b0 : Nat := (byteNat input at); (if (256 <=? b0) then (256, at) else (if (b0 <? 128) then (b0, (at + 1)) else (let b1 : Nat := (byteNat input (at + 1)); (if (256 <=? b1) then (256, at) else (if (b1 <? 128) then (((prim remainder b0 128 0 : Nat) + (prim multiply b1 128 : Nat)), (at + 2)) else (let b2 : Nat := (byteNat input (at + 2)); (if (256 <=? b2) then (256, at) else (if (b2 <? 128) then (((prim remainder b0 128 0 : Nat) + ((prim multiply (prim remainder b1 128 0 : Nat) 128 : Nat) + (prim multiply b2 16384 : Nat))), (at + 3)) else (256, at)))))))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hexDigest,
+  parameters: [label : Bytes],
+  result: Bytes,
+  body: (let raw : Bytes := (Origin::labelBytes label); (if ((byteNat raw 0) =? 0) then (sliceOr raw 1 32) else 0x)),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: cidOf,
+  parameters: [label : Bytes, codec : Bytes],
+  result: Bytes,
+  body: (let digest : Bytes := (hexDigest label); (let code : Nat := (codecOf codec); (if ((prim length digest : Nat) =? 0) then (refuse 0x6369642e6c6162656c) else (if (256 <=? code) then (refuse 0x6369642e636f646563) else (let body : Bytes := (prim append (varint 1) (prim append (varint code) (prim append (varint 30) (prim append (varint 32) digest : Bytes) : Bytes) : Bytes) : Bytes); (prim append (okTag) (prim append (letterB) (Origin::base32 body) : Bytes) : Bytes)))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: labelOfCid,
+  parameters: [cid : Bytes],
+  result: Bytes,
+  body: (if ((prim length cid : Nat) =? 0) then (refuse 0x6369642e6d756c746962617365) else (if (not ((byteNat cid 0) =? 98)) then (refuse 0x6369642e6d756c746962617365) else (let decoded : Bytes := (Origin::fromBase32 (sliceOr cid 1 (prim subtract (prim length cid : Nat) 1 : Nat))); (if (not ((byteNat decoded 0) =? 0)) then (refuse 0x6369642e626173653332) else (let bytes : Bytes := (sliceOr decoded 1 (prim subtract (prim length decoded : Nat) 1 : Nat)); (let version : (Nat * Nat) := (readVarint bytes 0); (if (not ((first version) =? 1)) then (refuse 0x6369642e76657273696f6e) else (let codec : (Nat * Nat) := (readVarint bytes (second version)); (let name : Bytes := (codecName (first codec)); (if ((prim length name : Nat) =? 0) then (refuse 0x6369642e636f646563) else (let hash : (Nat * Nat) := (readVarint bytes (second codec)); (if (not ((first hash) =? 30)) then (refuse 0x6369642e68617368) else (let size : (Nat * Nat) := (readVarint bytes (second hash)); (if ((not ((first size) =? 32)) || (not ((prim length bytes : Nat) =? ((second size) + 32)))) then (refuse 0x6369642e646967657374) else (prim append (okTag) (prim append (prim append (labelPrefix) (Origin::toHex (sliceOr bytes (second size) 32)) : Bytes) name : Bytes) : Bytes))))))))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: bytesOfCid,
+  parameters: [cid : Bytes],
+  result: Bytes,
+  body: (let named : Bytes := (labelOfCid cid); (if (not ((byteNat named 0) =? 0)) then named else (let decoded : Bytes := (Origin::fromBase32 (sliceOr cid 1 (prim subtract (prim length cid : Nat) 1 : Nat))); (prim append (okTag) (sliceOr decoded 1 (prim subtract (prim length decoded : Nat) 1 : Nat)) : Bytes)))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

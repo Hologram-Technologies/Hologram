@@ -1,0 +1,139 @@
+\begin{lexlean}{MirrorDrawKind}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: byteNat,
+  parameters: [input : Bytes, position : Nat],
+  result: Nat,
+  body: (match (prim index input position : (Option UInt8))
+    | Option.none => 256
+    | Option.some b => (prim to_nat b : Nat)),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sliceOr,
+  parameters: [input : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice input start count : (Option Bytes))
+    | Option.some piece => piece
+    | Option.none => 0x),
+  executable: true,
+}
+
+definition{name: allBytes, parameters: [], result: Bytes, body: 0x000102030405060708090a0b0c0d0e0f101112131415161718191a1b1c1d1e1f202122232425262728292a2b2c2d2e2f303132333435363738393a3b3c3d3e3f404142434445464748494a4b4c4d4e4f505152535455565758595a5b5c5d5e5f606162636465666768696a6b6c6d6e6f707172737475767778797a7b7c7d7e7f808182838485868788898a8b8c8d8e8f909192939495969798999a9b9c9d9e9fa0a1a2a3a4a5a6a7a8a9aaabacadaeafb0b1b2b3b4b5b6b7b8b9babbbcbdbebfc0c1c2c3c4c5c6c7c8c9cacbcccdcecfd0d1d2d3d4d5d6d7d8d9dadbdcdddedfe0e1e2e3e4e5e6e7e8e9eaebecedeeeff0f1f2f3f4f5f6f7f8f9fafbfcfdfeff, executable: true}
+
+definition{
+  name: lowerByte,
+  parameters: [code : Nat],
+  result: Nat,
+  body: (if ((65 <=? code) && (code <=? 90)) then (code + 32) else code),
+  executable: true,
+}
+
+definition{
+  name: lowerStep,
+  parameters: [input : Bytes, state : (Nat * Bytes)],
+  result: (Option (Nat * Bytes)),
+  body: (match (prim index input (first state) : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * Bytes)])
+    | Option.some b => (ctor Option.some [(Nat * Bytes)] (((first state) + 1), (prim append (second state) (sliceOr (allBytes) (lowerByte (prim to_nat b : Nat)) 1) : Bytes)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lower,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (second (first (prim iterate_until (fun [input] (state : (Nat * Bytes)) => (lowerStep input state)) (prim length input : Nat) (0, 0x) : ((Nat * Bytes) * Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: startsWith,
+  parameters: [input : Bytes, prefix : Bytes],
+  result: Bool,
+  body: (((prim length prefix : Nat) <=? (prim length input : Nat)) && (prim equal (sliceOr input 0 (prim length prefix : Nat)) prefix : Bool)),
+  executable: true,
+}
+
+definition{
+  name: hasWord,
+  parameters: [input : Bytes, word : Bytes],
+  result: Bool,
+  body: (second (first (prim iterate_until (fun [input, word] (state : (Nat * Bool)) => (if ((prim length input : Nat) <? ((first state) + (prim length word : Nat))) then (ctor Option.none [(Nat * Bool)]) else (ctor Option.some [(Nat * Bool)] (((first state) + 1), ((second state) || (prim equal (sliceOr input (first state) (prim length word : Nat)) word : Bool)))))) ((prim length input : Nat) + 1) (0, false) : ((Nat * Bool) * Bool)))),
+  executable: true,
+}
+
+definition{
+  name: attrHas,
+  parameters: [attrs : Bytes, name : Bytes],
+  result: Bool,
+  body: (hasWord attrs (prim append name 0x00 : Bytes)),
+  executable: true,
+}
+
+definition{
+  name: relStylesheet,
+  parameters: [attrs : Bytes],
+  result: Bool,
+  body: (hasWord (lower attrs) 0x7374796c657368656574),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nodeKind,
+  parameters: [tag : Bytes, attrs : Bytes],
+  result: Bytes,
+  body: (if ((prim equal tag 0x736372697074 : Bool) || (prim equal tag 0x6e6f736372697074 : Bool)) then 0x01 else (if ((prim equal tag 0x696672616d65 : Bool) || ((prim equal tag 0x6672616d65 : Bool) || ((prim equal tag 0x6672616d65736574 : Bool) || ((prim equal tag 0x706f7274616c : Bool) || (prim equal tag 0x66656e6365646672616d65 : Bool))))) then 0x02 else (if ((prim equal tag 0x6f626a656374 : Bool) || ((prim equal tag 0x656d626564 : Bool) || (prim equal tag 0x6170706c6574 : Bool))) then 0x03 else (if ((prim equal tag 0x62617365 : Bool) || ((prim equal tag 0x6d657461 : Bool) && (attrHas attrs 0x687474702d6571756976))) then 0x04 else (if (prim equal tag 0x6c696e6b : Bool) then (if ((attrHas attrs 0x72656c) && (relStylesheet attrs)) then 0x05 else 0x06) else 0x00))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: skipStep,
+  parameters: [input : Bytes, state : Nat],
+  result: (Option Nat),
+  body: (match (prim index input state : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (if (((prim to_nat b : Nat) =? 32) || ((prim to_nat b : Nat) =? 9)) then (ctor Option.some [Nat] (state + 1)) else (ctor Option.none [Nat]))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: trimStart,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (let at : Nat := (first (prim iterate_until (fun [input] (state : Nat) => (skipStep input state)) (prim length input : Nat) 0 : (Nat * Bool))); (sliceOr input at (prim subtract (prim length input : Nat) at : Nat))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: scriptUrl,
+  parameters: [value : Bytes],
+  result: Bool,
+  body: (let text : Bytes := (lower (trimStart value)); ((startsWith text 0x6a6176617363726970743a) || (startsWith text 0x76627363726970743a))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: attrKind,
+  parameters: [name : Bytes, value : Bytes],
+  result: Bytes,
+  body: (let named : Bytes := (lower name); (if (startsWith named 0x6f6e) then 0x01 else (if (scriptUrl value) then 0x02 else (if ((prim equal named 0x737263646f63 : Bool) || ((prim equal named 0x70696e67 : Bool) || ((prim equal named 0x616374696f6e : Bool) || ((prim equal named 0x666f726d616374696f6e : Bool) || ((prim equal named 0x6e6f6e6365 : Bool) || (prim equal named 0x6175746f666f637573 : Bool)))))) then 0x03 else 0x00)))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

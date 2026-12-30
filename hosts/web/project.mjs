@@ -146,7 +146,7 @@ async function start(project, { github = null } = {}) {
     const person = unlockedHere() ? String(saved()?.prism ?? "") || null : null, source = `github:${owner}/${repo}`.toLowerCase();
     // "Start clean" (the catalogue's button): asked once by clean=1, which is then taken off the address so a reload does not ask again.
     if (params.get("clean") === "1") { startClean(source, person); const at = new URL(location.href); at.searchParams.delete("clean"); history.replaceState(null, "", at); }
-    space = { ...sourceSpace({ source, person, fresh: freshOf(source, person) }), source, person };
+    space = { ...(await sourceSpace({ source, person, fresh: freshOf(source, person) })), source, person };
     if (zones.length && globalThis.hologramNames?.open) {
       const name = spaceName(space.name);
       await globalThis.hologramNames.open({ name });

@@ -142,6 +142,7 @@ old-webview.js
 open-elsewhere.mjs
 open.mjs
 origin.mjs
+origin.wasm
 page
 panels.mjs
 persist.mjs
@@ -232,6 +233,7 @@ wasi-http.mjs
 wasi-jco.bundle.mjs
 wasi-worker.bundle.mjs
 wasi.mjs
+wasm-load.mjs
 wc-snapshot.mjs
 wm.mjs
 workbench.mjs

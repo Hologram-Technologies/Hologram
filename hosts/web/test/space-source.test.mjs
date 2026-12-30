@@ -15,17 +15,17 @@ test("space: a source's definition is its source in lower case, the person when 
   assert.throws(() => sourceDefinition({ source: "github:o/r", fresh: 1.5 }), { code: "source.fresh" });
 });
 
-test("space: the same source and person is the same space whatever the case; another person, a fork or a clean start is another", () => {
-  const a = sourceSpace({ source: "github:o/r" });
+test("space: the same source and person is the same space whatever the case; another person, a fork or a clean start is another", async () => {
+  const a = await sourceSpace({ source: "github:o/r" });
   assert.equal(a.label, identityOf({ source: "github:o/r" }, ARCHITECTURES[0]));
   assert.match(a.name, /^[a-z2-7]{52}$/);
-  assert.equal(sourceSpace({ source: "github:O/R" }).label, a.label);
-  const others = [sourceSpace({ source: "github:o/r", person: "p1" }), sourceSpace({ source: "github:o/r", person: "p2" }), sourceSpace({ source: "github:fork/r" }), sourceSpace({ source: "github:o/r", fresh: 1 })].map((s) => s.label);
+  assert.equal((await sourceSpace({ source: "github:O/R" })).label, a.label);
+  const others = (await Promise.all([sourceSpace({ source: "github:o/r", person: "p1" }), sourceSpace({ source: "github:o/r", person: "p2" }), sourceSpace({ source: "github:fork/r" }), sourceSpace({ source: "github:o/r", fresh: 1 })])).map((s) => s.label);
   assert.equal(new Set([a.label, ...others]).size, 5);
 });
 
-test("space: a preview's name keeps every host label within 63 characters", () => {
-  const { name } = sourceSpace({ source: "github:o/r" });
+test("space: a preview's name keeps every host label within 63 characters", async () => {
+  const { name } = await sourceSpace({ source: "github:o/r" });
   for (const part of ["8080", "65535", "check"]) for (const label of previewName(name, part).split(".")) assert.ok(label.length <= 63, `${label} is ${label.length} characters`);
   assert.equal(previewName(name, 3000), `space--3000.${name}`);
   assert.equal(spaceName(name), `space.${name}`);

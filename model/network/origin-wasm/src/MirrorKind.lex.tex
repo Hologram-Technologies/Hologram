@@ -1,0 +1,92 @@
+\begin{lexlean}{MirrorKind}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{
+  name: byteNat,
+  parameters: [input : Bytes, position : Nat],
+  result: Nat,
+  body: (match (prim index input position : (Option UInt8))
+    | Option.none => 256
+    | Option.some b => (prim to_nat b : Nat)),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sliceOr,
+  parameters: [input : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice input start count : (Option Bytes))
+    | Option.some piece => piece
+    | Option.none => 0x),
+  executable: true,
+}
+
+definition{
+  name: endsWith,
+  parameters: [input : Bytes, suffix : Bytes],
+  result: Bool,
+  body: (if ((prim length suffix : Nat) <=? (prim length input : Nat)) then (prim equal (sliceOr input (prim subtract (prim length input : Nat) (prim length suffix : Nat) : Nat) (prim length suffix : Nat)) suffix : Bool) else false),
+  executable: true,
+}
+
+definition{
+  name: listedOne,
+  parameters: [host : Bytes, name : Bytes],
+  result: Bool,
+  body: ((prim equal host name : Bool) || (endsWith host (prim append 0x2e name : Bytes))),
+  executable: true,
+}
+
+definition{
+  name: nextLine,
+  parameters: [input : Bytes, start : Nat],
+  result: Nat,
+  body: (first (prim iterate_until (fun [input] (state : Nat) => (match (prim index input state : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (if ((prim to_nat b : Nat) =? 10) then (ctor Option.none [Nat]) else (ctor Option.some [Nat] (state + 1))))) (prim subtract (prim length input : Nat) start : Nat) start : (Nat * Bool))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: listedStep,
+  parameters: [host : Bytes, list : Bytes, state : (Nat * Bool)],
+  result: (Option (Nat * Bool)),
+  body: (if ((prim length list : Nat) <=? (first state)) then (ctor Option.none [(Nat * Bool)]) else (let stop : Nat := (nextLine list (first state)); (let name : Bytes := (sliceOr list (first state) (prim subtract stop (first state) : Nat)); (ctor Option.some [(Nat * Bool)] ((if (stop =? (prim length list : Nat)) then stop else (stop + 1)), ((second state) || (listedOne host name))))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: listed,
+  parameters: [host : Bytes, list : Bytes],
+  result: Bool,
+  body: (second (first (prim iterate_until (fun [host, list] (state : (Nat * Bool)) => (listedStep host list state)) ((prim length list : Nat) + 1) (0, false) : ((Nat * Bool) * Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: requestKind,
+  parameters: [host : Bytes, pageHost : Bytes, list : Bytes],
+  result: Bytes,
+  body: (if ((prim equal host pageHost : Bool) || ((not ((prim length pageHost : Nat) =? 0)) && (listed pageHost list))) then 0x00 else (if (listed host list) then 0x01 else 0x02)),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: stopRequest,
+  parameters: [kind : Bytes, on : Bytes, allowed : Bytes],
+  result: Bytes,
+  body: (if (((byteNat on 0) =? 1) && (((byteNat allowed 0) =? 0) && ((byteNat kind 0) =? 1))) then 0x01 else 0x00),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

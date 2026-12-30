@@ -69,8 +69,8 @@ HOLO = re.compile(r"kernels/[a-z0-9-]+\.holo")
 LOADER = "hosts/web/wasm-load.mjs"
 LOADER_PIN = "blake3:6287388e517e7674cc8581e5fc977d8abf5d3a0802fad2e347bb0586d34d5350"
 ORIGIN_WASM = "hosts/web/origin.wasm"
-ORIGIN_WASM_PIN = "blake3:84bd5e167e95cd9aa5d1b00242f3e23fbf1dadbbd85d7c7cf71c663c8e6a6896"
-WASM_PIN_FILES = ("hosts/web/origin.mjs", "hosts/web/source-kind.mjs", LOADER)
+ORIGIN_WASM_PIN = "blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7"
+WASM_PIN_FILES = ("hosts/web/kappa-cid.mjs", "hosts/web/mirror-block.mjs", "hosts/web/mirror-draw.mjs", "hosts/web/origin.mjs", "hosts/web/source-kind.mjs", LOADER)
 
 def blake3_of(raw):
     """κ of bytes, from prism-code's BLAKE3, so the gate carries no second hash."""

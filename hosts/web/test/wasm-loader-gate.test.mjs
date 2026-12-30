@@ -63,3 +63,21 @@ test("a second hand-written file fails even while the loader stays pinned", () =
   assert.equal(extra.ok, false, extra.out);
   assert.match(extra.out, /NEW FILE/);
 });
+
+test("a renamed copy of the loader fails", () => {
+  const pinned = readFileSync(loader);
+  const held = repository({ "first/a.mjs": A, "hosts/web/wasm-load.mjs": pinned });
+  held.put("hosts/web/wasm-load-copy.mjs", pinned);
+  const renamed = held.judge();
+  assert.equal(renamed.ok, false, renamed.out);
+  assert.match(renamed.out, /NEW FILE/);
+});
+
+test("a second loader beside the pinned one fails", () => {
+  const pinned = readFileSync(loader);
+  const held = repository({ "first/a.mjs": A, "hosts/web/wasm-load.mjs": pinned });
+  held.put("hosts/web/other-load.mjs", pinned);
+  const second = held.judge();
+  assert.equal(second.ok, false, second.out);
+  assert.match(second.out, /NEW FILE/);
+});

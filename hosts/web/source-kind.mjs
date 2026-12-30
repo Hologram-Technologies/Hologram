@@ -5,7 +5,7 @@
 // This file maps the path and the project set to bytes. The handwritten classifier this replaces is in git at origin/main.
 import { loadModule } from "./wasm-load.mjs";
 
-const module = await loadModule(new URL("./origin.wasm", import.meta.url), "blake3:84bd5e167e95cd9aa5d1b00242f3e23fbf1dadbbd85d7c7cf71c663c8e6a6896");
+const module = await loadModule(new URL("./origin.wasm", import.meta.url), "blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7");
 const encode = new TextEncoder();
 const decode = new TextDecoder();
 
