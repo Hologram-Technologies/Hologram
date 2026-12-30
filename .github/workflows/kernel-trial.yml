@@ -24,7 +24,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-24.04, windows-2022, macos-15]
+        os: [ubuntu-24.04, windows-2022, macos-latest]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 180
     defaults:
@@ -64,13 +64,10 @@ jobs:
           echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
           "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.32.2
           # LexLean 0.4.7 reads bin/lean, bin/lake and bin/leanchecker with no .exe suffix.
+          # Git Bash treats lean and lean.exe as the same name, so the copies are written by Python.
           if [ "$RUNNER_OS" = "Windows" ]; then
-            tc="$HOME/.elan/toolchains/leanprover--lean4---v4.32.2/bin"
-            ls -l "$tc"
-            for name in lean lake leanchecker; do
-              test -f "$tc/$name.exe"
-              cp "$tc/$name.exe" "$tc/$name"
-            done
+            python -c "import os; home=os.environ.get('USERPROFILE') or os.path.expanduser('~'); tc=os.path.join(home,'.elan','toolchains','leanprover--lean4---v4.32.2','bin');
+[(open(os.path.join(tc,name),'wb').write(open(os.path.join(tc,name+'.exe'),'rb').read()), print(name, os.path.getsize(os.path.join(tc,name)))) for name in ('lean','lake','leanchecker')]"
           fi
           base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.7
           mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
@@ -163,15 +160,38 @@ jobs:
           bin=model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/target/release/hologram_kernel_command
           [ -f "$bin.exe" ] && bin="$bin.exe"
           tmp=$(mktemp -d)
+          log="$GITHUB_WORKSPACE/kernel-trial-measure-${{ matrix.os }}.txt"
           python - <<'PY'
           import os
           tmp=os.environ.get('TMPDIR') or os.environ.get('TEMP') or '/tmp'
           PY
-          for spec in 1024:1k 65536:64k 1048576:1m 67108864:64m; do
+          {
+          echo "runner $RUNNER_OS"
+          for spec in 1024:1k 1048576:1m 59768832:57m 67108864:64m; do
             n=${spec%%:*}; name=${spec##*:}
             python -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/$name"
             "$measure" "$name" "$tmp/$name" 8
           done
+          python - <<PY
+          import os, subprocess, time
+          bin="$bin"
+          tmp="$tmp"
+          open(os.path.join(tmp,"empty"),"wb").write(b"")
+          def timed(path):
+              xs=[]
+              for _ in range(8):
+                  t=time.perf_counter()
+                  subprocess.check_output([bin,"hash",path])
+                  xs.append(time.perf_counter()-t)
+              xs.sort()
+              return xs
+          start=timed(os.path.join(tmp,"empty"))
+          print(f"process_start_empty_cli median={start[4]:.6f} min={start[0]:.6f} max={start[-1]:.6f}")
+          for name in ("1k","1m","57m","64m"):
+              xs=timed(os.path.join(tmp,name))
+              print(f"cli_hash_{name} median={xs[4]:.6f} min={xs[0]:.6f} max={xs[-1]:.6f}")
+          PY
+          } | tee "$log"
           mkdir -p "$tmp/store"
           for i in $(seq 1 1000); do
             python -c "import sys; sys.stdout.buffer.write(bytes([($i + j) % 251 for j in range(64)]))" > "$tmp/store/src$i"
@@ -228,4 +248,8 @@ jobs:
         if: always()
         with:
           name: kernel-trial-${{ matrix.os }}
-          path: model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/provenance.json
+          path: |
+            model/compute/tensor/kernel-trial/generated/rust-std/hologram_kernel_command/provenance.json
+            kernel-trial-measure-${{ matrix.os }}.txt
+            model/compute/tensor/kernel-trial/measure/src/main.rs
+            model/compute/tensor/kernel-trial/measure/Cargo.toml
