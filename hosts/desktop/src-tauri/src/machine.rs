@@ -897,8 +897,8 @@ mod engine {
             match self.0.state() {
                 State::Asleep => "asleep",
                 State::Waking => "waking",
-                State::Awake => "awake",
-                State::Sleeping => "sleeping",
+                State::Awake | State::Running => "awake",
+                State::Sleeping | State::SleepingAlone => "sleeping",
             }
             .to_string()
         }

@@ -1567,9 +1567,10 @@ dependencies = [
 [[package]]
 name = "hologram-emulator"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=3fcff6f9df6cba3933bd4bb08609324bd7cda7f1#3fcff6f9df6cba3933bd4bb08609324bd7cda7f1"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=f2d5ddcfa6cedbcae5272969dd0abbdd37510de7#f2d5ddcfa6cedbcae5272969dd0abbdd37510de7"
 dependencies = [
  "blake3",
+ "hologram-hv-policy",
  "hologram-space",
  "libm",
  "rustc_apfloat",
@@ -1579,7 +1580,7 @@ dependencies = [
 [[package]]
 name = "hologram-hv"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=3fcff6f9df6cba3933bd4bb08609324bd7cda7f1#3fcff6f9df6cba3933bd4bb08609324bd7cda7f1"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=f2d5ddcfa6cedbcae5272969dd0abbdd37510de7#f2d5ddcfa6cedbcae5272969dd0abbdd37510de7"
 dependencies = [
  "blake3",
  "hologram-emulator",
@@ -1602,12 +1603,12 @@ dependencies = [
 [[package]]
 name = "hologram-hv-policy"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=3fcff6f9df6cba3933bd4bb08609324bd7cda7f1#3fcff6f9df6cba3933bd4bb08609324bd7cda7f1"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=f2d5ddcfa6cedbcae5272969dd0abbdd37510de7#f2d5ddcfa6cedbcae5272969dd0abbdd37510de7"
 
 [[package]]
 name = "hologram-space"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=3fcff6f9df6cba3933bd4bb08609324bd7cda7f1#3fcff6f9df6cba3933bd4bb08609324bd7cda7f1"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=f2d5ddcfa6cedbcae5272969dd0abbdd37510de7#f2d5ddcfa6cedbcae5272969dd0abbdd37510de7"
 dependencies = [
  "async-trait",
  "blake3",
@@ -1620,7 +1621,7 @@ dependencies = [
 [[package]]
 name = "hologram-types"
 version = "0.14.0"
-source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=3fcff6f9df6cba3933bd4bb08609324bd7cda7f1#3fcff6f9df6cba3933bd4bb08609324bd7cda7f1"
+source = "git+https://github.com/Hologram-Technologies/hologram-compute?rev=f2d5ddcfa6cedbcae5272969dd0abbdd37510de7#f2d5ddcfa6cedbcae5272969dd0abbdd37510de7"
 dependencies = [
  "uor-foundation",
  "uor-foundation-sdk",
@@ -4066,7 +4067,7 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd"
 dependencies = [
  "fastrand",
- "getrandom 0.4.3",
+ "getrandom 0.3.4",
  "once_cell",
  "rustix",
  "windows-sys 0.61.2",

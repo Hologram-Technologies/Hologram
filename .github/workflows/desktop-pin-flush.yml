@@ -1,0 +1,29 @@
+# A guest at the desktop's hologram-compute pin: a synced file survives a host kill, and a disk
+# made by the previous pin still opens with its file.
+name: desktop pin flush
+
+on:
+  pull_request:
+    paths:
+      - "hosts/desktop/**"
+      - ".github/workflows/desktop-pin-flush.yml"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+
+jobs:
+  flush:
+    name: synced file survives a host kill
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Open /dev/kvm
+        run: |
+          set -eu
+          test -e /dev/kvm
+          sudo chmod 666 /dev/kvm
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Build the check at each pin and run it
+        run: bash hosts/desktop/test/pin_flush.sh
