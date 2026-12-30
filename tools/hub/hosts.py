@@ -41,8 +41,13 @@ every whole number, the rule answers from each number kept to the last listed. T
 twice is kept once, so one past the last gets the answer of the last. prism-code's evaluator tests two more: every digit
 is the rule's answer to its own request; and the text asks the rule, each request in its place (with the rule replaced by the
 place of its request, the text must give the places). These are tests, not proofs: a text built to pass them and still type
-its answers would pass, so a reviewer reads how a new list's text is made. JavaScript a model prints is hand-written: no
-proof reaches how a browser reads it. The reader of the lists is hand-written too, counted and reviewed. `node
+its answers would pass, so a reviewer reads how a new list's text is made. A page file (.mjs or
+.css) a model prints is generated only while this gate, on every run, prints it afresh and gets its bytes: its row names the
+page (page) and its module (from), its first line is that module's address, and the one printer allowed is the module whose
+BLAKE3 stands in PRINTER. That is generated, never proved: no proof reaches how a browser reads it. A page file that was
+hand-written at the base is never relabelled, nor is a copy of one. It holds no decision of its own: one place that
+chooses, seen by CHOICE, and it is refused. Any other JavaScript or style sheet is hand-written.
+The reader of the lists is hand-written too, counted and reviewed. `node
 tools/place.mjs` puts the models' shared files in place first (hub-hosts.yml).
 Tests are checks, not implementation, and are listed but not counted. Rust is a projection, never a source: a file
 the LexLean Rust export wrote has a row with generated = true, its κ (checked here with prism-code's BLAKE3) and the
@@ -64,6 +69,8 @@ HOLO = re.compile(r"kernels/[a-z0-9-]+\.holo")
 def stored(text, path, holo_of):
     """κ literals typed by hand: a kernel pin whose sha256 is its holo's is left out, with the blake3 beside it."""
     found = STORED.findall(text)
+    # The allowed printer's address is the owner's own line here; any other address in this file counts.
+    if path == SELF: return sum(k != PRINTER["kappa"] for k in found)
     if path != PINS: return len(found)
     pins = json.loads(text)
     for e in [pins, *pins.get("onDemand", [])]:
@@ -74,8 +81,28 @@ def stored(text, path, holo_of):
                 if e.get(key) in found: found.remove(e[key])
     return len(found)
 SELF = "tools/hub/hosts.py"
-HOST = (".mjs", ".js", ".html", ".py", ".rs", ".ts")
+HOST = (".mjs", ".js", ".cjs", ".html", ".py", ".rs", ".ts", ".sh", ".bash", ".pl", ".c", ".css", ".nsh", ".lean")
+GATE_ANSWERS = "hosts/web/host-gate.answers"
+GATE_SAY = {
+    1: "MISSING BASE  give the pull request's base commit; a missing base is refused",
+    2: "NEW FILE  new behaviour starts in a LexLean model; do not add a hand-written running-code file",
+    3: "ROSE     hand-written files, lines or branches may only fall; translate a host, do not add to it",
+    4: "BRANCH   a hand-written file gained a decision; move that decision into LexLean",
+    5: "EVASION  do not hide hand-written code by reclassifying, renaming, minifying, a linguist override, or wrapping it in .tex",
+    6: "CLAIM    a generated file names its LexLean source and matches it; vendored code matches its recorded source",
+}
 LIST, MOST = ".answers", 1024
+# The one printer of page files: its module in a model's app, the function and the type of page for each kind, and the
+# BLAKE3 of its file. While kappa is None no printer is allowed and every page row is refused. The owner sets it, and sets it again
+# for every change of the printer: whoever can change the printer can make any text count as generated.
+PRINTER = {"module": "PagePrinter", "prints": {".mjs": ("script", "Script"), ".css": ("sheet", "Sheet")}, "kappa": None}
+PAGE = tuple(PRINTER["prints"])
+# What a printed page may not hold beside what is counted below: a comparison, a question answered yes or no, an optional step,
+# any loop but one step for every item, a search or a sort by a test; in a style sheet, what asks the screen or the person's
+# wishes. A number, a place in a list and a look-up cost nothing, nor does a sheet that follows marks.
+CHOICE = {".mjs": r"!|==|<|(?<!=)>|\?\.|\bfor\b(?!\s*\((?:const|let)\s[^;()=]*\sof\s)|\b(?:switch|in|instanceof)\b|\bObject\.is\(|"
+                  r"\.(?:findIndex|findLast|findLastIndex|sort|toSorted|includes|startsWith|endsWith|has|test|isArray)\(",
+          ".css": r"(?i)@(?:media|container|supports|when|else|import)\b|\b(?:if|light-dark)\("}
 TARGET = 0
 # Third-party code kept byte-for-byte is imported, not ours to rewrite: it is cited, never counted.
 IMPORTED = ("/vendor/", "/node_modules/", "/.prism/", "/third_party/")
@@ -137,6 +164,14 @@ def area(p):
 def held_at(ref, imported):
     return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
 
+def address(ref, row):
+    """The first line a printed page file must have: the module it is printed from, and the BLAKE3 of that module at ref."""
+    at = str(row.get("from", ""))
+    return f"/* Printed from {at} {kappas_at(ref, [at])[at]}. Change the model, not this file. */\n".encode()
+
+def pages_at(ref):
+    return {r["file"]: r for r in ledger_at(ref).get("host", []) if r.get("generated") and r["file"].endswith(PAGE)}
+
 def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset()):
     """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
     and κ literals stored in shipped files. Counted live on both sides, so nothing here is stored to drift."""
@@ -151,10 +186,12 @@ def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset(
     # The ledger holds the κ the gate checks; it is not shipped.
     shipped = [p for p in names if p.endswith(SHIPPED) and mine(p) and not p.endswith(".lock") and p not in LEDGERS and p not in allowed]
     each = {p: count_text(read(p), p) for p in outside}
+    # A printed page's own first line is computed here, not typed: that one κ is left out, any other in the file counts.
+    addressed = sum((raw_at(ref, p) or b"").startswith(address(ref, r)) for p, r in pages_at(ref).items() if p in shipped)
     if areas is not None:
         for p, n in each.items(): areas[area(p)] = areas.get(area(p), 0) + n
     return {"outside_files": len(outside), "outside_branches": sum(each.values()),
-            "stored_kappa": sum(stored(read(p), p, lambda q: raw_at(ref, q)) for p in shipped),
+            "stored_kappa": sum(stored(read(p), p, lambda q: raw_at(ref, q)) for p in shipped) - addressed,
             "imported_files": len(cited), "imported_branches": sum(count_text(read(p), p) for p in cited)}
 
 def is_test(path):
@@ -196,6 +233,14 @@ def code_of(text, path):
         text = re.sub(r'("""|\'\'\')(?:.|\n)*?\1', '""', text)
         text = re.sub(r"#[^\n]*", "", text)
         return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
+    if path.endswith((".sh", ".bash", ".pl")):
+        text = re.sub(r"#[^\n]*", "", text)
+        return re.sub(r'"(?:\\.|[^"\\\n])*"|\'(?:\\.|[^\'\\\n])*\'', '""', text)
+    if path.endswith(".css"):
+        return re.sub(r"/\*(?:.|\n)*?\*/", "", text)
+    if path.endswith((".c", ".lean")):
+        text = re.sub(r"/\*(?:.|\n)*?\*/|//[^\n]*", "", text)
+        return re.sub(r'"(?:\\.|[^"\\\n])*"', '""', text)
     return script(text)
 
 # κ comes from prism-code's own BLAKE3 (PRISM_CODE_DIR: the installed package, pinned in hosts/web/toolchain/listing.json),
@@ -238,10 +283,13 @@ def kappa(path):
 JS = [r"\bif\s*\(", r"\bwhile\s*\(", r"\bcase\b", r"\bcatch\b", r"&&", r"\|\|", r"\?\?", r"(?<!\?)\?(?![.?:])", r"\.filter\(", r"\.find\(", r"\.some\(", r"\.every\("]
 RS = [r"\bif\b", r"\bwhile\b", r"=>", r"&&", r"\|\|", r"\?(?=[;.)\s])", r"\.filter\(", r"\.find\(", r"\.unwrap_or"]
 PY = [r"\bif\b", r"\belif\b", r"\bwhile\b", r"\bexcept\b", r"\band\b", r"\bor\b"]
+SH = [r"\bif\b", r"\belif\b", r"\bwhile\b", r"\buntil\b", r"\bcase\b", r"&&", r"\|\|"]
+C = [r"\bif\b", r"\bwhile\b", r"\bfor\b", r"\bswitch\b", r"&&", r"\|\|", r"\?"]
 
 def count_text(text, path):
     code = code_of(text, path)
-    return sum(len(re.findall(p, code)) for p in (PY if path.endswith(".py") else RS if path.endswith(".rs") else JS))
+    pats = PY if path.endswith(".py") else RS if path.endswith(".rs") else SH if path.endswith((".sh", ".bash", ".pl")) else C if path.endswith((".c", ".lean")) else [r"@media\b"] if path.endswith(".css") else JS
+    return sum(len(re.findall(p, code)) for p in pats)
 
 def prism(module, js, given, *args):
     """What a line of node says of one of prism-code's own modules, given JSON; None where it fails."""
@@ -335,8 +383,188 @@ def unproved(f, row, checked={}):
     if root not in checked: checked[root] = proves(root)
     return None if checked[root] else f"prism-code check, run here, does not prove {root}"
 
+def calls(node):
+    """Every function a typed term names, as (module, name)."""
+    if isinstance(node, list): return set().union(*map(calls, node))
+    if not isinstance(node, dict): return set()
+    own = {(node["function"].get("module"), node["function"]["name"])} if isinstance(node.get("function"), dict) else set()
+    return own.union(*(calls(v) for v in node.values()))
+
+def choices(text, path):
+    """The places a page file chooses by itself: what is counted everywhere, and what only a printed page may not hold."""
+    return count_text(text, path) + len(re.findall(CHOICE[path[path.rindex("."):]], code_of(text, path).replace("=>", "")))
+
+def unprinted(f, row, checked={}):
+    """What is missing before a page file counts as its model's print, or None. The print is made here, on every run."""
+    if not PRINTER["kappa"]: return "no printer is allowed yet (PRINTER in tools/hub/hosts.py)"
+    root, _, inner = str(row.get("from", "")).partition("/app/src/")
+    page, (prints, form) = tuple(str(row.get("page", "")).rpartition(".")[::2]), PRINTER["prints"][f[f.rindex("."):]]
+    if not (root.startswith("model/") and (ROOT / root).resolve() == ROOT / root and inner.endswith(".lex.tex") and all(page) and inner[:-len(".lex.tex")].replace("/", ".") == page[0]): return "names its page (page: Module.name) and that page's module under model/ (from)"
+    printer = f"{root}/app/src/{PRINTER['module']}.lex.tex"
+    if kappas_at(None, [printer])[printer] != PRINTER["kappa"]: return f"{printer} is not the printer the owner allowed"
+    snapshot = prism("src/journey/lexlean-wasm.mjs", "m => m.wasmSnapshot(process.argv[2]).then(r => r.ok ? r.snapshot : null)", None, str(ROOT / root / "app"))
+    if not snapshot: return f"LexLean does not accept the model {root}"
+    held = {}
+    for m in snapshot["modules"]:
+        for d in placed(m["semantic"]["declarations"], m["name"]): held.setdefault((m["name"], d["name"]), []).append(d)
+    at = (PRINTER["module"], prints)
+    if [(d["kind"], len(d["parameters"])) for d in held.get(at, [])] != [("definition", 1)]: return f"the printer has no one function {prints} of one page"
+    if [(d["kind"], len(d["parameters"])) for d in held.get(page, [])] != [("definition", 0)]: return f"the model {root} builds no one page {row['page']}"
+    if held[page][0]["result"] != {"arguments": [], "kind": "named", "member": {"module": PRINTER["module"], "name": form}}: return f"{row['page']} is not a page of the printer's own type {form}: finished text is no page"
+    if any(m != PRINTER["module"] for k, ds in held.items() if k[0] == PRINTER["module"] for m, _ in calls(ds)): return "the printer calls a function outside its own file, which its address does not hold"
+    if valued(snapshot, {"kind": "bytes", "hex": "31"}) != b"1": return f"prism-code cannot run the model {root} from App.dispatch, its app's entry"
+    fresh = valued(snapshot, call(at, [call(page, [])]))
+    if not fresh: return f"prism-code cannot print {row['page']}"
+    if raw_at(None, f) != address(None, row) + fresh: return f"its bytes are not {row['page']} printed afresh under its module's address"
+    if choices(fresh.decode("utf-8", "replace"), f): return "it makes a choice of its own: every choice in a printed page is a look-up in a rule's list of answers"
+    if root not in checked: checked[root] = proves(root)
+    return None if checked[root] else f"prism-code check, run here, does not prove {root}"
+
+def relabelled(ref):
+    """Printed page files that were hand-written at ref, by their path or by their bytes."""
+    pages, then = pages_at(None), held_at(ref, imported_at(ref)[0])
+    if not pages: return []
+    body = lambda b: b.partition(b"\n")[2]
+    texts = {t for p in files_at(ref)[0] if p.endswith(HOST) and p not in then for b in [raw_at(ref, p)] for t in (b, body(b))} - {b""}
+    return sorted(p for p in pages if (raw_at(ref, p) is not None and p not in then) or p not in then and {raw_at(None, p), body(raw_at(None, p) or b"")} & texts)
+
 def branches(path):
     return count_text((ROOT / path).read_text(encoding="utf-8"), path)
+
+def language_of(path, raw):
+    """The programming language of a tracked file, or None."""
+    name = path.rsplit("/", 1)[-1]
+    for ext, lang in ((".mjs", "javascript"), (".js", "javascript"), (".cjs", "javascript"), (".ts", "typescript"),
+                      (".py", "python"), (".rs", "rust"), (".html", "html"), (".sh", "shell"), (".bash", "shell"),
+                      (".pl", "perl"), (".c", "c"), (".css", "css"), (".nsh", "nsis"), (".lean", "lean")):
+        if path.endswith(ext): return lang
+    if name in ("Dockerfile", "Caddyfile"): return "config-script"
+    if raw and raw.startswith(b"#!"):
+        line = raw.split(b"\n", 1)[0].decode("utf-8", "replace").lower()
+        return "python" if "python" in line else "shell" if any(s in line for s in ("sh", "bash")) else "script"
+    return None
+
+def exception_of(path):
+    """Today's allowed classes, listed as exceptions, not as LexLean. An interpreter is not one of them."""
+    if any(s in "/" + path for s in IMPORTED) or path.startswith("vendor/"): return "third-party"
+    if is_test(path) or "/fixtures/" in path or path.startswith("fixtures/"): return "test"
+    if path.startswith(".github/") or path.startswith("deploy/"): return "ci"
+    if path.startswith("docs/") or path.endswith(".md"): return "documentation"
+    return None
+
+def inventory_at(ref, held):
+    """Debt and listed exceptions at ref: files, lines, branches, and the same by language and exception."""
+    names, _ = files_at(ref)
+    debt, excepted, langs = {}, {k: {"files": 0, "lines": 0, "branches": 0} for k in ("third-party", "test", "ci", "documentation")}, {}
+    for p in names:
+        raw = raw_at(ref, p)
+        lang = language_of(p, raw)
+        if not lang: continue
+        text = (raw or b"").decode("utf-8", "replace")
+        rec = {"lang": lang, "lines": len(text.splitlines()), "branches": count_text(text, p if "." in p.rsplit("/", 1)[-1] else p + ".sh"), "bytes": raw or b""}
+        langs[lang] = langs.get(lang, 0) + 1
+        klass = exception_of(p)
+        if p in held or klass:
+            bucket = excepted[klass or "third-party"]
+            bucket["files"] += 1; bucket["lines"] += rec["lines"]; bucket["branches"] += rec["branches"]
+            continue
+        if p == SELF: continue
+        debt[p] = rec
+    totals = {"files": len(debt), "lines": sum(r["lines"] for r in debt.values()), "branches": sum(r["branches"] for r in debt.values())}
+    return {"debt": debt, "excepted": excepted, "langs": langs, "totals": totals}
+
+def g1_flags(ref):
+    """Flags the LexLean rule judges, measured here. The measurement is tested; the decision is the model's."""
+    flags = {"missing": 0, "new": 0, "count": 0, "branch": 0, "evasion": 0, "claim": 0}
+    notes = []
+    if not ref or subprocess.run(["git", "cat-file", "-e", f"{ref}^{{commit}}"], cwd=ROOT, capture_output=True).returncode:
+        flags["missing"] = 1
+        notes.append(GATE_SAY[1])
+        return flags, notes, None, None
+    held_now, held_then = held_at(None, imported_at(None)[0]), held_at(ref, imported_at(ref)[0])
+    now, then = inventory_at(None, held_now), inventory_at(ref, held_then)
+    gone = {p: r for p, r in then["debt"].items() if p not in now["debt"]}
+    came = {p: r for p, r in now["debt"].items() if p not in then["debt"]}
+    moved = set()
+    for p, r in came.items():
+        match = next((q for q, s in gone.items() if s["bytes"] == r["bytes"] and q not in moved), None)
+        if match: moved.add(match)
+        else:
+            flags["new"] = 1
+            notes.append(f"NEW FILE  {p}: {GATE_SAY[2].split('  ', 1)[1]}")
+    for p, r in now["debt"].items():
+        was = then["debt"].get(p)
+        if was and r["branches"] > was["branches"]:
+            flags["branch"] = 1
+            notes.append(f"BRANCH   {p}: {was['branches']} at {ref}, {r['branches']} now: move the decision into LexLean")
+    if any(now["totals"][k] > then["totals"][k] for k in ("files", "lines", "branches")):
+        flags["count"] = 1
+        notes.append(f"ROSE     files {then['totals']['files']}->{now['totals']['files']}, lines {then['totals']['lines']}->{now['totals']['lines']}, branches {then['totals']['branches']}->{now['totals']['branches']}: {GATE_SAY[3].split('  ', 1)[1]}")
+    names_now, names_then = set(files_at(None)[0]), set(files_at(ref)[0])
+    for p, r in gone.items():
+        if p in moved: continue
+        if p in names_now and p not in now["debt"]:
+            flags["evasion"] = 1
+            notes.append(f"EVASION  {p}: still here, no longer counted: {GATE_SAY[5].split('  ', 1)[1]}")
+        elif p not in names_now:
+            hidden = [q for q in names_now - names_then if (raw_at(None, q) or b"") == r["bytes"] or r["bytes"][:80] in (raw_at(None, q) or b"")]
+            if hidden:
+                flags["evasion"] = 1
+                notes.append(f"EVASION  {p}: its bytes now sit in {hidden[0]}: {GATE_SAY[5].split('  ', 1)[1]}")
+    if now["totals"]["lines"] < then["totals"]["lines"] and now["totals"]["branches"] >= then["totals"]["branches"] and not (set(gone) - moved):
+        flags["evasion"] = 1
+        notes.append(f"EVASION  lines fell and branches did not: {GATE_SAY[5].split('  ', 1)[1]}")
+    for attr in (p for p in names_now if p.endswith(".gitattributes") or p == ".gitattributes"):
+        text, before = (raw_at(None, attr) or b"").decode("utf-8", "replace"), (raw_at(ref, attr) or b"").decode("utf-8", "replace")
+        added = [ln for ln in text.splitlines() if ln not in before.splitlines() and re.search(r"linguist-(generated|vendored|documentation|detectable)", ln)]
+        if added:
+            flags["evasion"] = 1
+            notes.append(f"EVASION  {attr}: linguist override {added[0]!r}: count the file; do not hide it")
+    for p in names_now:
+        if not p.endswith(".tex"): continue
+        text = (raw_at(None, p) or b"").decode("utf-8", "replace")
+        before = (raw_at(ref, p) or b"").decode("utf-8", "replace")
+        if text != before and (re.search(r"(?m)^(?:function |module\.exports|def |#!/)", text) or "if (" in text and "\\begin{lexlean}" not in text):
+            flags["evasion"] = 1
+            notes.append(f"EVASION  {p}: code wrapped as text: put the behaviour in a LexLean model")
+    for p in names_now - names_then:
+        if exception_of(p) == "third-party" and p not in imported_at(None)[0] and language_of(p, raw_at(None, p)):
+            flags["claim"] = 1
+            notes.append(f"CLAIM    {p}: marked third-party without a verified source: cite the upstream bytes or count it")
+        if "/vendor/" in "/" + p and language_of(p, raw_at(None, p)) and p not in imported_at(None)[0]:
+            flags["claim"] = 1
+            notes.append(f"CLAIM    {p}: vendored without a recorded source: cite the upstream revision and hash")
+    rows = ledger(LEDGER.read_text(encoding="utf-8")) if LEDGER.exists() else {}
+    for p, r in rows.items():
+        if r.get("generated") and p not in held_now and (ROOT / p).is_file():
+            flags["claim"] = 1
+            notes.append(f"CLAIM    {p}: generated is not verified: name the LexLean source and reproduce the file from it")
+        if r.get("class") in ("interpreter", "host-interpreter", "runtime"):
+            notes.append(f"COUNTED  {p}: a hand-written interpreter or host still counts; interpreting a model does not exempt it")
+    return flags, notes, now, then
+
+def gate_digit(flags):
+    """The proved list's answer for these flags, or None when the list is not here."""
+    raw = raw_at(None, GATE_ANSWERS)
+    if raw is None: return None
+    form = re.fullmatch(rb"((?:0|[1-9][0-9]{0,3})(?: (?:0|[1-9][0-9]{0,3}))*)\n([0-9]+)", raw)
+    if not form: return None
+    last, digits = [int(n) for n in form[1].split()], form[2]
+    kept = [min(flags[k], last[i]) for i, k in enumerate(("missing", "new", "count", "branch", "evasion", "claim"))]
+    idx = 0
+    for n, m in zip(kept, last): idx = idx * (m + 1) + n
+    return digits[idx] - 48 if idx < len(digits) else None
+
+def report_g1(then, now):
+    if not now: return
+    t, n = (then or now)["totals"], now["totals"]
+    print(f"report   hand-written files {t['files']} before, {n['files']} after, change {n['files'] - t['files']}, remaining {n['files']}")
+    print(f"report   hand-written lines {t['lines']} before, {n['lines']} after, change {n['lines'] - t['lines']}, remaining {n['lines']}")
+    print(f"report   hand-written branches {t['branches']} before, {n['branches']} after, change {n['branches'] - t['branches']}, remaining {n['branches']}")
+    print("report   languages " + ", ".join(f"{k} {v}" for k, v in sorted(now["langs"].items())))
+    for k, v in now["excepted"].items():
+        print(f"report   exception {k}: {v['files']} files, {v['lines']} lines, {v['branches']} branches (listed, not LexLean)")
+    print("report   proved: HostGate.judge theorems. tested: this checker. generated: host-gate.answers from the model.")
 
 def ledger(text):
     return {r["file"]: r for r in tomllib.loads(text).get("host", [])}
@@ -363,12 +591,13 @@ def main():
     for f in sorted(generated):
         r, k = rows[f], kappa(f)
         check = ROOT / ".github" / "workflows" / str(r.get("checked_by", ""))
-        answers = f.endswith(LIST)
-        if not (answers or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, and a rule's list of answers, are declared generated"); bad += 1
-        why = unproved(f, r) if answers else None
-        if why: print(f"UNPROVED {f}: {why}"); bad += 1
+        answers, page = f.endswith(LIST), f.endswith(PAGE)
+        if not (answers or page or f.endswith(".rs")): print(f"GENERATED {f}: only Rust, a rule's list of answers, and a page file this gate prints afresh, are declared generated"); bad += 1
+        why = unproved(f, r) if answers else unprinted(f, r) if page else None
+        if why: print(f"{'UNPRINTED' if page else 'UNPROVED'} {f}: {why}"); bad += 1
+        elif page: print(f"PRINTED  {f}: 0 choices of its own, printed afresh from {r['from']}; generated, not proved")
         if r.get("kappa") != k: print(f"KAPPA    {f}: ledger {r.get('kappa')}, bytes {k}"); bad += 1
-        if not answers and (not check.is_file() or f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
+        if not (answers or page) and (not check.is_file() or f not in check.read_text(encoding="utf-8") and f.rsplit("/", 1)[0] + "/" not in check.read_text(encoding="utf-8")):
             print(f"UNCHECKED {f}: checked_by must name a workflow that re-projects this file"); bad += 1
         if not r.get("from"): print(f"SOURCE   {f}: a generated file names the LexLean module it is projected from"); bad += 1
     if "--write" in sys.argv:
@@ -377,7 +606,10 @@ def main():
         areas = {}
         print("\n".join(f"{v:7d} {k}" for k, v in repo_counts(areas=areas).items()))
         print("\nhand-written branches by area, outside the ledger:")
-        print("\n".join(f"{v:7d} {k}" for k, v in sorted(areas.items(), key=lambda kv: -kv[1]) if v)); return 0
+        print("\n".join(f"{v:7d} {k}" for k, v in sorted(areas.items(), key=lambda kv: -kv[1]) if v))
+        inv = inventory_at(None, held_at(None, imported_at(None)[0]))
+        report_g1(inv, inv)
+        return 0
     for f in files:
         if f not in rows: print(f"MISSING  {f}: no row in model/network/hub/model/hosts.toml"); bad += 1
         elif rows[f].get("branches") != counted[f]: print(f"DIFFERS  {f}: ledger {rows[f].get('branches')}, counted {counted[f]}"); bad += 1
@@ -397,8 +629,12 @@ def main():
         for c in needs:
             if c not in caps: print(f"NEEDS    {f}: {c} is not a [[capability]] in the ledger"); bad += 1
     for c in sorted(caps - used - {d["id"] for d in declared if d.get("declared_for")}): print(f"UNUSED   capability {c}: no file needs it, and no session ledger is named in declared_for"); bad += 1
+    if "--require-base" in sys.argv and "--base" not in sys.argv:
+        print(GATE_SAY[1]); return 1
     if "--base" in sys.argv:
         ref = sys.argv[sys.argv.index("--base") + 1]
+        if not ref or subprocess.run(["git", "cat-file", "-e", f"{ref}^{{commit}}"], cwd=ROOT, capture_output=True).returncode:
+            print(GATE_SAY[1]); return 1
         for path in LEDGERS:
             base = subprocess.run(["git", "show", f"{ref}:{path}"], cwd=ROOT, capture_output=True, text=True)
             if base.returncode == 0: break
@@ -470,6 +706,20 @@ def main():
                 if k.startswith("imported"): print(f"repo     {k} {v} ({then[k]} at {ref})")
                 elif v > then[k]: print(f"ROSE     {k} {then[k]} at {ref}, {v} now: generate it from the model"); bad += 1
                 else: print(f"repo     {k} {v} ({then[k]} at {ref}; target {TARGET})")
+        for f in relabelled(ref): print(f"RELABEL  {f}: hand-written at {ref}, by its path or its bytes: a printed page is a new file, and the old one goes"); bad += 1
+        flags, notes, now_inv, then_inv = g1_flags(ref)
+        report_g1(then_inv, now_inv)
+        for line in notes: print(line)
+        if (ROOT / GATE_ANSWERS).is_file():
+            row = ledger(LEDGER.read_text(encoding="utf-8")).get(GATE_ANSWERS) if LEDGER.exists() else None
+            why = unproved(GATE_ANSWERS, row or {})
+            if why: print(f"UNPROVED {GATE_ANSWERS}: {why}"); bad += 1
+            decided = gate_digit(flags)
+            if decided is None: print(f"UNPROVED {GATE_ANSWERS}: the proved list does not answer"); bad += 1
+            elif decided: print(GATE_SAY.get(decided, f"REFUSED  HostGate.judge answered {decided}")); bad += 1
+            elif any(flags.values()): print("REFUSED  the checker and HostGate.judge disagree"); bad += 1
+        elif any(flags.values()):
+            bad += 1
     total = sum(counted.values())
     print(f"{'FAILED' if bad else 'ok'}     {len(files)} host files, {total} branches")
     return 1 if bad else 0

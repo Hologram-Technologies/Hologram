@@ -2,18 +2,7 @@
 // search icon. Sections: Projects (and the chats begun in each), Files (the open project's, shown in the right
 // panel), and Actions (what the home's own buttons do, and the chat's modes). Tabs narrow it to one section. It is
 // the page's own DOM and reads only what the page already has: nothing is fetched, nothing is kept.
-const el = (tag, props = {}, ...children) => {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === "text") node.textContent = v;
-    else if (k === "class") node.className = v;
-    else if (k === "on") for (const [type, f] of Object.entries(v)) node.addEventListener(type, f);
-    else if (v === true) node.setAttribute(k, "");
-    else if (v !== false && v != null) node.setAttribute(k, v);
-  }
-  for (const child of children.flat()) if (child != null && child !== false) node.append(child);
-  return node;
-};
+import { el } from "./agents-aside.mjs";
 const TABS = [["all", "All"], ["projects", "Chats"], ["files", "Files"], ["actions", "Actions"]];
 
 /**

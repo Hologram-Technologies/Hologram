@@ -1,0 +1,1074 @@
+\begin{lexlean}{Together}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{Natural number addition}
+\begin{semanticmodule}
+definition{
+  name: give,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  axioms: []
+}
+
+definition{
+  name: unknownLevel,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: mayNotPassOn,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: wider,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  axioms: []
+}
+
+definition{
+  name: longer,
+  parameters: [],
+  result: Nat,
+  body: 4,
+  axioms: []
+}
+
+definition{
+  name: asManyHands,
+  parameters: [],
+  result: Nat,
+  body: 5,
+  axioms: []
+}
+
+definition{
+  name: anotherThing,
+  parameters: [],
+  result: Nat,
+  body: 6,
+  axioms: []
+}
+
+definition{
+  name: notByItsHolder,
+  parameters: [],
+  result: Nat,
+  body: 7,
+  axioms: []
+}
+
+definition{
+  name: handOn,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  result: Nat,
+  body: (if (askedLevel =? 0) then (unknownLevel) else (if (3 <? askedLevel) then (unknownLevel) else (if (heldHands =? 0) then (mayNotPassOn) else (if (heldLevel <? askedLevel) then (wider) else (if (heldEnd <? askedEnd) then (longer) else (if (heldHands <? (askedHands + 1)) then (asManyHands) else (if (0 <? other) then (anotherThing) else (if (0 <? stranger) then (notByItsHolder) else (give))))))))),
+  axioms: []
+}
+
+definition{
+  name: breaksARightNeverGrows,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  result: Bool,
+  body: (((handOn heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) =? (give)) && (heldLevel <? askedLevel)),
+  axioms: []
+}
+
+theorem{
+  name: aRightNeverGrows,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  statement: ((breaksARightNeverGrows heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) = false),
+  proof: linear_arithmetic{definitions: [anotherThing, asManyHands, breaksARightNeverGrows, give, handOn, longer, mayNotPassOn, notByItsHolder, unknownLevel, wider]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAPassNeverLastsLonger,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  result: Bool,
+  body: (((handOn heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) =? (give)) && (heldEnd <? askedEnd)),
+  axioms: []
+}
+
+theorem{
+  name: aPassNeverLastsLonger,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  statement: ((breaksAPassNeverLastsLonger heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) = false),
+  proof: linear_arithmetic{definitions: [anotherThing, asManyHands, breaksAPassNeverLastsLonger, give, handOn, longer, mayNotPassOn, notByItsHolder, unknownLevel, wider]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEveryChainEnds,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  result: Bool,
+  body: (((handOn heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) =? (give)) && (not (askedHands <? heldHands))),
+  axioms: []
+}
+
+theorem{
+  name: everyChainEnds,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  statement: ((breaksEveryChainEnds heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) = false),
+  proof: linear_arithmetic{definitions: [anotherThing, asManyHands, breaksEveryChainEnds, give, handOn, longer, mayNotPassOn, notByItsHolder, unknownLevel, wider]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverAnotherThing,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  result: Bool,
+  body: (((handOn heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) =? (give)) && (0 <? other)),
+  axioms: []
+}
+
+theorem{
+  name: neverAnotherThing,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  statement: ((breaksNeverAnotherThing heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) = false),
+  proof: linear_arithmetic{definitions: [anotherThing, asManyHands, breaksNeverAnotherThing, give, handOn, longer, mayNotPassOn, notByItsHolder, unknownLevel, wider]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOnlyByItsHolder,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  result: Bool,
+  body: (((handOn heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) =? (give)) && (0 <? stranger)),
+  axioms: []
+}
+
+theorem{
+  name: onlyByItsHolder,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  statement: ((breaksOnlyByItsHolder heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) = false),
+  proof: linear_arithmetic{definitions: [anotherThing, asManyHands, breaksOnlyByItsHolder, give, handOn, longer, mayNotPassOn, notByItsHolder, unknownLevel, wider]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOnlyKnownLevels,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  result: Bool,
+  body: (((handOn heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) =? (give)) && ((askedLevel =? 0) || (3 <? askedLevel))),
+  axioms: []
+}
+
+theorem{
+  name: onlyKnownLevels,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  statement: ((breaksOnlyKnownLevels heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) = false),
+  proof: linear_arithmetic{definitions: [anotherThing, asManyHands, breaksOnlyKnownLevels, give, handOn, longer, mayNotPassOn, notByItsHolder, unknownLevel, wider]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWithinWhatWasGivenIsGiven,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  result: Bool,
+  body: ((0 <? askedLevel) && ((not (3 <? askedLevel)) && ((not (heldLevel <? askedLevel)) && ((not (heldEnd <? askedEnd)) && ((askedHands <? heldHands) && ((other =? 0) && ((stranger =? 0) && (not ((handOn heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) =? (give)))))))))),
+  axioms: []
+}
+
+theorem{
+  name: withinWhatWasGivenIsGiven,
+  parameters: [heldLevel : Nat, askedLevel : Nat, heldEnd : Nat, askedEnd : Nat, heldHands : Nat, askedHands : Nat, other : Nat, stranger : Nat],
+  statement: ((breaksWithinWhatWasGivenIsGiven heldLevel askedLevel heldEnd askedEnd heldHands askedHands other stranger) = false),
+  proof: linear_arithmetic{definitions: [anotherThing, asManyHands, breaksWithinWhatWasGivenIsGiven, give, handOn, longer, mayNotPassOn, notByItsHolder, unknownLevel, wider]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: handOnExample1,
+  parameters: [],
+  statement: ((handOn 2 2 100 100 1 0 0 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample2,
+  parameters: [],
+  statement: ((handOn 2 1 100 50 3 2 0 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample3,
+  parameters: [],
+  statement: ((handOn 2 3 100 100 1 0 0 0) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample4,
+  parameters: [],
+  statement: ((handOn 2 2 100 101 1 0 0 0) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample5,
+  parameters: [],
+  statement: ((handOn 2 2 100 100 1 1 0 0) = 5),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample6,
+  parameters: [],
+  statement: ((handOn 2 1 100 100 0 0 0 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample7,
+  parameters: [],
+  statement: ((handOn 2 0 100 100 1 0 0 0) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample8,
+  parameters: [],
+  statement: ((handOn 3 4 100 100 1 0 0 0) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample9,
+  parameters: [],
+  statement: ((handOn 2 2 100 100 1 0 1 0) = 6),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample10,
+  parameters: [],
+  statement: ((handOn 2 2 100 100 1 0 0 1) = 7),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample11,
+  parameters: [],
+  statement: ((handOn 1 2 100 100 2 1 0 0) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: handOnExample12,
+  parameters: [],
+  statement: ((handOn 3 3 0 0 9 8 0 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: turnedAway,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  axioms: []
+}
+
+definition{
+  name: waitsForAPress,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: letIn,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: knock,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  result: Nat,
+  body: (if (0 <? used) then (turnedAway) else (if (0 <? over) then (turnedAway) else (if (0 <? unsigned) then (turnedAway) else (if (0 <? press) then (letIn) else (if (0 <? open) then (letIn) else (waitsForAPress)))))),
+  axioms: []
+}
+
+definition{
+  name: levelGiven,
+  parameters: [press : Nat, open : Nat, asked : Nat],
+  result: Nat,
+  body: (if (0 <? press) then (if (3 <? asked) then 0 else asked) else (if (0 <? open) then (if (0 <? asked) then 1 else 0) else 0)),
+  axioms: []
+}
+
+definition{
+  name: breaksAnInvitationWorksOnce,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  result: Bool,
+  body: ((0 <? used) && ((knock used over unsigned press open) =? (letIn))),
+  axioms: []
+}
+
+theorem{
+  name: anInvitationWorksOnce,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  statement: ((breaksAnInvitationWorksOnce used over unsigned press open) = false),
+  proof: linear_arithmetic{definitions: [breaksAnInvitationWorksOnce, knock, letIn, turnedAway, waitsForAPress]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNotAfterItsTime,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  result: Bool,
+  body: ((0 <? over) && ((knock used over unsigned press open) =? (letIn))),
+  axioms: []
+}
+
+theorem{
+  name: notAfterItsTime,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  statement: ((breaksNotAfterItsTime used over unsigned press open) = false),
+  proof: linear_arithmetic{definitions: [breaksNotAfterItsTime, knock, letIn, turnedAway, waitsForAPress]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOnlyASignedKnock,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  result: Bool,
+  body: ((0 <? unsigned) && ((knock used over unsigned press open) =? (letIn))),
+  axioms: []
+}
+
+theorem{
+  name: onlyASignedKnock,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  statement: ((breaksOnlyASignedKnock used over unsigned press open) = false),
+  proof: linear_arithmetic{definitions: [breaksOnlyASignedKnock, knock, letIn, turnedAway, waitsForAPress]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNobodyGetsInByThemselves,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  result: Bool,
+  body: (((press + open) =? 0) && ((knock used over unsigned press open) =? (letIn))),
+  axioms: []
+}
+
+theorem{
+  name: nobodyGetsInByThemselves,
+  parameters: [used : Nat, over : Nat, unsigned : Nat, press : Nat, open : Nat],
+  statement: ((breaksNobodyGetsInByThemselves used over unsigned press open) = false),
+  proof: linear_arithmetic{definitions: [breaksNobodyGetsInByThemselves, knock, letIn, turnedAway, waitsForAPress]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWithoutAPressAtMostRead,
+  parameters: [press : Nat, open : Nat, asked : Nat],
+  result: Bool,
+  body: ((press =? 0) && (1 <? (levelGiven press open asked))),
+  axioms: []
+}
+
+theorem{
+  name: withoutAPressAtMostRead,
+  parameters: [press : Nat, open : Nat, asked : Nat],
+  statement: ((breaksWithoutAPressAtMostRead press open asked) = false),
+  proof: linear_arithmetic{definitions: [breaksWithoutAPressAtMostRead, levelGiven]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverMoreThanOwn,
+  parameters: [press : Nat, open : Nat, asked : Nat],
+  result: Bool,
+  body: (3 <? (levelGiven press open asked)),
+  axioms: []
+}
+
+theorem{
+  name: neverMoreThanOwn,
+  parameters: [press : Nat, open : Nat, asked : Nat],
+  statement: ((breaksNeverMoreThanOwn press open asked) = false),
+  proof: linear_arithmetic{definitions: [breaksNeverMoreThanOwn, levelGiven]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mayChange,
+  parameters: [level : Nat, over : Nat, stale : Nat],
+  result: Nat,
+  body: (if (level <? 2) then 0 else (if (3 <? level) then 0 else (if (0 <? over) then 0 else (if (0 <? stale) then 0 else 1)))),
+  axioms: []
+}
+
+definition{
+  name: breaksLookingNeverChanges,
+  parameters: [level : Nat, over : Nat, stale : Nat],
+  result: Bool,
+  body: ((level <? 2) && ((mayChange level over stale) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: lookingNeverChanges,
+  parameters: [level : Nat, over : Nat, stale : Nat],
+  statement: ((breaksLookingNeverChanges level over stale) = false),
+  proof: linear_arithmetic{definitions: [breaksLookingNeverChanges, mayChange]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNothingAfterThePassEnds,
+  parameters: [level : Nat, over : Nat, stale : Nat],
+  result: Bool,
+  body: ((0 <? over) && ((mayChange level over stale) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: nothingAfterThePassEnds,
+  parameters: [level : Nat, over : Nat, stale : Nat],
+  statement: ((breaksNothingAfterThePassEnds level over stale) = false),
+  proof: linear_arithmetic{definitions: [breaksNothingAfterThePassEnds, mayChange]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNothingOnWhatWasNotSeen,
+  parameters: [level : Nat, over : Nat, stale : Nat],
+  result: Bool,
+  body: ((0 <? stale) && ((mayChange level over stale) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: nothingOnWhatWasNotSeen,
+  parameters: [level : Nat, over : Nat, stale : Nat],
+  statement: ((breaksNothingOnWhatWasNotSeen level over stale) = false),
+  proof: linear_arithmetic{definitions: [breaksNothingOnWhatWasNotSeen, mayChange]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: opens,
+  parameters: [held : Nat, sealedUnder : Nat],
+  result: Nat,
+  body: (if (held <? sealedUnder) then 0 else 1),
+  axioms: []
+}
+
+definition{
+  name: keyAfterLeaving,
+  parameters: [key : Nat],
+  result: Nat,
+  body: (key + 1),
+  axioms: []
+}
+
+definition{
+  name: breaksWhoLeftReadsNothingAfter,
+  parameters: [key : Nat],
+  result: Bool,
+  body: ((opens key (keyAfterLeaving key)) =? 1),
+  axioms: []
+}
+
+theorem{
+  name: whoLeftReadsNothingAfter,
+  parameters: [key : Nat],
+  statement: ((breaksWhoLeftReadsNothingAfter key) = false),
+  proof: linear_arithmetic{definitions: [breaksWhoLeftReadsNothingAfter, keyAfterLeaving, opens]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWhoStayedReadsOn,
+  parameters: [key : Nat],
+  result: Bool,
+  body: ((opens (keyAfterLeaving key) (keyAfterLeaving key)) =? 0),
+  axioms: []
+}
+
+theorem{
+  name: whoStayedReadsOn,
+  parameters: [key : Nat],
+  statement: ((breaksWhoStayedReadsOn key) = false),
+  proof: linear_arithmetic{definitions: [breaksWhoStayedReadsOn, keyAfterLeaving, opens]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: refused,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  axioms: []
+}
+
+definition{
+  name: askedAgain,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: offered,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: taken,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  axioms: []
+}
+
+definition{
+  name: comesBack,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Nat,
+  body: (if (0 <? missing) then (askedAgain) else (if (0 <? forged) then (refused) else (if (0 <? over) then (refused) else (if (0 <? looksOnly) then (refused) else (if (0 <? badStep) then (refused) else (if (0 <? press) then (taken) else (offered))))))),
+  axioms: []
+}
+
+definition{
+  name: breaksCountsOnlyIfTaken,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Bool,
+  body: ((press =? 0) && ((comesBack missing forged over looksOnly badStep press) =? (taken))),
+  axioms: []
+}
+
+theorem{
+  name: countsOnlyIfTaken,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  statement: ((breaksCountsOnlyIfTaken missing forged over looksOnly badStep press) = false),
+  proof: linear_arithmetic{definitions: [askedAgain, breaksCountsOnlyIfTaken, comesBack, offered, refused, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverWithAGap,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Bool,
+  body: ((0 <? missing) && (((comesBack missing forged over looksOnly badStep press) =? (offered)) || ((comesBack missing forged over looksOnly badStep press) =? (taken)))),
+  axioms: []
+}
+
+theorem{
+  name: neverWithAGap,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  statement: ((breaksNeverWithAGap missing forged over looksOnly badStep press) = false),
+  proof: linear_arithmetic{definitions: [askedAgain, breaksNeverWithAGap, comesBack, offered, refused, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverForged,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Bool,
+  body: ((0 <? forged) && (((comesBack missing forged over looksOnly badStep press) =? (offered)) || ((comesBack missing forged over looksOnly badStep press) =? (taken)))),
+  axioms: []
+}
+
+theorem{
+  name: neverForged,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  statement: ((breaksNeverForged missing forged over looksOnly badStep press) = false),
+  proof: linear_arithmetic{definitions: [askedAgain, breaksNeverForged, comesBack, offered, refused, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverAfterItsEnd,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Bool,
+  body: ((0 <? over) && (((comesBack missing forged over looksOnly badStep press) =? (offered)) || ((comesBack missing forged over looksOnly badStep press) =? (taken)))),
+  axioms: []
+}
+
+theorem{
+  name: neverAfterItsEnd,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  statement: ((breaksNeverAfterItsEnd missing forged over looksOnly badStep press) = false),
+  proof: linear_arithmetic{definitions: [askedAgain, breaksNeverAfterItsEnd, comesBack, offered, refused, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverFromOneWhoMayOnlyLook,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Bool,
+  body: ((0 <? looksOnly) && (((comesBack missing forged over looksOnly badStep press) =? (offered)) || ((comesBack missing forged over looksOnly badStep press) =? (taken)))),
+  axioms: []
+}
+
+theorem{
+  name: neverFromOneWhoMayOnlyLook,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  statement: ((breaksNeverFromOneWhoMayOnlyLook missing forged over looksOnly badStep press) = false),
+  proof: linear_arithmetic{definitions: [askedAgain, breaksNeverFromOneWhoMayOnlyLook, comesBack, offered, refused, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverWithAStepTheAppForbids,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Bool,
+  body: ((0 <? badStep) && (((comesBack missing forged over looksOnly badStep press) =? (offered)) || ((comesBack missing forged over looksOnly badStep press) =? (taken)))),
+  axioms: []
+}
+
+theorem{
+  name: neverWithAStepTheAppForbids,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  statement: ((breaksNeverWithAStepTheAppForbids missing forged over looksOnly badStep press) = false),
+  proof: linear_arithmetic{definitions: [askedAgain, breaksNeverWithAStepTheAppForbids, comesBack, offered, refused, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAskedOnlyForAGap,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Bool,
+  body: (((comesBack missing forged over looksOnly badStep press) =? (askedAgain)) && (missing =? 0)),
+  axioms: []
+}
+
+theorem{
+  name: askedOnlyForAGap,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  statement: ((breaksAskedOnlyForAGap missing forged over looksOnly badStep press) = false),
+  proof: linear_arithmetic{definitions: [askedAgain, breaksAskedOnlyForAGap, comesBack, offered, refused, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksASoundReturnIsOffered,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  result: Bool,
+  body: (((missing + (forged + (over + (looksOnly + (badStep + press))))) =? 0) && (not ((comesBack missing forged over looksOnly badStep press) =? (offered)))),
+  axioms: []
+}
+
+theorem{
+  name: aSoundReturnIsOffered,
+  parameters: [missing : Nat, forged : Nat, over : Nat, looksOnly : Nat, badStep : Nat, press : Nat],
+  statement: ((breaksASoundReturnIsOffered missing forged over looksOnly badStep press) = false),
+  proof: linear_arithmetic{definitions: [askedAgain, breaksASoundReturnIsOffered, comesBack, offered, refused, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: digitText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else 0x33))),
+  axioms: []
+}
+
+definition{
+  name: answersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (comesBack (prim remainder (prim quotient i 32 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 16 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 8 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 2 0 : Nat) 2 0 : Nat) (prim remainder i 2 0 : Nat))) (answersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+theorem{
+  name: table_is_every_answer,
+  parameters: [],
+  statement: ((answersFrom 64 0) = 0x32333030303030303030303030303030303030303030303030303030303030303131313131313131313131313131313131313131313131313131313131313131),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: knocksFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (knock (prim remainder (prim quotient i 16 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 8 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 2 0 : Nat) (prim remainder (prim quotient i 2 0 : Nat) 2 0 : Nat) (prim remainder i 2 0 : Nat))) (knocksFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+theorem{
+  name: knock_table_is_every_answer,
+  parameters: [],
+  statement: ((knocksFrom 32 0) = 0x3132323230303030303030303030303030303030303030303030303030303030),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: reachPass,
+  parameters: [level : Nat, given : Nat],
+  result: Nat,
+  body: (if (3 <? level) then 0 else (if (level <? given) then level else given)),
+  axioms: []
+}
+
+definition{
+  name: qLevel,
+  parameters: [mode : Nat, level : Nat],
+  result: Nat,
+  body: (if (3 <? level) then 0 else (if (level <? mode) then level else mode)),
+  axioms: []
+}
+
+definition{
+  name: breaksQLevelIsReachsPass,
+  parameters: [mode : Nat, level : Nat],
+  result: Bool,
+  body: (not ((qLevel mode level) =? (reachPass level mode))),
+  axioms: []
+}
+
+theorem{
+  name: qLevelIsReachsPass,
+  parameters: [mode : Nat, level : Nat],
+  statement: ((breaksQLevelIsReachsPass mode level) = false),
+  proof: linear_arithmetic{definitions: [breaksQLevelIsReachsPass, qLevel, reachPass]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qAnswer,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  result: Nat,
+  body: (if (need =? 0) then 0 else (if (3 <? need) then 0 else (if (3 <? mode) then 0 else (if (3 <? level) then 0 else (if ((qLevel mode level) <? need) then 0 else (if ((0 <? grave) && (yes =? 0)) then 1 else 2)))))),
+  axioms: []
+}
+
+definition{
+  name: breaksQNeverBeyondThePerson,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  result: Bool,
+  body: (((qAnswer mode level need grave yes) =? 2) && (level <? need)),
+  axioms: []
+}
+
+theorem{
+  name: qNeverBeyondThePerson,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  statement: ((breaksQNeverBeyondThePerson mode level need grave yes) = false),
+  proof: linear_arithmetic{definitions: [breaksQNeverBeyondThePerson, qAnswer, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQNeverBeyondWhatItWasAllowed,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  result: Bool,
+  body: (((qAnswer mode level need grave yes) =? 2) && (mode <? need)),
+  axioms: []
+}
+
+theorem{
+  name: qNeverBeyondWhatItWasAllowed,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  statement: ((breaksQNeverBeyondWhatItWasAllowed mode level need grave yes) = false),
+  proof: linear_arithmetic{definitions: [breaksQNeverBeyondWhatItWasAllowed, qAnswer, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQOffDoesNothing,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  result: Bool,
+  body: ((mode =? 0) && (not ((qAnswer mode level need grave yes) =? 0))),
+  axioms: []
+}
+
+theorem{
+  name: qOffDoesNothing,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  statement: ((breaksQOffDoesNothing mode level need grave yes) = false),
+  proof: linear_arithmetic{definitions: [breaksQOffDoesNothing, qAnswer, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnUnknownLevelDoesNothing,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  result: Bool,
+  body: (((3 <? mode) || (3 <? level)) && (not ((qAnswer mode level need grave yes) =? 0))),
+  axioms: []
+}
+
+theorem{
+  name: anUnknownLevelDoesNothing,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  statement: ((breaksAnUnknownLevelDoesNothing mode level need grave yes) = false),
+  proof: linear_arithmetic{definitions: [breaksAnUnknownLevelDoesNothing, qAnswer, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWhatCannotBeUndoneNeedsAYes,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  result: Bool,
+  body: ((0 <? grave) && ((yes =? 0) && ((qAnswer mode level need grave yes) =? 2))),
+  axioms: []
+}
+
+theorem{
+  name: whatCannotBeUndoneNeedsAYes,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  statement: ((breaksWhatCannotBeUndoneNeedsAYes mode level need grave yes) = false),
+  proof: linear_arithmetic{definitions: [breaksWhatCannotBeUndoneNeedsAYes, qAnswer, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQAsksOnlyForWhatThePersonMay,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  result: Bool,
+  body: (((qAnswer mode level need grave yes) =? 1) && ((level <? need) || (mode <? need))),
+  axioms: []
+}
+
+theorem{
+  name: qAsksOnlyForWhatThePersonMay,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  statement: ((breaksQAsksOnlyForWhatThePersonMay mode level need grave yes) = false),
+  proof: linear_arithmetic{definitions: [breaksQAsksOnlyForWhatThePersonMay, qAnswer, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQDoesWhatIsAllowed,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  result: Bool,
+  body: ((0 <? need) && ((not (3 <? need)) && ((not (3 <? mode)) && ((not (3 <? level)) && ((not (mode <? need)) && ((not (level <? need)) && (((grave =? 0) || (0 <? yes)) && (not ((qAnswer mode level need grave yes) =? 2))))))))),
+  axioms: []
+}
+
+theorem{
+  name: qDoesWhatIsAllowed,
+  parameters: [mode : Nat, level : Nat, need : Nat, grave : Nat, yes : Nat],
+  statement: ((breaksQDoesWhatIsAllowed mode level need grave yes) = false),
+  proof: linear_arithmetic{definitions: [breaksQDoesWhatIsAllowed, qAnswer, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qGives,
+  parameters: [mode : Nat, level : Nat, asked : Nat],
+  result: Nat,
+  body: (if (asked =? 0) then 0 else (if (3 <? asked) then 0 else (if (3 <? mode) then 0 else (if (3 <? level) then 0 else (if ((qLevel mode level) <? asked) then 0 else (asked + 0)))))),
+  axioms: []
+}
+
+definition{
+  name: breaksQNeverGivesMoreThanThePersonHolds,
+  parameters: [mode : Nat, level : Nat, asked : Nat],
+  result: Bool,
+  body: (level <? (qGives mode level asked)),
+  axioms: []
+}
+
+theorem{
+  name: qNeverGivesMoreThanThePersonHolds,
+  parameters: [mode : Nat, level : Nat, asked : Nat],
+  statement: ((breaksQNeverGivesMoreThanThePersonHolds mode level asked) = false),
+  proof: linear_arithmetic{definitions: [breaksQNeverGivesMoreThanThePersonHolds, qGives, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQNeverGivesMoreThanItWasAllowed,
+  parameters: [mode : Nat, level : Nat, asked : Nat],
+  result: Bool,
+  body: (mode <? (qGives mode level asked)),
+  axioms: []
+}
+
+theorem{
+  name: qNeverGivesMoreThanItWasAllowed,
+  parameters: [mode : Nat, level : Nat, asked : Nat],
+  statement: ((breaksQNeverGivesMoreThanItWasAllowed mode level asked) = false),
+  proof: linear_arithmetic{definitions: [breaksQNeverGivesMoreThanItWasAllowed, qGives, qLevel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qSees,
+  parameters: [mode : Nat, level : Nat, inRoom : Nat],
+  result: Nat,
+  body: (if (mode =? 0) then 0 else (if (3 <? mode) then 0 else (if (level =? 0) then 0 else (if (3 <? level) then 0 else (if (inRoom =? 0) then 0 else 1))))),
+  axioms: []
+}
+
+definition{
+  name: breaksQSeesNothingOutsideThePersonsRooms,
+  parameters: [mode : Nat, level : Nat, inRoom : Nat],
+  result: Bool,
+  body: ((inRoom =? 0) && ((qSees mode level inRoom) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: qSeesNothingOutsideThePersonsRooms,
+  parameters: [mode : Nat, level : Nat, inRoom : Nat],
+  statement: ((breaksQSeesNothingOutsideThePersonsRooms mode level inRoom) = false),
+  proof: linear_arithmetic{definitions: [breaksQSeesNothingOutsideThePersonsRooms, qSees]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQOffSeesNothing,
+  parameters: [mode : Nat, level : Nat, inRoom : Nat],
+  result: Bool,
+  body: ((mode =? 0) && ((qSees mode level inRoom) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: qOffSeesNothing,
+  parameters: [mode : Nat, level : Nat, inRoom : Nat],
+  statement: ((breaksQOffSeesNothing mode level inRoom) = false),
+  proof: linear_arithmetic{definitions: [breaksQOffSeesNothing, qSees]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQSeesAllThePersonMaySee,
+  parameters: [mode : Nat, level : Nat, inRoom : Nat],
+  result: Bool,
+  body: ((0 <? mode) && ((not (3 <? mode)) && ((0 <? level) && ((not (3 <? level)) && ((0 <? inRoom) && ((qSees mode level inRoom) =? 0)))))),
+  axioms: []
+}
+
+theorem{
+  name: qSeesAllThePersonMaySee,
+  parameters: [mode : Nat, level : Nat, inRoom : Nat],
+  statement: ((breaksQSeesAllThePersonMaySee mode level inRoom) = false),
+  proof: linear_arithmetic{definitions: [breaksQSeesAllThePersonMaySee, qSees]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: qAnswersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (qAnswer (prim remainder (prim quotient i 64 0 : Nat) 4 0 : Nat) (prim remainder (prim quotient i 16 0 : Nat) 4 0 : Nat) (prim remainder (prim quotient i 4 0 : Nat) 4 0 : Nat) (prim remainder (prim quotient i 2 0 : Nat) 2 0 : Nat) (prim remainder i 2 0 : Nat))) (qAnswersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+theorem{
+  name: q_table_is_every_answer,
+  parameters: [],
+  statement: ((qAnswersFrom 256 0) = 0x30303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303032323132303030303030303030303030323231323030303030303030303030303232313230303030303030303030303030303030303030303030303030303030323231323030303030303030303030303232313232323132303030303030303032323132323231323030303030303030303030303030303030303030303030303232313230303030303030303030303032323132323231323030303030303030323231323232313232323132),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: blockShown,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  result: Nat,
+  body: (if (known =? 0) then 0 else (if (fits =? 0) then 0 else (if (right =? 0) then 0 else 1))),
+  axioms: []
+}
+
+definition{
+  name: breaksNeverABlockOfAnUnknownKind,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  result: Bool,
+  body: ((known =? 0) && ((blockShown known fits right) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: neverABlockOfAnUnknownKind,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  statement: ((breaksNeverABlockOfAnUnknownKind known fits right) = false),
+  proof: linear_arithmetic{definitions: [blockShown, breaksNeverABlockOfAnUnknownKind]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverABlockThatIsTooLarge,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  result: Bool,
+  body: ((fits =? 0) && ((blockShown known fits right) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: neverABlockThatIsTooLarge,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  statement: ((breaksNeverABlockThatIsTooLarge known fits right) = false),
+  proof: linear_arithmetic{definitions: [blockShown, breaksNeverABlockThatIsTooLarge]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverABlockWithoutTheRight,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  result: Bool,
+  body: ((right =? 0) && ((blockShown known fits right) =? 1)),
+  axioms: []
+}
+
+theorem{
+  name: neverABlockWithoutTheRight,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  statement: ((breaksNeverABlockWithoutTheRight known fits right) = false),
+  proof: linear_arithmetic{definitions: [blockShown, breaksNeverABlockWithoutTheRight]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksASoundBlockIsShown,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  result: Bool,
+  body: ((0 <? known) && ((0 <? fits) && ((0 <? right) && ((blockShown known fits right) =? 0)))),
+  axioms: []
+}
+
+theorem{
+  name: aSoundBlockIsShown,
+  parameters: [known : Nat, fits : Nat, right : Nat],
+  statement: ((breaksASoundBlockIsShown known fits right) = false),
+  proof: linear_arithmetic{definitions: [blockShown, breaksASoundBlockIsShown]},
+  axioms: [Quot.sound, propext]
+}
+
+\end{semanticmodule}
+\end{lexlean}

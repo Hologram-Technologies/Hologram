@@ -6,7 +6,7 @@ import { drawer as flat, KINDS as FLAT } from "./lib/draw.mjs";
 import { drawer as solid, KINDS as SOLID } from "./lib/solid.mjs";
 import { drawer as raster, KINDS as RASTER } from "./lib/raster.mjs";
 const DRAWERS = { "flat/1": { make: flat, kinds: FLAT }, "solid/1": { make: solid, kinds: SOLID }, "raster/1": { make: raster, kinds: RASTER } };
-import { recordAddress, canonical } from "./lib/kappa.mjs";
+import { recordAddress, canonical } from "../kappa.mjs";
 import { hold, piece } from "./lib/pieces.mjs";
 import { keysOf, read, unpack, facts, plain } from "./lib/titles.mjs";
 

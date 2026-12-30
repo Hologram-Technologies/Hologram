@@ -802,7 +802,12 @@ for (const [name, files] of Object.entries(CORPUS)) {
     const node = theirs(files, [entry, "x", "y"].slice(0, name.startsWith("process: argv") ? 3 : 1), { GREETING: "hi" });
     const again = name.startsWith("process: argv") ? await ours(files, ["main.js", "x", "y"], { GREETING: "hi" }) : mine;
     if (ANY_ORDER.has(name)) assert.equal(lineSet(again.out), lineSet(node.out));
-    else assert.equal(again.out, node.out);
+    else if (name === "net.BlockList and SocketAddress, as Node's" && Number(process.versions.node.split(".")[0]) >= 24) {
+      // The in-tab runtime stands for Node 22, whose BlockList.rules are newest first. Node 24 groups the same rules.
+      const rulesOf = (text) => [...text.matchAll(/'((?:Address|Range|Subnet): [^']+)'/g)].map((m) => m[1]).sort();
+      assert.deepEqual(rulesOf(again.out), rulesOf(node.out));
+      assert.equal(again.out.replace(/'((?:Address|Range|Subnet): [^']+)'/g, "'rule'"), node.out.replace(/'((?:Address|Range|Subnet): [^']+)'/g, "'rule'"));
+    } else assert.equal(again.out, node.out);
     assert.equal(again.code, node.code);
   });
 }

@@ -1,0 +1,88 @@
+\begin{lexlean}{HostGate}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HostGateLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: pass, parameters: [], result: Nat, body: 0, executable: true}
+definition{name: refuseMissingBase, parameters: [], result: Nat, body: 1, executable: true}
+definition{name: refuseNewFile, parameters: [], result: Nat, body: 2, executable: true}
+definition{name: refuseCountRose, parameters: [], result: Nat, body: 3, executable: true}
+definition{name: refuseAddedBranch, parameters: [], result: Nat, body: 4, executable: true}
+definition{name: refuseEvasion, parameters: [], result: Nat, body: 5, executable: true}
+definition{name: refuseFalseClaim, parameters: [], result: Nat, body: 6, executable: true}
+
+definition{
+  name: judgeOf,
+  parameters: [missing : Nat, newFile : Nat, countRose : Nat, addedBranch : Nat, evasion : Nat, falseClaim : Nat],
+  result: Nat,
+  body: (if (missing =? 0) then (if (newFile =? 0) then (if (falseClaim =? 0) then (if (evasion =? 0) then (if (addedBranch =? 0) then (if (countRose =? 0) then (pass) else (refuseCountRose)) else (refuseAddedBranch)) else (refuseEvasion)) else (refuseFalseClaim)) else (refuseNewFile)) else (refuseMissingBase)),
+  executable: true
+}
+
+definition{
+  name: judge,
+  parameters: [missing : Nat, newFile : Nat, countRose : Nat, addedBranch : Nat, evasion : Nat, falseClaim : Nat],
+  result: Nat,
+  body: (judgeOf (HostGateLast::atMost (HostGateLast::lastMissing) missing) (HostGateLast::atMost (HostGateLast::lastNewFile) newFile) (HostGateLast::atMost (HostGateLast::lastCountRose) countRose) (HostGateLast::atMost (HostGateLast::lastAddedBranch) addedBranch) (HostGateLast::atMost (HostGateLast::lastEvasion) evasion) (HostGateLast::atMost (HostGateLast::lastFalseClaim) falseClaim)),
+  executable: true
+}
+
+theorem{
+  name: a_clean_change_passes,
+  parameters: [],
+  statement: ((judge 0 0 0 0 0 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_missing_base_is_refused,
+  parameters: [newFile : Nat, countRose : Nat, addedBranch : Nat, evasion : Nat, falseClaim : Nat],
+  statement: ((judge 1 newFile countRose addedBranch evasion falseClaim) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_new_hand_written_file_is_refused,
+  parameters: [countRose : Nat, addedBranch : Nat, evasion : Nat, falseClaim : Nat],
+  statement: ((judge 0 1 countRose addedBranch evasion falseClaim) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_false_generated_or_vendored_claim_is_refused,
+  parameters: [countRose : Nat, addedBranch : Nat, evasion : Nat],
+  statement: ((judge 0 0 countRose addedBranch evasion 1) = 6),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_evasion_is_refused,
+  parameters: [countRose : Nat, addedBranch : Nat],
+  statement: ((judge 0 0 countRose addedBranch 1 0) = 5),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_added_branch_is_refused,
+  parameters: [countRose : Nat],
+  statement: ((judge 0 0 countRose 1 0 0) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_rise_in_hand_written_counts_is_refused,
+  parameters: [],
+  statement: ((judge 0 0 1 0 0 0) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

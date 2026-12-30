@@ -605,7 +605,7 @@ jobs:
       - name: The entry's pages, printed
         working-directory: hosts/web
         run: |
-          for path in llms.txt telegram.html stores.json; do
+          for path in llms.txt telegram.html stores.json sitemap.xml 404.html; do
             if [ -e "$path" ]; then echo "$path is printed by the entry model; a typed copy is in the tree"; exit 1; fi
             npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input "hologram/$path" --rm > "$path"
           done
@@ -650,7 +650,7 @@ jobs:
           # The agent's entry (docs/AGENTS-MCP.md 8e): its page, how to connect, and the UOR MCP core it serves by its pinned label.
           # llms.txt and .well-known/mcp.json are what the entry's holo answers for their paths (model/foundation/entry/), written here.
           mkdir -p _site/.well-known _site/mcp-bridge && cp mcp-bridge/hologram-core.json mcp-bridge/hologram-core.wasm _site/mcp-bridge/
-          cp llms.txt telegram.html stores.json _site/
+          cp llms.txt telegram.html stores.json sitemap.xml 404.html _site/
           npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input hologram/.well-known/mcp.json --rm > _site/.well-known/mcp.json
           # Prism ID, which the homepage's account uses (account.mjs), at the path it is imported from.
           mkdir -p _site/frame/source/identity && cp -r frame/source/identity/prism-id.mjs _site/frame/source/identity/
@@ -672,7 +672,7 @@ jobs:
       - name: The agents' entry is the model's answer
         run: |
           holo=model/foundation/entry/app/.prism/build/entry.holo
-          for path in llms.txt .well-known/mcp.json telegram.html stores.json; do
+          for path in llms.txt .well-known/mcp.json telegram.html stores.json sitemap.xml 404.html; do
             npx -y "prism-code@${PRISM_CODE}" run "$holo" --input "hologram/$path" --rm | cmp - "hosts/web/_site/$path"
           done
           for site in hologram holohub; do

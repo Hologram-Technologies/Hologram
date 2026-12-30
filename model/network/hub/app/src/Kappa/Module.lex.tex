@@ -71,7 +71,17 @@ definition{name: walkFrom, parameters: [es : (List Entry), table : Bytes, n : Na
 
 definition{name: closureRefusal, parameters: [s : Bytes, es : (List Entry)], result: Nat, body: (if (not ((releaseRefusal s) =? 0)) then (releaseRefusal s) else (if (not ((entryCount es) =? (pairCount s))) then 11 else (if (not ((unreadFrom es s 0) =? 0)) then 11 else (walkFrom es (contractsOf es) (pairCount s)))))}
 
-definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "module.record" else (if (code =? 2) then "module.type" else (if (code =? 3) then "interface.shape" else (if (code =? 4) then "module.block" else (if (code =? 5) then "module.order" else (if (code =? 6) then "release.empty" else (if (code =? 7) then "release.missing" else (if (code =? 8) then "release.interface" else (if (code =? 9) then "release.unmet" else (if (code =? 10) then "release.pairs" else (if (code =? 11) then "release.unread" else "")))))))))))}
+definition{name: needsReady, parameters: [ws : (List Bytes), peeled : (List Bytes)], result: Bool, body: (match ws | List.nil => true | List.cons w more => ((Kappa.Record::occursIn w peeled) && (needsReady more peeled))), recursive_argument: ws}
+
+definition{name: addReady, parameters: [es : (List Entry), peeled : (List Bytes)], result: (List Bytes), body: (match es | List.nil => peeled | List.cons e more => (if (Kappa.Record::occursIn (contractOf (project e bytes)) peeled) then (addReady more peeled) else (if (needsReady (needsOf (project e bytes)) peeled) then (addReady more (cons (contractOf (project e bytes)) peeled)) else (addReady more peeled)))), recursive_argument: es}
+
+definition{name: unpeeledCount, parameters: [es : (List Entry), peeled : (List Bytes)], result: Nat, body: (match es | List.nil => 0 | List.cons e more => (if (Kappa.Record::occursIn (contractOf (project e bytes)) peeled) then (unpeeledCount more peeled) else ((unpeeledCount more peeled) + 1))), recursive_argument: es}
+
+definition{name: peelFuel, parameters: [es : (List Entry), peeled : (List Bytes), fuel : Nat], result: Nat, body: (match fuel | Nat.zero => (if ((unpeeledCount es peeled) =? 0) then 0 else 12) | Nat.succ rest => (if ((unpeeledCount es peeled) =? 0) then 0 else (peelFuel es (addReady es peeled) rest))), recursive_argument: fuel}
+
+definition{name: cycleRefusal, parameters: [s : Bytes, es : (List Entry)], result: Nat, body: (if (not ((closureRefusal s es) =? 0)) then (closureRefusal s es) else (peelFuel es (nil Bytes) (entryCount es)))}
+
+definition{name: refusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "module.record" else (if (code =? 2) then "module.type" else (if (code =? 3) then "interface.shape" else (if (code =? 4) then "module.block" else (if (code =? 5) then "module.order" else (if (code =? 6) then "release.empty" else (if (code =? 7) then "release.missing" else (if (code =? 8) then "release.interface" else (if (code =? 9) then "release.unmet" else (if (code =? 10) then "release.pairs" else (if (code =? 11) then "release.unread" else (if (code =? 12) then "release.cycle" else ""))))))))))))}
 
 definition{name: kD, parameters: [], result: Bytes, body: 0x5555555555555555555555555555555555555555555555555555555555555555}
 
@@ -110,6 +120,30 @@ definition{name: relABE, parameters: [], result: Bytes, body: (encodeRelease 9 (
 definition{name: relABOther, parameters: [], result: Bytes, body: (encodeRelease 9 (cons (Kappa.Record::kA) (cons (iA) (cons (Kappa.Record::kB) (cons (iB2) (nil Bytes))))))}
 
 definition{name: entriesAB, parameters: [], result: (List Entry), body: (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceB), imports := (nil Nat)}) (nil Entry)))}
+
+definition{name: cZ, parameters: [], result: Bytes, body: 0xcccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc}
+
+definition{name: iC, parameters: [], result: Bytes, body: 0xdddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddddd}
+
+definition{name: ifaceSelf, parameters: [], result: Bytes, body: (encodeInterface 9 (cX) (Kappa.Record::kC) (cons (cX) (nil Bytes)))}
+
+definition{name: ifaceBCycle, parameters: [], result: Bytes, body: (encodeInterface 9 (cY) (Kappa.Record::kC) (cons (cX) (nil Bytes)))}
+
+definition{name: ifaceBLine, parameters: [], result: Bytes, body: (encodeInterface 9 (cY) (Kappa.Record::kC) (cons (cZ) (nil Bytes)))}
+
+definition{name: ifaceC, parameters: [], result: Bytes, body: (encodeInterface 9 (cZ) (Kappa.Record::kC) (nil Bytes))}
+
+definition{name: ifaceCCycle, parameters: [], result: Bytes, body: (encodeInterface 9 (cZ) (Kappa.Record::kC) (cons (cX) (nil Bytes)))}
+
+definition{name: relABC, parameters: [], result: Bytes, body: (encodeRelease 9 (cons (Kappa.Record::kA) (cons (iA) (cons (Kappa.Record::kB) (cons (iB) (cons (kE) (cons (iC) (nil Bytes))))))))}
+
+definition{name: entriesSelf, parameters: [], result: (List Entry), body: (cons (record Entry {kappa := (iA), bytes := (ifaceSelf), imports := (cons 0 (nil Nat))}) (nil Entry))}
+
+definition{name: entriesCycle, parameters: [], result: (List Entry), body: (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceBCycle), imports := (cons 0 (nil Nat))}) (nil Entry)))}
+
+definition{name: entriesLine, parameters: [], result: (List Entry), body: (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceBLine), imports := (cons 2 (nil Nat))}) (cons (record Entry {kappa := (iC), bytes := (ifaceC), imports := (nil Nat)}) (nil Entry))))}
+
+definition{name: entriesCycle3, parameters: [], result: (List Entry), body: (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB), bytes := (ifaceBLine), imports := (cons 2 (nil Nat))}) (cons (record Entry {kappa := (iC), bytes := (ifaceCCycle), imports := (cons 0 (nil Nat))}) (nil Entry))))}
 
 theorem{name: KN_38_an_interface_in_its_form_is_read, parameters: [], statement: ((interfaceRefusal (plainInterface)) = 0), proof: reflexivity{}, axioms: []}
 
@@ -168,5 +202,25 @@ theorem{name: KN_39_and_one_of_two_stated_needs_left_unmet_is_refused, parameter
 theorem{name: KN_39_an_import_whose_interface_changed_but_not_its_contract_still_fits, parameters: [], statement: ((((closureRefusal (relABOther) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (cons 1 (nil Nat))}) (cons (record Entry {kappa := (iB2), bytes := (ifaceBOther), imports := (nil Nat)}) (nil Entry)))) =? 0) && (not (Foundation.Text::sameBytes (ifaceB) (ifaceBOther)))) = true), proof: reflexivity{}, axioms: []}
 
 theorem{name: KN_39_the_closure_of_bytes_that_are_no_release_is_refused, parameters: [], statement: ((refusalName (closureRefusal (ifaceB) (nil Entry))) = "module.type"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_needs_that_name_nothing_are_ready, parameters: [peeled : (List Bytes)], statement: ((needsReady (nil Bytes) peeled) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_a_straight_line_of_needs_is_accepted, parameters: [], statement: ((cycleRefusal (relAB) (entriesAB)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_a_longer_straight_line_of_needs_is_accepted, parameters: [], statement: ((cycleRefusal (relABC) (entriesLine)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_a_self_need_is_refused, parameters: [], statement: ((refusalName (cycleRefusal (relA) (entriesSelf))) = "release.cycle"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_a_two_module_cycle_is_refused, parameters: [], statement: ((refusalName (cycleRefusal (relAB) (entriesCycle))) = "release.cycle"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_a_longer_cycle_is_refused, parameters: [], statement: ((refusalName (cycleRefusal (relABC) (entriesCycle3))) = "release.cycle"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_the_closure_walk_still_accepts_a_self_need, parameters: [], statement: ((closureRefusal (relA) (entriesSelf)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_the_closure_walk_still_accepts_a_two_module_cycle, parameters: [], statement: ((closureRefusal (relAB) (entriesCycle)) = 0), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_a_missing_need_keeps_the_closure_refusal, parameters: [], statement: ((refusalName (cycleRefusal (relA) (cons (record Entry {kappa := (iA), bytes := (ifaceA), imports := (nil Nat)}) (nil Entry)))) = "release.unmet"), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_40_the_peel_bound_is_the_number_of_modules, parameters: [], statement: ((((entryCount (entriesCycle)) =? 2) && ((entryCount (entriesCycle3)) =? 3)) = true), proof: reflexivity{}, axioms: []}
 \end{semanticmodule}
 \end{lexlean}

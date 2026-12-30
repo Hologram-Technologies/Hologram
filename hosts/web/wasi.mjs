@@ -36,7 +36,7 @@ const refuse = (code, message, more = {}) => { throw Object.assign(new Error(mes
 /** Whether this engine can suspend a program (WebAssembly JSPI), which a blocking call needs. */
 export const jspiAvailable = () => typeof WebAssembly.Suspending === "function" && typeof WebAssembly.promising === "function";
 
-// ---- Workers: one per job, counted while they live. ----
+// ---- Workers: one per job, counted while they live. Node workers inherit process.execArgv except flags a worker refuses. ----
 // A worker is never given a second job. In a browser one more is started ahead, holding nothing (no program, no
 // files, no instance), so the next job does not wait for a worker's module to load: the spare. It is a job's worker,
 // and counted, only once a job takes it; one no job takes within SPARE_MS is ended.
@@ -60,7 +60,7 @@ async function startWorker(entry, { counted = true } = {}) {
     return port;
   }
   const { Worker: NodeWorker } = await import(/* @vite-ignore */ "node:worker_threads");
-  const worker = new NodeWorker(entry, { execArgv: process.execArgv.filter((flag) => !flag.startsWith("--input-type")) });
+  const worker = new NodeWorker(entry, { execArgv: process.execArgv.filter((flag) => !new Set(["-e", "--eval", "--input-type", "--max-old-space-size", "--stack-trace-limit", "--secure-heap", "--secure-heap-min", "--trace-event-file-pattern", "--tls-cipher-list", "--use-largepages", "--node-snapshot", "--v8-pool-size"]).has(flag.split("=")[0])) });
   live += 1;
   // Ended is gone: end() settles when the thread has exited.
   const gone = new Promise((resolve) => worker.once("exit", () => { live -= 1; resolve(); }));

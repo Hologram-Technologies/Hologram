@@ -8,19 +8,7 @@
 import { DESK } from "./ui-surfaces.mjs";
 import { sayWith } from "./desk-words.mjs";
 import { PRIMARY, openRoster, pathOf, readAgent } from "./agent-roster.mjs";
-
-const el = (tag, props = {}, ...children) => {
-  const node = document.createElement(tag);
-  for (const [k, v] of Object.entries(props)) {
-    if (k === "text") node.textContent = v;
-    else if (k === "class") node.className = v;
-    else if (k === "on") for (const [type, f] of Object.entries(v)) node.addEventListener(type, f);
-    else if (v === true) node.setAttribute(k, "");
-    else if (v !== false && v != null) node.setAttribute(k, v);
-  }
-  for (const child of children.flat()) if (child != null && child !== false) node.append(child);
-  return node;
-};
+import { el } from "./agents-aside.mjs";
 const SVG = "http://www.w3.org/2000/svg";
 const glyph = (d) => { const s = document.createElementNS(SVG, "svg"); s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("aria-hidden", "true"); s.setAttribute("class", "row-icon"); for (const part of d.split("|")) { const p = document.createElementNS(SVG, "path"); p.setAttribute("d", part); s.append(p); } return s; };
 export const AGENT_ICON = "M12 4a4 4 0 0 1 4 4v1a4 4 0 0 1-8 0V8a4 4 0 0 1 4-4z|M5 20a7 7 0 0 1 14 0";

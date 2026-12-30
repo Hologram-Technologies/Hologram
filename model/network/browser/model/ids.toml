@@ -116,6 +116,20 @@ statement = "The mirror's draw rules are their complete lists of answers for the
 theorems = ["MirrorDrawAnswers.the_node_file_is_every_answer", "MirrorDrawAnswers.the_attr_file_is_every_answer", "MirrorDrawAnswers.every_node_is_answered_at_listed_numbers", "MirrorDrawAnswers.every_attr_is_answered_at_listed_numbers", "MirrorDrawLast.keeping_twice_is_keeping_once"]
 
 [[id]]
+id = "BROWSER-14"
+level = "build"
+suite = "browser"
+statement = "The host gate's rule is its complete list of answers for the numbers listed, answers every other number from the last one listed, passes a clean change, and refuses a missing base, a new hand-written file, a rise, an added branch, an evasion, and a false generated or vendored claim"
+theorems = ["HostGateAnswers.the_file_is_every_answer", "HostGateAnswers.every_request_is_answered_at_listed_numbers", "HostGateLast.keeping_twice_is_keeping_once", "HostGate.a_clean_change_passes", "HostGate.a_missing_base_is_refused", "HostGate.a_new_hand_written_file_is_refused", "HostGate.a_rise_in_hand_written_counts_is_refused", "HostGate.an_added_branch_is_refused", "HostGate.an_evasion_is_refused", "HostGate.a_false_generated_or_vendored_claim_is_refused"]
+
+[[id]]
+id = "BROWSER-15"
+level = "build"
+suite = "browser"
+statement = "After a promote or an undo, a path that was not kept keeps its base, a kept path that is present takes the new label, a kept path that is gone leaves the base, and promote and undo move a kept path alike. The rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed"
+theorems = ["PromoteBase.a_path_not_kept_keeps_its_base", "PromoteBase.a_kept_path_that_is_present_takes_the_new_label", "PromoteBase.a_kept_path_that_is_gone_leaves_the_base", "PromoteBase.promote_and_undo_move_a_kept_path_alike", "PromoteBaseAnswers.the_file_is_every_answer", "PromoteBaseAnswers.every_move_is_answered_at_listed_numbers", "PromoteBaseLast.keeping_twice_is_keeping_once"]
+
+[[id]]
 id = "BROWSER-09"
 level = "build"
 suite = "browser"

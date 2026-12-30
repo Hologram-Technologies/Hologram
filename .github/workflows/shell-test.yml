@@ -250,7 +250,7 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: The entry's pages, printed
         run: |
-          for path in llms.txt telegram.html stores.json; do
+          for path in llms.txt telegram.html stores.json sitemap.xml 404.html; do
             if [ -e "$path" ]; then echo "$path is printed by the entry model; a typed copy is in the tree"; exit 1; fi
             npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input "hologram/$path" --rm > "$path"
           done
@@ -261,6 +261,8 @@ jobs:
             hosts/web/llms.txt
             hosts/web/telegram.html
             hosts/web/stores.json
+            hosts/web/sitemap.xml
+            hosts/web/404.html
           if-no-files-found: error
           retention-days: 1
 
@@ -402,7 +404,7 @@ jobs:
           name: entry-pages
           path: hosts/web
       - name: The entry's pages are here and not empty
-        run: for path in llms.txt telegram.html stores.json; do [ -s "$path" ] || { echo "$path is missing or empty, as the entry job handed it on"; exit 1; }; done
+        run: for path in llms.txt telegram.html stores.json sitemap.xml 404.html; do [ -s "$path" ] || { echo "$path is missing or empty, as the entry job handed it on"; exit 1; }; done
       # The WASI suite's cases and tools as main last kept them (the node job writes them); build.mjs holds each file to suite.json's pin.
       - name: The WASI suite's cases and tools, as last kept
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
@@ -547,18 +549,48 @@ jobs:
           node --test test/self-edit.browser.test.mjs
 
   # Runs when a job it needs failed, so a failure is reported, never skipped (a skipped required check counts as
-  # passed). Not when the run is cancelled: a newer push replaced it and its own qualification answers.
+  # passed). always(): a cancelled, draft, reused or path-filtered run still answers here. The hosts gate runs on
+  # every pull request; a missing base, a skipped gate, or a refused change fails this job.
   qualification:
     needs: [plan, node, shell, browsers, others, cold-open, self-edit]
-    if: ${{ !cancelled() }}
+    if: ${{ always() }}
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 20
     permissions:
       actions: read
     defaults:
       run:
         working-directory: .
     steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: prism-code at the pinned version, for the hosts gate
+        run: |
+          npm install --no-save --ignore-scripts --prefix "$RUNNER_TEMP/pc" "prism-code@$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")"
+          echo "PRISM_CODE_DIR=$RUNNER_TEMP/pc/node_modules/prism-code" >> "$GITHUB_ENV"
+      - run: node tools/place.mjs
+      - name: Rule G1, the hosts gate, on every pull request
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          EVENT: ${{ github.event_name }}
+        run: |
+          if [ "$EVENT" = pull_request ] && { [ -z "$BASE" ] || ! git cat-file -e "$BASE^{commit}" 2>/dev/null; }; then
+            echo "MISSING BASE  give the pull request's base commit; a missing base is refused"
+            exit 1
+          fi
+          if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
+            python3 -I tools/hub/hosts.py --base "$BASE" --require-base
+          else
+            python3 -I tools/hub/hosts.py
+          fi
+      - name: A cancelled run does not pass qualification
+        if: ${{ cancelled() }}
+        run: echo "qualification was cancelled; a cancelled required check is not a pass" && exit 1
       # Only a pass at the first try is kept: not a re-run's, and not one where a test was run again in its job. When
       # that cannot be read, nothing is kept. Only a browser test is ever run again in its job (hosts/web/test/run.mjs),
       # so the Node tests' own mark (`node`) asks the first attempt alone.

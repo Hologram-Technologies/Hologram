@@ -208,7 +208,7 @@ export function netModule({ EventEmitter, stream, Buffer, transport, keepAlive, 
     [Symbol.asyncDispose]() { return new Promise((resolve) => (this._listening ? this.close(() => resolve()) : resolve())); }
   }
 
-  // BlockList and SocketAddress, as Node's: rules over IPv4 and IPv6 addresses, ranges and subnets, checked by address.
+  // BlockList and SocketAddress, as Node 22's: rules newest first, over IPv4 and IPv6 addresses, ranges and subnets, checked by address.
   // An IPv4 address checked as IPv6 (::ffff:a.b.c.d) matches IPv4 rules, as Node's does.
   const familyOf = (type) => { const t = String(type ?? "ipv4").toLowerCase(); if (t !== "ipv4" && t !== "ipv6") throw Object.assign(new TypeError(`The argument 'type' must be one of: 'ipv4', 'ipv6'. Received '${type}'`), { code: "ERR_INVALID_ARG_VALUE" }); return t; };
   const v4 = (s) => String(s).split(".").reduce((n, part) => (n << 8n) | BigInt(Number(part)), 0n);

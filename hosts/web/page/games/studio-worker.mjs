@@ -6,10 +6,10 @@
 //      open.pack: the address of the shelf's pack of model files, if it has one.
 //      { save: { text, seq } }                    -> { made: { seq, ms, code, codeAddress, record, recordBytes, recordAddress } } or { refused: { seq, ms, problems } }
 import { keptServe } from "./lib/kept-wasi.mjs";
-import { eraseModelPart, parts } from "./lib/erase.mjs";
+import { eraseModelPart, parts } from "../erase.mjs";
 import { RUNTIME, RUNTIME_KAPPA, RUNTIME_LENGTH } from "./lib/ts-runtime.mjs";
 import { kappa } from "../vendor/prism-code-0.11.14/src/blake3.mjs";
-import { canonical } from "./lib/kappa.mjs";
+import { canonical } from "../kappa.mjs";
 import { piece, unpackSources } from "./lib/pieces.mjs";
 
 const TS_STD = "blake3:ad39339e526ec3c4421ca7a9b534f442e20015c7d5f7b9b4a572f084784fcc3f", MODEL = "src/Model.lex.tex";

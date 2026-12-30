@@ -15,7 +15,9 @@ Claude instructions are guidance, not a substitute for runtime enforcement.
 
 ## Hologram is written in LexLean
 
-GOVERNANCE.md rule G1: every Hologram-native feature and app is written in LexLean,
-and any code that runs is a projection of the canonical model. Write the model, never
-the running code. If LexLean cannot yet generate something, name the missing
-capability in model/network/hub/model/hosts.toml and stop; do not hand-write it.
+GOVERNANCE.md rule G1: one canonical LexLean model is the only source, and everything
+that runs is either generated from it or interprets it. Write the model, never the
+running code. Hand-written code outside LexLean may only fall. A new hand-written
+running-code file is refused. A hand-written interpreter or host still counts as
+hand-written. If LexLean cannot yet generate something, name the missing capability
+in model/network/hub/model/hosts.toml and stop; do not hand-write it.

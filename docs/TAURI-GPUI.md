@@ -171,6 +171,24 @@ The bench at #169's head (run 47867932739, 20 alternating starts, hosted runners
 | macOS | 1.8 / 104.1 | 2,099 / 994 | 240.5 / 450.8 |
 | Linux | 74.4 / 94.9 | 707 / 196 | 419.9 / 321.4 |
 
+## Bench of the bundled Tauri app, 2026-12-30
+
+`desktop-bench.yml` run [52741137663](https://github.com/Hologram-Technologies/Hologram/actions/runs/52741137663), 8 starts, GitHub-hosted runners, merge commit `da3d4c64`. The app now carries the shell release and serves it by κ. Raw record: `tools/bench/results/2026-12-30-desktop-app.json`. These figures are not the #169 table: that bench opened the live site.
+
+| OS (runner, web view) | Installer | Installed | Cold first paint | Cold page loaded | Warm page loaded | Memory | Idle CPU |
+|---|---|---|---|---|---|---|---|
+| Windows Server 2025 (`win25-vs2026`, WebView2 158.0.4370.61) | 27.18 MB | 30.57 MB | 1,239 ms | 1,254 ms | 1,254 ms | 950.7 MB private | 0% |
+| macOS 26.7.3 (`macos26`, WebKit 21624.5.1.11.3) | 53.89 MB | 58.05 MB | 1,059 ms | 6,371 ms | 6,411 ms | 1,393.8 MB RSS | 0.4% |
+| Ubuntu 24.04.5 (`ubuntu24`, WebKitGTK 2.52.6) | 100.40 MB | 266.14 MB | unmeasured | 2,421 ms | 1,029 ms | 1,131.4 MB PSS | 340.8% |
+
+Start timeline medians, milliseconds from `run`:
+
+| OS | setup | window built | page started | page finished | files served | bytes served | check |
+|---|---|---|---|---|---|---|---|
+| Windows | 6 | 414 | 432 | 648 | 118 | 8.7 MB | 34 ms |
+| macOS | 217 | 490 | 1,811 | 6,354 | 190 | 56.8 MB | 115 ms |
+| Linux | 252 | 659 | 1,504 | 1,709 | 117 | 8.1 MB | 53 ms |
+
 Not done, said plainly:
 - **Start is slower than Electron on all three OSes,** 1.7 to 3.6 times to page loaded. The core now writes its own start timeline (`HOLOGRAM_BENCH`), so the next bench names where the time goes.
 - **Memory is under half of Electron's on macOS only.**
