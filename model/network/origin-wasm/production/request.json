@@ -1,16 +1,10 @@
 {
-  "expect": {
-    "lock_kappa": "blake3:6a7f10dc993fe7c5bddda8cb58beaf4941f291d29789bf8aa7fbd71bc71d8910",
-    "semantic_id": "blake3:ad7867bc847d7fe072de91842c940954e0d74157b6d3b4b0f095e3fe294e9dc6",
-    "source_id": "blake3:253c9ffc677524541f32489fa94d863bf83c70a1c51e27b1d89e2d3dcf745113"
-  },
   "roots": [
     {
       "package": { "name": "origin_base32", "version": "0.1.0" },
       "root": "HologramOrigin.Origin.base32",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -20,7 +14,6 @@
       "root": "HologramOrigin.Origin.domainOf",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -30,7 +23,6 @@
       "root": "HologramOrigin.Origin.fromBase32",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -40,7 +32,6 @@
       "root": "HologramOrigin.Origin.hostOf",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -50,7 +41,6 @@
       "root": "HologramOrigin.Origin.labelOfHost",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]
@@ -60,7 +50,6 @@
       "root": "HologramOrigin.Origin.placeOf",
       "targets": [
         {
-          "digest": "blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df",
           "id": "rust-std"
         }
       ]

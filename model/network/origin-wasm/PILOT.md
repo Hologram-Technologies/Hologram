@@ -8,6 +8,8 @@ Date: 2026-12-30. Draft. The running module `hosts/web/origin.mjs` and its test 
 
 The certificate covers the generated Rust on LexLean's declared Rust machine. It does not cover rustc, the WebAssembly, or the browser.
 
+The committed `production/request.json` names `rust-std` and stores no κ. The hosts gate refuses a rise in stored κ, and LexLean 0.4.7 refuses a request with no digest (`LLC0201`). A projection run adds the `rust-std` digest from `lexlean production targets`: `blake3:d01c621eb73168a0c052c5179fd337e29d9fbe53aade1b9a780639611e7800df`. The full project's lock, semantic and source ids were `blake3:6a7f10dc993fe7c5bddda8cb58beaf4941f291d29789bf8aa7fbd71bc71d8910`, `blake3:ad7867bc847d7fe072de91842c940954e0d74157b6d3b4b0f095e3fe294e9dc6` and `blake3:253c9ffc677524541f32489fa94d863bf83c70a1c51e27b1d89e2d3dcf745113`.
+
 ## Projection
 
 | Step | Result |
