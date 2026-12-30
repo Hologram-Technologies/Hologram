@@ -6,6 +6,7 @@
 // right tab. It is the one place Hologram runs on a server, and it says so (decision A2, revised by the owner).
 //
 //   hologram-mcp [--port 8787] [--data /data] [--site https://gethologram.ai] [--engine chromium] [--agents 8]
+//
 // An agent is known by a token: 32 random bytes, given once, when it calls `account` with {"action":"create"} and no
 // token. It then sends `Authorization: Bearer <token>`, or uses https://gethologram.ai/mcp/<token> where its client can
 // set no header. Only the token's SHA-256 is kept, as the name of the agent's profile folder. With no token, an agent
@@ -112,7 +113,7 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
     // Behind gethologram.ai's Worker (deploy/worker), each agent's server is a container the Worker alone can reach, and
     // its disk does not outlive the container: the Worker keeps the agent's profile in R2, taking it with GET and giving
     // it back with PUT. Only with `internal`; a server reached directly has no such path.
-    if (internal && parts[0] === "_hologram" && parts[1] === "profile" && /^[0-9a-f]{64}$/.test(parts[2]) && parts.length === 3) {
+    if (internal && parts[0] === "_hologram" && parts[1] === "profile" && /^[0-9a-f]{64}$/.test(parts[2] ?? "") && parts.length === 3) {
       const hash = parts[2];
       try {
         // Whether this server holds the profile: the Worker asks before each request it forwards, and restores on 404.
@@ -129,7 +130,6 @@ export function mcpHandler({ pool, base, perMinute = 120, origins = ["https://ge
     }
     if (parts[0] !== "mcp" || parts.length > 2) return send(404, rpcError(null, -32601, "MCP is at /mcp"));
     if (req.headers.origin && !origins.includes(req.headers.origin)) return send(403, rpcError(null, -32600, "this origin may not call Hologram's MCP from a page"));
-    if (!allowed.concat(["localhost", "127.0.0.1", "[::1]"]).includes(String(req.headers.host).replace(/:\d+$/, ""))) return send(403, rpcError(null, -32600, "Forbidden: invalid Host"));
     if (req.method === "GET") return send(405, null, { allow: "POST" });
     if (req.method !== "POST") return send(405, null, { allow: "POST" });
     const bearer = /^Bearer (\S+)$/i.exec(req.headers.authorization ?? "")?.[1] ?? null;

@@ -1,10 +1,17 @@
-// An agent's branch over the live tree, its checkpoints, and how its work reaches the live tree (docs/CURSOR-PARITY.md 1.6 to 1.8, HK-29).
+// An agent's branch over the live tree, its checkpoints, and how its work reaches the live tree
+// (docs/CURSOR-PARITY.md 1.6 to 1.8, HK-29).
+//
 // A branch is a second live tree (vfs.mjs) started from the live tree as it was, the branch's base. The agent writes
 // only there. After each step a checkpoint names the branch's files: each file a blob of the store under its κ, the
 // checkpoint a blob listing path to κ and its parent, kept under a tag (agent/<session>, cp-<n>) so the store keeps
 // it. Restore puts a checkpoint back into the branch. Promote writes the branch's changes into the live tree, file by
 // file, only when the agent kernel's apply word answers apply: never over a live tree that moved since the base (a
 // conflict, never an overwrite), and only on the person's accept or promote grant (otherwise the answer is ask).
+//
+// Whatever is kept, by promote or by the review (agent-review.mjs), is written by one step, keep: a file of a Prism
+// project only when the claim word (HK-38) says the project is verified as it would then be, file for file. What a
+// check said is held in memory by the label of the exact files it was run on (judged), so files that are those again
+// need no second check.
 import { createVfs } from "./vfs.mjs";
 import { labelOf } from "./store.mjs";
 import { ask, settle, standingWord } from "./agent-kernel.mjs";
@@ -38,7 +45,7 @@ export function filesOf(vfs, root = "/") {
   const out = new Map();
   const base = root.replace(/\/$/, "");
   const walk = (dir, rel) => {
-    for (const entry of vfs.fs.readdir(dir, { withFileTypes: true })) {
+    for (const entry of vfs.fs.readdir(dir || "/", { withFileTypes: true })) {
       const full = `${dir}/${entry.name}`, here = rel ? `${rel}/${entry.name}` : entry.name;
       if (entry.isDirectory()) walk(full, here);
       else if (entry.isFile()) out.set(here, vfs.fs.readFile(full));
@@ -90,12 +97,11 @@ const heldBy = (files, dir, projects) => new Map([...files].filter(([path]) => h
  * given, the live tree is itself where the files are.
  */
 export async function openBranch({ kernels, store, live, session, root = "/workspace", save = async () => {} }) {
-  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session)) refuse("agent.branch", `${JSON.stringify(session)} is not a session name`);
+  if (!/^[a-z0-9][a-z0-9-]{0,62}$/.test(session ?? "")) refuse("agent.branch", `${JSON.stringify(session)} is not a session name`);
   const known = new WeakMap();
   const vfs = createVfs();
   vfs.restore(live.snapshot());
   const base = treeLabelOf(filesOf(live, root), known);
-  const held = base;
   const repository = `agent/${session}`;
   const points = [];
   let projects = null;
@@ -138,7 +144,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     // the toolchain creating them, not an agent changing the core. Any other write of them, and any write in a kernel
     // project, is the door word's.
     const bound = ["template.lock", "template-contract.json"].includes(rel.split("/").pop());
-    const made = principal === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !isCoreProject(nameOf(projectOf(rel)));
+    const made = principal === "toolchain" && kind === "write" && bound && !vfs.fs.exists(full(path)) && !isCoreProject(nameOf(projectOf(rel) ?? ""));
     if (!made && isCore(rel, projectOf, nameOf)) {
       const door = await decideDoor(kernels, { reversible: "yes", core: "yes", principal: "agent", consent: "none", checks: "none", alternative: "none" });
       if (door !== "go") refuse("agent.door", `${rel} is Hologram's frozen core: an agent never changes it. Propose the change as its own pull request, for a person to review`, { answer: door });
@@ -298,9 +304,6 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const changes = diff().filter((c) => only === null || only.includes(c.path));
     // A promote is a two-way door: the live tree as it was just before is kept by its label, so Undo puts it back.
     const undo = await keep(changes.map((c) => [c.path, c.change === "deleted" ? null : vfs.fs.readFile(full(c.path))]), keepLive);
-    const listing = { ...base.listing };
-    for (const change of changes) change.to === null ? delete listing[change.path] : listing[change.path] = change.to;
-    Object.assign(base, { listing, label: labelOf(enc.encode(canonical(listing))) });
     return { answer, changes, undo };
   }
 
@@ -329,14 +332,11 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const writes = await towards(live, record.files, only);
     await save(writes, "undone");
     for (const [path, bytes] of writes) put(live, full(path), bytes);
-    const listing = { ...base.listing };
-    for (const path of only ?? Object.keys({ ...listing, ...record.files })) path in record.files ? listing[path] = record.files[path] : delete listing[path];
-    Object.assign(base, { listing, label: labelOf(enc.encode(canonical(listing))) });
     return { answer: "apply", restored: writes.filter(([, bytes]) => bytes !== null).length };
   }
 
   return Object.freeze({
-    vfs, get base() { return held.label; }, repository,
+    vfs, base: base.label, repository,
     write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
     remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
     checkpoint, restore, giveBack, standing, diff, judged, keep, promote, undoPromote,
