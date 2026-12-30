@@ -250,7 +250,7 @@ jobs:
         run: npx -y "prism-code@${PRISM_CODE}" build --json > build.json || { cat build.json; exit 1; }
       - name: The entry's pages, printed
         run: |
-          for path in llms.txt telegram.html stores.json; do
+          for path in llms.txt telegram.html stores.json sitemap.xml 404.html; do
             if [ -e "$path" ]; then echo "$path is printed by the entry model; a typed copy is in the tree"; exit 1; fi
             npx -y "prism-code@${PRISM_CODE}" run ../../model/foundation/entry/app/.prism/build/entry.holo --input "hologram/$path" --rm > "$path"
           done
@@ -261,6 +261,8 @@ jobs:
             hosts/web/llms.txt
             hosts/web/telegram.html
             hosts/web/stores.json
+            hosts/web/sitemap.xml
+            hosts/web/404.html
           if-no-files-found: error
           retention-days: 1
 
@@ -402,7 +404,7 @@ jobs:
           name: entry-pages
           path: hosts/web
       - name: The entry's pages are here and not empty
-        run: for path in llms.txt telegram.html stores.json; do [ -s "$path" ] || { echo "$path is missing or empty, as the entry job handed it on"; exit 1; }; done
+        run: for path in llms.txt telegram.html stores.json sitemap.xml 404.html; do [ -s "$path" ] || { echo "$path is missing or empty, as the entry job handed it on"; exit 1; }; done
       # The WASI suite's cases and tools as main last kept them (the node job writes them); build.mjs holds each file to suite.json's pin.
       - name: The WASI suite's cases and tools, as last kept
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
