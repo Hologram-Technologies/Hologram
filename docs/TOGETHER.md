@@ -1,6 +1,6 @@
 # Together: Hologram's multiplayer mode
 
-30 December 2026. Status: design for after Preview 3, published on the owner's word of that day. **Nothing here is in the product, and nothing works across the internet.** Two things exist beside the design: the room's rules written in LexLean ([prototypes/together](prototypes/together/README.md)), and a stress trial in a drawing between up to seven windows on one PC, whose result is kept there. This page approves no file, download or release.
+30 December 2026. Status: design for after Preview 3, published on the owner's word of that day. **Nothing here is in the product, and nothing works across the internet.** Two things exist beside the design: the room's rules written in LexLean and proved ([prototypes/together](prototypes/together/README.md)), and a stress trial in a drawing between up to seven windows on one PC, whose result is kept there. This page approves no file, download or release.
 
 Other design pages this one names (STREAM, VISION, PHASE-1, Q, MEDIA, PROCESS, LOOK, Q-BUILDS, BROWSER, ENGINE) are working pages that are not in this repository yet; they are named without a link.
 
@@ -223,7 +223,9 @@ Owner, 30 December: "integrate with Q and Read, Write, Own modes"; "make sure Q 
 | Remove someone | Own | yes |
 | Leave | Read | yes |
 
-**What the three words mean here, and what they don't.** Q does everything its person may do in the room, sees everything its person may see, and is in every room its person is in. It never does or sees more than that. A Q that could act beyond its person would break the pass rule for everyone else in the room, so the limit is written as claims for Lean: Q works with the smaller of the two levels, never the larger. That is the reading taken here; it is question 10 below.
+**What the three words mean here, and what they don't.** Q does everything its person may do in the room, sees everything its person may see, and is in every room its person is in. It never does or sees more than that. A Q that could act beyond its person would break the pass rule for everyone else in the room, so the model proves the limit: Q works with the smaller of the two levels, never the larger. Q ruled on 30 December that this reading is right: one Q for each person, each bound by that person's level, one rule for all.
+
+**One count, not two.** The smaller of the two is Reach's own rule `pass` (the shared model's Reach, proved there). The room's model can't read that folder, so it carries `pass` copied word for word, and Lean proved that Q's level in a room is that rule for every input.
 
 **Q coordinates, nobody is in charge.** Every window carries the same rule, so every window gives the same answer without asking a central one.
 - **Who helps.** A stuck task passed on "to whoever is free" goes to the member with Write who has least of yours on their hands, never to one who may only look.
@@ -232,7 +234,7 @@ Owner, 30 December: "integrate with Q and Read, Write, Own modes"; "make sure Q 
 
 **Tried in the drawing.** Three people (Own, Write, Read), Q's four modes, thirteen acts, with and without a yes, started by Q, an agent and a hand: 936 judgements, none different from the rule, none done beyond a level, none that can't be undone done without a yes. Carried out and compared with the room's state in all twelve pairings of level and mode. Removing someone without a yes: Q asks first. A member asking Q to remove someone: not allowed. A looker signing a change round its Q: refused by both others, room unchanged. Four stuck levels went to the two members with Write, two each, none to the looker. A judgement is a table look-up: millions a second.
 
-**State.** The rule, thirteen claims about it and its table of 256 answers are written in LexLean in a draft of the model, with four claims on blocks. **Lean has not judged the draft yet:** the PC had no memory free for it under the lease rule when this was written, so nothing about Q or blocks is called proved here. The drawing reads the 256 answers from that draft. Q in the drawing knows six fixed sentences; the real Q (Q.md), its words, voice and learning are not wired in.
+**State.** The rule, fourteen claims about it and its table of 256 answers are in the LexLean model, with four claims on blocks. Lean proved all of them on 30 December (below). The drawing reads the 256 answers from the model. Q in the drawing knows six fixed sentences; the real Q (Q.md), its words, voice and learning are not wired in.
 
 ## An app, built and used together
 
@@ -265,13 +267,17 @@ A newcomer to the room with all three apps was in after 21 ms and 107 KB and sho
 
 Owner, 30 December: "users and agents can use their local or cloud LLMs to work together / all coordinated by Q / everything is an object addressed by self verifying κ".
 
-**Four pieces, each with its own name.** A model is a piece (ENGINE.md gives a real model the κ of its weights, graph and words). A question is a piece naming the model and the exact words, so the same question to the same model has the same name in every window. An ask is a signed piece naming the question. An answer is a signed piece naming the question and the model.
+**Four pieces, each with its own name.** A model is a piece (ENGINE.md gives a real model the κ of its weights, graph and words). A question is a piece naming five facts, as ENGINE.md's proved rule `sameQuestion` has them: the model, the graph (which computation is run on the weights), the input, the sampler (every setting that changes the output, the seed included) and the device. A change in any one is another question. The same question has the same name in every window. An ask is a signed piece naming the question. An answer is a signed piece naming the question and the model.
 
 **Worked out once.** The answer is kept in the room under the name of its question. Whoever asks the same again reads it and nothing runs. That is ENGINE.md's rule, "an answer is kept under the κ of its exact question", with the room as the place it is kept.
 
 **Weights and keys never move.** The member whose PC holds the model, or the provider's key, works the answer out and signs it. Others get the answer, never the model or the key.
 
-**The cloud needs a yes.** A question to a model in the cloud sends the asker's words off a PC. Q asks first, and the ask carries the yes, signed. A holder refuses an ask for a cloud model that doesn't carry it.
+**Words that leave a PC need a yes** (ENGINE.md, test 24: 0 bytes of a prompt leave the PC without one). A question to a model on your own PC needs none. A question to a model on another member's PC, or in the cloud, sends your words off your PC: Q asks first, and the ask carries the yes, signed. A holder refuses an ask from someone else that doesn't carry it. Going on to a provider needs the holder's own yes to that provider as well; in the trial, offering a cloud model stands for it.
+
+**A model that states no licence is never used** (owner, 30 December). A holder doesn't offer it, and nobody answers a question to it.
+
+**What a room supplies to the engine's rule.** Of the seven facts of ENGINE.md's `answer`, a room supplies two: whether the asker has the right (their level here) and whether a kept answer exists (the room is one place to look). The other five are measured on the PC that holds the model, and a room never asserts them for a member. The right is looked at first, as that rule has it. In a room, reading a kept answer needs Read and asking needs Write; whether a looker should read kept answers at all is question 11 below.
 
 **What a name proves, and what it doesn't.** The name proves the bytes. The signature proves who gave the answer. Neither proves that the answer is what the model says. That is checked by working it out again, which a second holder of the same model can do when the model always gives the same answer. For a cloud model, or one that doesn't, there is no such check, and the page must say whose answer it is.
 
@@ -279,15 +285,18 @@ Owner, 30 December: "users and agents can use their local or cloud LLMs to work 
 
 | Trial | Result |
 |---|---|
-| 50 questions asked through Q | 50 right answers, each worked out once: 27 by one holder, 23 by the other. 8.8 ms and 726 bytes an ask |
-| The same 50 asked again by three windows | 150 of 150 read from the room, none worked out again, 0.16 ms each |
+| 50 questions asked through Q, with a yes | 50 right answers, each worked out once: 26 by one holder, 24 by the other. 4.7 ms and 811 bytes an ask |
+| A question to a model on another PC, without a yes | Q asks first. Going round Q: refused by the holder |
+| A question to a model on your own PC | Answered here, no yes needed, nothing asked of anyone |
+| A model with no licence | Not offered; a question to one is not asked |
+| The same 50 asked again by three windows | 150 of 150 read from the room, none worked out again, 0.08 ms each |
 | A looker asks | Not allowed by its own Q. Going round it: refused by the holder. It reads a kept answer |
 | A newcomer | Reads a kept answer |
 | Cloud model without a yes | Q asks first. Going round Q: refused by the holder. With a yes: answered |
 | An answer signed by someone without the model | Not accepted |
 | A holder who lies | Name and signature good; a second holder worked it out again: differs |
 
-**State.** Stand-ins only. The real path is ENGINE.md's one call; which facts a room has to supply to that rule is open.
+**State.** Stand-ins only: one graph, no sampler, exact. The real path is ENGINE.md's one call. Not settled there either: how a member who didn't work the answer out finds it when the device is part of its name, and anything about providers, which that model doesn't cover yet. The engine's rules above are as its own working page and model state them on 30 December.
 
 ## Who is here: Q's orb
 
@@ -346,13 +355,13 @@ This is the room with yourself in it twice. Your phone or second PC knocks with 
 | | State |
 |---|---|
 | The stream between two windows | Tried in the drawing, one PC (STREAM.md) |
-| The rules of a room: hand on, knock, change, leave, what comes back | Written in LexLean in `docs/prototypes/together/model`, a folder of its own; the canonical model is untouched. Lean proved 40 of 40 through the gate on 30 December, κ `blake3:16ff4ef10095bf22e1e9e004cd816050476ad5db81443a686b38efa448c51f9c`. Nothing in the product reads them; the drawing reads two of their tables |
+| The rules of a room: hand on, knock, change, leave, what comes back | Written in LexLean in `docs/prototypes/together/model`, a folder of its own; the canonical model is untouched. Lean proved 58 of 58 through the gate on 30 December, κ `blake3:461ef90f5249dc1a678503b46dbc6984180b7342dcb3a3530625a8249be095ef` (the first form, 40 of 40, was κ `blake3:16ff4ef10095bf22e1e9e004cd816050476ad5db81443a686b38efa448c51f9c`). Nothing in the product reads them; the drawing reads two of their tables |
 | Rooms with signed passes and sealed pieces, up to seven windows | Tried in the drawing, one PC, made-up data: the stress trial of 30 December, every check passed in the last run. The keys are stand-ins |
 | The pass rule | Proved in LexLean in `blood/pass`. Not in the product |
 | Tiles with step back | A test page on a side branch, sender and receiver in one tab. Figures from the owner's picture |
 | Films and songs through one door, one sound at a time | In the drawing, one person (MEDIA.md) |
 | Q's orb as one body | In the drawing, one person |
-| Q's rule for every act; an app as a tree of blocks | Written in a draft of the model, not yet judged by Lean. Tried in the drawing: 936 judgements, apps of up to 1,032 blocks in four windows |
+| Q's rule for every act; an app as a tree of blocks | In the same LexLean model, proved. Tried in the drawing: 936 judgements, apps of up to 1,032 blocks in four windows |
 | Models asked through the room | Tried in the drawing with stand-in models only. No real model, no provider |
 | Everything else on this page | Design. Prism ID in the way in, a relay beyond this PC, two PCs, a phone, play state in time, presence on the orb, tiles over a line, passing a Linux on, voice |
 
@@ -364,11 +373,14 @@ This is the room with yourself in it twice. Your phone or second PC knocks with 
 - **Leaving** (2 claims): what is sealed under the next key is not for a holder of the one before; whoever stayed reads on.
 - **What comes back on a pass** (8 claims, a table of 64 cases): it counts only if taken; never with a gap, never forged, never after its end, never from one who may only look, never with a step the task forbids; asked again only for a gap; and a sound return is always offered.
 
+- **Q in a room** (14 claims, a table of 256 cases): Q never acts beyond the person's level, never beyond what it was allowed, does nothing when Off, nothing at an unknown level; what can't be undone needs a yes; Q asks only for what the person may do; what is allowed is done; Q never gives more than the person holds or than it was allowed; Q sees nothing outside the person's rooms, nothing when Off, and all the person may see; and Q's level is Reach's `pass`.
+- **A block** (4 claims): never one of an unknown kind, never one too large, never one without the right; a sound block is shown.
+
 **With a planted fault** (the line that refuses a wider right taken out, in a scratch copy): Lean said "a right never grows" fails, and where: a holder of nothing handing on Read was given. It proved two of the twelve examples false. The other 37 claims still held.
 
 **What these proofs don't say.** They are about numbers and yes-or-no facts. That a signature can't be forged and a key can't be guessed are properties of the ciphers, taken as given. The rule that the longer line stays, the owner settling the state, and the sealing are in the drawing only, not in the model. And the model's "nothing on what its writer had not seen" is used in the drawing as "nothing that doesn't follow from the settled state".
 
-**The stress trial, plainly.** Seven windows at most, all in the app's built-in browser on one PC, each with its own keys and its own line to a relay in a small server on the same PC. About 49 seconds for the first form; about 70 seconds once Q, apps and models were added. The second form ran every earlier check again without a fault, with the pane on screen; the earlier sections keep the first form's figures, and the three new sections give the second's. At the end the relay was asked for six plain words, among them a question's words and a block's text: found in 0 of 25,099 sealed pieces and messages (8.3 MB). It was run several times while it was being written; the figures on this page are from the last run, on the finished files, and each line was run once. Nothing crossed a network. Nobody pressed anything by hand. Windows that share one browser are not two PCs: timings between real machines will be slower, and losses, delays and two different clocks were not there.
+**The stress trial, plainly.** Seven windows at most, all in the app's built-in browser on one PC, each with its own keys and its own line to a relay in a small server on the same PC. About 49 seconds for the first form; 70 and then 42 seconds once Q, apps and models were added (the last after the engine's rules went in). Each later form ran every earlier check again without a fault, with the pane on screen; the earlier sections keep the first form's figures, the sections on Q and apps the second's, the section on models the third's. At the end of the third the relay was asked for six plain words, among them a question's words and a block's text: found in 0 of 25,192 sealed pieces and messages (8.3 MB). It was run several times while it was being written; the figures on this page are from the last run, on the finished files, and each line was run once. Nothing crossed a network. Nobody pressed anything by hand. Windows that share one browser are not two PCs: timings between real machines will be slower, and losses, delays and two different clocks were not there.
 
 ## The order to build it in
 
@@ -376,11 +388,11 @@ After Preview 3, and never holding it. Each step ships when its test passes. It 
 
 | Step | What | Test |
 |---|---|---|
-| 1 | The pass and the room as rules in the model: invitation, knock, pass, hand on, withdraw, take back | Lean proves them; each planted fault (wider, longer, unnamed, used twice, withdrawn) is caught. **State: written, `prototypes/together`. Lean proved 40 of 40. One fault planted in a scratch copy (a wider right no longer refused): caught. The other four faults are not planted yet** |
+| 1 | The pass and the room as rules in the model: invitation, knock, pass, hand on, withdraw, take back | Lean proves them; each planted fault (wider, longer, unnamed, used twice, withdrawn) is caught. **State: written, `prototypes/together`. Lean proved 58 of 58. One fault planted in a scratch copy (a wider right no longer refused): caught. The other four faults are not planted yet** |
 | 2 | Signed passes and sealed pieces with Prism ID, still between two windows on one PC | 1,000 forged passes and 1,000 pieces under a wrong key: none accepted, none shown. **State: tried in the drawing with stand-in keys; every kind of forgery refused, each tried once or a few times, not 1,000. Prism ID and the generated code are still to come** |
 | 3 | Two PCs on one network, Hologram's own windows only | The figures of STREAM.md measured again over a real line; both end at the same κ |
 | 4 | Pass on and back for apps made from the model | 1,000 round trips; every wrong return refused; a taken result undone exactly |
-| 5 | People on Q's orb; Q with each member's own rights | The presence tests above. **State: Q's one rule is written, not yet judged by Lean, and tried in the drawing; the real Q is not wired in** |
+| 5 | People on Q's orb; Q with each member's own rights | The presence tests above. **State: Q's one rule is proved and tried in the drawing; the real Q is not wired in** |
 | 5a | An app's blocks generated from its LexLean model; real models through ENGINE.md's one call | The app and model trials above, with a generated app and a real local model |
 | 6 | Play state in time | The media tests above |
 | 7 | Tiles for Linux's screen and web pages, packed, keyed, with step back | The megabits measured; the screen tests above |
@@ -400,17 +412,18 @@ Nothing crosses a line between two PCs before step 2 has passed.
 7. **Tiles or nothing for a shared Linux before packing is measured:** is 230 megabits on a home network acceptable for a first trial?
 8. **A pass's end without a shared clock.** Each window judges "after its time" by its own clock. Should the end be the owner's signed word instead?
 9. **A room without its owner.** May a second member with Own settle the state and let people in?
-10. **What "Q as master" means.** Taken here as: one Q for each person, bound by that person's level, one rule for all. Not a Q that sees or does more than its person. Is that the ruling?
-11. **Who pays for a cloud answer** that a whole room then reads, and may a holder say no to answering for others?
-12. **The owner's decisions:** the key for one named person (G3); whether "Scene of names" is taken from its side branch; any second PC or phone for step 3.
+10. **What "Q as master" means.** Ruled by Q on 30 December: one Q for each person, bound by that person's level, one rule for all; no Q sees or does more than its person.
+11. **May a looker read kept answers?** Here Read may: an answer kept in a room is part of what the room shows. ENGINE.md's rule looks at the right first, before a kept answer; which right reading needs is not said there.
+12. **Who pays for a cloud answer** that a whole room then reads, and may a holder say no to answering for others?
+13. **The owner's decisions:** the key for one named person (G3); whether "Scene of names" is taken from its side branch; any second PC or phone for step 3.
 
 ## Where the files are
 
-In this repository, under `docs/prototypes/together`: the LexLean model (`model/src/Together.lex.tex`), what Lean said about it and about the planted fault (`VERDICTS.md`), and the stress trial's results as they came out (two files, the first form and the second with Q, apps and models).
+In this repository, under `docs/prototypes/together`: the LexLean model (`model/src/Together.lex.tex`), what Lean said about it and about the planted faults (`VERDICTS.md`), and the stress trial's results as they came out (three files: the first form, the second with Q, apps and models, the third with the engine's rules).
 
 **The trial's own files are not here.** They are hand-written JavaScript (a small server with a relay, the window, and the trial's driver), and rule G1 of GOVERNANCE.md refuses a new hand-written running-code file. They stay on the author's PC. So the trial can't be run again from this repository, and its figures stand on the recorded runs. The way to make it repeatable is the one G1 names: generate the window's code from the model.
 
-**Hand-written, and meant to go.** In that drawing two rules read their answers from the model's tables (a knock, what comes back), Q's answers are read from the draft's table, and the hand-over rule is compared with the model's twelve examples before a window starts. The rest (who signed what, the longer line, the sealing, drawing a block) is not in the model yet.
+**Hand-written, and meant to go.** In that drawing three rules read their answers from the model's tables (a knock, what comes back, Q's answer), and the hand-over rule is compared with the model's twelve examples before a window starts. The rest (who signed what, the longer line, the sealing, drawing a block) is not in the model yet.
 
 ## Sources
 
@@ -425,7 +438,7 @@ Wabi, read or looked at on 30 December 2026:
 Hologram:
 - The working design pages STREAM, VISION, PHASE-1, Q, MEDIA, PROCESS and ENGINE; Q-BUILDS and BROWSER in part
 - The Stream model (`Stream.lex.tex`) and the pass rule's proofs (`blood/pass`, PS-01 to PS-09), both in working folders not in this repository yet; `docs/prototypes/together/model/src/Together.lex.tex`, here
-- The stress trial's results: `docs/prototypes/together/stress-result-2026-12-30.json` and `stress-result-2-with-q-apps-models-2026-12-30.json`
+- The stress trial's results: `docs/prototypes/together/stress-result-2026-12-30.json`, `stress-result-2-with-q-apps-models-2026-12-30.json` and `stress-result-3-engine-rules-2026-12-30.json`
 - The playground proposal of 27 December (a working page, not in this repository): its ideas, none of its code
 - The drawing the trial was made in: its stream, relay, codes and objects
 - "Scene of names": `shell/test/pages/kappa-scene.html` and `kappa-scene.page.mjs`, branch `claude/kappa-scene`, commit 6aec2396; the files it loads were not read. Its figures: the owner's picture
