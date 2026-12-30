@@ -37,7 +37,7 @@ import { scopedKappa } from "../.github/ci-kappa.mjs";
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const args = process.argv.slice(2);
 const base = args.includes("--base") ? args[args.indexOf("--base") + 1] : "origin/main";
-const sh = (cmd, argv, opts = {}) => { try { return execFileSync(cmd, argv, { cwd: ROOT, encoding: "utf8", ...opts }); } catch (error) { if (cmd === "git" && error.code === "ENOENT") { console.error("git is needed. Install git, then run this command again."); process.exit(1); } throw error; } };
+const sh = (cmd, argv, opts = {}) => { const ran = spawnSync(cmd, argv, { cwd: ROOT, encoding: "utf8", ...opts }); const stop = () => { console.error("git is needed. Install git, then run this command again."); process.exit(1); }; const boom = () => { throw Object.assign(new Error(`${cmd} ${argv.join(" ")} failed`), ran); }; const ok = () => ran.stdout; return ({ ENOENT: stop, undefined: () => [boom, ok][Number(ran.status === 0)]() })[`${ran.error?.code}`](); };
 const run = (cmd, argv, cwd = ROOT) => {
   const r = spawnSync(cmd, argv, { cwd, stdio: "inherit", shell: process.platform === "win32" });
   if (r.status !== 0) throw new Error(`${cmd} ${argv.join(" ")} (in ${cwd}) exited ${r.status}`);

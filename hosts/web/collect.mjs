@@ -15,7 +15,7 @@ import { fileURLToPath } from "node:url";
 import { openKernels } from "./kernel.mjs";
 import { fetchByName } from "./open.mjs";
 
-const at = (path) => fileURLToPath(new URL(path, import.meta.url)); if (+process.versions.node.split(".")[0] < 22) { console.error(`Node.js 22 or later is needed to collect the corpus; this is Node.js ${process.versions.node}.`); process.exit(1); }
+const at = (path) => fileURLToPath(new URL(path, import.meta.url));
 const [, , file = at("./corpus.json")] = process.argv;
 const here = (path) => resolve(dirname(resolve(file)), path);
 const get = async (url) => {
@@ -34,7 +34,7 @@ const sources = (key, ...own) => [...corpus.sources.map((s) => s + key), ...own]
 // Which source served a name: the trail has one answer per source asked, in order, and the last is the one taken.
 const servedBy = ({ trail }) => [...corpus.sources, "its own URL"][trail.length - 1];
 
-const index = await fetchByName(`sha256:${corpus.index.sha256}`, sources(corpus.index.path), kernels, { stage: "import", fetchBytes }).catch((error) => { console.error(`${error.message}. Next: pin in corpus.json an index the registry still serves (keep the SHA-256 check), or restore corpus/${corpus.index.path} from a copy that holds those bytes. Trail: ${said(error)}`); process.exit(1); });
+const index = await fetchByName(`sha256:${corpus.index.sha256}`, sources(corpus.index.path), kernels, { stage: "import", fetchBytes });
 console.log(`index ${corpus.index.sha256.slice(0, 12)}: ${said(index)}`);
 await mkdir(dirname(here(`corpus/${corpus.index.path}`)), { recursive: true });
 await writeFile(here(`corpus/${corpus.index.path}`), index.bytes);
