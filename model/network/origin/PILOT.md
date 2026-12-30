@@ -17,7 +17,7 @@ JavaScript output is uncertified on both builds. `production build` refuses `js-
 | `v05-snapshot-8150926` | prerelease tarball, kept outside the repo | tarball `875615944a4e156cf9780689e4aa07e1055230410c413824eb66aa24a085ec32`; linux binary `4e161cf1dc36b7a5e1f6b425d1c0c462b9ecd8642acb8c4372833e7a886f8616` |
 | `29788d87f89510e17f502bbde0c9b03390cddb13` | `release/v0.5` after #728, built here with rustc 1.97.1 | binary `665acaa95aa916c7b8866b9fb78d1638194780c5f3f779c13f22f90d344e351c` |
 
-Both report `lexlean 0.4.0`. The snapshot `js-std` digest is `blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef`. The `29788d87` digest is `blake3:86b5bfcec234512fcd7745c5e28b04856c5b561c9ceb3db70cedc8f46906a8bb`. `production/request.json` names the snapshot digest. The six generated `src/index.js` files were byte-identical across the two builds.
+Both report `lexlean 0.4.0`. The snapshot `js-std` digest is `blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef`. The `29788d87` digest is `blake3:86b5bfcec234512fcd7745c5e28b04856c5b561c9ceb3db70cedc8f46906a8bb`. The committed `production/request.json` names `js-std` and does not store those digests: the hosts gate refuses a rise in stored κ, and both compilers refuse a request with no digest (`LLC0201`). A projection run adds the digest of the build it uses, from the two lines above. The six generated `src/index.js` files were byte-identical across the two builds.
 
 ## Theorems
 
