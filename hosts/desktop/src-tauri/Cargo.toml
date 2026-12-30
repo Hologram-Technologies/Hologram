@@ -32,7 +32,7 @@ hologram_browser_judge = { path = "generated/hologram_browser_judge" }
 blake3 = "=1.8.7"
 serde_json = "=1.0.156"
 # The rules hologram-hv decides by, as LexLean wrote them: this app asks the same ones for its own part (src/machine.rs).
-hologram-hv-policy = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "3fcff6f9df6cba3933bd4bb08609324bd7cda7f1" }
+hologram-hv-policy = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "f2d5ddcfa6cedbcae5272969dd0abbdd37510de7" }
 # The Browser's refusals, as the page reads them (src/browser.rs `Failure`).
 serde = { version = "=1.0.229", features = ["derive"] }
 
@@ -40,7 +40,7 @@ serde = { version = "=1.0.229", features = ["derive"] }
 # commit (PR 262's merge: a disk of its own for each machine). Its engines are KVM on Linux x86-64 and the Windows
 # Hypervisor Platform on Windows; macOS has no engine yet. Elsewhere the commands refuse by name.
 [target.'cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))'.dependencies]
-hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "3fcff6f9df6cba3933bd4bb08609324bd7cda7f1" }
+hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "f2d5ddcfa6cedbcae5272969dd0abbdd37510de7" }
 getrandom = "=0.3.4"
 # The published Linux image, fetched once on first start (src/machine_base.rs): over HTTPS with rustls on ring (no
 # system TLS, no C toolchain beyond cc), the disk unpacked from zstd as it arrives, the boot files from a tar, each
