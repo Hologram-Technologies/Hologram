@@ -591,7 +591,7 @@ rule = "HostGate.judge"
 [[host]]
 file = "tools/hub/hosts.py"
 branches = 172
-lines = 725
+lines = 727
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches. Outside code is moved, not new, when its bytes were at the base and no base path still holds them: a rename passes, a second copy does not."

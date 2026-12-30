@@ -97,9 +97,12 @@ LIST, MOST = ".answers", 1024
 # for every change of the printer: whoever can change the printer can make any text count as generated.
 PRINTER = {"module": "PagePrinter", "prints": {".mjs": ("script", "Script"), ".css": ("sheet", "Sheet")}, "kappa": None}
 PAGE = tuple(PRINTER["prints"])
-# What a printed page may not hold beside what is counted below: a comparison, an optional step, a loop's own test, a search
-# or a sort by a test; in a style sheet, a block that asks the screen or the person's wishes. A look-up in a list costs nothing.
-CHOICE = {".mjs": r"[!=]==?|<=?|(?<!=)>=?|\?\.|\bfor\s*\([^)]*;|\.(?:findIndex|findLast|findLastIndex|sort|toSorted)\(", ".css": r"@(?:container|supports|when|else)\b"}
+# What a printed page may not hold beside what is counted below: a comparison, a question answered yes or no, an optional step,
+# any loop but one step for every item, a search or a sort by a test; in a style sheet, what asks the screen or the person's
+# wishes. A number, a place in a list and a look-up cost nothing, nor does a sheet that follows marks.
+CHOICE = {".mjs": r"!|==|<|(?<!=)>|\?\.|\bfor\b(?!\s*\((?:const|let)\s[^;()=]*\sof\s)|\b(?:switch|in|instanceof)\b|\bObject\.is\(|"
+                  r"\.(?:findIndex|findLast|findLastIndex|sort|toSorted|includes|startsWith|endsWith|has|test|isArray)\(",
+          ".css": r"(?i)@(?:media|container|supports|when|else|import)\b|\b(?:if|light-dark)\("}
 TARGET = 0
 # Third-party code kept byte-for-byte is imported, not ours to rewrite: it is cited, never counted.
 IMPORTED = ("/vendor/", "/node_modules/", "/.prism/", "/third_party/")
@@ -413,8 +416,7 @@ def unprinted(f, row, checked={}):
     fresh = valued(snapshot, call(at, [call(page, [])]))
     if not fresh: return f"prism-code cannot print {row['page']}"
     if raw_at(None, f) != address(None, row) + fresh: return f"its bytes are not {row['page']} printed afresh under its module's address"
-    own = choices(fresh.decode("utf-8", "replace"), f)
-    if own: return f"{own} choices of its own: every choice in a printed page is a look-up in a rule's list of answers"
+    if choices(fresh.decode("utf-8", "replace"), f): return "it makes a choice of its own: every choice in a printed page is a look-up in a rule's list of answers"
     if root not in checked: checked[root] = proves(root)
     return None if checked[root] else f"prism-code check, run here, does not prove {root}"
 

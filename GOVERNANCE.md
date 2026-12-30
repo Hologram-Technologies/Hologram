@@ -29,7 +29,8 @@ A page file (`.mjs` or `.css`) printed from the model counts as generated, by th
 - The whole file is printed from a page in a LexLean model, by the one printer the owner has allowed by its address in `tools/hub/hosts.py`. A page given as finished text does not count.
 - Its first line is the address of the module it is printed from.
 - The required check prints it afresh on every run and compares every byte. A file edited by hand afterwards is refused.
-- A printed page holds no decision of its own: every choice in it is a look-up in a rule's list of answers. It may measure, such as a smaller number or a place in a list, only to ask such a list. The check refuses a printed page in which it finds a condition or a comparison, or, in a style sheet, a block that asks the screen or the person's wishes.
+- A printed page holds no decision of its own: every choice in it is a look-up in a rule's list of answers. The check refuses a printed page in which it finds a condition, a comparison or a question answered yes or no (such as `in` or `.includes(`), or, in a style sheet, a block that asks the screen or the person's wishes (such as `@media`).
+- Some things are allowed because they decide nothing: measuring a number or a place in a list, to ask such a list with it; one step for every item of a list; and naming what follows when something asked for does not come. A style sheet may follow marks: those a rule's answer wrote, what a part holds or is not, and the browser's own, such as the pointer on a part. It says only where a look belongs.
 - It was not hand-written before. A hand-written page file is never relabelled, and neither is a copy of one: a printed page is a new file, and the hand-written one goes.
 
 Such a file is generated, never proved: the check runs the model, and no proof reaches how a browser reads the result. Any other JavaScript or style sheet is hand-written.

@@ -207,11 +207,16 @@ test("rule G1 finds a choice a printed page makes by itself, and none in a look-
   const none = [
     ["p.mjs", 'const T = "0112";\nbox.onclick = (e) => [none, stop, go][Number(T[Math.min(3, keys.indexOf(e.key) + 1)])](e);\nfor (const k of keys) add(k);\n'],
     ["p.mjs", 'say("if (a < b) && c?.d"); // a === b\n'],
-    ["p.css", "/* @media */\n#w > a:hover { color: red; }\n"],
+    ["p.mjs", "ask(a).then(go, failed);\nfor (const [k, v] of pairs) add(k, v);\n"],
+    ["p.css", "/* @media */\n#w > a:hover { color: red; }\n#w:has(b[data-state~=\"on\"]) a:not(:first-child) { width: min(3px, 50%); }\n"],
   ];
   const some = [
     ["p.mjs", "if (a) b();"], ["p.mjs", "a && b();"], ["p.mjs", "a ? b() : c();"], ["p.mjs", "[x, y][+(a < 3)]();"], ["p.mjs", "[x, y][+(a >= 3)]();"],
     ["p.mjs", "[x, y][+(a === b)]();"], ["p.mjs", "a?.b();"], ["p.mjs", "for (let i = 0; i; ) b();"], ["p.mjs", "l.findIndex(f);"], ["p.mjs", "`${a ? 1 : 2}`;"],
+    ...["if (a) b(); else c();", "a || b();", "a ?? b();", "switch (a) { default: b(); }", "switch (a) { case 1: b(); }", "while (a) b();", "do b(); while (a);", "for (const k in a) b();", "for (let i = f(); i; ) b();",
+      "try { a(); } catch { b(); }", "a().catch(b);", "l.filter(f);", "l.some(f);", "l.every(f);", "l.find(f);", "[x, y][+l.includes(a)]();", "[x, y][+(k in a)]();", "[x, y][+(a instanceof B)]();",
+      "[x, y][+!a]();", "[x, y][+Object.is(a, b)]();", "[x, y][+s.has(a)]();", "[x, y][+/r/.test(a)]();", "l.sort(f);"].map((code) => ["p.mjs", code]),
+    ["p.css", "@MEDIA print { a { color: red; } }"], ["p.css", "@supports (color: red) { a { color: red; } }"], ["p.css", '@import "a.css" print;'], ["p.css", "a { color: light-dark(red, blue); }"], ["p.css", "a { color: if(style(--x: 1): red; else: blue); }"],
     ["p.css", "@media (prefers-reduced-motion: reduce) { a { color: red; } }"], ["p.css", "@container tab (max-width: 99px) { a { color: red; } }"],
   ];
   const say = asked('print(json.dumps([gate["choices"](text, path) for path, text in given]))', [...none, ...some]);
