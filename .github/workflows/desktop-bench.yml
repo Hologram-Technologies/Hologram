@@ -1,14 +1,27 @@
-# Hologram's desktop app, Tauri against Electron, on Linux's hosted runner, for now (docs/prompts/TAURI-GPUI-PROMPT.md
-# section 9, step 2a; results in docs/TAURI-GPUI.md). Both apps are built here for the runner's own architecture,
-# unsigned, and each is started 20 times, alternating: installer size, the app's size on disk, start to Hologram's page
-# loaded, and the process tree's memory 8 s later (tools/bench/native/desktop.mjs says how, per OS). The raw runs are the
-# artifact.
+# Hologram's desktop app, measured on GitHub-hosted Windows, macOS and Linux. Extends the earlier Tauri bench
+# (tools/bench/native/desktop.mjs) with first paint, warm start, idle CPU, sizes, the core's start timeline, and a
+# no-regression check that builds base and head in the same job and starts them alternately.
+# Results of a measurement run are artifacts; the committed record lives under tools/bench/results/.
 name: desktop-bench
 
 on:
   workflow_dispatch:
+    inputs:
+      runs:
+        description: Starts per side (measure) or alternating pairs (compare)
+        default: "12"
   pull_request:
-    paths: ["tools/bench/native/desktop.mjs", ".github/workflows/desktop-bench.yml"]
+    paths:
+      - "hosts/desktop/**"
+      - "hosts/web/**"
+      - "model/foundation/interface/app/src/HologramWindow.lex.tex"
+      - "model/foundation/interface/app/src/HologramBrowser.lex.tex"
+      - "model/foundation/home/**"
+      - "tools/bench/native/desktop.mjs"
+      - "tools/bench/test/desktop-*"
+      - "tools/place.mjs"
+      - ".github/workflows/desktop-bench.yml"
+      - ".github/actions/boot-app/**"
 
 permissions:
   contents: read
@@ -19,15 +32,11 @@ env:
   TAURI_CLI: 2.10.1
   CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
-# A pull request's newer head takes the place of the run of the head before it.
 concurrency:
   group: desktop-bench-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
-  # What this run does, decided before a runner that costs anything starts (.github/actions/kappa-pass): inputs (the
-  # paths the pull_request filter above names) that a run of this workflow already passed whole run nothing again, on
-  # a pull request or a push to main. A request always runs.
   plan:
     name: plan
     runs-on: ubuntu-24.04
@@ -38,27 +47,80 @@ jobs:
     outputs:
       skip: ${{ steps.k.outputs.skip }}
       mark: ${{ steps.k.outputs.mark }}
+      run_measure: ${{ steps.plan.outputs.run_measure }}
+      run_compare: ${{ steps.plan.outputs.run_compare }}
+      runs: ${{ steps.plan.outputs.runs }}
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
+          fetch-depth: 2
       - id: k
         uses: ./.github/actions/kappa-pass
         with:
           workflow: .github/workflows/desktop-bench.yml
           scope: desktop-bench
+      - id: plan
+        env:
+          EVENT: ${{ github.event_name }}
+          DRAFT: ${{ github.event.pull_request.draft }}
+          SKIP: ${{ steps.k.outputs.skip }}
+          RUNS: ${{ github.event.inputs.runs }}
+        run: |
+          run_measure=false
+          run_compare=false
+          runs=12
+          if [ "$SKIP" = true ]; then
+            echo "These inputs already passed: nothing is measured again."
+          elif [ "$EVENT" = workflow_dispatch ]; then
+            run_measure=true
+            run_compare=true
+            runs=${RUNS:-20}
+          elif [ "$EVENT" = pull_request ]; then
+            changed=$(git diff --name-only --no-renames HEAD^1 HEAD || true)
+            bench_changed=false
+            echo "$changed" | grep -qE '^(tools/bench/|\.github/workflows/desktop-bench\.yml)' && bench_changed=true
+            if [ "$DRAFT" = true ] && [ "$bench_changed" != true ]; then
+              echo "Draft pull request that does not change the bench: measurement waits until it is ready."
+            else
+              run_compare=true
+              # A change to the bench itself also records a full measurement of this head.
+              [ "$bench_changed" = true ] && run_measure=true
+              runs=8
+            fi
+          fi
+          { echo "run_measure=$run_measure"; echo "run_compare=$run_compare"; echo "runs=$runs"; } >> "$GITHUB_OUTPUT"
+          echo "measure=$run_measure compare=$run_compare runs=$runs" | tee -a "$GITHUB_STEP_SUMMARY"
 
-  bench:
+  gate-unit:
     needs: [plan]
     if: ${{ needs.plan.outputs.skip != 'true' }}
-    name: bench, ${{ matrix.os }}
+    name: gate unit tests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: node --test tools/bench/test/desktop-gate.test.mjs
+      - run: node tools/bench/test/desktop-gate.mjs --self-test
+
+  measure:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.run_measure == 'true' }}
+    name: measure, ${{ matrix.os }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 90
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { os: linux, runner: ubuntu-24.04, tauri: appimage, electron: "--linux AppImage --x64", tauri_bin: target/release/hologram-desktop, electron_bin: desktop/dist/linux-unpacked/hologram-desktop, electron_dir: desktop/dist/linux-unpacked }
+          - { os: linux, runner: ubuntu-24.04, bundles: appimage, target: x86_64-unknown-linux-gnu }
+          - { os: windows, runner: windows-latest, bundles: nsis, target: x86_64-pc-windows-msvc }
+          - { os: macos, runner: macos-latest, bundles: dmg, target: universal-apple-darwin }
     defaults:
       run:
         shell: bash
@@ -66,93 +128,275 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
           persist-credentials: false
-      # Electron's app left main with the cut-over to Tauri (PR 169); the bench builds it from the last main commit that
-      # has it (PR 163's merge), pinned, so the comparison stays the same one.
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-        with:
-          ref: 269f9d63917f7eb0a7fc129d3899c57026ddbd10
-          path: electron-src
-          sparse-checkout: desktop
-          persist-credentials: false
-      - name: Electron's app, from that commit
-        run: mv electron-src/desktop desktop && rm -rf electron-src
+      - uses: ./.github/actions/boot-app
+      - name: Linux libraries, a display, and screenshot tools
+        if: matrix.os == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb xdg-utils imagemagick x11-utils
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: desktop/package-lock.json
-      - name: Linux's webview, and a display
-        if: matrix.os == 'linux'
+      - name: The shell release
         run: |
-          sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb
-          # Electron's sandbox needs unprivileged user namespaces, which Ubuntu 24.04 restricts by default.
-          sudo sysctl -w kernel.apparmor_restrict_unprivileged_userns=0
+          (cd hosts/web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node hosts/desktop/release.mjs
       - name: Rust
         run: |
           rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
           rustup default "$RUST_TOOLCHAIN"
+          if [ "${{ matrix.target }}" = universal-apple-darwin ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; else rustup target add "${{ matrix.target }}"; fi
       - name: Restore the Tauri CLI
         id: cli
         uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
         with:
           path: ~/.tauri-cli
-          key: tauri-cli-${{ runner.os }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
       - name: The Tauri CLI
         if: steps.cli.outputs.cache-hit != 'true'
         run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
-      - name: Tauri, built
+      - name: Build the installer
         working-directory: hosts/desktop/src-tauri
-        run: ~/.tauri-cli/bin/cargo-tauri build --bundles ${{ matrix.tauri }} -- --locked
-      - name: Electron, built
-        working-directory: desktop
+        run: ~/.tauri-cli/bin/cargo-tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked
+      - name: Install and name the binaries
+        id: bins
         run: |
-          npm ci --no-audit --no-fund
-          npx electron-builder ${{ matrix.electron }} --publish never
-      - name: Sizes
+          set -euo pipefail
+          target=hosts/desktop/src-tauri/target/${{ matrix.target }}/release
+          bin=$target/hologram-desktop
+          [ -f "$bin.exe" ] && bin="$bin.exe"
+          installer=$(find "$target/bundle" -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
+          installed=""
+          if [ "${{ matrix.os }}" = linux ]; then
+            chmod +x "$installer" "$bin"
+            installed_dir=$(mktemp -d)
+            (cd "$installed_dir" && "$GITHUB_WORKSPACE/$installer" --appimage-extract >/dev/null)
+            installed=$installed_dir/squashfs-root
+          elif [ "${{ matrix.os }}" = windows ]; then
+            installer_win=$(cygpath -w "$installer")
+            powershell -NoProfile -Command "\$p = Start-Process -FilePath '$installer_win' -ArgumentList '/S' -PassThru; if (-not \$p.WaitForExit(180000)) { \$p.Kill(); throw 'installer did not end in 180 s' }; if (\$p.ExitCode -ne 0) { throw \"installer exit \$(\$p.ExitCode)\" }"
+            installed="$LOCALAPPDATA/Hologram"
+            bin="$LOCALAPPDATA/Hologram/hologram-desktop.exe"
+            test -f "$bin"
+          else
+            mnt=$(mktemp -d)
+            hdiutil attach -nobrowse -mountpoint "$mnt" "$installer"
+            installed_dir=$(mktemp -d)
+            cp -R "$mnt/"*.app "$installed_dir/"
+            hdiutil detach "$mnt"
+            installed=$(echo "$installed_dir"/*.app)
+            bin="$installed/Contents/MacOS/hologram-desktop"
+          fi
+          { echo "bin=$bin"; echo "installer=$installer"; echo "installed=$installed"; } >> "$GITHUB_OUTPUT"
+          echo "installer $(wc -c < "$installer") bytes; installed tree $installed"
+      - name: Measure
+        timeout-minutes: 40
+        env:
+          RUNS: ${{ needs.plan.outputs.runs }}
+          BIN: ${{ steps.bins.outputs.bin }}
+          INSTALLER: ${{ steps.bins.outputs.installer }}
+          INSTALLED: ${{ steps.bins.outputs.installed }}
         run: |
-          tauri_installer=$(find hosts/desktop/src-tauri/target/release/bundle -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
-          electron_installer=$(find desktop/dist -maxdepth 1 -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
-          node -e '
-            const fs = require("fs");
-            const [ti, tb, ei, ed] = process.argv.slice(1);
-            const kb = (p) => fs.statSync(p).size;
-            const du = (d) => fs.readdirSync(d, { withFileTypes: true, recursive: true }).filter((e) => e.isFile()).reduce((s, e) => s + fs.statSync(require("path").join(e.parentPath ?? e.path, e.name)).size, 0);
-            const sizes = { tauri: { installer: kb(ti), app: kb(tb) }, electron: { installer: kb(ei), app: du(ed) } };
-            fs.writeFileSync("sizes.json", JSON.stringify(sizes, null, 1) + "\n");
-            console.log(sizes);' "$tauri_installer" "hosts/desktop/src-tauri/${{ matrix.tauri_bin }}" "$electron_installer" "${{ matrix.electron_dir }}"
-      - name: Start and memory, 20 runs each, alternating
-        # 40 starts take about 10 minutes; a hang fails here with its log instead of at the job's limit.
-        timeout-minutes: 25
-        run: |
-          cmd="node tools/bench/native/desktop.mjs desktop-bench.json 20 tauri=hosts/desktop/src-tauri/${{ matrix.tauri_bin }} electron=${{ matrix.electron_bin }}"
-          if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a $cmd; else $cmd; fi
+          set -euo pipefail
+          test -f "$BIN"
+          if [ "${{ matrix.os }}" = linux ]; then
+            file "$BIN"
+            ldd "$BIN" | tee /tmp/ldd.txt
+            ! grep -q "not found" /tmp/ldd.txt
+            xvfb-run -a node tools/bench/test/desktop-app.mjs --out desktop-bench-${{ matrix.os }}.json --runs "$RUNS" --binary "$BIN" --installer "$INSTALLER" --installed "$INSTALLED" --commit "$GITHUB_SHA"
+          else
+            node tools/bench/test/desktop-app.mjs --out desktop-bench-${{ matrix.os }}.json --runs "$RUNS" --binary "$BIN" --installer "$INSTALLER" --installed "$INSTALLED" --commit "$GITHUB_SHA"
+          fi
       - name: Summary
         if: always()
         run: |
           node -e '
             const fs = require("fs");
-            const b = fs.existsSync("desktop-bench.json") ? JSON.parse(fs.readFileSync("desktop-bench.json")) : null;
-            const s = fs.existsSync("sizes.json") ? JSON.parse(fs.readFileSync("sizes.json")) : {};
-            const mb = (n) => (n / 2 ** 20).toFixed(1);
-            const rows = ["tauri", "electron"].map((a) => `| ${a} | ${s[a] ? mb(s[a].installer) : "-"} | ${s[a] ? mb(s[a].app) : "-"} | ${b?.summary[a]?.start_ms.median ?? "-"} / ${b?.summary[a]?.start_ms.p95 ?? "-"} | ${b?.summary[a]?.memory_mb.median ?? "-"} / ${b?.summary[a]?.memory_mb.p95 ?? "-"} | ${b?.summary[a]?.runs ?? 0} |`);
-            const text = [`### ${process.argv[1]} (${b?.machine.runner ?? ""}, ${b?.machine.cpus ?? "?"} CPUs)`, "", "| App | Installer MB | App on disk MB | Start ms, median / p95 | Memory MB, median / p95 | Runs |", "|---|---|---|---|---|---|", ...rows, "", b?.failures.length ? `Failures: ${b.failures.join("; ")}` : ""].join("\n");
+            const p = process.argv[1];
+            if (!fs.existsSync(p)) { console.log("no result"); process.exit(0); }
+            const b = JSON.parse(fs.readFileSync(p));
+            const s = b.summary, m = b.machine;
+            const mb = (n) => n == null ? "-" : (n / 2 ** 20).toFixed(2);
+            const med = (q) => q && q.median != null ? q.median : (q && q.unmeasured) || "-";
+            const text = [`### ${m.os} ${m.os_version} (${m.runner}, webview ${m.webview}, ${m.commit})`, "",
+              "| Quantity | Median | Spread (IQR) | Runs |", "|---|---|---|---|",
+              `| Installer MB | ${mb(s.installer_bytes)} | | |`,
+              `| Installed MB | ${mb(s.installed_bytes)} | | |`,
+              `| Cold first paint ms | ${med(s.cold_first_paint_ms)} | ${s.cold_first_paint_ms?.iqr ?? "-"} | ${s.runs} |`,
+              `| Cold page loaded ms | ${med(s.cold_page_loaded_ms)} | ${s.cold_page_loaded_ms?.iqr ?? "-"} | ${s.runs} |`,
+              `| Warm page loaded ms | ${med(s.warm_page_loaded_ms)} | ${s.warm_page_loaded_ms?.iqr ?? "-"} | ${s.runs} |`,
+              `| Memory MB | ${s.memory_bytes?.median != null ? (s.memory_bytes.median/2**20).toFixed(1) : "-"} | ${s.memory_bytes?.iqr != null ? (s.memory_bytes.iqr/2**20).toFixed(1) : "-"} | ${s.runs} |`,
+              `| Idle CPU % | ${med(s.idle_cpu_pct)} | ${s.idle_cpu_pct?.iqr ?? "-"} | ${s.runs} |`,
+              "", "Unmeasured: " + Object.entries(b.unmeasured).map(([k,v]) => k + ": " + v).join("; ")].join("\n");
             fs.appendFileSync(process.env.GITHUB_STEP_SUMMARY, text + "\n");
-            console.log(text);' "${{ matrix.os }}"
+            console.log(text);
+          ' "desktop-bench-${{ matrix.os }}.json"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:
           name: desktop-bench-${{ matrix.os }}
-          path: |
-            desktop-bench.json
-            sizes.json
+          path: desktop-bench-${{ matrix.os }}.json
           if-no-files-found: warn
 
-  # The mark of a whole pass on these inputs: any later run on them, a re-push, a rebased head, main after a squash
-  # merge, finds it (plan) and runs nothing.
+  compare:
+    needs: [plan]
+    if: ${{ needs.plan.outputs.run_compare == 'true' }}
+    name: compare, ${{ matrix.os }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 120
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: linux, runner: ubuntu-24.04, bundles: appimage, target: x86_64-unknown-linux-gnu }
+          - { os: windows, runner: windows-latest, bundles: nsis, target: x86_64-pc-windows-msvc }
+          - { os: macos, runner: macos-latest, bundles: dmg, target: universal-apple-darwin }
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: ./.github/actions/boot-app
+      - name: Linux libraries, a display, and screenshot tools
+        if: matrix.os == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev patchelf xvfb xdg-utils imagemagick x11-utils
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Rust
+        run: |
+          rustup toolchain install "$RUST_TOOLCHAIN" --profile minimal
+          rustup default "$RUST_TOOLCHAIN"
+          if [ "${{ matrix.target }}" = universal-apple-darwin ]; then rustup target add aarch64-apple-darwin x86_64-apple-darwin; else rustup target add "${{ matrix.target }}"; fi
+      - name: Restore the Tauri CLI
+        id: cli
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.tauri-cli
+          key: tauri-cli-${{ runner.os }}-${{ runner.arch }}-${{ env.TAURI_CLI }}-${{ env.RUST_TOOLCHAIN }}
+      - name: The Tauri CLI
+        if: steps.cli.outputs.cache-hit != 'true'
+        run: cargo install tauri-cli --version "=$TAURI_CLI" --locked --root ~/.tauri-cli
+      - name: Build head
+        run: |
+          (cd hosts/web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node hosts/desktop/release.mjs
+          (cd hosts/desktop/src-tauri && ~/.tauri-cli/bin/cargo-tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked)
+          mkdir -p "$RUNNER_TEMP/head"
+          cp -R hosts/desktop/src-tauri/target/${{ matrix.target }}/release/bundle "$RUNNER_TEMP/head/"
+          if [ -f hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop.exe ]; then
+            cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop.exe "$RUNNER_TEMP/head/"
+          else
+            cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop "$RUNNER_TEMP/head/"
+          fi
+      - name: Build base
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          git worktree add "$RUNNER_TEMP/base-src" "$BASE"
+          cd "$RUNNER_TEMP/base-src"
+          node tools/place.mjs
+          pc="prism-code@$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")"
+          (cd model/foundation/home && npx -y "$pc" build --json > build.json && npx -y "$pc" verify --json > verify.json)
+          mkdir -p hosts/web/home && cp model/foundation/home/app/.prism/site/app.holo model/foundation/home/app/.prism/site/app.holo.json hosts/web/home/
+          (cd hosts/web && PRISM_FRAME_HOST="https://gethologram.ai/frame/published/" npm run precache)
+          node hosts/desktop/release.mjs
+          (cd hosts/desktop/src-tauri && ~/.tauri-cli/bin/cargo-tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked)
+          mkdir -p "$RUNNER_TEMP/base"
+          cp -R hosts/desktop/src-tauri/target/${{ matrix.target }}/release/bundle "$RUNNER_TEMP/base/"
+          if [ -f hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop.exe ]; then
+            cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop.exe "$RUNNER_TEMP/base/"
+          else
+            cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop "$RUNNER_TEMP/base/"
+          fi
+      - name: Install both and compare, alternating
+        timeout-minutes: 75
+        env:
+          RUNS: ${{ needs.plan.outputs.runs }}
+          BASE: ${{ github.event.pull_request.base.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          prep() {
+            local side=$1 root=$2
+            local installer bin installed
+            installer=$(find "$root/bundle" -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
+            if [ -f "$root/hologram-desktop.exe" ]; then bin="$root/hologram-desktop.exe"; else bin="$root/hologram-desktop"; fi
+            if [ "${{ matrix.os }}" = linux ]; then
+              chmod +x "$installer" "$bin"
+              installed=$(mktemp -d)
+              (cd "$installed" && "$installer" --appimage-extract >/dev/null)
+              installed=$installed/squashfs-root
+              file "$bin" >&2
+              ldd "$bin" | tee "/tmp/ldd-$side.txt" >&2
+              ! grep -q "not found" "/tmp/ldd-$side.txt"
+            elif [ "${{ matrix.os }}" = windows ]; then
+              installed="$RUNNER_TEMP/install-$side"
+              installer_win=$(cygpath -w "$installer")
+              installed_win=$(cygpath -w "$installed")
+              powershell -NoProfile -Command "\$p = Start-Process -FilePath '$installer_win' -ArgumentList '/S','/D=$installed_win' -PassThru; if (-not \$p.WaitForExit(180000)) { \$p.Kill(); throw 'installer did not end in 180 s' }; if (\$p.ExitCode -ne 0) { throw \"installer exit \$(\$p.ExitCode)\" }"
+              bin="$installed/hologram-desktop.exe"
+            else
+              mnt=$(mktemp -d)
+              hdiutil attach -nobrowse -mountpoint "$mnt" "$installer" >/dev/null
+              installed=$(mktemp -d)
+              cp -R "$mnt/"*.app "$installed/"
+              hdiutil detach "$mnt" >/dev/null
+              installed=$(echo "$installed"/*.app)
+              bin="$installed/Contents/MacOS/hologram-desktop"
+            fi
+            test -f "$bin"
+            echo "$bin|$installer|$installed"
+          }
+          IFS='|' read -r base_bin base_inst base_installed <<< "$(prep base "$RUNNER_TEMP/base")"
+          IFS='|' read -r head_bin head_inst head_installed <<< "$(prep head "$RUNNER_TEMP/head")"
+          compare=(node tools/bench/test/desktop-compare.mjs --runs "$RUNS" --base-bin "$base_bin" --head-bin "$head_bin" --base-installer "$base_inst" --head-installer "$head_inst" --base-installed "$base_installed" --head-installed "$head_installed" --base-commit "$BASE" --head-commit "$GITHUB_SHA" --out-base compare-base-${{ matrix.os }}.json --out-head compare-head-${{ matrix.os }}.json --out-gate gate-${{ matrix.os }}.json --identical --out-noise noise-${{ matrix.os }}.json)
+          if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a "${compare[@]}"; else "${compare[@]}"; fi
+      - name: Planted size increase and planted slowdown must fail
+        if: matrix.os == 'linux'
+        run: |
+          set -euo pipefail
+          node tools/bench/test/desktop-gate.mjs --self-test
+          # Size plant: pad the head installer by 1 MiB and require the gate to refuse.
+          node -e '
+            const fs = require("fs");
+            const base = JSON.parse(fs.readFileSync("compare-base-linux.json"));
+            const head = JSON.parse(fs.readFileSync("compare-head-linux.json"));
+            head.summary.installer_bytes += 1024 * 1024;
+            fs.writeFileSync("planted-size.json", JSON.stringify(head));
+            fs.writeFileSync("planted-size-base.json", JSON.stringify(base));
+          '
+          if node tools/bench/test/desktop-gate.mjs --base planted-size-base.json --head planted-size.json; then
+            echo "planted size increase was not refused"; exit 1
+          fi
+          echo "planted size increase refused"
+          node -e '
+            const fs = require("fs");
+            const base = JSON.parse(fs.readFileSync("compare-base-linux.json"));
+            const head = JSON.parse(fs.readFileSync("compare-head-linux.json"));
+            // 20 s is larger than the Linux compare spread of 2026-12-30, so a real slowdown cannot hide inside it.
+            head.summary.cold_page_loaded_ms.median += 20000;
+            fs.writeFileSync("planted-slow.json", JSON.stringify(head));
+          '
+          if node tools/bench/test/desktop-gate.mjs --base compare-base-linux.json --head planted-slow.json; then
+            echo "planted slowdown was not refused"; exit 1
+          fi
+          echo "planted slowdown refused"
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: always()
+        with:
+          name: desktop-compare-${{ matrix.os }}
+          path: |
+            compare-base-${{ matrix.os }}.json
+            compare-head-${{ matrix.os }}.json
+            gate-${{ matrix.os }}.json
+            noise-${{ matrix.os }}.json
+          if-no-files-found: warn
+
   mark:
     name: mark the whole pass
-    needs: [plan, bench]
-    if: ${{ needs.bench.result == 'success' }}
+    needs: [plan, gate-unit, measure, compare]
+    if: ${{ always() && needs.plan.outputs.skip != 'true' && needs.gate-unit.result == 'success' && (needs.measure.result == 'success' || needs.measure.result == 'skipped') && (needs.compare.result == 'success' || needs.compare.result == 'skipped') && (needs.measure.result == 'success' || needs.compare.result == 'success') }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:

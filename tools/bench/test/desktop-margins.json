@@ -1,0 +1,13 @@
+{
+  "schema": "hologram/desktop-margins/1",
+  "note": "Margins for the hosted bench of 2026-12-30, run 52741137663. Size margin is 64 KiB: two builds of the same app differed by at most 4,096 bytes on that run. Time and memory margins are floors; the gate also adds twice the IQR observed in the same job. On that run the compare IQR of cold page loaded was 30 ms on Windows, 1,508 ms on macOS and 211 ms on Linux. Idle CPU stays ungated: Linux sat near 341% of one core. First paint stays ungated: Linux xvfb did not capture it. These figures are margins, not measurements of the app.",
+  "quantities": {
+    "installer_bytes": { "kind": "size", "margin": 65536, "gated": true },
+    "installed_bytes": { "kind": "size", "margin": 65536, "gated": true },
+    "cold_page_loaded_ms": { "kind": "time", "margin": 250, "spread_k": 2, "gated": true },
+    "warm_page_loaded_ms": { "kind": "time", "margin": 250, "spread_k": 2, "gated": true },
+    "cold_first_paint_ms": { "kind": "time", "margin": 250, "spread_k": 2, "gated": false },
+    "memory_bytes": { "kind": "time", "margin": 25000000, "spread_k": 2, "gated": true },
+    "idle_cpu_pct": { "kind": "time", "margin": 50, "gated": false }
+  }
+}
