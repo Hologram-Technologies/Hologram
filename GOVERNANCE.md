@@ -24,6 +24,17 @@ Going forward, for every new merged pull request:
 
 What measures it: the hosts gate (`tools/hub/hosts.py`). The required `qualification` check runs it on every pull request. It counts every programming language in the repository, shell among them. It reports hand-written files, lines and branches before and after, the change, and the remaining total. It refuses a rise, a new hand-written file even when totals fall, an added branch, and a reduction made by reclassifying, renaming, minifying, a linguist override, wrapping old code as text in `.tex`, or marking a file generated or vendored without a verified source. A generated file names its LexLean source and is reproduced exactly from it. A hand-written interpreter or host still counts as hand-written. Interpreting a model does not exempt it.
 
+A page file (`.mjs` or `.css`) printed from the model counts as generated, by the owner's decision of 2026-12-30, only while all of this holds:
+
+- The whole file is printed from a page in a LexLean model, by the one printer the owner has allowed by its address in `tools/hub/hosts.py`. A page given as finished text does not count.
+- Its first line is the address of the module it is printed from.
+- The required check prints it afresh on every run and compares every byte. A file edited by hand afterwards is refused.
+- A printed page holds no decision of its own: every choice in it is a look-up in a rule's list of answers. The check refuses a printed page in which it finds a condition, a comparison or a question answered yes or no (such as `in` or `.includes(`), or, in a style sheet, a block that asks the screen or the person's wishes (such as `@media`).
+- Some things are allowed because they decide nothing: measuring a number or a place in a list, to ask such a list with it; one step for every item of a list; and naming what follows when something asked for does not come. A style sheet may follow marks: those a rule's answer wrote, what a part holds or is not, and the browser's own, such as the pointer on a part. It says only where a look belongs.
+- It was not hand-written before. A hand-written page file is never relabelled, and neither is a copy of one: a printed page is a new file, and the hand-written one goes.
+
+Such a file is generated, never proved: the check runs the model, and no proof reaches how a browser reads the result. Any other JavaScript or style sheet is hand-written.
+
 The words proved, tested and generated stay distinct. A theorem Lean's kernel accepted is proved. A check that ran is tested. A file reproduced from its LexLean source is generated.
 
 What is true today, said plainly:
