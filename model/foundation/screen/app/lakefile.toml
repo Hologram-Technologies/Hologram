@@ -1,0 +1,6 @@
+name = "PrismScreen"
+version = "0.1.0"
+defaultTargets = ["PrismScreen"]
+
+[[lean_lib]]
+name = "PrismScreen"

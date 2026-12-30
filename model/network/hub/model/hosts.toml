@@ -550,6 +550,15 @@ kept = "BrowserActAnswers.every_act_is_answered_at_listed_numbers"
 rule = "BrowserAct.actJudge"
 
 [[host]]
+file = "hosts/web/screen-update.answers"
+generated = true
+kappa = "blake3:f71ac1229b7c03668e0db12ad6bceef7c46cec0c66172be8e8830fedb9b83e05"
+from = "model/foundation/screen/app/src/ScreenUpdateAnswers.lex.tex"
+theorem = "ScreenUpdateAnswers.the_file_is_every_answer"
+kept = "ScreenUpdateAnswers.every_update_is_answered_at_listed_numbers"
+rule = "ScreenUpdate.factJudge"
+
+[[host]]
 file = "hosts/web/mirror-draw-node.answers"
 generated = true
 kappa = "blake3:99cd4c5496f20c8529a605c35cca250b7823d129b59e728bc35bd9417e63001e"

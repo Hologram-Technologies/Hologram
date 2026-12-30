@@ -1,0 +1,11 @@
+[application]
+name = "screen"
+version = "0.1.0"
+description = "Hologram's screen update: an addressed record of model k, previous update k, sequence number and root node k, and the rule that accepts or refuses the next update."
+
+[model]
+source = "app/src"
+watch = ["app/src/**/*.lex.tex", "app/language/**/*.toml", "app/lexlean.toml", "app/view/**", "model/**/*.toml", "features/**/*.feature"]
+
+# Deny by default: an empty set grants the holo nothing.
+[capabilities]
