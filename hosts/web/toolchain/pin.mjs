@@ -26,7 +26,7 @@ export const SCHEMA = "holospace/toolchain/2";
 /** The modules a job imports, under the package's src/; what they import is taken with them. */
 export const ENTRIES = Object.freeze([
   "journey/build-core.mjs", "journey/weight.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs",
-  "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "inspect.mjs", "version.mjs", "brief.mjs",
+  "journey/model-eval.mjs", "journey/examples.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "inspect.mjs", "version.mjs", "brief.mjs",
   // generate (generate/index.mjs's code model and writers, and the WIT of the world they read): typed clients of a
   // verified app in each language, derived from its model; index.mjs itself writes to a disk and is not taken.
   // index.mjs is taken as bytes only: the generator's identity (prism-generate.json) is a digest over every file there.

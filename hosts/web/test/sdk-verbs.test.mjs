@@ -11,6 +11,7 @@ import test from "node:test";
 import { TOOLCHAIN, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { mirrored } from "./toolchain-mirror.mjs";
+import { STARTER } from "./starter.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
 const enc = new TextEncoder();
@@ -25,7 +26,7 @@ test("eval, lock, record, replay, defects and brief in the tab give npx's report
     const project = await h.project({ files: { "prism.project": enc.encode(`id = "${"d4".repeat(32)}"\n`) } });
     const shell = project.shell({ toolchain: h.toolchain({ fetchBytes: mirrored, kernelFetch, host: await inProcessHost({ dir: join(disk, ".jobs") }) }) });
     const line = async (text) => { const out = [], err = []; const r = await shell.run(text, { out: (b) => out.push(dec.decode(b)), err: (b) => err.push(dec.decode(b)) }); return { status: r.status, out: out.join(""), err: err.join("") }; };
-    const npx = (args, cwd) => { try { return { status: 0, out: execSync(`npx -y prism-code@${TOOLCHAIN.prismCode} ${args}`, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 600_000 }) }; } catch (e) { return { status: e.status, out: String(e.stdout ?? "") }; } };
+    const npx = (args, cwd) => { try { return { status: 0, out: execSync(`npx -y prism-code@${TOOLCHAIN.prismCode} ${args}`, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 600_000, env: { ...process.env, PRISM_HOME: join(disk, "prism-home") } }) }; } catch (e) { return { status: e.status, out: String(e.stdout ?? "") }; } };
     const report = (text) => { const r = JSON.parse(text); delete r.durationMs; for (const a of r.summary?.answers ?? []) delete a.ms; return r; };
     assert.equal((await line("init app --name echo")).status, 0);
     // The same files on disk.
@@ -33,11 +34,12 @@ test("eval, lock, record, replay, defects and brief in the tab give npx's report
     await visit("");
     const at = join(disk, "w", "app");
 
-    const evalArgs = `eval hello "two words" --vectors --as-vector --json`;
+    const evalArgs = `eval ${STARTER.accepted} ${STARTER.refused} --vectors --as-vector --json`;
     const [here, there] = [await line(`cd app && ${evalArgs}`), npx(evalArgs, at)];
     assert.equal(here.status, there.status, here.err);
     assert.deepEqual(report(here.out), report(there.out), "eval's report is npx's");
-    assert.equal(report(here.out).summary.answers[0].response, "hello");
+    assert.equal(report(here.out).summary.answers[0].response, STARTER.acceptedAnswer);
+    assert.equal(report(here.out).summary.answers[1].response, STARTER.refusedAnswer);
 
     const [lockHere, lockThere] = [await line("lock --check --json"), npx("lock --check --json", at)];
     assert.equal(lockHere.status, 0, lockHere.out + lockHere.err);
@@ -58,7 +60,7 @@ test("eval, lock, record, replay, defects and brief in the tab give npx's report
     assert.deepEqual(replayed.map((r) => r.status), [0, 0]);
     assert.equal(replayed[0].out, replayed[1].out, "replay's result is npx's, byte for byte");
     // A recording that says the app answered otherwise: both replays diverge, alike.
-    const forged = JSON.stringify(JSON.parse(recThere.out), null, 0).replace(/"response":"68656c6c6f"/, '"response":"6a656c6c6f"');
+    const forged = JSON.stringify(JSON.parse(recThere.out), null, 0).replace(/"response":"6163636570746564"/, '"response":"6a656c6c6f"');
     await project.workspace.writeFile("app/forged.json", enc.encode(forged));
     await writeFile(join(at, "forged.json"), forged);
     const diverged = [await line(`replay forged.json --image ${builtHere} --json`), npx(`replay forged.json --image ${builtThere} --json`, at)];
@@ -66,8 +68,8 @@ test("eval, lock, record, replay, defects and brief in the tab give npx's report
 
     // defects: a brief's defects planted and judged in the tab, with npx's results.
     const brief = [
-      'schema = "prism/brief/1"', 'thesis = "An app that answers every request with the request."', 'audience = "tests"', "",
-      "[[defect]]", 'guarantee = "APP-01"', 'defect = "the answer is not the request"', 'file = "app/src/App.lex.tex"', 'find = "body: request"', 'replace = "body: 0x00"', "",
+      'schema = "prism/brief/1"', 'thesis = "An app that accepts a name of 3 to 20 bytes."', 'audience = "tests"', "",
+      "[[defect]]", 'guarantee = "APP-01"', 'defect = "a name of any length is accepted"', 'file = "app/src/App.lex.tex"', 'find = "body: ((3 <=? size) && (size <=? 20))"', 'replace = "body: true"', "",
       "[[defect]]", 'guarantee = "APP-01"', 'defect = "a cosmetic edit"', 'file = "app/src/App.lex.tex"', `find = "\\\\title{Text application model}"`, `replace = "\\\\title{Text application model, edited}"`, "",
     ].join("\n");
     await project.workspace.writeFile("app/model/brief.toml", enc.encode(brief));
@@ -75,7 +77,7 @@ test("eval, lock, record, replay, defects and brief in the tab give npx's report
     const [defHere, defThere] = [await line("defects --json"), npx("defects --json", at)];
     assert.equal(defHere.status, defThere.status, defHere.err);
     assert.deepEqual(report(defHere.out).summary, report(defThere.out).summary, "defects' results are npx's");
-    assert.equal(report(defHere.out).summary.results[0].caught, true, "the echo broken is refused");
+    assert.equal(report(defHere.out).summary.results[0].caught, true, "the length rule broken is refused");
     assert.deepEqual(report(defHere.out).diagnostics.map((d) => d.code), report(defThere.out).diagnostics.map((d) => d.code));
 
     // brief: BRIEF.md from the registers, by prism-code's own readBrief and renderBrief, the defects' last run in it.
@@ -84,10 +86,13 @@ test("eval, lock, record, replay, defects and brief in the tab give npx's report
     const { brief: _a, ...hereSummary } = report(briefHere.out).summary, { brief: _b, ...thereSummary } = report(briefThere.out).summary;
     assert.deepEqual(hereSummary, thereSummary, "brief's report is npx's");
     assert.equal(dec.decode(await project.workspace.readFile("app/BRIEF.md")), await readFile(join(at, "BRIEF.md"), "utf8"), "BRIEF.md is npx's, byte for byte");
-    // Built as it is now: both call the guarantee proved.
+    // Built as it is now: both say the guarantee is proved and not yet accepted (0.11.21's brief counts).
     await line("build --json"); npx("build --json", at);
     const [provedHere, provedThere] = [await line("brief --json"), npx("brief --json", at)];
-    assert.deepEqual([report(provedHere.out).summary.proved, report(provedThere.out).summary.proved], [1, 1]);
+    assert.deepEqual(
+      [report(provedHere.out).summary, report(provedThere.out).summary].map((s) => [s.proved, s.notAccepted, s.changed, s.ruleOnly]),
+      [[0, 1, 0, 1], [0, 1, 0, 1]],
+    );
     assert.equal(dec.decode(await project.workspace.readFile("app/BRIEF.md")), await readFile(join(at, "BRIEF.md"), "utf8"));
 
     // lexlean.toml changed: both say the lock is stale, and both refuse what LexLean does not accept, alike.

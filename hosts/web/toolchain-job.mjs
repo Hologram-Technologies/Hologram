@@ -62,13 +62,16 @@ const has = (k) => files().has(k);
 const under = (k) => [...files().keys()].some((f) => k === "" || f.startsWith(k + "/"));
 const missing = (p) => Object.assign(new Error("ENOENT: no such file, " + p), { code: "ENOENT" });
 export const existsSync = (p) => { const k = norm(p); return has(k) || under(k); };
+export const constants = { X_OK: 1, F_OK: 0, R_OK: 4, W_OK: 2 };
+export const accessSync = (p) => { if (!existsSync(p)) throw missing(p); };
 export const readFileSync = (p, enc) => { const b = files().get(norm(p)); if (!b) throw missing(p); return enc ? new TextDecoder().decode(b) : b; };
 export const readdirSync = (p) => { const k = norm(p); const pre = k ? k + "/" : ""; return [...new Set([...files().keys()].filter((f) => f.startsWith(pre)).map((f) => f.slice(pre.length).split("/")[0]))].sort(); };
 const stat = (p) => { const k = norm(p); if (!has(k) && !under(k)) throw missing(p); return { isFile: () => has(k), isDirectory: () => !has(k), isSymbolicLink: () => false, size: has(k) ? files().get(k).length : 0 }; };
 export const statSync = stat; export const lstatSync = stat; export const realpathSync = (p) => p;
 export const writeFileSync = () => { throw new Error("nothing is written to a disk here"); };
 export const mkdirSync = writeFileSync; export const cpSync = writeFileSync; export const rmSync = writeFileSync; export const mkdtempSync = writeFileSync;
-export default { existsSync, readFileSync, readdirSync, statSync, lstatSync, realpathSync, writeFileSync };
+export const renameSync = writeFileSync; export const utimesSync = () => {}; export const appendFileSync = writeFileSync; export const copyFileSync = writeFileSync;
+export default { existsSync, accessSync, constants, readFileSync, readdirSync, statSync, lstatSync, realpathSync, writeFileSync, mkdirSync, renameSync, utimesSync };
 `,
   "__node/path.mjs": `export const sep = "/";
 const parts = (p) => String(p).split("/").filter((x) => x !== "" && x !== ".");
@@ -87,8 +90,13 @@ export const randomBytes = createHash; export default { createHash, randomBytes 
 `,
   "__node/os.mjs": `export const tmpdir = () => "/tmp"; export const homedir = () => "/"; export default { tmpdir, homedir };
 `,
+  "__node/zlib.mjs": `export const gunzipSync = () => { throw new Error("node:zlib is not here"); };
+export const gzipSync = gunzipSync; export default { gunzipSync, gzipSync };
+`,
+  "__node/url.mjs": `export const fileURLToPath = (u) => String(u).replace(/^file:\\/\\//, ""); export default { fileURLToPath };
+`,
 };
-const NODE_IMPORT = /(\bfrom\s*)(['"])node:(fs|path|crypto|os)\2/g;
+const NODE_IMPORT = /(\bfrom\s*)(['"])node:(fs|path|crypto|os|zlib|url)\2/g;
 /** The set with each node: import written as its stand-in, the stand-ins added. Modules with none are unchanged. */
 export function withNodeStandIns(modules) {
   const out = new Map();
@@ -289,17 +297,37 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
   timings.lexleanSnapshot = Math.round(performance.now() - at);
   if (!taken.ok && taken.check && !taken.check.success) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check.diagnostics)], writes, modelFiles };
   if (!taken.ok) return { code: EXIT.REFUSED, summary, diagnostics: [...diagnostics, ...fromLexLean(taken.check?.diagnostics), diagnostic({ code: "model.unchecked", message: "LexLean refused the model, so it has no semantic snapshot." })], writes, modelFiles };
+  // The examples need no proof, and show most mistakes at once (model-cli.mjs gate). A build that would fail on one
+  // stops here, with the theorems not judged; check says it now and goes on.
+  let examples = null;
+  if (taken?.snapshot && m.examples.hasExamples(taken.snapshot)) {
+    const examplesAt = performance.now();
+    const ran = m.examples.runExamples(taken.snapshot);
+    timings.examples = Math.round(performance.now() - examplesAt);
+    examples = ran ? { ran, stated: true, theorems: taken.snapshot.modules.flatMap((mod) => mod.semantic.declarations).filter((d) => d.kind === "theorem").length } : null;
+  }
+  const apart = (examples?.ran?.failed ?? []).filter((v) => v.answered !== null);
+  if (write && apart.length) {
+    const theorems = examples.theorems;
+    Object.assign(summary, { theoremsDeclared: theorems, theoremsVerified: null, theoremsNotJudged: theorems });
+    const more = apart.length > 1 ? ` ${apart.length - 1} more example${apart.length === 2 ? " differs" : "s differ"}.` : "";
+    const first = apart[0];
+    diagnostics.push(diagnostic({ code: "build.vectors", message: `An example and the model's rules disagree: for the request ${first.request} vector ${first.index + 1} states ${first.stated}, and the rules answer ${first.answered}.${more} The build stopped here, so ${theorems} theorem${theorems === 1 ? " was" : "s were"} not judged.`, remediation: "Decide which one you meant, the rule or the example, and change that one, then build again." }));
+    return { code: EXIT.FAILED, summary, diagnostics, writes, modelFiles };
+  }
   let proved;
   let remember = null;
+  let judgedTheorems = [];
   // A verdict kept from an earlier run is used only when its key is the key of these very files: a build needs one
   // that carries the record, a check takes either.
   const pins = { toolchain: job.toolchain ?? null, lexlean: job.lexlean.kappa, kernel: { loader: job.kernel.pins.loader.kappa, kernel: job.kernel.pins.kernel.kappa, library: job.kernel.pins.library.kappa } };
   const hashing = { derive: m.cache.derive, kappa: m.blake3.kappa };
   const keys = pins.toolchain ? { record: verdictKey(hashing, modelFiles, { ...pins, record: true }), plain: verdictKey(hashing, modelFiles, { ...pins, record: false }) } : null;
   // verify proves again whatever is kept: it is the command that says the model is proved now.
-  const kept = keys && job.command !== "verify" ? (job.remembered ?? []).find((r) => r?.proved?.ok === true && (r.key === keys.record || (!record && r.key === keys.plain))) : null;
+  const kept = keys && job.command !== "verify" ? ((job.remembered ?? []).find((r) => r?.proved?.ok === true && (r.key === keys.record || (!record && r.key === keys.plain))) ?? null) : null;
   if (kept) {
     proved = { ...kept.proved, remembered: true };
+    judgedTheorems = kept.proved.theorems ?? [];
     summary.remembered = true;
   } else {
     // Each theorem's verdict, kept by prism-code's Merkle key over its statement and every definition it depends on
@@ -307,14 +335,42 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     // given none. And the proofs the first pass finds are handed to the record pass a build makes, by the model's
     // key (proof-cache.mjs), so the kernel judges them there instead of finding them again.
     const known = new Map(job.command === "verify" ? [] : (job.known ?? []));
-    const bundles = new Map();
-    const proofs = { get: async (key) => bundles.get(key) ?? null, put: async (key, bytes) => { bundles.set(key, bytes); } };
+    // Proofs kept from an earlier job of this holospace, as prism-code keeps them on the machine (proof-cache.mjs):
+    // the kernel judges a kept proof again instead of finding it. Nothing kept is trusted: a proof the kernel does
+    // not accept is set aside and searched for.
+    const bundles = new Map((job.proofs ?? []).map(([key, bytes]) => [key, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)]));
+    const proofs = {
+      get: async (key) => bundles.get(key) ?? null,
+      put: async (key, bytes) => { bundles.set(key, bytes); },
+      term: (key) => bundles.get(key) ?? null,
+      keepTerm: (key, bytes) => { bundles.set(key, bytes); },
+    };
+    out.proofs = bundles;
     try {
       at = performance.now();
       const k = await kernel();
       timings.kernelOpen = Math.round(performance.now() - at);
       at = performance.now();
-      proved = await m.prove.kernelProver(k, { record, known, keep: (map) => { out.known = [...map]; }, proofs })({ files: modelFiles, snapshot: taken.snapshot, lexlean: job.admitted });
+      const times = out.proofTimes ?? (out.proofTimes = {});
+      // The same judgement kernelProver makes, with `times` so the report can say where the proofs came from.
+      const declared = await m.lexlean.lexleanDeclare(job.admitted, modelFiles, k.baseText);
+      let result;
+      if (declared?.ok) result = await m.prove.proveDeclared(declared.document, k);
+      else if (declared && !declared.unsupported) proved = { ok: false, theorems: [], message: "LexLean refused the model, so it has no declarations." };
+      else {
+        const judged = await m.prove.proveSnapshot(taken.snapshot, k, { known, keep: (map) => { out.known = [...map]; }, proofs, times, broken: (names) => m.refute.refutedFirst(taken.snapshot, k, names, m.prove.proveSnapshot) });
+        result = await m.refute.searchOpposites(taken.snapshot, k, judged, m.prove.proveSnapshot);
+      }
+      if (!proved) {
+        judgedTheorems = result.theorems ?? [];
+        const theoremsNow = judgedTheorems.map(m.prove.reported);
+        const missed = theoremsNow.filter((t) => t.status !== "proved");
+        proved = result.refusal
+          ? { ok: false, theorems: theoremsNow, message: `The model could not be put to Lean's kernel: ${result.refusal}. This is a limit of this prover, not a verdict on the app.` }
+          : missed.length
+            ? { ok: false, theorems: theoremsNow, message: `${missed.length} of ${theoremsNow.length} theorems are not proved: ${missed.slice(0, 3).map((t) => `${t.theorem} (${t.detail.replace(/^not proved: /, "")})`).join("; ")}.` }
+            : { ok: true, theorems: theoremsNow, remembered: result.remembered, ...(record ? { record: await m.prove.kernelRecord(taken.snapshot, k, { proofs, times }) } : {}) };
+      }
     } catch (error) {
       return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, diagnostic({ code: error?.code ?? "kernel.unavailable", message: `Lean's kernel could not run here (${error?.message ?? error}). This says nothing about the app.` })], writes, modelFiles };
     }
@@ -327,6 +383,35 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
   const theorems = (proved.theorems ?? []).map((t) => ({ ...t, qualified: prefix && t.name?.startsWith(`${prefix}.`) ? t.name.slice(prefix.length + 1) : t.name ?? t.theorem }));
   summary.theoremsDeclared = theorems.length;
   summary.theoremsVerified = proved.ok ? theorems.length : theorems.filter((t) => String(t.status).startsWith("proved")).length;
+  // 0.11.21's check report: each theorem's verdict, the examples the rules answer, and where the proofs came from.
+  if (theorems.length > 0) {
+    summary.verdicts = m.verdict.counted(theorems);
+    if (m.verdict.cutShort(theorems) > 0) summary.limitReached = m.verdict.cutShort(theorems);
+    const few = summary.verdicts.proved <= 8;
+    summary.theorems = theorems.filter((t) => !t.skipped).filter((t) => few || !String(t.status).startsWith("proved")).map((t) => ({ theorem: t.theorem ?? t.name, ...m.hints.explained(t, { kept: kept !== null }) }));
+    if (!few) summary.provedNotListed = summary.verdicts.proved;
+    if (!kept && proved.remembered > 0) summary.theoremsRemembered = proved.remembered;
+  }
+  // Example failures are warnings when every theorem is proved, and errors beside a failed proof, as model-cli.mjs
+  // exampleReport: a warning is said now; an error is held until after proof.rejected, which is the order defects reads.
+  const exampleErrors = [];
+  if (examples?.ran) {
+    const ran = examples.ran;
+    summary.examples = { total: ran.total, run: ran.run, passed: ran.passed, branches: ran.branches };
+    if (!(proved.ok && write)) {
+      for (const v of ran.failed) {
+        const one = diagnostic({ code: "eval.vector", severity: proved.ok ? "warning" : "error", message: `Example ${v.index}, ${v.request}: the model states ${v.stated}, and its rules now answer ${v.answered ?? `nothing (${v.fault})`}`, remediation: "Correct the rule, or the example if the new answer is the one you mean." });
+        if (!proved.ok && one.severity === "error") exampleErrors.push(one); else diagnostics.push(one);
+      }
+    }
+    for (const b of (ran.branches ?? []).slice(0, 5)) diagnostics.push(diagnostic({ code: "examples.branch", severity: "warning", message: `No example reaches ${b.definition} where ${b.when}: a mistake there can go unseen unless a theorem states it`, remediation: "Add an acceptance vector whose request gets there, or a theorem that says what must hold." }));
+    const more = (ran.branches?.length ?? 0) - 5;
+    if (more > 0) diagnostics.push(diagnostic({ code: "examples.branch", severity: "warning", message: `${more} more branch${more === 1 ? "" : "es"} no example reaches`, remediation: "summary.examples.branches in --json lists them all." }));
+  }
+  const spent = out.proofTimes ?? {};
+  const steps = { check: timings.lexleanSnapshot, examples: timings.examples, open: timings.kernelOpen, break: spent.break, find: spent.find, judge: spent.judge };
+  summary.times = Object.fromEntries(Object.entries(steps).filter(([, ms]) => ms !== undefined).map(([step, ms]) => [step, Math.round(ms)]));
+  if (spent.proofs) summary.proofs = Object.fromEntries(Object.entries(spent.proofs).map(([how, names]) => [how, names.size]));
   // Said on stderr, not in the report, whose members are prism-code's own (parity.test.mjs holds them to npx's).
   if (!kept && proved.remembered > 0) out.theoremsRemembered = { remembered: proved.remembered, of: theorems.length };
   if (ratchet.applies) {
@@ -344,9 +429,9 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     if (tree.text("model/brief.toml") !== null) diagnostics.push(diagnostic({ code: "brief.unjudged", severity: "warning", file: shown(root === "" ? "model/brief.toml" : `${root}/model/brief.toml`), message: "The workspace keeps a brief, and the brief is judged only by prism-code on disk.", remediation: `Run npx prism-code@${job.version} check on the project's folder to judge it.` }));
   }
   const unproved = theorems.filter((t) => !String(t.status).startsWith("proved"));
-  if (!proved.ok) return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, ...(unproved.length ? unproved.map((t) => diagnostic({ code: "proof.rejected", message: `${t.theorem}: ${t.detail ?? t.status}` })) : [diagnostic({ code: "proof.rejected", message: proved.message })])], writes, modelFiles, theorems };
+  if (!proved.ok) return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, ...(unproved.length ? unproved.map((t) => diagnostic({ code: "proof.rejected", message: `${t.theorem}: ${t.detail ?? t.status}` })) : [diagnostic({ code: "proof.rejected", message: proved.message })]), ...exampleErrors], writes, modelFiles, theorems };
   if (summary.contractViolations > 0 || summary.designViolations > 0) return { code: EXIT.FAILED, summary, diagnostics, writes, modelFiles, theorems, remember };
-  return { code: null, summary, diagnostics, writes, modelFiles, theorems, proved, taken, remember, keys };
+  return { code: null, summary, diagnostics, writes, modelFiles, theorems, judgedTheorems, proved, taken, remember, keys };
 }
 
 /** Whether the model's lexlean.lock is the one its files call for: { stale, candidate } (relock.mjs). */
@@ -407,10 +492,10 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   }
   if (job.command === "generate") return generateJob(job, imp);
   if (!["check", "build", "verify", "warm", "lock", "eval", "defects", "brief", "explain", "lexlean"].includes(job.command)) throw Object.assign(new Error(`${job.command} is not a job of the toolchain`), { code: "toolchain.job" });
-  const [build, toolchain, prove, lexleanCore, guest, evalModule, relock, contract, design, weigh, cache, blake3] = await Promise.all(
-    ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs"].map(imp));
+  const [build, toolchain, prove, lexleanCore, guest, evalModule, examples, verdict, hints, refute, relock, contract, design, weigh, cache, blake3, facts, rules] = await Promise.all(
+    ["journey/build-core.mjs", "journey/toolchain.mjs", "journey/prove-core.mjs", "journey/lexlean-core.mjs", "journey/model-guest.mjs", "journey/model-eval.mjs", "journey/examples.mjs", "journey/verdict.mjs", "journey/proof-hints.mjs", "journey/refute.mjs", "journey/relock.mjs", "contract-rules.mjs", "design/gate.mjs", "journey/weight.mjs", "journey/proof-cache.mjs", "blake3.mjs", "journey/report-facts.mjs", "journey/report-rules.mjs"].map(imp));
   const lexlean = withSnapshots(lexleanCore, { held: warm?.snapshots ?? new Map(), command: job.command, label: job.lexlean.kappa, derive: cache.derive, kappa: blake3.kappa });
-  const m = { build, prove, lexlean, eval: evalModule, relock, contract, design, cache, blake3 };
+  const m = { build, prove, lexlean, eval: evalModule, examples, verdict, hints, refute, relock, contract, design, cache, blake3, facts, rules };
   reached("imported");
   let admitted = warm?.lexlean.get(job.lexlean.kappa);
   if (!admitted && !job.lexlean.bytes) throw Object.assign(new Error(`this worker does not hold LexLean ${job.lexlean.kappa}`), { code: "toolchain.unheld" });
@@ -484,8 +569,9 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   let remember = null;
   let builtNow = null;
   let knownNow = null;
+  let proofsNow = null;
   let timingsNow = null;
-  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(timingsNow ? { timings: timingsNow } : {}), ...(keptImage ? { keptImage } : {}), ...(leanOpened ? { leanOpened } : {}), ...(warm?.kernel?.ready ? { kernelOpen: warm.kernel.key } : {}) });
+  const done = (code, summary, diagnostics, more = {}) => ({ code, summary, diagnostics, durationMs: ms(), writes: [], ...more, ...(remember ? { remember } : {}), ...(builtNow ? { builtNow } : {}), ...(knownNow ? { known: knownNow } : {}), ...(proofsNow ? { proofs: proofsNow } : {}), ...(timingsNow ? { timings: timingsNow } : {}), ...(keptImage ? { keptImage } : {}), ...(leanOpened ? { leanOpened } : {}), ...(warm?.kernel?.ready ? { kernelOpen: warm.kernel.key } : {}) });
 
   if (job.command === "lock") return lockJob(job, m, { admitted: admitted.module, lexlean, shown, done });
   if (job.command === "eval") return evalJob(job, m, { admitted: admitted.module, lexlean, done });
@@ -504,12 +590,24 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     const claims = register("ledger.toml").claim ?? [];
     const name = /^\s*name\s*=\s*"([^"]*)"/m.exec(textOf(files.get("prism.toml") ?? new Uint8Array()) ?? "")?.[1] ?? null;
     const checked = job.lastBuild ? await gate(job, m, { write: false, kernel, shown, record: false, out: {} }) : { code: "unbuilt" };
-    const proved = checked.code === null ? new Set((checked.theorems ?? []).filter((t) => String(t.status ?? "proved").startsWith("proved")).map((t) => t.qualified ?? t.name)) : null;
-    const text = brief.renderBrief({ name, brief: read.brief, ids, claims, proved, defectsRun: job.defectsRun ?? null });
+    const prefix = /^module_prefix\s*=\s*"([^"]+)"/m.exec(textOf(modelFilesOf(files, job.project.model).get("/lexlean.toml") ?? new Uint8Array()) ?? "")?.[1] ?? null;
+    const kept = checked.code === null ? (checked.judgedTheorems ?? checked.theorems ?? []).map((t) => ({ ...t, qualified: t.qualified ?? (prefix && t.name?.startsWith(`${prefix}.`) ? t.name.slice(prefix.length + 1) : t.theorem ?? t.name) })) : null;
+    const statements = kept && checked.taken?.snapshot ? m.facts.statementsOf(checked.taken.snapshot) : null;
+    const accepted = new Map();
+    const acceptedText = textOf(files.get("model/accepted.toml") ?? new Uint8Array());
+    if (acceptedText !== null) {
+      try { for (const r of m.contract.parseRegister(acceptedText).accepted ?? []) if (typeof r.id === "string" && typeof r.key === "string") accepted.set(r.id, r.key); } catch { /* an unreadable file accepts nothing */ }
+    }
+    const rows = ids.map((r) => (accepted.has(r.id) ? { ...r, accepted: accepted.get(r.id) } : r));
+    const judgedRows = kept === null ? [] : rows.filter((r) => Array.isArray(r.theorems) && r.theorems.length).map((r) => m.facts.rowFacts(r, kept, statements).facts);
+    const count = (code) => (kept === null ? null : judgedRows.filter((f) => m.rules.status(f) === code).length);
+    const proved = kept === null ? null : new Set(kept.filter((t) => String(t.status ?? "proved").startsWith("proved")).map((t) => t.qualified ?? t.name));
+    const text = brief.renderBrief({ name, brief: read.brief, ids: rows, claims, kept, statements, defectsRun: job.defectsRun ?? null });
     const summary = {
       brief: "BRIEF.md", hasBrief: read.brief !== null,
-      guarantees: ids.filter((r) => !r.failure).length, refusals: ids.filter((r) => r.failure).length,
-      proved: proved === null ? null : ids.filter((r) => Array.isArray(r.theorems) && r.theorems.length && r.theorems.every((t) => proved.has(t))).length,
+      guarantees: rows.filter((r) => !r.failure).length, refusals: rows.filter((r) => r.failure).length,
+      proved: count(0), changed: count(1), notAccepted: count(2),
+      ruleOnly: kept === null ? null : judgedRows.filter((f) => m.rules.status(f) !== 3 && m.rules.scope(f) === 1).length,
       limits: read.brief?.limits.length ?? 0, defects: read.brief?.defects.length ?? 0,
       defectsCaught: job.defectsRun ? job.defectsRun.results.filter((r) => r.caught).length : null,
       ...(job.print ? { text } : {}),
@@ -531,7 +629,8 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
       const at = { ...job, project: { ...job.project, files: [...given] } };
       const checked = await gate(at, m, { write: false, kernel, shown, record: false, out: {} });
       const evaluated = await evalJob({ ...at, vectors: true, requests: [] }, m, { admitted: admitted.module, lexlean, done: (code, summary, diagnostics) => ({ code, summary, diagnostics }) });
-      return { said: new Set(checked.diagnostics.filter((x) => !String(x.code).startsWith("brief.")).map(named)), differ: new Set(evaluated.diagnostics.filter((x) => x.code === "eval.vector").map((x) => x.message)) };
+      // As prism-code's saidOf: a warning judges nothing, so it catches no defect, and neither does a form the prover does not cover.
+      return { said: new Set(checked.diagnostics.filter((x) => x.severity !== "warning" && x.code !== "proof.not-judged" && !String(x.code).startsWith("brief.")).map(named)), differ: new Set(evaluated.diagnostics.filter((x) => x.code === "eval.vector").map((x) => x.message)) };
     };
     const baseline = await judged(files);
     const results = [];
@@ -585,6 +684,7 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   const gated = await gate(job, m, { write: job.command === "build", kernel, shown, record: job.command !== "check", out });
   remember = gated.remember ?? null;
   knownNow = out.known ?? null;
+  proofsNow = out.proofs ? [...out.proofs] : null;
   const after = pace();
   timingsNow = { ...setup, ...out.timings, jsLoopAfterMs: after.jsLoopMs, wasmLoopAfterMs: after.wasmLoopMs };
   if (out.theoremsRemembered) say(2, `${out.theoremsRemembered.remembered} of ${out.theoremsRemembered.of} theorems' verdicts remembered from earlier runs on the same statements and definitions; the rest judged now\n`);
@@ -609,20 +709,53 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
     built = { ok: true, holo: { bytes: new Uint8Array(prior.holo), label: prior.label, name: prior.name, ...(prior.carries ? { carries: prior.carries } : {}), ...(prior.page ? { page: prior.page } : {}) }, vectors: prior.vectors };
   } else {
     say(2, `${job.command}: writing the holo…\n`);
+    const writing = performance.now();
     built = await build.buildFromFiles({
       files: gated.modelFiles, lexlean: admitted.module, evaluator: guest.admitEvaluator(job.evaluator), sources: job.sources !== false,
       // The same files, the same snapshot: the kernel is not asked twice.
       prove: async () => gated.proved,
     });
+    if (job.command === "build") {
+      const times = { ...(gated.summary.times ?? {}), write: Math.round(performance.now() - writing) };
+      gated.summary.times = times;
+    }
     if (keyOfBuild && built.ok && built.vectors?.passed === built.vectors?.total) builtNow = { key: keyOfBuild, label: built.holo.label, name: built.holo.name ?? null, carries: built.holo.carries ?? null, page: built.holo.page ?? null, vectors: built.vectors };
   }
   const summary = { ...gated.summary, vectorsPassed: built.vectors?.passed ?? 0, vectorsTotal: built.vectors?.total ?? 0, ...(built.holo?.carries ? { carries: built.holo.carries } : {}), ...(built.holo?.page ? { page: built.holo.page } : {}) };
   if (!built.ok) return done(EXIT.FAILED, summary, [...gated.diagnostics, diagnostic({ code: built.code ?? "build.failed", message: built.message })], { writes: job.command === "build" ? writes : [] });
   const holo = { bytes: built.holo.bytes, label: built.holo.label, name: built.holo.name };
   if (job.command === "verify") return done(null, summary, gated.diagnostics, { holo });
+  // What the gate remembered, the record has the kernel judge again: the build says what it did last (model-cli.mjs).
+  if (built.ok && gated.proved?.record && summary.theoremsRemembered) {
+    delete summary.theoremsRemembered;
+    if (summary.theorems) summary.theorems = (gated.theorems ?? []).filter((t) => !t.skipped).map((t) => ({ theorem: t.theorem ?? t.name, ...m.hints.explained({ ...t, remembered: false }, { kept: false }) }));
+  }
+  if (job.command === "build") summary.guarantees = guaranteesOf(job, m, gated);
   // What a first open downloads, by part (prism-code build's `weight`), from the bytes before they are handed over.
   const weight = weigh.holoWeight(built.holo.bytes);
   return done(EXIT.OK, summary, gated.diagnostics, { writes, holo, ...(weight ? { weight } : {}) });
+}
+
+/** The guarantees' standing after a build, as brief-cli.mjs guaranteeCounts: from this build's theorems and snapshot. */
+function guaranteesOf(job, m, gated) {
+  const files = new Map(job.project.files);
+  const idsText = textOf(files.get("model/ids.toml") ?? new Uint8Array());
+  if (idsText === null) return null;
+  let rows;
+  try { rows = m.contract.parseRegister(idsText).id ?? []; } catch { return null; }
+  const accepted = new Map();
+  const acceptedText = textOf(files.get("model/accepted.toml") ?? new Uint8Array());
+  if (acceptedText !== null) {
+    try { for (const r of m.contract.parseRegister(acceptedText).accepted ?? []) if (typeof r.id === "string" && typeof r.key === "string") accepted.set(r.id, r.key); } catch { /* an unreadable file accepts nothing */ }
+  }
+  const prefix = /^module_prefix\s*=\s*"([^"]+)"/m.exec(textOf(modelFilesOf(files, job.project.model).get("/lexlean.toml") ?? new Uint8Array()) ?? "")?.[1] ?? null;
+  const kept = (gated.judgedTheorems ?? []).map((t) => ({ ...t, qualified: t.qualified ?? (prefix && t.name?.startsWith(`${prefix}.`) ? t.name.slice(prefix.length + 1) : t.name ?? t.theorem) }));
+  if (!kept.length || !gated.taken?.snapshot) return null;
+  const statements = m.facts.statementsOf(gated.taken.snapshot);
+  const withAccepted = rows.map((r) => (accepted.has(r.id) ? { ...r, accepted: accepted.get(r.id) } : r));
+  const judged = withAccepted.filter((r) => Array.isArray(r.theorems) && r.theorems.length).map((r) => m.facts.rowFacts(r, kept, statements).facts);
+  const count = (code) => judged.filter((f) => m.rules.status(f) === code).length;
+  return { accepted: count(0), changed: count(1), notAccepted: count(2), ruleOnly: judged.filter((f) => m.rules.status(f) !== 3 && m.rules.scope(f) === 1).length };
 }
 
 /**

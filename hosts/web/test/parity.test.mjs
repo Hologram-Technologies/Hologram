@@ -20,7 +20,9 @@ const root = new URL("../", import.meta.url);
 const disk = await mkdtemp(join(tmpdir(), "parity-"));
 test.after(() => rm(disk, { recursive: true, force: true }));
 const npx = (args, cwd = disk) => {
-  try { return { status: 0, out: execSync(`npx -y prism-code@${TOOLCHAIN.prismCode} ${args}`, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 600_000 }) }; }
+  // A fresh PRISM_HOME: 0.11.21 remembers a theorem's verdict on this machine, and a check of the same starter in
+  // another test would otherwise make npx's report say remembered while the shell, which keeps none of that, judged now.
+  try { return { status: 0, out: execSync(`npx -y prism-code@${TOOLCHAIN.prismCode} ${args}`, { cwd, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"], timeout: 600_000, env: { ...process.env, PRISM_HOME: join(disk, "prism-home") } }) }; }
   catch (error) { return { status: error.status, out: String(error.stdout ?? ""), err: String(error.stderr ?? "") }; }
 };
 const filesOn = async (dir, { skipped = [] } = {}) => {
@@ -86,7 +88,9 @@ test(`check, build, vectors and inspect give npx prism-code@${TOOLCHAIN.prismCod
   const [checkThere, checkHere] = [cli("check --json"), await line("cd app && check --json")];
   assert.equal(checkHere.status, checkThere.status, checkHere.err);
   const [a, b] = [report(checkThere.out), report(checkHere.out)];
-  assert.deepEqual({ ...b, durationMs: 0 }, { ...a, durationMs: 0 });
+  // durationMs and times are clocks: the same steps, not the same milliseconds.
+  const clockless = (r) => ({ ...r, durationMs: 0, summary: { ...r.summary, times: r.summary.times ? Object.fromEntries(Object.keys(r.summary.times).map((k) => [k, 0])) : r.summary.times } });
+  assert.deepEqual(clockless(b), clockless(a));
   // build: the same holo, and every member of the report the browser has, the same.
   const [buildThere, buildHere] = [cli("build --json"), await line("build --json")];
   assert.equal(buildHere.status, 0, buildHere.err);
@@ -99,8 +103,9 @@ test(`check, build, vectors and inspect give npx prism-code@${TOOLCHAIN.prismCod
   // The link's page is the holospace's own (toolchain.mjs HOLOSPACE_PAGE): prism-code 0.11.13 names
   // https://uor.foundation/prism/holospace/space.html, which answers 404, so the link is held to the same app on the page
   // that opens it.
-  const comparable = (s) => { const { design, site, holospace, ...rest } = s; return { ...rest, holospace: { link: holospace.link?.replace(/^.*#/, "#"), choose: holospace.choose } }; };
+  const comparable = (s) => { const { design, site, holospace, times, ...rest } = s; return { ...rest, times: times ? Object.fromEntries(Object.keys(times).map((k) => [k, 0])) : times, holospace: { link: holospace.link?.replace(/^.*#/, "#"), choose: holospace.choose } }; };
   assert.equal(y.summary.holospace.link, `${HOLOSPACE_PAGE}#app=${y.summary.address}`);
+  // times are clocks: the same steps, not the same milliseconds, as for check above.
   assert.deepEqual(comparable(y.summary), comparable(x.summary));
   assert.deepEqual([y.schema, y.ok, y.command, y.diagnostics], [x.schema, x.ok, x.command, x.diagnostics]);
   assert.deepEqual(Object.keys(x.summary).filter((key) => !(key in y.summary)), ["design"]);

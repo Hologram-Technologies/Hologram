@@ -78,12 +78,12 @@ test("an unchanged model is remembered: the second check asks no kernel, says so
   assert.equal((await line("init app && cd app")).status, 0);
   const first = await timed(() => line("check"));
   assert.equal(first.value.status, 0, first.value.err + first.value.out);
-  assert.match(first.value.out, /1 of 1 theorems proved by Lean's kernel in this page/);
+  assert.match(first.value.out, /2 of 2 theorems proved by Lean's kernel in this page/);
   const tags = () => [...map.keys()].filter((path) => path.includes("kappa/verdicts"));
   assert.equal(tags().length, 1, "the verdict is kept under one tag");
   const second = await timed(() => line("check"));
   assert.equal(second.value.status, 0, second.value.err);
-  assert.match(second.value.out, /1 of 1 theorems proved by Lean's kernel in this browser on these exact files, remembered/);
+  assert.match(second.value.out, /2 of 2 theorems proved by Lean's kernel in this browser on these exact files, remembered/);
   assert.ok(second.ms < first.ms, `remembered (${second.ms} ms) is faster than judged (${first.ms} ms)`);
   // --json: the report's summary says remembered, and nothing else of it changes.
   assert.equal(JSON.parse((await line("check --json")).out).summary.remembered, true);
@@ -158,7 +158,7 @@ test("planted: kept bytes that are not their label, or a verdict under another k
   const result = await host.start(job).done;
   assert.equal(result.code, 0, JSON.stringify(result.diagnostics));
   assert.notEqual(result.summary.remembered, true, "a verdict under another key is not taken");
-  assert.equal(result.summary.theoremsDeclared, 1, "the kernel's own verdict: the template's one theorem, not the forged one");
+  assert.equal(result.summary.theoremsDeclared, 2, "the kernel's own verdict: the template's two theorems, not the forged one");
   // A kept holo whose bytes are not the label it is kept as is not given back: the job builds.
   const builtJob = await tool.job("build", { project: { files, model: "app", shownAs: "" } });
   const first = await host.start(builtJob).done;
@@ -209,7 +209,7 @@ test("a kept-open toolchain lays its kernel back to the library before each job:
   const again = await line("build");
   assert.equal(again.status, 0, again.err + again.out);
   assert.match(again.err, /Lean's kernel, kept open in this tab, laid back to its library/);
-  assert.match(again.out, /1 of 1 theorems proved by Lean's kernel in this page/);
+  assert.match(again.out, /2 of 2 theorems proved by Lean's kernel in this page/);
   // verify on the same kept kernel proves again from nothing, and agrees.
   const verified = await line("verify");
   assert.equal(verified.status, 0, verified.err + verified.out);

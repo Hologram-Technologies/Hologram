@@ -17,6 +17,7 @@ import { TOOLCHAIN, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
 import { DESK } from "../ui-surfaces.mjs";
+import { ADDED } from "./starter.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -48,11 +49,11 @@ const reply = (calls, text = "") => sse([start,
   ...(text ? [{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }, { type: "content_block_stop", index: 0 }] : []),
   ...calls.flatMap(([id, name, input], i) => [{ type: "content_block_start", index: i + 1, content_block: { type: "tool_use", id, name: name.replace(/\./g, "__") } }, { type: "content_block_delta", index: i + 1, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index: i + 1 }]),
   { type: "message_delta", delta: { stop_reason: calls.length ? "tool_use" : "end_turn" }, usage: { output_tokens: 5 } }]);
-const THEOREM = ["theorem{", "  name: answers_twice,", "  parameters: [request : Bytes],", "  statement: ((dispatch (dispatch request)) = request),", "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
+const THEOREM = ADDED.rule;
 const BEFORE = "definition{\n  name: application,";
 const MODEL = "app/src/App.lex.tex";
-const TASK = "Prove that answering a request twice gives the request back, and build the app.";
-const DONE = "Added, proved and built: answering twice gives the request back.";
+const TASK = "Prove that an echo of a request is the request, and build the app.";
+const DONE = "Added, proved and built: an echo of a request is the request.";
 const HELD = "held: the person holds the input; wait for the hand back";
 const defer = () => { let go; const wait = new Promise((r) => { go = r; }); return { wait, go }; };
 
@@ -178,8 +179,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForSelector(".aside-code li");
       assert.equal(await page.getAttribute(".aside-path", "data-from"), "branch");
       assert.match(await page.textContent(".aside-path"), new RegExp(`^${MODEL.replace(/[.]/g, "\\.")} · ${DESK["library.branch"]}$`));
-      assert.ok((await page.textContent(".aside-code")).includes("answers_twice"), "the file as the agent wrote it");
-      assert.ok(!(await home(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)), MODEL)).includes("answers_twice"), "and nothing of it is the person's until they keep it");
+      assert.ok((await page.textContent(".aside-code")).includes("echo_is_the_request"), "the file as the agent wrote it");
+      assert.ok(!(await home(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)), MODEL)).includes("echo_is_the_request"), "and nothing of it is the person's until they keep it");
       // The Library, under the File tab: what the agent produced, not kept yet.
       assert.equal(await page.textContent(".aside-library h4"), DESK["library.title"]);
       assert.deepEqual(await page.$$eval(".aside-library [data-made]", (all) => all.map((x) => [x.dataset.made, x.dataset.state])), [[MODEL, "branch"]]);
@@ -227,9 +228,9 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const screenDone = await page.textContent(".aside-screen");
       assert.equal(screenDone.split("Q$ prism-code check .").length - 1, 2, "after the hand back the agent's line ran");
       assert.match(screenDone, /Q\$ prism-code check \.\n(?!\(not run)[\s\S]*passed/);
-      // Lean's kernel proved three theorems, and the model was told: the template's own, the guarantee the agent
+      // Lean's kernel proved four theorems, and the model was told: the template's two, the guarantee the agent
       // added, and the agent module's (this_agent_holds_no_more_than_the_workspace).
-      assert.match(JSON.stringify(prompts[4]), /\\"theoremsVerified\\":\s*3/, "Lean's kernel proved the guarantee, and the model was told");
+      assert.match(JSON.stringify(prompts[4]), /\\"theoremsVerified\\":\s*4/, "Lean's kernel proved the guarantee, and the model was told");
       assert.deepEqual(await lines(), [`Reading ${MODEL}`, `Editing ${MODEL}`, DESK["step.prism.build"], "Waiting: you hold the terminal", DESK["step.prism.check"]]);
 
       // ---- the app the agent built, in the App tab; taking it over ------------------------------------------------------
@@ -263,7 +264,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // ---- keep the change: the file is the person's, and the Library lists it as kept ----------------------------------
       await chat.locator(".changes .btn.primary").click();
       const stored = () => home(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)), MODEL);
-      await until("Keep all to write the theorem", async () => (await stored()).includes("answers_twice"));
+      await until("Keep all to write the theorem", async () => (await stored()).includes("echo_is_the_request"));
       await page.locator(".aside-tab [role=tab]", { hasText: "App.lex.tex" }).click();
       await until("the Library to say kept", async () => (await page.$$eval(".aside-library [data-made]", (all) => all.map((x) => `${x.dataset.made}:${x.dataset.state}`).join())) === `${MODEL}:kept`);
       assert.equal(await page.getAttribute(".aside-path", "data-from"), "project");
@@ -283,7 +284,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       measured.restoreMs = Math.round(timings.restore);
       measured.restoredSinceReloadMs = Math.round(timings.restoredSinceLoad);
       measured.homeReadyAfterReloadMs = Math.round(timings.ready);
-      assert.ok((await stored()).includes("answers_twice"), "the kept file is there");
+      assert.ok((await stored()).includes("echo_is_the_request"), "the kept file is there");
       assert.equal(prompts.length, 5, "restoring asked nothing of the model");
       await page.click("#aside-toggle");
       await page.click('.aside-card[data-card="file"]');
@@ -331,7 +332,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const stacked = await home(() => { const p = document.querySelector(".aside-pick").getBoundingClientRect(), v = document.querySelector(".aside-view").getBoundingClientRect(); return v.top >= p.bottom - 1 && v.width >= 300 && v.height >= 200; });
       assert.ok(stacked, "the file is under the list, with room to read it");
       await page.locator(".aside-library [data-made]").first().click();
-      await until("the kept file shown", async () => (await page.textContent(".aside-code")).includes("answers_twice"));
+      await until("the kept file shown", async () => (await page.textContent(".aside-code")).includes("echo_is_the_request"));
       await page.click('#aside [aria-label="New tab"]');
       assert.ok(await fits(".aside-menu"), "the + menu fits a narrow window");
       await page.click('.aside-menu [data-surface-id="menu-terminal-open"]');

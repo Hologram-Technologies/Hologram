@@ -17,11 +17,12 @@ import { openBranch } from "../agent-branch.mjs";
 import { agentTools } from "../agent-tools.mjs";
 import { prismExec } from "../agent-prism.mjs";
 import { kernels } from "./helpers.mjs";
+import { STARTER } from "./starter.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
 const enc = new TextEncoder();
 const root = new URL("../", import.meta.url);
-const STATEMENT = "statement: ((dispatch request) = request)";
+const STATEMENT = STARTER.statement;
 
 async function world(disk, id) {
   const kernelFetch = async (url) => new Response(await readFile(fileURLToPath(url)));
@@ -47,7 +48,7 @@ test("a name LexLean cannot link is reported on the line that has it", { skip, t
   const disk = await mkdtemp(join(tmpdir(), "places-a-"));
   try {
     const { call, model, text, line } = await world(disk, "a7");
-    await call("write_file", { path: model, content: text.replace("(dispatch request) = request", "(dispatc request) = request") });
+    await call("write_file", { path: model, content: text.replace("breaks_allowed_length size", "breaks_allowed_lengt size") });
     const checked = await call("lexlean_check", { project: "app" });
     const found = checked.report.diagnostics.find((d) => d.code === "LLT4001");
     assert.ok(found, JSON.stringify(checked.report.diagnostics).slice(0, 400));
@@ -55,11 +56,11 @@ test("a name LexLean cannot link is reported on the line that has it", { skip, t
   } finally { await rm(disk, { recursive: true, force: true }); }
 });
 
-test("a theorem Lean's kernel does not prove is reported where the model states it", { skip, timeout: 900_000, todo: "prism-code 0.11.14's check reports proof.rejected with file and line null, and contract.theorem-unproved at the register's row (model/ids.toml): nothing names the module and line of the theorem, so the editor cannot show the failure where it is stated" }, async () => {
+test("a theorem Lean's kernel does not prove is reported where the model states it", { skip, timeout: 900_000, todo: "prism-code 0.11.21's check reports proof.rejected with file and line null, and contract.theorem-unproved at the register's row (model/ids.toml): nothing names the module and line of the theorem, so the editor cannot show the failure where it is stated" }, async () => {
   const disk = await mkdtemp(join(tmpdir(), "places-b-"));
   try {
     const { call, model, text, line } = await world(disk, "b8");
-    await call("write_file", { path: model, content: text.replace(STATEMENT, "statement: ((dispatch request) = 0x00)") });
+    await call("write_file", { path: model, content: text.replace(STATEMENT, "statement: ((breaks_allowed_length size) = true)") });
     const checked = await call("prism.check", { dir: "app" });
     assert.notEqual(checked.status, 0, "a false theorem is refused");
     const placed = checked.report.diagnostics.filter((d) => String(d.file ?? "").endsWith("App.lex.tex"));

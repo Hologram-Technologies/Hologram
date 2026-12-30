@@ -140,7 +140,7 @@ test("from an empty workspace to a second proved capability, an agent writing no
     const checked = await call("prism.check", { dir: "app" });
     assert.equal(checked.result.status, 0, JSON.stringify(checked.result).slice(0, 3000));
     const summary = checked.result.report.summary;
-    assert.deepEqual([summary.idsRegistered, summary.scenarios, summary.theoremsVerified, summary.theoremsDeclared, summary.contractViolations], [2, 2, 2, 2, 0]);
+    assert.deepEqual([summary.idsRegistered, summary.scenarios, summary.theoremsVerified, summary.theoremsDeclared, summary.contractViolations], [2, 2, 3, 3, 0]);
 
     // Planted defect: the theorem made false. The row stands, and check refuses it: registering proves nothing.
     const now = (await call("read_file", { path })).result;

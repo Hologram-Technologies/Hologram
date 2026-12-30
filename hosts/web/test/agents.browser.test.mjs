@@ -15,6 +15,7 @@ import test from "./browser-test.mjs";
 import { TOOLCHAIN, memoryBacking, openHolospace } from "../holospace.mjs";
 import { inProcessHost } from "../toolchain.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
+import { ADDED } from "./starter.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -48,10 +49,10 @@ const reply = (calls, text = "") => sse([start,
   ...(text ? [{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }, { type: "content_block_stop", index: 0 }] : []),
   ...calls.flatMap(([id, name, input], i) => [{ type: "content_block_start", index: i + 1, content_block: { type: "tool_use", id, name: name.replace(/\./g, "__") } }, { type: "content_block_delta", index: i + 1, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index: i + 1 }]),
   { type: "message_delta", delta: { stop_reason: calls.length ? "tool_use" : "end_turn" }, usage: { output_tokens: 5 } }]);
-const THEOREM = ["theorem{", "  name: answers_twice,", "  parameters: [request : Bytes],", "  statement: ((dispatch (dispatch request)) = request),", "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
-const BEFORE = "definition{\n  name: application,";
+const THEOREM = ADDED.rule;
+const BEFORE = ADDED.before;
 const MODEL = "app/src/App.lex.tex";
-const DONE = "Added and proved: answering twice gives the request back.";
+const DONE = ADDED.done;
 
 for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(",")) {
   test(`${name}: one sentence from scratch begins a Prism app, the agent proves a guarantee, and the IDE link names the project`, { timeout: 600_000 }, async () => {
@@ -145,7 +146,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.click("#run-pick");
       assert.deepEqual(await page.$$eval("#pick h4, #pick .opt .name", (all) => all.map((x) => x.textContent)), ["Run on", "This tab"]);
       await page.keyboard.press("Escape");
-      await chat.locator("textarea").fill("Prove that answering a request twice gives the request back.");
+      await chat.locator("textarea").fill(ADDED.asked);
       await chat.locator("textarea").press("Enter");
       await chat.locator(".thread").getByText(DONE).waitFor({ timeout: 300_000 }).catch(async (e) => {
         // What the chat said last tells where the agent stopped; without it a timeout names no cause.
@@ -159,12 +160,12 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       // A project of its own, begun by init and named from the person's words; the IDE link names it.
       const made = await page.evaluate(() => ({ id: globalThis.holospaceHome.open.id, name: globalThis.holospaceHome.open.name }));
       assert.match(made.id, /^[0-9a-f]{64}$/);
-      assert.equal(made.name, "prove-that-answering-a");
+      assert.equal(made.name, "prove-that-an-echo");
       assert.equal(await page.textContent("#title"), made.name);
       assert.equal(await page.getAttribute("#ide", "href"), `./space.html#new=${made.id}`);
       assert.equal(await page.inputValue("#start"), made.id, "the chat now belongs to that project");
-      assert.match(await page.textContent("#projects"), /prove-that-answering-a/);
-      assert.match(await page.textContent("#projects"), /Prove that answering a request twice/);
+      assert.match(await page.textContent("#projects"), /prove-that-an-echo/);
+      assert.match(await page.textContent("#projects"), /Prove that an echo of a request/);
       // The sidebar, drawn from AgentsSideSurface: the project in its section, its chats nested under it; moved by its
       // menu into a section the person names, which is kept, and folded away.
       assert.equal(await page.getAttribute(`.side-section[data-section="projects"] .row.project[data-project="${made.id}"]`, "aria-current"), "true");
@@ -179,7 +180,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await proofs.locator(".side-section-name").click();
       assert.equal(await proofs.locator(".row.project").count(), 0, "a folded section hides its projects");
       await proofs.locator(".side-section-name").click();
-      assert.match(await proofs.textContent(), /Prove that answering a request twice/, "and shows them again, chats nested");
+      assert.match(await proofs.textContent(), /Prove that an echo of a request/, "and shows them again, chats nested");
 
       // What the agent did, as the panel shows it, and what it was handed: the tools, and init's own files to work on.
       const tools = await chat.locator(".tool .name").allTextContents();
@@ -193,15 +194,15 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.equal(await chat.locator(".msg.assistant").last().locator("> .tool").first().isVisible(), true, "opened");
       assert.ok(prompts[0].tools.some((t) => t.name === "lexlean_check"));
       assert.ok(JSON.stringify(prompts[2]).includes("theoremsVerified"), "Lean's kernel's verdict reached the model");
-      assert.match(JSON.stringify(prompts[2]), /\\"theoremsVerified\\":\s*2/);
+      assert.match(JSON.stringify(prompts[2]), /\\"theoremsVerified\\":\s*3/);
 
       // The change is the person's to keep: before, their workspace has init's model; after Keep all, the theorem.
       const read = () => page.evaluate(async (path) => new TextDecoder().decode(await globalThis.holospaceHome.open.space.workspace.readFile(path)), MODEL);
-      assert.ok(!(await read()).includes("answers_twice"), "nothing reaches the person's workspace before they keep it");
+      assert.ok(!(await read()).includes(ADDED.theorem), "nothing reaches the person's workspace before they keep it");
       await chat.locator(".changes .btn.primary").click();
       // (Polled from here: a page function that is async answers a promise, which a wait takes for a yes at once.)
       let kept = false;
-      for (let i = 0; i < 120 && !kept; i += 1) { kept = (await read()).includes("answers_twice"); if (!kept) await page.waitForTimeout(500); }
+      for (let i = 0; i < 120 && !kept; i += 1) { kept = (await read()).includes(ADDED.theorem); if (!kept) await page.waitForTimeout(500); }
       assert.ok(kept, "Keep all wrote the theorem to the person's stored project");
       assert.ok((await read()).includes(BEFORE), "and the rest of the model is as it was");
 
@@ -223,7 +224,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       await page.waitForSelector(".aside-code li");
       assert.equal(await page.textContent(".aside-file[aria-selected=true] .name"), MODEL.split("/").pop(), "the model is the file shown first");
       assert.match(await page.textContent(".aside-path"), /read only/);
-      assert.ok((await page.textContent(".aside-code")).includes("answers_twice"), "the file as the person kept it");
+      assert.ok((await page.textContent(".aside-code")).includes(ADDED.theorem), "the file as the person kept it");
       await page.waitForFunction(() => /LexLean accepts the model/.test(document.querySelector(".aside-said")?.textContent ?? ""), null, { timeout: 120_000, polling: 200 });
       assert.equal(await page.locator(".aside-diag").count(), 0);
       assert.equal(await page.$eval(".aside-code", (code) => code.isContentEditable), false);

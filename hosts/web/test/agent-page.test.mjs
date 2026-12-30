@@ -62,7 +62,7 @@ test("the page's agent runs LexLean's and prism-code's verbs on its branch; with
     assert.equal(by.c1.answer, "ok");
     assert.equal(by.c1.result.report?.success, true, JSON.stringify(by.c1.result).slice(0, 800));
     assert.equal(by.p1.result.report?.ok, true, JSON.stringify(by.p1.result).slice(0, 800));
-    assert.equal(by.p1.result.report.summary.theoremsVerified, 1);
+    assert.equal(by.p1.result.report.summary.theoremsVerified, 2);
     // The person's workspace is not where the verbs ran: nothing of a check or a build is in it.
     assert.equal(dec.decode(await p.workspace.readFile("app/src/App.lex.tex")), before);
     assert.equal(await p.workspace.stat("app/.prism").catch(() => null), null);

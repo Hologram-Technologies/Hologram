@@ -43,8 +43,9 @@ export function rulesOf(vfs, { root = "/workspace", person = [], skills = [], sk
       add({ name: dir ? `AGENTS.md (${dir.replace(/\/$/, "")})` : "AGENTS.md", source: "workspace", kind: dir ? "glob" : "always", description: "", globs: dir ? [`${dir}**`] : [], text: text.trim() });
     } else if (path === "CLAUDE.md" || path === ".cursorrules") {
       add({ name: path, source: "workspace", kind: "always", description: "", globs: [], text: text.trim() });
-    } else if (path === ".claude/skills/prism/SKILL.md") {
+    } else if (path === ".agents/skills/prism/SKILL.md" || path === ".claude/skills/prism/SKILL.md") {
       // Only the skill the pinned release ships (skill/skills.json): an altered SKILL.md is never an instruction.
+      // 0.11.21 keeps the skill once in .agents; .claude holds a pointer, whose bytes are not the pin.
       if (labelOf(bytes) !== skillPin) continue;
       // The Prism skill: always in a Prism project (prism.toml at the root), else asked for by its description.
       add({ name: "prism", source: "workspace", kind: files.has("prism.toml") || [...files.keys()].some((p) => p.endsWith("/prism.toml")) ? "always" : "requested", description: "Prism apps: LexLean models, prism-code init, check, build, verify", globs: [], text: text.trim() });

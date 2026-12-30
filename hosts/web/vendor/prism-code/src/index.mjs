@@ -7,7 +7,7 @@
  * `acceptance()` replays the modeled vectors. Nothing here compiles, proves or
  * produces an artifact; those stay in the SDK image.
  */
-import { isParsedArchive, parseArchive, resolveArchive, asBytes } from './archive.mjs';
+import { parseArchive, resolveArchive, asBytes, isParsedArchive } from './archive.mjs';
 import { attestationSection, readAttestations } from './attestations.mjs';
 import { decodeHoloview } from './view.mjs';
 import { compileGuest, checkRequest, instantiateGuest, runInstance, runAcceptance } from './core.mjs';
@@ -91,7 +91,7 @@ export {
   experimental_replay,
 } from './replay.mjs';
 export { CONTAINER_SCHEMA, memoryContainerStore } from './containers.mjs';
-export { isParsedArchive, parseArchive, parseArchiveAsync, resolveArchive, canonicalJson } from './archive.mjs';
+export { parseArchive, parseArchiveAsync, isParsedArchive, resolveArchive, canonicalJson } from './archive.mjs';
 export { decodeHoloview, encodeHoloview } from './view.mjs';
 export { compileGuest, runGuest, runAcceptance } from './core.mjs';
 export {

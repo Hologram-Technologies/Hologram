@@ -87,7 +87,7 @@ test("one intent to a proved app, spec first until built; a skill measured on a 
     assert.equal(one.out.pushed, 1, "Q prompted itself on once, when the model stopped before building");
     const build = one.out.calls.find((c) => c.id === "b1");
     assert.equal(build.result.status, 0, JSON.stringify(build.result.report?.diagnostics));
-    assert.equal(build.result.report.summary.theoremsVerified, 2);
+    assert.equal(build.result.report.summary.theoremsVerified, 3);
     await board.keep({ task: "intent", model: "zai-org/GLM-5.3-Flash", skills: [], cost: one.cost });
     assert.equal((await first.branch.promote({ accept: true })).answer, "apply", "the person keeps the app");
 

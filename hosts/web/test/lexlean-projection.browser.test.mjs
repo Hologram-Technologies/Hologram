@@ -21,6 +21,7 @@ import { inProcessHost } from "../toolchain.mjs";
 import { parseArchive } from "../vendor/prism-code/src/archive.mjs";
 import { labelsOf } from "../lexlean-labels.mjs";
 import { MIRROR, fillMirror, mirrored } from "./toolchain-mirror.mjs";
+import { ADDED, STARTER } from "./starter.mjs";
 
 const moduleAt = process.env.PLAYWRIGHT_MODULE ?? join(execSync("npm root -g", { encoding: "utf8" }).trim(), "playwright", "index.mjs");
 const playwright = await import(pathToFileURL(moduleAt).href);
@@ -52,13 +53,13 @@ const reply = (calls, text = "") => sse([start,
   ...(text ? [{ type: "content_block_start", index: 0, content_block: { type: "text", text: "" } }, { type: "content_block_delta", index: 0, delta: { type: "text_delta", text } }, { type: "content_block_stop", index: 0 }] : []),
   ...calls.flatMap(([id, name, input], i) => [{ type: "content_block_start", index: i + 1, content_block: { type: "tool_use", id, name: name.replace(/\./g, "__") } }, { type: "content_block_delta", index: i + 1, delta: { type: "input_json_delta", partial_json: JSON.stringify(input) } }, { type: "content_block_stop", index: i + 1 }]),
   { type: "message_delta", delta: { stop_reason: calls.length ? "tool_use" : "end_turn" }, usage: { output_tokens: 5 } }]);
-const THEOREM = ["theorem{", "  name: answers_twice,", "  parameters: [request : Bytes],", "  statement: ((dispatch (dispatch request)) = request),", "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
-const BEFORE = "definition{\n  name: application,";
+const THEOREM = ADDED.rule;
+const BEFORE = ADDED.before;
 const MODEL = "app/src/App.lex.tex";
-const ASKED = "Echo twice and prove it gives the request back.";
-const NAME = "echo-twice-and-prove";
+const ASKED = "Echo a request and prove it is the request.";
+const NAME = "echo-a-request-and";
 const HOLO = `app/.prism/build/${NAME}.holo`;
-const DONE = "Added, registered and built: answering twice gives the request back.";
+const DONE = "Added, registered and built: an echo of a request is the request.";
 const median = (xs) => [...xs].sort((a, b) => a - b)[Math.floor(xs.length / 2)];
 
 // What each engine derived, for the test after the engines: the same model gives the same bytes in every one.
@@ -91,7 +92,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
         }
         const turn = prompts.length;
         const text = turn === 1 ? reply([["r1", "read_file", { path: MODEL }]], "I will read the model.")
-          : turn === 2 ? reply([["w1", "write_file", { path: MODEL, content: String(model).replace(BEFORE, THEOREM + BEFORE) }], ["g1", "prism.register", { dir: ".", id: "APP-02", statement: "Answering a request twice gives the request back", theorems: ["App.answers_twice"] }], ["x1", "write_file", { path: "app/view/app.js", content: "// written by the agent\n" }], ["x2", "write_file", { path: "model/ids.toml", content: "# written by the agent\n" }]], "I will state the guarantee and register it.")
+          : turn === 2 ? reply([["w1", "write_file", { path: MODEL, content: String(model).replace(BEFORE, THEOREM + BEFORE) }], ["g1", "prism.register", { dir: ".", id: "APP-02", statement: "An echo of a request is the request", theorems: [`App.${ADDED.theorem}`] }], ["x1", "write_file", { path: "app/view/app.js", content: "// written by the agent\n" }], ["x2", "write_file", { path: "model/ids.toml", content: "# written by the agent\n" }]], "I will state the guarantee and register it.")
           : turn === 3 ? reply([["b1", "prism.build", { dir: "." }], ["j1", "prism.generate", { holo: HOLO, lang: "js" }]], "I will build it and derive the client.")
           : reply([], DONE);
         await route.fulfill({ status: 200, headers: { "access-control-allow-origin": "*", "content-type": "text/event-stream" }, body: text });
@@ -127,7 +128,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       assert.match(results.get("x2"), /agent\.source.*register or manifest.*prism_register/, "a register is not Q's to write, and it is told what to call");
       const built = JSON.parse(results.get("b1"));
       assert.equal(built.status, 0, results.get("b1").slice(0, 400));
-      assert.deepEqual([built.report.summary.theoremsVerified, built.report.summary.idsRegistered, built.report.summary.vectorsPassed], [2, 2, 1]);
+      assert.deepEqual([built.report.summary.theoremsVerified, built.report.summary.idsRegistered, built.report.summary.vectorsPassed], [3, 2, 5]);
       assert.equal(JSON.parse(results.get("j1")).status, 0, results.get("j1").slice(0, 400));
 
       // The tools, called as the model calls them, with what the session's own run gives a caller.
@@ -229,7 +230,7 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const changed = [...la.keys()].filter((k) => JSON.stringify(la.get(k)) !== JSON.stringify(lb.get(k)));
       assert.deepEqual(changed, ["App"], `only the edited module is re-labelled (${[...la.keys()].join(", ")})`);
 
-      // What the derived client answers is what the model's acceptance vector says: "hello" in, "hello" out.
+      // What the derived client answers is what the model's acceptance vector says: "ada" in, "accepted" out.
       const dir = join(scratch, `client-${name}`);
       await mkdir(dir, { recursive: true });
       for (const [file, text] of Object.entries(heldA.texts)) await writeFile(join(dir, file.replace(/\.js$/, ".mjs")), text);
@@ -240,8 +241,8 @@ for (const name of (process.env.BROWSERS ?? "chromium,firefox,webkit").split(","
       const client = await import(pathToFileURL(join(dir, `${NAME}.mjs`)).href);
       const Client = Object.values(client).find((v) => typeof v === "function");
       const module = new WebAssembly.Module(guest);
-      const answered = await new Client((request) => world.dispatch(module, request)).invoke(new TextEncoder().encode("hello"));
-      assert.equal(new TextDecoder().decode(answered), "hello", "the client's answer is the vector's response");
+      const answered = await new Client((request) => world.dispatch(module, request)).invoke(new TextEncoder().encode(STARTER.accepted));
+      assert.equal(new TextDecoder().decode(answered), STARTER.acceptedAnswer, "the client's answer is the vector's response");
 
       const told = { checked: Math.round(median(runs.map((r) => r.checked))), checkJob: Math.round(median(runs.map((r) => r.checkJob))), built: Math.round(median(runs.map((r) => r.built))), js: Math.round(median(runs.map((r) => r.ms.js))), rust: Math.round(median(runs.map((r) => r.ms.rust))), python: Math.round(median(runs.map((r) => r.ms.python))) };
       t.diagnostic(`${name}: by Q's tools, medians of 4: edit to checked model ${told.checked} ms (the check itself ${told.checkJob} ms); edit to built app ${told.built} ms; a client: js ${told.js} ms, rust ${told.rust} ms, python ${told.python} ms`);

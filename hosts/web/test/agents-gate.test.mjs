@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { mcpServe, WELCOME } from "../mcp-serve.mjs";
 import { hologramAgent } from "../mcp-bridge/hologram-agent.mjs";
 import { wireName } from "../agent-surface.mjs";
+import { STARTER } from "./starter.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
 const temp = (n) => mkdtemp(join(tmpdir(), `gate-${n}-`));
@@ -28,7 +29,7 @@ const CASES = {
   "prism.init": [{ dir: "app1", name: "app1" }, report],
   read_file: [{ path: "app1/app/src/App.lex.tex" }, (r) => assert.match(ok(r), /\\begin\{lexlean\}\{App\}/)],
   list_files: [{ dir: "app1/app/src" }, (r) => assert.ok(ok(r).includes("app1/app/src/App.lex.tex"))],
-  search: [{ pattern: "answers_with_the_request", dir: "app1" }, (r) => assert.ok(ok(r).length > 0)],
+  search: [{ pattern: STARTER.theorem, dir: "app1" }, (r) => assert.ok(ok(r).length > 0)],
   codebase_search: [{ query: "dispatch request" }, (r) => assert.ok(ok(r).some((l) => l.includes("App.lex.tex")))],
   knowledge_search: [{ query: "check after every edit" }, (r) => assert.ok(ok(r).length > 0)],
   read_rule: [{ name: "none" }, (r) => assert.equal(r.json.error !== undefined, true)],
@@ -38,17 +39,17 @@ const CASES = {
   lexlean_format: [{ project: "app1", check_only: true }, (r) => assert.ok([0, 1].includes(r.json.status), r.text)], // 1, not canonical, is the call's error
   lexlean_explain: [{ codes: ["LLL1002"] }, (r) => assert.match(report(r).report.explanations.LLL1002, /percent/)],
   "prism.check": [{ dir: "app1" }, (r) => assert.equal(report(r).report.ok, true)],
-  "prism.eval": [{ dir: "app1", requests: ["hello"] }, (r) => assert.equal(report(r).report.summary.answers[0].response, "hello")],
+  "prism.eval": [{ dir: "app1", requests: [STARTER.accepted] }, (r) => assert.equal(report(r).report.summary.answers[0].response, STARTER.acceptedAnswer)],
   "prism.lock": [{ dir: "app1", check: true }, report],
   "prism.build": [{ dir: "app1" }, (r) => assert.equal(report(r).report.ok, true)],
   "prism.vectors": [{ holo: "app1/app/.prism/build/app1.holo" }, (r) => assert.equal(report(r).report.ok, true)],
   "prism.inspect": [{ holo: "app1/app/.prism/build/app1.holo" }, report],
   "prism.generate": [{ holo: "app1/app/.prism/build/app1.holo", lang: "js" }, report],
   "prism.verify": [{ dir: "app1" }, (r) => assert.equal(report(r).report.ok, true)],
-  "prism.run": [{ dir: "app1", input: "hello" }, (r) => assert.equal(report(r).output, "hello\n")],
+  "prism.run": [{ dir: "app1", input: STARTER.accepted }, (r) => assert.equal(report(r).output, `${STARTER.acceptedAnswer}\n`)],
   "prism.audit": [{ dir: "app1" }, report],
   "prism.defects": [{ dir: "app1" }, (r) => assert.match(r.text, /brief\.missing/)], // the template has no model/brief.toml
-  "prism.register": [{ dir: "app1", id: "APP-02", statement: "The app answers with the request", theorems: ["App.answers_with_the_request"] }, (r) => assert.equal(ok(r).registered, "APP-02")],
+  "prism.register": [{ dir: "app1", id: "APP-02", statement: "A name is accepted only when it is 3 to 20 bytes long", theorems: [`App.${STARTER.theorem}`] }, (r) => assert.equal(ok(r).registered, "APP-02")],
   "surface.read": [{ path: "app1/app/src/App.lex.tex" }, (r) => assert.ok(r.text.length > 0)],
   "surface.patch": [{ path: "app1/app/src/NoteSurface.lex.tex", patches: [] }, (r) => assert.ok(r.text.length > 0)],
   "prism.share": [{ dir: "app1" }, refused("effectBeyondGrant")], // --allow write: publishing reaches the network
@@ -133,7 +134,7 @@ test("a model folder is checked with its project's contract: a renamed theorem f
     const { call } = await agent({ dir, home });
     report(await call("prism.init", { dir: "probe", name: "probe" }));
     const source = (await call("read_file", { path: "probe/app/src/App.lex.tex" })).json;
-    assert.equal(ok(await call("write_file", { path: "probe/app/src/App.lex.tex", content: source.replaceAll("answers_with_the_request", "echoes_the_request") })).written, "probe/app/src/App.lex.tex");
+    assert.equal(ok(await call("write_file", { path: "probe/app/src/App.lex.tex", content: source.replaceAll(STARTER.theorem, "echoes_the_request") })).written, "probe/app/src/App.lex.tex");
     // Defect: prism_check {"dir":"probe/app"} answered status 0 with no violation, and prism_build built a holo the
     // launch verdict then opened as verified, though its register names a theorem the model does not state.
     for (const at of ["probe", "probe/app"]) {

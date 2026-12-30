@@ -16,6 +16,7 @@
   "journey/lexlean-core.mjs",
   "journey/model-guest.mjs",
   "journey/model-eval.mjs",
+  "journey/examples.mjs",
   "journey/relock.mjs",
   "contract-rules.mjs",
   "design/gate.mjs",
@@ -292,6 +293,11 @@
   "src/journey/car.mjs": {
    "kappa": "blake3:b730f84afd84deb9b97251cd540352f0ee93106ddef3e2122c9ff7a62539c205",
    "bytes": 5667,
+   "own": true
+  },
+  "src/journey/examples.mjs": {
+   "kappa": "blake3:386b2e60bb6b3fd35eebd68fb8604e8f18862cb88dc844dd2ed5195ba66ea0ee",
+   "bytes": 5495,
    "own": true
   },
   "src/journey/frontend.mjs": {

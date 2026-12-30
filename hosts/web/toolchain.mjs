@@ -484,6 +484,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
   const VERDICTS = "kappa/verdicts";
   const BUILDS = "kappa/builds";
   const KNOWN = "kappa/theorem-verdicts";
+  const PROOFS = "kappa/proofs";
   const IMAGES = "kappa/kernel-images";
   const tagged = Boolean(store) && typeof store.getTag === "function" && typeof store.setTag === "function";
   const keeps = () => tagged && store.writable !== false;
@@ -573,6 +574,30 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     for (const [key, value] of fresh) { merged.delete(key); merged.set(key, value); }
     await keepTagged(KNOWN, knownKey(), enc.encode(JSON.stringify([...merged].slice(-KNOWN_MOST))));
   };
+  /** The model's proofs, by the key proof-cache.mjs names, kept as prism-code keeps them on the machine. */
+  const proofsKey = () => derive("holospace/model-proofs/1", [pin.label, kernelLabels.loader, kernelLabels.kernel, kernelLabels.library]);
+  const recallProofs = async () => {
+    const list = json((await tagBlob(PROOFS, proofsKey())) ?? new Uint8Array());
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    for (const entry of list) {
+      if (!Array.isArray(entry) || typeof entry[0] !== "string" || typeof entry[1] !== "string") continue;
+      const bytes = await store.getBlob(entry[1]).catch(() => null);
+      if (bytes && labelOf(bytes) === entry[1]) out.push([entry[0], bytes]);
+    }
+    return out;
+  };
+  const keepProofs = async (given, fresh) => {
+    if (!keeps()) return;
+    const merged = new Map(given);
+    for (const [key, bytes] of fresh) {
+      const raw = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+      const put = await store.putBlob(raw);
+      merged.delete(key);
+      merged.set(key, put?.label ?? labelOf(raw));
+    }
+    await keepTagged(PROOFS, proofsKey(), enc.encode(JSON.stringify([...merged])));
+  };
   const keepImage = async (raw) => {
     const key = await imageKey(hashing, kernelLabels);
     const from = performance.now();
@@ -603,7 +628,7 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
 
   /**
    * What runs `command` as a process (spawnProcess's runner), with prism-code's arguments and exit codes:
-   *   init [<dir>] [--name <name>] [--no-skill] [--force]
+   *   init [<dir>] [--name <name>] [--no-skill]
    *   check [<dir>] [--project <dir>] [--json]          check <app.holo> [--json]
    *   build [<dir>] [--project <dir>] [--out <dir>] [--no-sources] [--json]
    *   verify [<app.holo | dir>] [--project <dir>] [--json]
@@ -912,12 +937,13 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
     const read = files.map(([path, bytes]) => [path, labelOf(bytes)]);
     if (JSON.stringify(read) !== JSON.stringify([...labels].sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))) inputs.labels = read;
     // verify proves and builds again: nothing kept is given it.
-    const [kept, kernelImage, known] = await Promise.all([
+    const [kept, kernelImage, known, proofs] = await Promise.all([
       command === "verify" ? { verdicts: [], built: null } : recalled(files, model, { sources }).catch(() => ({ verdicts: [], built: null })),
       recallImage().catch(() => null),
       recallKnown().catch(() => []),
+      recallProofs().catch(() => []),
     ]);
-    const given = { project: { files, model, shownAs: shownAs === "" ? "" : `${shownAs}/` }, sources, remembered: kept.verdicts, known: command === "verify" ? [] : known, ...(command === "build" && kept.built ? { built: kept.built } : {}), kernelImage };
+    const given = { project: { files, model, shownAs: shownAs === "" ? "" : `${shownAs}/` }, sources, remembered: kept.verdicts, known: command === "verify" ? [] : known, proofs: command === "verify" ? [] : proofs, ...(command === "build" && kept.built ? { built: kept.built } : {}), kernelImage };
     const result = await run(await job(command, given));
     // Kept for the next job, after the answer: the person is not made to wait on the store. The next job waits for
     // it (keeping, below), so it is given all this one learned; a store that cannot keep costs only the time saved.
@@ -939,6 +965,9 @@ export function openToolchain({ pin = TOOLCHAIN, base = new URL("./", import.met
         const keys = [judged, ...(result.writes?.length ? [await resultKey(command, { ...inputs, labels: [...after] }).catch(() => null)] : [])].filter(Boolean);
         await keepResult(keys, result).catch(() => {});
       }
+      // Proofs after the result: a planted change to what was kept must see the result already written, as the
+      // speed test does the moment check returns.
+      if (Array.isArray(result.proofs)) await keepProofs(proofs, result.proofs).catch(() => {});
     }).catch(() => {});
     return result;
   }

@@ -10,7 +10,7 @@
 // from changes nothing: each is held to the label the listing gives it. Lean's kernel is not taken from the release:
 // the shell proves with its own (lean-kernel/, reprove.mjs), the same kernel prism-code pins.
 export const TOOLCHAIN = Object.freeze({
-  label: "blake3:67e43c6f2bc0e9e283f9a3a4f0824e153191a076c35861785baa7d4cb1f5f873",
+  label: "blake3:da8407ad7017c1c32fc5c646640996196234a3d135ff401d4c1502db73895572",
   prismCode: "0.11.21",
   listing: "toolchain/listing.json",
   kept: "toolchain/kappa/",

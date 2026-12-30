@@ -6,8 +6,8 @@
 // label), and the starter page its templates/view/; the toolchain admits each by label before anything is written.
 // A test runs `npx prism-code@<version> init` and holds every file written here to the bytes it writes.
 //
-// One thing differs: prism.project's ID is 32 random bytes, as it is on every init. The Prism skill
-// (.claude/skills/prism, .agents/skills/prism) is written from the pinned release's own files, as npx writes it (D25).
+// One thing differs: prism.project's ID is 32 random bytes, as it is on every init. The Prism skill is written
+// once into .agents/skills/prism, and .claude/skills/prism holds a pointer to it, as npx writes it (D25).
 
 export const PROJECT_FILE = "prism.project";
 export const APP_FOLDER = "app";
@@ -15,22 +15,25 @@ const PAGE_FOLDER = "view";
 const TEMPLATE_APP_NAME = "template";
 const NAMED_FILES = Object.freeze(["app/lexlean.toml", "app/lakefile.toml", "app/lake-manifest.json", "app/prismpm.toml", "app/src/App.lex.tex"]);
 const LOCK = "app/lexlean.lock";
-const SKILL_FOLDERS = Object.freeze([".claude/skills/prism", ".agents/skills/prism"]);
+const SKILL_FOLDER = ".agents/skills/prism";
+const SKILL_POINTER = ".claude/skills/prism";
+const SKILL_FOLDERS = Object.freeze([SKILL_POINTER, SKILL_FOLDER]);
 const VALUE_OPTIONS = ["name"];
-const FLAGS = ["force", "help", "no-skill"];
+const FLAGS = ["help", "no-skill"];
+const YOURS = Object.freeze(["README.md", "LICENSE", ".gitignore"]);
+const LICENSE = /^(licen[cs]e|copying)(\.\w+)?$/i;
 
 const enc = new TextEncoder();
 const dec = new TextDecoder();
 const initError = (code, message) => Object.assign(new Error(message), { code, init: true });
 
-export const INIT_USAGE = `Usage: init [<dir>] [--name <name>] [--no-skill] [--force]
+export const INIT_USAGE = `Usage: init [<dir>] [--name <name>] [--no-skill]
 
   <dir>               the project directory, created when absent; default the current directory
   --name <name>       the app's name, in prism.toml and its model; default the directory's name
-  --no-skill          do not write the Prism skill into ${SKILL_FOLDERS.join(" and ")}
-  --force             overwrite files that already exist
+  --no-skill          do not write the Prism skill into ${SKILL_FOLDER}, nor the pointer to it in ${SKILL_POINTER}
 
-Every app starts from the canonical template, UOR-Foundation/template, which this package carries.
+Every app starts from the canonical template, which this package carries. No file of yours is written over.
 `;
 
 /** init's arguments, as init-cli.mjs parses them: { positional, options } or { error }. */
@@ -45,6 +48,7 @@ export function parseInit(argv) {
       if (VALUE_OPTIONS.includes(key)) options[key] = eq > 0 ? a.slice(eq + 1) : argv[++i];
       else if (FLAGS.includes(key)) options[key] = true;
       else if (key === "template") return { error: "init no longer takes --template: every app starts from the one canonical template" };
+      else if (key === "force") return { error: "init no longer takes --force: it never writes over a file of yours. To start over, start in a new folder" };
       else if (key === "sdk-image") return { error: "init no longer takes --sdk-image: prism-code runs no SDK image; check, build and verify run in this process" };
       else return { error: `unknown option ${a}` };
     } else positional.push(a);
@@ -185,11 +189,15 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     const files = await template.skill?.();
     if (!files) { say(1, `  ${SKILL_FOLDERS.join(", ")}: not written here: this toolchain's pin carries no skill
 `); return; }
-    for (const folder of SKILL_FOLDERS) {
-      for (const [path, bytes] of files) await workspace.writeFile(at(`${folder}/${path}`), bytes);
-      say(1, `  ${folder.padEnd(22)} the Prism skill, for the agent that works here
+    for (const [path, bytes] of files) await workspace.writeFile(at(`${SKILL_FOLDER}/${path}`), bytes);
+    const skillText = dec.decode(files.get("SKILL.md")).replaceAll("\r\n", "\n");
+    const front = /^---\n[\s\S]*?\n---\n/.exec(skillText)?.[0] ?? "";
+    const pointer = `${front}\nThe Prism skill is kept once in this project. Read \`${SKILL_FOLDER}/SKILL.md\`, from the project's own folder, now, and follow it. Its references are beside it.\n`;
+    await workspace.writeFile(at(`${SKILL_POINTER}/SKILL.md`), enc.encode(pointer));
+    say(1, `  ${SKILL_FOLDER.padEnd(22)} the Prism skill, for the agent that works here
 `);
-    }
+    say(1, `  ${SKILL_POINTER.padEnd(22)} where Claude Code looks: a pointer to it
+`);
   };
   const lexTex = async (folder) => {
     const entries = await walkFiles(workspace, folder === "" ? "src" : `${folder}/src`);
@@ -198,7 +206,7 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
 
   // A folder that already holds a model keeps it.
   const held = (await lexTex(at(APP_FOLDER))) || (await lexTex(directory));
-  if (held && !options.force) {
+  if (held) {
     say(1, `${name} in ${where}\n  a LexLean model is here already; left as it is\n`);
     await identity();
     await skill();
@@ -206,21 +214,36 @@ export async function runInit(argv, { workspace, dir: cwd, resolvePath, template
     return 0;
   }
   try {
-    if ((await stat(at("prism.toml"))) && !options.force) throw initError("init.exists", `prism.toml already exists in ${where}; pass --force to overwrite`);
+    if (await stat(at("prism.toml"))) throw initError("init.exists", `prism.toml already exists in ${where}`);
     const index = template.index;
     let files = new Map();
     for (const [path, label] of Object.entries(index.files)) files.set(path, await template.object(label));
     files = await nameApp(files, name);
     const same = async (path) => { const there = await read(at(path)); return there !== null && there.length === files.get(path).length && there.every((b, i) => b === files.get(path)[i]); };
+    const yours = [];
+    for (const path of YOURS) if (files.has(path) && (await stat(at(path))) && !(await same(path))) yours.push(path);
+    let licensed = false;
+    try {
+      for (const entry of await workspace.readDirectory(directory === "" ? "" : directory)) {
+        if (LICENSE.test(entry.name) && !(files.has(entry.name) && await same(entry.name))) licensed = true;
+      }
+    } catch { /* an empty folder has no listing yet */ }
+    const ours = [];
+    for (const path of files.keys()) {
+      if (yours.includes(path)) continue;
+      if (licensed && /^LICENSE(-|$)/.test(path) && !(await stat(at(path)))) continue;
+      ours.push(path);
+    }
     const clash = [];
-    for (const path of files.keys()) if ((await stat(at(path))) && !(await same(path))) clash.push(path);
-    if (clash.length > 0 && !options.force) throw initError("template.exists", `${clash.slice(0, 5).join(", ")}${clash.length > 5 ? ` and ${clash.length - 5} more` : ""} already exist in ${where} with other bytes; pass --force to overwrite`);
+    for (const path of ours) if ((await stat(at(path))) && !(await same(path))) clash.push(path);
+    if (clash.length > 0) throw initError("template.exists", `${clash.slice(0, 5).join(", ")}${clash.length > 5 ? ` and ${clash.length - 5} more` : ""} already in ${where} with other bytes, and init writes over no file of yours`);
     // Every file is written in one change where the workspace takes many at once (a stored workspace's writeFiles:
     // one manifest, all of the files or none), rather than one change per file.
     const batch = new Map();
     let written = 0;
     let kept = 0;
-    for (const [path, bytes] of files) {
+    for (const path of ours) {
+      const bytes = files.get(path);
       if (await same(path)) { kept += 1; continue; }
       batch.set(at(path), bytes);
       written += 1;

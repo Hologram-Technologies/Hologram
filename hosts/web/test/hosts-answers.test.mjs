@@ -91,14 +91,20 @@ const project = async (t, change) => {
 const by = (says) => new RegExp(`^UNPROVED ${FILE.replace(".", "\\.")}: .*${says}`, "m");
 const both = (s) => ({ file: s, states: s });
 const swapRow = (a, b) => ({ row: (r) => { assert.ok(r.includes(a)); return r.replace(a, b); } });
-const swap = (text, a, b) => { assert.equal(text.split(a).length, 2, a); return text.replace(a, () => b); };
+const swap = (text, a, b) => { assert.ok(text.includes(a), a); return text.replace(a, () => b); };
 // An app that answers from another function than App.dispatch, which says what the gate would read of a right list.
-const elsewhere = (source) => swap(swap(source, "\\importmodule{", "\\importmodule{Rule}\n\\importmodule{"), "theorem{", `${define("other", "request : Bytes", "Bytes", `(if ((Rule::judge 0 0) =? 0) then ${bytes("1 1\n0123")} else ${bytes("1111")})`)}theorem{`).replace('entryRoot := "PrismM.App.dispatch"', 'entryRoot := "PrismM.App.other"');
+const elsewhere = (source) => swap(swap(source, "\\importmodule{", "\\importmodule{Rule}\n\\importmodule{"), "theorem{\n  name: accepts_only_allowed_lengths,", `${define("other", "request : Bytes", "Bytes", `(if ((Rule::judge 0 0) =? 0) then ${bytes("1 1\n0123")} else ${bytes("1111")})`)}theorem{\n  name: accepts_only_allowed_lengths,`).replace('entryRoot := "PrismM.App.dispatch"', 'entryRoot := "PrismM.App.other"');
 const FALSE = claim("wrong", "", "((object) = 0x31)", "reflexivity{}");
 // The record a passing build leaves beside a model, written here for a model that no build judged.
 const kept = async ({ model }) => {
-  const { buildKeys, keepModel } = await import(pathToFileURL(join(process.env.PRISM_CODE_DIR, "src/journey/build-cache.mjs")));
-  assert.ok(keepModel(join(model, "app"), buildKeys(model, join(model, "app"), { salt: "sources=true" }).model, { snapshotBytes: Buffer.from("{}"), proof: {}, theorems: [] }));
+  // 0.11.21 keeps a model only when every theorem is proved, so the leftover record is a real passing build of the
+  // true model; the false theorem is then written back, and the gate must still refuse it.
+  const answers = join(model, "app/src/Answers.lex.tex");
+  const bad = readFileSync(answers, "utf8");
+  writeFileSync(answers, bad.replace(FALSE, ""));
+  await run(process.execPath, [tool, "lock", "--json"], model).catch((e) => assert.fail(e.stdout));
+  await run(process.execPath, [tool, "build", "--json"], model).catch((e) => assert.fail(e.stdout || e.stderr));
+  writeFileSync(answers, bad);
 };
 // A second project above app/, all of it true, where prism-code looks first.
 const above = async ({ model, put }) => {

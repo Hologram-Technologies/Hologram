@@ -16,6 +16,7 @@ import { openBranch } from "../agent-branch.mjs";
 import { agentTools } from "../agent-tools.mjs";
 import { prismExec } from "../agent-prism.mjs";
 import { kernels } from "./helpers.mjs";
+import { STARTER } from "./starter.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
 const enc = new TextEncoder();
@@ -51,8 +52,8 @@ test("an agent's tools run prism-code's init and check on its branch; a broken m
     // Planted defect: the starter's theorem made false.
     const model = listed.find((p) => p.startsWith("app/app/src/") && p.endsWith(".lex.tex") && !p.includes("Foundation"));
     const text = (await call("read_file", { path: model })).result;
-    assert.ok(text.includes("statement: ((dispatch request) = request)"), "the starter's theorem, as init writes it");
-    await call("write_file", { path: model, content: text.replace("statement: ((dispatch request) = request)", "statement: ((dispatch request) = 0x00)") });
+    assert.ok(text.includes(STARTER.statement), "the starter's theorem, as init writes it");
+    await call("write_file", { path: model, content: text.replace(STARTER.statement, "statement: ((breaks_allowed_length size) = true)") });
     const bad = await call("prism.check", { dir: "app" });
     assert.notEqual(bad.result.status, 0);
     assert.equal(bad.result.report.ok, false);

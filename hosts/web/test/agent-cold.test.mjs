@@ -22,6 +22,7 @@ import { anthropic } from "../agent-providers.mjs";
 import { createMemo } from "../agent-memo.mjs";
 import { agentSession } from "../agent-session.mjs";
 import { kernels } from "./helpers.mjs";
+import { ADDED } from "./starter.mjs";
 
 const skip = process.env.PRISM_PARITY === "0" ? "PRISM_PARITY=0" : false;
 const enc = new TextEncoder();
@@ -38,9 +39,9 @@ const reply = (calls, text = "") => sse([start,
 
 
 /** The guarantee asked for, first as an agent that guesses the syntax writes it, then as the file's own forms have it. */
-const GUESS = ["lemma{", "  name: answers_twice,", "  claim: ((dispatch (dispatch request)) = request)", "}", "", ""].join("\n");
-const THEOREM = ["theorem{", "  name: answers_twice,", "  parameters: [request : Bytes],", "  statement: ((dispatch (dispatch request)) = request),", "  proof: simplify{", "    definitions: [dispatch]", "  },", "  axioms: []", "}", "", ""].join("\n");
-const BEFORE = "definition{\n  name: application,";
+const GUESS = ADDED.guess;
+const THEOREM = ADDED.rule;
+const BEFORE = ADDED.before;
 const MODEL = "app/src/App.lex.tex";
 
 test("1.4: an agent with no LexLean adds a proved guarantee from one sentence, taught by the skill and one refusal", { skip, timeout: 1_800_000 }, async (t) => {
@@ -70,7 +71,7 @@ test("1.4: an agent with no LexLean adds a proved guarantee from one sentence, t
       () => reply([["c1", "lexlean_check", { project: "." }], ["r1", "read_file", { path: MODEL }]], "I have not written LexLean before. The skill says to state the guarantee first and check after every edit, so I will check the model and read it."),
       () => reply([["w1", "write_file", { path: MODEL, content: read(MODEL).replace(BEFORE, GUESS + BEFORE) }], ["c2", "lexlean_check", { project: "." }]], "I will state the guarantee as a lemma."),
       () => reply([["w2", "write_file", { path: MODEL, content: starter.replace(BEFORE, THEOREM + BEFORE) }], ["c3", "lexlean_check", { project: "." }], ["p1", "prism.check", { dir: "." }]], "LexLean refused that form. The file states a guarantee as theorem{ name, parameters, statement, proof, axioms }, so I will write it that way."),
-      () => reply([], "Added and proved: answering twice gives the request back."),
+      () => reply([], ADDED.done),
     ];
     const prompts = [];
     const fetch = async (url, init) => { prompts.push(JSON.parse(dec.decode(init.body))); return new Response(turns.shift()(), { status: 200 }); };
@@ -79,9 +80,9 @@ test("1.4: an agent with no LexLean adds a proved guarantee from one sentence, t
     const s = agentSession({ kernels, vault, store, live, branch, tools, memo: createMemo({ kernels }), session: "cold", model: { provider: anthropic, grant: { model: "claude-opus-5-5", secret: "anthropic", providerClass: "standard" } }, settings: { allowed: "write" } });
 
     const began = performance.now();
-    const out = await s.run("Prove that answering a request twice gives the request back.", { maxTurns: 8 });
+    const out = await s.run(ADDED.asked, { maxTurns: 8 });
     const seconds = (performance.now() - began) / 1000;
-    assert.equal(out.answer, "Added and proved: answering twice gives the request back.");
+    assert.equal(out.answer, ADDED.done);
     const by = Object.fromEntries(out.calls.map((c) => [c.id, c]));
     assert.ok(out.calls.every((c) => c.answer === "ok"), "every call allowed by the tool word");
 
@@ -104,7 +105,7 @@ test("1.4: an agent with no LexLean adds a proved guarantee from one sentence, t
     // The guarantee, proved: LexLean takes the module, and Lean's kernel proves the new theorem with the old one.
     assert.equal(by.c3.result.report.success, true, JSON.stringify(by.c3.result.report.diagnostics));
     assert.equal(by.p1.result.report.ok, true, JSON.stringify(by.p1.result.report.diagnostics));
-    assert.deepEqual([by.p1.result.report.summary.theoremsVerified, by.p1.result.report.summary.theoremsDeclared], [2, 2]);
+    assert.deepEqual([by.p1.result.report.summary.theoremsVerified, by.p1.result.report.summary.theoremsDeclared], [3, 3]);
 
     // The agent wrote LexLean and nothing else; the person's own tree never saw any of it.
     const writes = out.calls.filter((c) => c.name === "write_file");
@@ -112,7 +113,7 @@ test("1.4: an agent with no LexLean adds a proved guarantee from one sentence, t
     const after = filesOf(branch.vfs, "/workspace");
     const changed = [...after.keys()].filter((path) => !writtenBefore.has(path) && !path.startsWith(".prism/") && !path.includes("/.prism/"));
     assert.deepEqual(changed.filter((path) => !path.endsWith("CONFORMANCE.md")), [], `no file but the model: ${changed.join(", ")}`);
-    assert.ok(read(MODEL).includes("name: answers_twice"));
+    assert.ok(read(MODEL).includes(`name: ${ADDED.theorem}`));
     assert.equal(live.fs.exists("/workspace/app"), false, "the live tree is untouched");
 
     // Measured, never asserted: what the cold start took here, with recorded turns (no model's own time in it).

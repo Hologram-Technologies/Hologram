@@ -190,7 +190,9 @@ test("a check of the files the Preview just drew takes the snapshot this worker 
   await keep(edits[1]);
   const after = await cost("check --json");
   assert.equal(after.starts, alone.starts - 1, "the check did not read the model again");
-  assert.deepEqual(after.report.summary, alone.report.summary, "and says what a check of its own says");
+  // times are clocks: a check that reused the snapshot LexLean drew is the same verdict, not the same milliseconds.
+  const { times: _afterTimes, ...afterSummary } = after.report.summary, { times: _aloneTimes, ...aloneSummary } = alone.report.summary;
+  assert.deepEqual(afterSummary, aloneSummary, "and says what a check of its own says");
   assert.ok(after.report.ok);
 
   // The Preview drew one text; the file kept differs from it by one byte.
@@ -237,8 +239,8 @@ test("init writes nothing over a project: a model kept, prism.toml refused, a ba
   assert.deepEqual([again.status, /a LexLean model is here already; left as it is/.test(again.out), /the project ID, kept/.test(again.out)], [0, true, true]);
   await p.workspace.writeFile("other/prism.toml", enc.encode("[application]\n"));
   const exists = await line(shell, "init other");
-  assert.deepEqual([exists.status, exists.err], [2, "init.exists: prism.toml already exists in /other; pass --force to overwrite\n"]);
-  for (const bad of ["init --template text-request", "init --bogus", "init a b"]) assert.equal((await line(shell, bad)).status, 64, bad);
+  assert.deepEqual([exists.status, exists.err], [2, "init.exists: prism.toml already exists in /other\n"]);
+  for (const bad of ["init --template text-request", "init --force", "init --bogus", "init a b"]) assert.equal((await line(shell, bad)).status, 64, bad);
   // --name names the app in its five files and the lock, whose hashes are written again.
   assert.equal((await line(shell, "init shop --name my-shop")).status, 0);
   assert.match(dec.decode(await p.workspace.readFile("shop/app/lexlean.toml")), /PrismMyShop/);
