@@ -169,10 +169,13 @@ jobs:
           [ -f "$bin.exe" ] && bin="$bin.exe"
           tmp=$(mktemp -d)
           log="$GITHUB_WORKSPACE/kernel-trial-measure-${{ matrix.os }}.txt"
-          python - <<'PY'
-          import os
-          tmp=os.environ.get('TMPDIR') or os.environ.get('TEMP') or '/tmp'
-          PY
+          # cygpath is set before the pipe: a brace group piped to tee cannot export variables.
+          pytmp="$tmp"
+          pybin="$bin"
+          if command -v cygpath >/dev/null; then
+            pytmp=$(cygpath -w "$tmp")
+            pybin=$(cygpath -w "$bin")
+          fi
           {
           echo "runner $RUNNER_OS"
           for spec in 1024:1k 1048576:1m 59768832:57m 67108864:64m; do
@@ -180,12 +183,6 @@ jobs:
             python -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/$name"
             "$measure" "$name" "$tmp/$name" 8
           done
-          pytmp="$tmp"
-          pybin="$bin"
-          if command -v cygpath >/dev/null; then
-            pytmp=$(cygpath -w "$tmp")
-            pybin=$(cygpath -w "$bin")
-          fi
           python - <<PY
           import os, subprocess, time
           bin=r"$pybin"
