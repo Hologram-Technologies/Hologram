@@ -102,6 +102,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   const vfs = createVfs();
   vfs.restore(live.snapshot());
   const base = treeLabelOf(filesOf(live, root), known);
+  const held = base;
   const repository = `agent/${session}`;
   const points = [];
   let projects = null;
@@ -304,6 +305,12 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const changes = diff().filter((c) => only === null || only.includes(c.path));
     // A promote is a two-way door: the live tree as it was just before is kept by its label, so Undo puts it back.
     const undo = await keep(changes.map((c) => [c.path, c.change === "deleted" ? null : vfs.fs.readFile(full(c.path))]), keepLive);
+    const listing = { ...base.listing };
+    for (const change of changes) {
+      if (change.to === null) delete listing[change.path];
+      else listing[change.path] = change.to;
+    }
+    Object.assign(base, { listing, label: labelOf(enc.encode(canonical(listing))) });
     return { answer, changes, undo };
   }
 
@@ -332,11 +339,17 @@ export async function openBranch({ kernels, store, live, session, root = "/works
     const writes = await towards(live, record.files, only);
     await save(writes, "undone");
     for (const [path, bytes] of writes) put(live, full(path), bytes);
+    const listing = { ...base.listing };
+    for (const path of only ?? Object.keys({ ...listing, ...record.files })) {
+      if (path in record.files) listing[path] = record.files[path];
+      else delete listing[path];
+    }
+    Object.assign(base, { listing, label: labelOf(enc.encode(canonical(listing))) });
     return { answer: "apply", restored: writes.filter(([, bytes]) => bytes !== null).length };
   }
 
   return Object.freeze({
-    vfs, base: base.label, repository,
+    vfs, get base() { return held.label; }, repository,
     write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
     remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
     checkpoint, restore, giveBack, standing, diff, judged, keep, promote, undoPromote,
