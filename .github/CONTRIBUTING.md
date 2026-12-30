@@ -25,21 +25,21 @@ A project is a folder under `model/` with its model in LexLean, a language whose
 
 ## Check your change
 
-You need Node.js 22 or later. In place of `VERSION` below, write the version named as `prismCode` in [toolchain-pin.mjs](../hosts/web/toolchain-pin.mjs), so that you check with the same tool as the site. On Windows, use Git Bash.
+You need git and Node.js 22 or later. Check with `npx prism-code@0.11.15`, the version named as `prismCode` in [toolchain-pin.mjs](../hosts/web/toolchain-pin.mjs), so that you check with the same tool as the site. The README uses `npx prism-code@latest` so a person verifying a downloaded app gets the current public release; this repository pins one version so every check is the same. On Windows, use Git Bash.
 
 For a model, from the repository's top folder:
 
 ```sh
 node tools/place.mjs              # puts shared files in place; run it again before each check or build
 cd model/foundation/brand         # the project you changed
-npx prism-code@VERSION check      # Lean proves every theorem
-npx prism-code@VERSION build      # writes CONFORMANCE.md and the app, replays the examples
+npx prism-code@0.11.15 check      # Lean proves every theorem
+npx prism-code@0.11.15 build      # writes CONFORMANCE.md and the app, replays the examples
 ```
 
 To print the main README, still in `model/foundation/brand`:
 
 ```sh
-npx prism-code@VERSION eval readme --json > page.json
+npx prism-code@0.11.15 eval readme --json > page.json
 node -p 'JSON.parse(require("fs").readFileSync("page.json", "utf8")).summary.answers[0].response.slice(0, -1)' > ../../../README.md
 rm page.json
 ```
@@ -58,9 +58,11 @@ Then break your change on purpose and see the check refuse it. A check that cann
 
 ## Open a pull request
 
-1. Open it as a draft. The browser tests and the full model build wait until it is ready.
-2. Say what changed, what you checked, and what you did not.
-3. Mark it ready when it is finished. GitHub starts the checks your files need; on your first pull request they wait until a maintainer starts them. Fix any that fail because of your change.
+1. Make a branch: `git checkout -b describe-the-change`.
+2. Commit: `git add` the files you changed, then `git commit`.
+3. Open the pull request as a draft. The browser tests and the full model build wait until it is ready.
+4. Say what changed, what you checked, and what you did not.
+5. Mark it ready when it is finished. GitHub starts the checks your files need; on your first pull request they wait until a maintainer starts them. Fix any that fail because of your change.
 
 [Governance](../GOVERNANCE.md) names the owner. We do not promise a review time.
 
