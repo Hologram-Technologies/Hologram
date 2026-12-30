@@ -98,7 +98,7 @@ Feature: wordmark
   Scenario: The README is the brand model's
     Given the model in app/src/Readme.lex.tex
     When prism-code check has Lean's kernel prove the README line count
-    Then the request "readme" answers the README's 105 lines, each ended by a newline
+    Then the request "readme" answers the README's 119 lines, each ended by a newline
 
   @RDM-02 @build
   Scenario: A model prints its own register
@@ -122,4 +122,4 @@ Feature: wordmark
   Scenario: CONTRIBUTING.md is the brand model's
     Given the model in app/src/Readme.lex.tex
     When prism-code check has Lean's kernel prove the contributing page's line count
-    Then the request "contributing" answers the page's 69 lines, each ended by a newline
+    Then the request "contributing" answers the page's 71 lines, each ended by a newline

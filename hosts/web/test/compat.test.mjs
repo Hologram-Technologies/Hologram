@@ -10,11 +10,15 @@ import { fetchByName, openApp } from "../open.mjs";
 import { bytes, json, kernels } from "./helpers.mjs";
 
 const manifest = await json("../corpus/manifest.json");
+const pin = await json("../corpus.json");
+const index = await json(`../corpus/${pin.index.path}`);
 const dec = new TextDecoder();
 const seen = { formats: new Set(), worlds: new Set(), vectors: 0 };
 
 test("the corpus is every app the index lists", () => {
-  assert.ok(manifest.apps.length >= 16);
+  assert.equal(manifest.index, pin.index.sha256);
+  assert.ok(manifest.apps.length >= 14);
+  assert.equal(manifest.apps.length, index.apps.length);
   assert.deepEqual(manifest.apps.filter((app) => !app.collected).map((app) => `${app.name}: ${app.reason}`), []);
 });
 

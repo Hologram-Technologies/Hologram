@@ -6,7 +6,7 @@
 // passed over. The first source is the kept copy (corpus/, which CI restores), so a run does not depend on one host
 // being up; each name's trail says which source answered what. Writes the index under its path in corpus/,
 // corpus/holos/<sha256>.holo and corpus/manifest.json.
-// The corpus is other people's published bytes: it is data, never imported.
+// The corpus is other people's published bytes: it is data, never imported. If the pinned index is missing, pin one the registry still serves and keep the SHA-256 check, or restore the kept copy.
 //
 //   node collect.mjs [corpus.json]   the corpus beside that file; corpus.json beside this script by default
 import { mkdir, readFile, writeFile } from "node:fs/promises";
@@ -34,7 +34,7 @@ const sources = (key, ...own) => [...corpus.sources.map((s) => s + key), ...own]
 // Which source served a name: the trail has one answer per source asked, in order, and the last is the one taken.
 const servedBy = ({ trail }) => [...corpus.sources, "its own URL"][trail.length - 1];
 
-const index = await fetchByName(`sha256:${corpus.index.sha256}`, sources(corpus.index.path), kernels, { stage: "import", fetchBytes });
+const index = await fetchByName(`sha256:${corpus.index.sha256}`, sources(corpus.index.path), kernels, { stage: "import", fetchBytes }).then((got) => got, (error) => { console.error(`No source gave the pinned index ${corpus.index.sha256}. Pin in corpus.json an index the registry still serves, and keep the SHA-256 check, or restore corpus/${corpus.index.path} from a copy that holds those bytes.`); throw error; });
 console.log(`index ${corpus.index.sha256.slice(0, 12)}: ${said(index)}`);
 await mkdir(dirname(here(`corpus/${corpus.index.path}`)), { recursive: true });
 await writeFile(here(`corpus/${corpus.index.path}`), index.bytes);

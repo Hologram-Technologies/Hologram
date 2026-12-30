@@ -30,7 +30,7 @@ import { routerFetch } from "./router-extension.mjs";
 import { labelOf } from "./store.mjs";
 import { checkAct, snapshotOf, step } from "./aria-snapshot.mjs";
 
-const el = (tag, props = {}, ...children) => {
+export const el = (tag, props = {}, ...children) => {
   const node = document.createElement(tag);
   for (const [k, v] of Object.entries(props)) {
     if (k === "text") node.textContent = v;

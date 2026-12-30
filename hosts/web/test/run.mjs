@@ -57,6 +57,7 @@ export function onlyOf(files, only) {
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === process.argv[1]) {
   const [kind, ...rest] = process.argv.slice(2);
+  if (+process.versions.node.split(".")[0] < 22) { console.error(`Node.js 22 or later is needed to run these tests; this is Node.js ${process.versions.node}.`); process.exit(1); }
   if (kind !== "node" && kind !== "browser") { console.error("usage: node test/run.mjs node|browser [arguments for node --test]"); process.exit(64); }
   const files = onlyOf(partOf(testFiles()[kind], process.env.TEST_PART || "1/1"), process.env.TEST_ONLY);
   // A Node test that sets no timeout of its own is stopped after TEST_TIMEOUT_MS, so a hang is a named failure in
