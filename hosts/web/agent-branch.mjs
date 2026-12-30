@@ -21,6 +21,9 @@ import { sourceKind } from "./source-kind.mjs";
 import { openAnswers } from "./browser-act.mjs";
 
 export const CHECKPOINT_SCHEMA = "holospace/agent-checkpoint/1";
+// BASE_MOVE is promote-base.answers, the list of PromoteBase.moveBase (model/network/browser/app/src/PromoteBase.lex.tex).
+// WRITE_GUARD is write-guard.answers, the list of PromoteBase.writeAllowed. RESET_PROJECTS is reset-projects.answers, the list of PromoteBase.resetsProjects.
+// The hosts gate holds each file to Lean's proof; test/promote-lists.test.mjs holds each constant here to its file.
 export const BASE_MOVE = "1 1 1\n00210021";
 export const WRITE_GUARD = "1 1\n0111";
 export const RESET_PROJECTS = "1 1 1\n01111111";
