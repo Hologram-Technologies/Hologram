@@ -39,8 +39,17 @@ A copy in which the line of `handOn` that refuses a wider right is taken out. No
 
 One fault was planted. Longer, unnamed, used twice and withdrawn are not planted yet.
 
-## A second planted fault, not judged yet
+## A second planted fault: Q takes the larger level
 
-A copy of the present model in which Q takes the larger of the two levels where it should take the smaller is
-written. Lean has not judged it: the PC had no memory free for the run when this was written. Until it has, nothing
-here says that Lean catches that fault.
+A copy of the present model in which Q takes the larger of the two levels where it should take the smaller.
+Run through the same gate on 30 December 2026: **failed, as intended.** 50 of 58 claims proved, 8 left open.
+κ of the judged copy: `blake3:846000f3ed764bbfe43629481cafa8bc7ed4c4bb319f0f702f5631c073c94d2e`. Peak memory 1,205 MB.
+
+The eight left open are the ones that should break: `qLevelIsReachsPass`, `qNeverBeyondThePerson`,
+`qNeverBeyondWhatItWasAllowed`, `qOffDoesNothing`, `qAsksOnlyForWhatThePersonMay`,
+`qNeverGivesMoreThanThePersonHolds`, `qNeverGivesMoreThanItWasAllowed`, and `q_table_is_every_answer`.
+
+What this does and does not say. Lean found no proof for seven of them, and the gate's quick evaluation names an input
+where each seems to fail (for instance mode 1, level 0); Lean's kernel did not confirm those inputs, so they are not
+proved false. For the eighth, the table of all answers, the kernel refused the proof that was found. The fault is
+caught in the sense that the model no longer passes; it is not a proof that the faulty rule is wrong.

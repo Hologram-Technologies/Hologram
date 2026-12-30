@@ -29,7 +29,8 @@ into the product, and nothing in the product reads these rules. The design is [.
   author's PC on 30 December 2026. Not run in this repository's CI.
 - **Tested:** the stress trial, once on the finished files: up to seven windows in one browser on one PC, made-up
   data, keys that live in a window's memory. Every check in it passed. Its figures are measurements, not proofs.
-- **Written, not judged:** a copy with a planted fault in Q's rule. See `VERDICTS.md`.
+- **Planted faults:** two copies, each with one fault, both fail the gate as intended; the second, in Q's rule,
+  leaves 8 of 58 claims open. See `VERDICTS.md`.
 - **Stand-ins:** the models in the second trial are two fixed rules. No real model ran and no provider was called.
 - **Not here:** the trial's own files. They are hand-written JavaScript, and GOVERNANCE.md rule G1 refuses a new
   hand-written running-code file, so the trial can't be run again from this repository.
