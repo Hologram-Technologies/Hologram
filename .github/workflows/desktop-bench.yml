@@ -171,7 +171,8 @@ jobs:
             (cd "$installed_dir" && "$GITHUB_WORKSPACE/$installer" --appimage-extract >/dev/null)
             installed=$installed_dir/squashfs-root
           elif [ "${{ matrix.os }}" = windows ]; then
-            "$installer" /S
+            installer_win=$(cygpath -w "$installer")
+            powershell -NoProfile -Command "\$p = Start-Process -FilePath '$installer_win' -ArgumentList '/S' -PassThru; if (-not \$p.WaitForExit(180000)) { \$p.Kill(); throw 'installer did not end in 180 s' }; if (\$p.ExitCode -ne 0) { throw \"installer exit \$(\$p.ExitCode)\" }"
             installed="$LOCALAPPDATA/Hologram"
             bin="$LOCALAPPDATA/Hologram/hologram-desktop.exe"
             test -f "$bin"
@@ -331,7 +332,9 @@ jobs:
               ! grep -q "not found" "/tmp/ldd-$side.txt"
             elif [ "${{ matrix.os }}" = windows ]; then
               installed="$RUNNER_TEMP/install-$side"
-              "$installer" /S "/D=$installed"
+              installer_win=$(cygpath -w "$installer")
+              installed_win=$(cygpath -w "$installed")
+              powershell -NoProfile -Command "\$p = Start-Process -FilePath '$installer_win' -ArgumentList '/S','/D=$installed_win' -PassThru; if (-not \$p.WaitForExit(180000)) { \$p.Kill(); throw 'installer did not end in 180 s' }; if (\$p.ExitCode -ne 0) { throw \"installer exit \$(\$p.ExitCode)\" }"
               bin="$installed/hologram-desktop.exe"
             else
               mnt=$(mktemp -d)
@@ -371,7 +374,8 @@ jobs:
             const fs = require("fs");
             const base = JSON.parse(fs.readFileSync("compare-base-linux.json"));
             const head = JSON.parse(fs.readFileSync("compare-head-linux.json"));
-            head.summary.cold_page_loaded_ms.median += 2000;
+            // 20 s is larger than the Linux compare spread of 2026-12-30, so a real slowdown cannot hide inside it.
+            head.summary.cold_page_loaded_ms.median += 20000;
             fs.writeFileSync("planted-slow.json", JSON.stringify(head));
           '
           if node tools/bench/test/desktop-gate.mjs --base compare-base-linux.json --head planted-slow.json; then
