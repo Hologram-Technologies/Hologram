@@ -1,0 +1,44 @@
+\begin{lexlean}{App}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{ScreenUpdate}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: byteNat,
+  parameters: [value : Bytes, offset : Nat],
+  result: Nat,
+  body: (match (Foundation.Bytes::byteAt value offset)
+    | Option.none => 0
+    | Option.some b => (prim to_nat b : Nat)),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: answerText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x616363657074 else (if (n =? 1) then 0x77726f6e67207072656465636573736f72 else (if (n =? 2) then 0x73657175656e636520676170 else (if (n =? 3) then 0x77726f6e67206d6f64656c else 0x7265706561746564))))
+}
+
+definition{name: refusedShape, parameters: [], result: Bytes, body: 0x726566757365643a2061207265717565737420697320666976652062797465733a20686173206c6173742c2073616d65206d6f64656c2c207072656465636573736f72206f6b2c2073657175656e6365206f6b2c207265706561746564}
+
+definition{
+  name: dispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if (not ((Foundation.Bytes::byteLength request) =? 5)) then (refusedShape) else (answerText (ScreenUpdate::factJudge (byteNat request 0) (byteNat request 1) (byteNat request 2) (byteNat request 3) (byteNat request 4)))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: application,
+  parameters: [],
+  result: Foundation.View.Text.V1.Model::TextApplication,
+  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := "prismpm/text-application/1", name := "Screen", cargoName := "prism-screen", cargoVersion := "0.1.0", cargoDescription := "Hologram's screen update: an addressed record of model k, previous update k, sequence number and root node k, and the rule that accepts or refuses the next update.", cargoRepository := "https://github.com/Hologram-Technologies/Hologram", cargoHomepage := "https://gethologram.ai/", libraryRoots := (cons "PrismScreen.App.dispatch" (nil String)), acceptanceVectors := (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0001010100, response := 0x616363657074}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0101010100, response := 0x616363657074}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0101010000, response := 0x73657175656e636520676170}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0101000100, response := 0x77726f6e67207072656465636573736f72}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0100010100, response := 0x77726f6e67206d6f64656c}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0101010101, response := 0x7265706561746564}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0000010100, response := 0x77726f6e67206d6f64656c}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0001000100, response := 0x77726f6e67207072656465636573736f72}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x0001010000, response := 0x73657175656e636520676170}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x01010101, response := 0x726566757365643a2061207265717565737420697320666976652062797465733a20686173206c6173742c2073616d65206d6f64656c2c207072656465636573736f72206f6b2c2073657175656e6365206f6b2c207265706561746564}) (nil Foundation.View.Text.V1.Model::AcceptanceVector))))))))))), entryRoot := "PrismScreen.App.dispatch", coreContract := "hologram:guest/core-wasm@1", requestMaximum := (64 : UInt32), responseMaximum := (128 : UInt32), guestAllocationMaximum := (256 : UInt32), capabilitiesEmpty := true, fatArchive := true, primaryLayer := (0 : UInt8), viewLayer := (1 : UInt8), view := (record Foundation.View.Text.V1.Model::TextView {title := "Screen", heading := "Screen: may this update be accepted?", inputLabel := "Five bytes: has last, same model, predecessor ok, sequence ok, repeated", submitLabel := "Decide", outputLabel := "accept, wrong predecessor, sequence gap, wrong model, or repeated", inputError := "Invalid request", responseError := "Invalid response"})})
+}
+\end{semanticmodule}
+\end{lexlean}

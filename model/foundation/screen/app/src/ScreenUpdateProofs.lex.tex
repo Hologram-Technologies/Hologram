@@ -1,0 +1,113 @@
+\begin{lexlean}{ScreenUpdateProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{ScreenUpdate}
+\importmodule{ScreenUpdateLast}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: two_records_with_the_same_fields_have_the_same_encoding,
+  parameters: [model : Bytes, hasPrevious : Nat, previous : Bytes, seq : Nat, root : Bytes],
+  statement: ((ScreenUpdate::encode model hasPrevious previous seq root) = (ScreenUpdate::encode model hasPrevious previous seq root)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_accepted_later_update_has_the_next_sequence,
+  parameters: [lastSeq : Nat],
+  statement: ((ScreenUpdate::seqOkOf 1 lastSeq (lastSeq + 1)) = 1),
+  proof: linear_arithmetic{definitions: [ScreenUpdate::seqOkOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_later_predecessor_that_is_the_last_k_is_ok,
+  parameters: [],
+  statement: ((ScreenUpdate::predOkOf 1 1 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_later_predecessor_that_is_not_the_last_k_is_not_ok,
+  parameters: [],
+  statement: ((ScreenUpdate::predOkOf 1 1 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_later_sequence_that_is_not_the_next_is_not_ok,
+  parameters: [lastSeq : Nat, candSeq : Nat],
+  statement: ((ScreenUpdate::seqOkOf 1 lastSeq candSeq) = (if (candSeq =? (lastSeq + 1)) then 1 else 0)),
+  proof: linear_arithmetic{definitions: [ScreenUpdate::seqOkOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: the_first_update_with_sequence_zero_and_no_predecessor_is_accepted,
+  parameters: [],
+  statement: ((ScreenUpdate::factOf 0 1 1 1 0) = 0),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_update_with_a_predecessor_is_refused,
+  parameters: [],
+  statement: ((ScreenUpdate::factOf 0 1 0 1 0) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_first_update_with_a_sequence_other_than_zero_is_refused,
+  parameters: [],
+  statement: ((ScreenUpdate::factOf 0 1 1 0 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_repeated_update_is_refused,
+  parameters: [hasLast : Nat, sameModel : Nat, predOk : Nat, seqOk : Nat],
+  statement: ((ScreenUpdate::factOf hasLast sameModel predOk seqOk 1) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_wrong_predecessor_is_refused,
+  parameters: [hasLast : Nat, sameModel : Nat, seqOk : Nat],
+  statement: ((ScreenUpdate::factOf hasLast sameModel 0 seqOk 0) = (if (sameModel =? 0) then 3 else 1)),
+  proof: linear_arithmetic{definitions: [ScreenUpdate::factOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_sequence_gap_is_refused,
+  parameters: [hasLast : Nat, sameModel : Nat],
+  statement: ((ScreenUpdate::factOf hasLast sameModel 1 0 0) = (if (sameModel =? 0) then 3 else 2)),
+  proof: linear_arithmetic{definitions: [ScreenUpdate::factOf]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_wrong_model_is_refused,
+  parameters: [hasLast : Nat, predOk : Nat, seqOk : Nat],
+  statement: ((ScreenUpdate::factOf hasLast 0 predOk seqOk 0) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: fact_judge_keeps_each_input_to_the_last_listed,
+  parameters: [hasLast : Nat, sameModel : Nat, predOk : Nat, seqOk : Nat, repeated : Nat],
+  statement: ((ScreenUpdate::factJudge hasLast sameModel predOk seqOk repeated) = (ScreenUpdate::factOf (ScreenUpdateLast::atMost (ScreenUpdateLast::lastHasLast) hasLast) (ScreenUpdateLast::atMost (ScreenUpdateLast::lastSameModel) sameModel) (ScreenUpdateLast::atMost (ScreenUpdateLast::lastPredOk) predOk) (ScreenUpdateLast::atMost (ScreenUpdateLast::lastSeqOk) seqOk) (ScreenUpdateLast::atMost (ScreenUpdateLast::lastRepeated) repeated))),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
