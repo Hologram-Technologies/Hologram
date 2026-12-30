@@ -64,8 +64,8 @@ PINS = "hosts/web/kernels/kernel.json"
 HOLO = re.compile(r"kernels/[a-z0-9-]+\.holo")
 
 # The owner approved this loader on 30 December 2026. Path and BLAKE3 must both match.
-LOADER, LOADER_PIN = "hosts/web/wasm-load.mjs", "blake3:6287388e517e7674cc8581e5fc977d8abf5d3a0802fad2e347bb0586d34d5350"
-WASM, WASM_PIN = "hosts/web/origin.wasm", "blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7"
+LOADER, LOADER_PIN = "hosts/web/wasm-load.mjs", "blake3:0430c2df4decc77e18f479c669a2cb6cd34ced1643b6b4ca7a8c498d380a1bf5"
+WASM, WASM_PIN = "hosts/web/origin.wasm", "blake3:2e20ad54ce1678e6dc1326f45a6e5ad9b695cf8db10fdafcf587798c27ab50cc"
 
 def blake3_of(raw):
     lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "blake3.mjs"

@@ -6,7 +6,7 @@ The product modules `hosts/web/origin.mjs`, `hosts/web/source-kind.mjs`, `hosts/
 
 - `hosts/web/wasm-load.mjs` is the one hand-written loader the owner approved on 30 December 2026. It loads the module, holds the bytes to the expected blake3 address, copies bytes in and the answer out. Wrong bytes, a missing file, or a trap refuse. There is no fallback to the old code.
 - Each adapter maps strings, `null`, and throws. Unicode `toLowerCase` and the browser `URL` parser stay in `origin.mjs`, so callers keep the same answers.
-- `space.mjs` loads `origin.mjs` only when `origin.json` names a domain. `space-source.mjs`, `q-skills.mjs`, `ide-bridge.mjs` and `agent-branch.mjs` load their adapters when those answers are first needed, so a space open with no domain does not wait for the module.
+- `space.mjs` loads `origin.mjs` only when `origin.json` names a domain. `space-source.mjs` loads that adapter when a space name is first needed. `kappa-cid.mjs` loads the module synchronously, because the mirror worker is one classic script and cannot await.
 
 ## Certificate
 
@@ -20,4 +20,4 @@ The certificate covers the generated Rust on LexLean's declared Rust machine. It
 
 ## Rebuild
 
-Two workspace builds with rustc 1.97.1, `wasm32-unknown-unknown`, `codegen-units = 1`, `lto = true`, `panic = abort`, `strip = true`, and `-j 1` gave the same 156266 bytes, `blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7`.
+Two workspace builds with rustc 1.97.1, `wasm32-unknown-unknown`, `codegen-units = 1`, `lto = true`, `panic = abort`, `strip = true`, and `-j 1` gave the same 156866 bytes, `blake3:2e20ad54ce1678e6dc1326f45a6e5ad9b695cf8db10fdafcf587798c27ab50cc`.

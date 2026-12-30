@@ -12,7 +12,7 @@
 // callers keep the same answers. The handwritten encoding that this replaces is in git at origin/main.
 import { loadModule } from "./wasm-load.mjs";
 
-const module = await loadModule(new URL("./origin.wasm", import.meta.url), "blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7");
+const module = await loadModule(new URL("./origin.wasm", import.meta.url), "blake3:2e20ad54ce1678e6dc1326f45a6e5ad9b695cf8db10fdafcf587798c27ab50cc");
 const encode = new TextEncoder();
 const decode = new TextDecoder();
 const bytesOf = (value) => (value instanceof Uint8Array ? value : encode.encode(String(value ?? "")));

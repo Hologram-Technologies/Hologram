@@ -11,9 +11,9 @@
 //
 // The answers come from the LexLean model KappaCid, projected to certified rust-std and compiled into origin.wasm.
 // This file maps strings, refusals and the codec name. The handwritten converter this replaces is in git at origin/main.
-import { loadModule } from "./wasm-load.mjs";
+import { loadModuleSync } from "./wasm-load.mjs";
 
-const module = await loadModule(new URL("./origin.wasm", import.meta.url), "blake3:8f91972c9e0e9822903d5bdea5960c5d5c45c26e2333fa369e609d47d5e391b7");
+const module = loadModuleSync(new URL("./origin.wasm", import.meta.url), "blake3:2e20ad54ce1678e6dc1326f45a6e5ad9b695cf8db10fdafcf587798c27ab50cc");
 const encode = new TextEncoder();
 const decode = new TextDecoder();
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
@@ -26,6 +26,7 @@ const messages = {
   "cid.version": "only CIDv1",
   "cid.hash": "the multihash is not BLAKE3-256",
   "cid.digest": "a BLAKE3-256 digest is 32 bytes",
+  "cid.varint": "a varint is in its shortest form",
 };
 
 export const CODEC = Object.freeze({ raw: 0x55, "dag-cbor": 0x71, "dag-pb": 0x70 });
