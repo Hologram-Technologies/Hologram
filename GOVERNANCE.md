@@ -40,6 +40,7 @@ Listed exceptions, counted and named, not LexLean:
 - Tests and their fixtures: `test/` and `fixtures/` folders. They check; they implement nothing.
 - CI and deployment configuration: `.github/` and `deploy/`.
 - Documentation: `docs/` and `.md` files.
+- The shared WebAssembly loader: `hosts/web/wasm-load.mjs`, approved by the owner on 30 December 2026 and pinned to its exact bytes. Any edit fails until the pin is changed. It loads a module, holds the bytes to the expected blake3 address, copies bytes in and the answer out. It decides no product rule.
 
 Each exception is reported with its file, line and branch counts. An exception is not a second source.
 

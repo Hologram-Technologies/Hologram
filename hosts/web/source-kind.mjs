@@ -1,5 +1,14 @@
 // What a path holds, for the source word (HK-71). Apart from the branch (agent-branch.mjs) so that the IDE's bridge,
 // which the host page loads at its first screen, classes paths the same way without loading the branch.
+//
+// The answers come from the LexLean model SourceKind, projected to certified rust-std and compiled into origin.wasm.
+// This file maps the path and the project set to bytes. The handwritten classifier this replaces is in git at origin/main.
+import { loadModule } from "./wasm-load.mjs";
+
+const module = await loadModule(new URL("./origin.wasm", import.meta.url), "blake3:84bd5e167e95cd9aa5d1b00242f3e23fbf1dadbbd85d7c7cf71c663c8e6a6896");
+const encode = new TextEncoder();
+const decode = new TextDecoder();
+
 /**
  * What a path holds, for the source word (HK-71): "derived" under any .prism/ folder (builds, generated clients);
  * "lexlean" for a LexLean module (.lex.tex), the one thing an agent writes; inside a Prism project (a folder that holds
@@ -8,23 +17,8 @@
  * `projects` is the set of Prism project folders, relative to the workspace ("" for the workspace itself).
  */
 export function sourceKind(path, projects) {
-  const parts = path.split("/");
-  const name = parts[parts.length - 1];
-  if (parts.includes(".prism")) return "derived";
-  // A LexLean module is one wherever it lies; whether an agent may write it is the mode's to say (HK-71).
-  if (name.endsWith(".lex.tex")) return "lexlean";
-  // A prism.toml declares a project: it is that project's manifest from the first write.
-  if (name === "prism.toml") return "register";
-  for (let i = parts.length - 1; i >= 0; i -= 1) {
-    if (!projects.has(parts.slice(0, i).join("/"))) continue;
-    const inside = parts.slice(i);
-    // The app's page: a view/ folder of the project (the template's app/view/), HTML, JavaScript and styles.
-    if (inside.slice(0, -1).includes("view")) return "page";
-    // The registers and manifests a build reads beside the model.
-    if (name === "lexlean.toml") return "register";
-    if (inside.length === 2 && inside[0] === "model" && name.endsWith(".toml")) return "register";
-    if (inside.length === 3 && inside[0] === "features" && inside[1] === "suites" && name.endsWith(".feature")) return "register";
-    return "other";
-  }
-  return "other";
+  const names = [...projects];
+  const listed = names.includes("") ? `\n${names.filter((name) => name !== "").join("\n")}` : names.join("\n");
+  const answer = module.call("source_kind", module.put(0, encode.encode(String(path))), module.put(1, encode.encode(listed)));
+  return decode.decode(answer);
 }

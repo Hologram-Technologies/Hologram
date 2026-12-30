@@ -1,0 +1,236 @@
+\begin{lexlean}{SourceKind}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\title{addition}
+\begin{semanticmodule}
+definition{name: slash, parameters: [], result: Nat, body: 47, executable: true}
+definition{name: derivedWord, parameters: [], result: Bytes, body: 0x64657269766564, executable: true}
+definition{name: lexleanWord, parameters: [], result: Bytes, body: 0x6c65786c65616e, executable: true}
+definition{name: registerWord, parameters: [], result: Bytes, body: 0x7265676973746572, executable: true}
+definition{name: pageWord, parameters: [], result: Bytes, body: 0x70616765, executable: true}
+definition{name: otherWord, parameters: [], result: Bytes, body: 0x6f74686572, executable: true}
+definition{name: prismName, parameters: [], result: Bytes, body: 0x2e707269736d, executable: true}
+definition{name: lexTex, parameters: [], result: Bytes, body: 0x2e6c65782e746578, executable: true}
+definition{name: prismToml, parameters: [], result: Bytes, body: 0x707269736d2e746f6d6c, executable: true}
+definition{name: lexleanToml, parameters: [], result: Bytes, body: 0x6c65786c65616e2e746f6d6c, executable: true}
+definition{name: viewName, parameters: [], result: Bytes, body: 0x76696577, executable: true}
+definition{name: modelName, parameters: [], result: Bytes, body: 0x6d6f64656c, executable: true}
+definition{name: tomlSuffix, parameters: [], result: Bytes, body: 0x2e746f6d6c, executable: true}
+definition{name: featuresName, parameters: [], result: Bytes, body: 0x6665617475726573, executable: true}
+definition{name: suitesName, parameters: [], result: Bytes, body: 0x737569746573, executable: true}
+definition{name: featureSuffix, parameters: [], result: Bytes, body: 0x2e66656174757265, executable: true}
+
+definition{
+  name: byteNat,
+  parameters: [input : Bytes, position : Nat],
+  result: Nat,
+  body: (match (prim index input position : (Option UInt8))
+    | Option.none => 256
+    | Option.some b => (prim to_nat b : Nat)),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sliceOr,
+  parameters: [input : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice input start count : (Option Bytes))
+    | Option.some piece => piece
+    | Option.none => 0x),
+  executable: true,
+}
+
+definition{
+  name: endsWith,
+  parameters: [input : Bytes, suffix : Bytes],
+  result: Bool,
+  body: (if ((prim length suffix : Nat) <=? (prim length input : Nat)) then (prim equal (sliceOr input (prim subtract (prim length input : Nat) (prim length suffix : Nat) : Nat) (prim length suffix : Nat)) suffix : Bool) else false),
+  executable: true,
+}
+
+definition{
+  name: lastSlashStep,
+  parameters: [input : Bytes, state : (Nat * Nat)],
+  result: (Option (Nat * Nat)),
+  body: (match (prim index input (first state) : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * Nat)])
+    | Option.some b => (ctor Option.some [(Nat * Nat)] (((first state) + 1), (if ((prim to_nat b : Nat) =? (slash)) then (first state) else (second state))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: lastSlash,
+  parameters: [input : Bytes],
+  result: Nat,
+  body: (second (first (prim iterate_until (fun [input] (state : (Nat * Nat)) => (lastSlashStep input state)) (prim length input : Nat) (0, (prim length input : Nat)) : ((Nat * Nat) * Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: fileName,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (let at : Nat := (lastSlash input); (if (at =? (prim length input : Nat)) then input else (sliceOr input (at + 1) (prim subtract (prim length input : Nat) (at + 1) : Nat)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: partStep,
+  parameters: [want : Bytes, input : Bytes, state : (Nat * (Nat * Bool))],
+  result: (Option (Nat * (Nat * Bool))),
+  body: (let position : Nat := (first state); (let start : Nat := (first (second state)); (let found : Bool := (second (second state)); (match (prim index input position : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * (Nat * Bool))])
+    | Option.some b => (let code : Nat := (prim to_nat b : Nat); (if (code =? 47) then (let piece : Bytes := (sliceOr input start (prim subtract position start : Nat)); (let hit : Bool := (found || (prim equal piece want : Bool)); (ctor Option.some [(Nat * (Nat * Bool))] ((position + 1), ((position + 1), hit))))) else (ctor Option.some [(Nat * (Nat * Bool))] ((position + 1), (start, found))))))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: hasPart,
+  parameters: [input : Bytes, want : Bytes],
+  result: Bool,
+  body: (let total : Nat := (prim length input : Nat); (let held : (Nat * (Nat * Bool)) := (first (prim iterate_until (fun [input, want] (state : (Nat * (Nat * Bool))) => (partStep want input state)) total (0, (0, false)) : ((Nat * (Nat * Bool)) * Bool))); ((second (second held)) || (prim equal (sliceOr input (first (second held)) (prim subtract total (first (second held)) : Nat)) want : Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nextLineStep,
+  parameters: [input : Bytes, state : Nat],
+  result: (Option Nat),
+  body: (match (prim index input state : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (if ((prim to_nat b : Nat) =? 10) then (ctor Option.none [Nat]) else (ctor Option.some [Nat] (state + 1)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: nextLine,
+  parameters: [input : Bytes, start : Nat],
+  result: Nat,
+  body: (first (prim iterate_until (fun [input] (state : Nat) => (nextLineStep input state)) (prim subtract (prim length input : Nat) start : Nat) start : (Nat * Bool))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: listedStep,
+  parameters: [projects : Bytes, want : Bytes, state : (Nat * Bool)],
+  result: (Option (Nat * Bool)),
+  body: (if ((prim length projects : Nat) <=? (first state)) then (ctor Option.none [(Nat * Bool)]) else (let stop : Nat := (nextLine projects (first state)); (ctor Option.some [(Nat * Bool)] ((if (stop =? (prim length projects : Nat)) then stop else (stop + 1)), ((second state) || (prim equal (sliceOr projects (first state) (prim subtract stop (first state) : Nat)) want : Bool)))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: listed,
+  parameters: [projects : Bytes, want : Bytes],
+  result: Bool,
+  body: (second (first (prim iterate_until (fun [projects, want] (state : (Nat * Bool)) => (listedStep projects want state)) ((prim length projects : Nat) + 1) (0, false) : ((Nat * Bool) * Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectStopStep,
+  parameters: [path : Bytes, projects : Bytes, state : (Nat * Nat)],
+  result: (Option (Nat * Nat)),
+  body: (match (prim index path (first state) : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * Nat)])
+    | Option.some b => (ctor Option.some [(Nat * Nat)] (((first state) + 1), (if (((prim to_nat b : Nat) =? (slash)) && (listed projects (sliceOr path 0 (first state)))) then (first state) else (second state))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: projectStop,
+  parameters: [path : Bytes, projects : Bytes],
+  result: Nat,
+  body: (second (first (prim iterate_until (fun [path, projects] (state : (Nat * Nat)) => (projectStopStep path projects state)) (prim length path : Nat) (0, (if (listed projects 0x) then 0 else ((prim length path : Nat) + 1))) : ((Nat * Nat) * Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: insideOf,
+  parameters: [path : Bytes, stop : Nat],
+  result: Bytes,
+  body: (if (stop =? 0) then (if ((byteNat path 0) =? 47) then (sliceOr path 1 (prim subtract (prim length path : Nat) 1 : Nat)) else path) else (if ((prim length path : Nat) <=? stop) then 0x else (sliceOr path (stop + 1) (prim subtract (prim length path : Nat) (stop + 1) : Nat)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: partCountStep,
+  parameters: [input : Bytes, state : (Nat * Nat)],
+  result: (Option (Nat * Nat)),
+  body: (match (prim index input (first state) : (Option UInt8))
+    | Option.none => (ctor Option.none [(Nat * Nat)])
+    | Option.some b => (ctor Option.some [(Nat * Nat)] (((first state) + 1), (if ((prim to_nat b : Nat) =? (slash)) then ((second state) + 1) else (second state))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: partCount,
+  parameters: [input : Bytes],
+  result: Nat,
+  body: (if ((prim length input : Nat) =? 0) then 0 else (second (first (prim iterate_until (fun [input] (state : (Nat * Nat)) => (partCountStep input state)) (prim length input : Nat) (0, 1) : ((Nat * Nat) * Bool))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: firstSlashStep,
+  parameters: [input : Bytes, state : Nat],
+  result: (Option Nat),
+  body: (match (prim index input state : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (if ((prim to_nat b : Nat) =? (slash)) then (ctor Option.none [Nat]) else (ctor Option.some [Nat] (state + 1)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: firstPart,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (sliceOr input 0 (first (prim iterate_until (fun [input] (state : Nat) => (firstSlashStep input state)) (prim length input : Nat) 0 : (Nat * Bool)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: secondPart,
+  parameters: [input : Bytes],
+  result: Bytes,
+  body: (let head : Bytes := (firstPart input); (if ((prim length input : Nat) <=? ((prim length head : Nat) + 1)) then 0x else (firstPart (sliceOr input ((prim length head : Nat) + 1) (prim subtract (prim length input : Nat) ((prim length head : Nat) + 1) : Nat))))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: parentHasView,
+  parameters: [inside : Bytes],
+  result: Bool,
+  body: (let cut : Nat := (lastSlash inside); (if (cut =? (prim length inside : Nat)) then false else (hasPart (sliceOr inside 0 cut) (viewName)))),
+  executable: true,
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: sourceKind,
+  parameters: [path : Bytes, projects : Bytes],
+  result: Bytes,
+  body: (if (hasPart path (prismName)) then (derivedWord) else (let name : Bytes := (fileName path); (if (endsWith name (lexTex)) then (lexleanWord) else (if (prim equal name (prismToml) : Bool) then (registerWord) else (let stop : Nat := (projectStop path projects); (if ((prim length path : Nat) <? stop) then (otherWord) else (let inside : Bytes := (insideOf path stop); (if (parentHasView inside) then (pageWord) else (if (prim equal name (lexleanToml) : Bool) then (registerWord) else (if ((((partCount inside) =? 2) && (prim equal (firstPart inside) (modelName) : Bool)) && (endsWith name (tomlSuffix))) then (registerWord) else (if (((((partCount inside) =? 3) && (prim equal (firstPart inside) (featuresName) : Bool)) && (prim equal (secondPart inside) (suitesName) : Bool)) && (endsWith name (featureSuffix))) then (registerWord) else (otherWord)))))))))))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

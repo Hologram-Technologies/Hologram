@@ -6,58 +6,54 @@
 // shell is published at. The domain must not be on the Public Suffix List and must serve every subdomain
 // the same files. It is a setting (origin.json at the shell's root, { domain }); with none, every holospace
 // shares the shell's origin, as before.
-const ALPHABET = "abcdefghijklmnopqrstuvwxyz234567";
+//
+// The answers come from the LexLean model, projected to certified rust-std and compiled to origin.wasm.
+// This file maps strings, null and throws. Unicode toLowerCase and the browser URL parser stay here, so
+// callers keep the same answers. The handwritten encoding that this replaces is in git at origin/main.
+import { loadModule } from "./wasm-load.mjs";
+
+const module = await loadModule(new URL("./origin.wasm", import.meta.url), "blake3:84bd5e167e95cd9aa5d1b00242f3e23fbf1dadbbd85d7c7cf71c663c8e6a6896");
+const encode = new TextEncoder();
+const decode = new TextDecoder();
+const bytesOf = (value) => (value instanceof Uint8Array ? value : encode.encode(String(value ?? "")));
 const refuse = (code, message) => { throw Object.assign(new Error(message), { code }); };
+const tagged = (out) => ({ tag: out[0], rest: out.subarray(1) });
 
 /** Lowercase base32 of bytes, unpadded. */
 export function base32(bytes) {
-  let out = "", bits = 0, value = 0;
-  for (const byte of bytes) {
-    value = (value << 8) | byte;
-    bits += 8;
-    while (bits >= 5) { out += ALPHABET[(value >>> (bits - 5)) & 31]; bits -= 5; }
-  }
-  if (bits > 0) out += ALPHABET[(value << (5 - bits)) & 31];
-  return out;
-}
-/** The bytes of a lowercase, unpadded base32 string, or null when it is not one. */
-export function fromBase32(text) {
-  if (typeof text !== "string" || !/^[a-z2-7]*$/.test(text)) return null;
-  const out = [];
-  let bits = 0, value = 0;
-  for (const char of text) {
-    value = (value << 5) | ALPHABET.indexOf(char);
-    bits += 5;
-    if (bits >= 8) { out.push((value >>> (bits - 8)) & 255); bits -= 8; }
-  }
-  // The bits left over must be zero, or two names would give one label.
-  if ((value & ((1 << bits) - 1)) !== 0) return null;
-  return Uint8Array.from(out);
+  return decode.decode(module.call("origin_base32", module.put(0, bytes instanceof Uint8Array ? bytes : Uint8Array.from(bytes))));
 }
 
-const LABEL = /^blake3:([0-9a-f]{64})$/;
-/** The host name of an app's holospace under `domain`: base32 of the label's bytes, then the domain. */
-export function hostOf(label, domain) {
-  const hex = LABEL.exec(label ?? "")?.[1] ?? refuse("origin.label", `${JSON.stringify(label)} is not a BLAKE3 label`);
-  const bytes = Uint8Array.from(hex.match(/../g), (pair) => parseInt(pair, 16));
-  return `${base32(bytes)}.${domainOf(domain)}`;
+/** The bytes of a lowercase, unpadded base32 string, or null when it is not one. */
+export function fromBase32(text) {
+  if (typeof text !== "string") return null;
+  const answer = tagged(module.call("origin_from_base32", module.put(0, encode.encode(text))));
+  return answer.tag === 0 ? answer.rest : null;
 }
-/** The label a host name names under `domain`, or null when it names none (the domain itself, or another name). */
-export function labelOfHost(hostname, domain) {
-  const suffix = `.${domainOf(domain)}`;
-  const host = String(hostname).toLowerCase();
-  if (!host.endsWith(suffix)) return null;
-  const name = host.slice(0, -suffix.length);
-  if (name.length !== 52) return null;
-  const bytes = fromBase32(name);
-  if (bytes === null || bytes.length !== 32) return null;
-  return `blake3:${Array.from(bytes, (byte) => byte.toString(16).padStart(2, "0")).join("")}`;
-}
+
 /** A domain as a host name takes it: lowercase letters, digits, hyphens and dots, at least one label. */
 export function domainOf(domain) {
   const name = String(domain ?? "").toLowerCase();
-  if (!/^(?=.{1,190}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)(\.[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?)*$/.test(name)) refuse("origin.domain", `${JSON.stringify(domain)} is not a domain`);
-  return name;
+  const answer = tagged(module.call("origin_domain_of", module.put(0, encode.encode(name))));
+  if (answer.tag !== 0) refuse("origin.domain", `${JSON.stringify(domain)} is not a domain`);
+  return decode.decode(answer.rest);
+}
+
+/** The host name of an app's holospace under `domain`: base32 of the label's bytes, then the domain. */
+export function hostOf(label, domain) {
+  const probe = tagged(module.call("origin_host_of", module.put(0, bytesOf(label)), module.put(1, encode.encode("localhost"))));
+  if (probe.tag !== 0) refuse("origin.label", `${JSON.stringify(label)} is not a BLAKE3 label`);
+  const named = domainOf(domain);
+  const answer = tagged(module.call("origin_host_of", module.put(0, bytesOf(label)), module.put(1, encode.encode(named))));
+  if (answer.tag !== 0) refuse(decode.decode(answer.rest), `${JSON.stringify(domain)} is not a domain`);
+  return decode.decode(answer.rest);
+}
+
+/** The label a host name names under `domain`, or null when it names none (the domain itself, or another name). */
+export function labelOfHost(hostname, domain) {
+  const named = domainOf(domain);
+  const answer = tagged(module.call("origin_label_of_host", module.put(0, encode.encode(String(hostname).toLowerCase())), module.put(1, encode.encode(named))));
+  return answer.tag === 0 ? decode.decode(answer.rest) : null;
 }
 
 /**

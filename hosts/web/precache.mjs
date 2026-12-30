@@ -20,7 +20,7 @@ const TREES = ["kernels", "vendor/xterm", "plymouth/hologram"];
 // answered only from a whole release. The store's worker is started by address, so it is named here. So is the storage
 // rules app, which the store asks when saved work cannot be read (KN-53): kept at install, since the first time it is
 // asked may be with no network.
-const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.mjs", "view.html", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kappa-rules/kappa-storage.holo"];
+const HOST_PAGE = ["space.html", "space-start.mjs", "space.bundle.mjs", "space.mjs", "view.html", "store-worker.bundle.mjs", "session-worker.bundle.mjs", "kappa-rules/kappa-storage.holo", "origin.wasm"];
 // The agent-first home (agents.html), which the root opens: its page as one module, the chat panel it frames (the
 // editor extension's own panel files) and the secret worker it starts by address.
 const HOME_PAGE = ["agents.html", "agents-start.mjs", "agents.bundle.mjs", "agents-panel.html", "agents-panel.css", "agents-panel-shim.js", "ide-extension/media/panel.js", "ide-extension/media/panel.css", "secret-worker.bundle.mjs"];

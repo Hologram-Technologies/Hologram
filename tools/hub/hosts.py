@@ -33,6 +33,10 @@ report says how far there is to go. Two counts reach past the hub's scope, over 
   - a kernel pin in hosts/web/kernels/kernel.json is not a typed hash where its entry's sha256 is the SHA-256 of the
     kernels/<name>.holo it names, computed here; the blake3 beside it is held to the same bytes by shell test
     (kernels.test.mjs, "each pinned kernel passes exactly as many of its own vectors as its pin records").
+  - the owner approved one hand-written WebAssembly loader on 30 December 2026: hosts/web/wasm-load.mjs, pinned to
+    its exact bytes. While those bytes match, the file is listed as that exception and is not counted. One edited
+    byte and it is hand-written again. The blake3 of hosts/web/origin.wasm, written in that loader's caller, is not
+    a typed hash while it is the κ of those wasm bytes.
 A rule with few small inputs ships as its complete list of answers, a *.answers file: the last number listed for each
 input, a line end, one digit for each request. No such file ships without a row, of at most 1,024 answers. The gate reads
 LexLean's own typed snapshot of the model, never its text, and proves the model itself on every run, so no other job's skip,
@@ -61,9 +65,34 @@ LEDGERS = ("model/network/hub/model/hosts.toml", "hub/model/hosts.toml")
 PINS = "hosts/web/kernels/kernel.json"
 HOLO = re.compile(r"kernels/[a-z0-9-]+\.holo")
 
+# The owner approved this one loader on 30 December 2026. The pin is the BLAKE3 of its exact bytes.
+LOADER = "hosts/web/wasm-load.mjs"
+LOADER_PIN = "blake3:6287388e517e7674cc8581e5fc977d8abf5d3a0802fad2e347bb0586d34d5350"
+ORIGIN_WASM = "hosts/web/origin.wasm"
+ORIGIN_WASM_PIN = "blake3:84bd5e167e95cd9aa5d1b00242f3e23fbf1dadbbd85d7c7cf71c663c8e6a6896"
+WASM_PIN_FILES = ("hosts/web/origin.mjs", "hosts/web/source-kind.mjs", LOADER)
+
+def blake3_of(raw):
+    """κ of bytes, from prism-code's BLAKE3, so the gate carries no second hash."""
+    lib = pathlib.Path(os.environ["PRISM_CODE_DIR"]) / "src" / "blake3.mjs"
+    js = "import(process.argv[1]).then(m => console.log(m.kappa(Buffer.from(require('fs').readFileSync(0)))))"
+    return subprocess.run(["node", "-e", js, lib.as_uri()], input=raw, capture_output=True, check=True).stdout.decode().strip()
+
 def stored(text, path, holo_of):
-    """κ literals typed by hand: a kernel pin whose sha256 is its holo's is left out, with the blake3 beside it."""
+    """κ literals typed by hand: a kernel pin whose sha256 is its holo's is left out, with the blake3 beside it.
+    The origin wasm pin is left out while it is the κ of hosts/web/origin.wasm."""
     found = STORED.findall(text)
+    if path in WASM_PIN_FILES and ORIGIN_WASM_PIN in found:
+        held = holo_of(ORIGIN_WASM)
+        if held is not None and blake3_of(held) == ORIGIN_WASM_PIN:
+            found.remove(ORIGIN_WASM_PIN)
+    if path == SELF:
+        loader, wasm = holo_of(LOADER), holo_of(ORIGIN_WASM)
+        if loader is not None and blake3_of(loader) == LOADER_PIN and LOADER_PIN in found:
+            found.remove(LOADER_PIN)
+        if wasm is not None and blake3_of(wasm) == ORIGIN_WASM_PIN and ORIGIN_WASM_PIN in found:
+            found.remove(ORIGIN_WASM_PIN)
+        return len(found)
     if path != PINS: return len(found)
     pins = json.loads(text)
     for e in [pins, *pins.get("onDemand", [])]:
@@ -143,8 +172,13 @@ def area(p):
     parts = p.split("/")
     return "/".join(parts[:2]) if parts[0] in ("shell", "agent", "model", "hosts", "services", "plugins") and len(parts) > 2 else parts[0]
 
+def loader_held(ref):
+    """The approved loader, only while its bytes are the pin. An edit counts it as hand-written again."""
+    raw = raw_at(ref, LOADER)
+    return {LOADER} if raw is not None and blake3_of(raw) == LOADER_PIN else set()
+
 def held_at(ref, imported):
-    return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported)
+    return {r["file"] for r in ledger_at(ref).get("host", []) if r.get("generated")} | set(imported) | loader_held(ref)
 
 def repo_counts(ref=None, areas=None, edited=None, held=None, allowed=frozenset()):
     """Over all of Hologram's tracked source, at ref: hand-written host files and branches outside the ledger's scope,
@@ -382,7 +416,7 @@ def exception_of(path):
 def inventory_at(ref, held):
     """Debt and listed exceptions at ref: files, lines, branches, and the same by language and exception."""
     names, _ = files_at(ref)
-    debt, excepted, langs = {}, {k: {"files": 0, "lines": 0, "branches": 0} for k in ("third-party", "test", "ci", "documentation")}, {}
+    debt, excepted, langs = {}, {k: {"files": 0, "lines": 0, "branches": 0} for k in ("third-party", "test", "ci", "documentation", "wasm-loader")}, {}
     for p in names:
         raw = raw_at(ref, p)
         lang = language_of(p, raw)
@@ -392,7 +426,7 @@ def inventory_at(ref, held):
         langs[lang] = langs.get(lang, 0) + 1
         klass = exception_of(p)
         if p in held or klass:
-            bucket = excepted[klass or "third-party"]
+            bucket = excepted[klass or ("wasm-loader" if p == LOADER else "third-party")]
             bucket["files"] += 1; bucket["lines"] += rec["lines"]; bucket["branches"] += rec["branches"]
             continue
         if p == SELF: continue
@@ -491,6 +525,13 @@ def report_g1(then, now):
     print("report   languages " + ", ".join(f"{k} {v}" for k, v in sorted(now["langs"].items())))
     for k, v in now["excepted"].items():
         print(f"report   exception {k}: {v['files']} files, {v['lines']} lines, {v['branches']} branches (listed, not LexLean)")
+    raw = raw_at(None, LOADER)
+    if raw is None:
+        print(f"EXCEPTION wasm-loader {LOADER}: approved by the owner on 30 December 2026; the file is not here")
+    elif blake3_of(raw) == LOADER_PIN:
+        print(f"EXCEPTION wasm-loader {LOADER}: approved by the owner on 30 December 2026; pinned {LOADER_PIN}")
+    else:
+        print(f"EDITED   {LOADER}: not the bytes the owner approved on 30 December 2026, so it counts as hand-written")
     print("report   proved: HostGate.judge theorems. tested: this checker. generated: host-gate.answers from the model.")
 
 def ledger(text):

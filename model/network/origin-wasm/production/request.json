@@ -1,0 +1,59 @@
+{
+  "roots": [
+    {
+      "package": { "name": "origin_base32", "version": "0.1.0" },
+      "root": "HologramOrigin.Origin.base32",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": { "name": "origin_domain_of", "version": "0.1.0" },
+      "root": "HologramOrigin.Origin.domainOf",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": { "name": "origin_from_base32", "version": "0.1.0" },
+      "root": "HologramOrigin.Origin.fromBase32",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": { "name": "origin_host_of", "version": "0.1.0" },
+      "root": "HologramOrigin.Origin.hostOf",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": { "name": "origin_label_of_host", "version": "0.1.0" },
+      "root": "HologramOrigin.Origin.labelOfHost",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    },
+    {
+      "package": { "name": "origin_place_of", "version": "0.1.0" },
+      "root": "HologramOrigin.Origin.placeOf",
+      "targets": [
+        {
+          "id": "rust-std"
+        }
+      ]
+    }
+  ],
+  "spec": "lexlean/production-request/2"
+}
