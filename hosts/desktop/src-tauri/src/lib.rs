@@ -140,6 +140,7 @@ fn serve_checked(resolver: &tauri::AssetResolver<tauri::Wry>, url_path: &str) ->
         Ok(_) => Response::builder()
             .header(header::CONTENT_TYPE, release::content_type(&path))
             .header("X-Content-Type-Options", "nosniff")
+            .header(header::ACCEPT_RANGES, "none")
             .body(asset.bytes)
             .unwrap(),
         Err(_) => refuse(StatusCode::INTERNAL_SERVER_ERROR, "a release file's bytes are not the ones its κ names"),
