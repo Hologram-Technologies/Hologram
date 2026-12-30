@@ -1,0 +1,135 @@
+\begin{lexlean}{OriginProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\importmodule{Origin}
+\title{addition}
+\begin{semanticmodule}
+theorem{
+  name: empty_bytes_encode_to_empty,
+  parameters: [],
+  statement: ((Origin::base32 0x) = 0x),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: rfc_f_encodes_to_my,
+  parameters: [],
+  statement: ((Origin::base32 0x66) = 0x6d79),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: rfc_fo_encodes_to_mzxq,
+  parameters: [],
+  statement: ((Origin::base32 0x666f) = 0x6d7a7871),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: rfc_foo_encodes_to_mzxw6,
+  parameters: [],
+  statement: ((Origin::base32 0x666f6f) = 0x6d7a787736),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: rfc_foob_encodes_to_mzxw6yq,
+  parameters: [],
+  statement: ((Origin::base32 0x666f6f62) = 0x6d7a7877367971),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: rfc_fooba_encodes_to_mzxw6ytb,
+  parameters: [],
+  statement: ((Origin::base32 0x666f6f6261) = 0x6d7a787736797462),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: rfc_foobar_encodes_to_mzxw6ytboi,
+  parameters: [],
+  statement: ((Origin::base32 0x666f6f626172) = 0x6d7a7877367974626f69),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: leftover_nonzero_bits_are_refused,
+  parameters: [],
+  statement: ((Origin::fromBase32 0x6d7a) = 0x01),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: uppercase_base32_is_refused,
+  parameters: [],
+  statement: ((Origin::fromBase32 0x4d59) = 0x01),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: rfc_my_decodes_to_f,
+  parameters: [],
+  statement: ((Origin::fromBase32 0x6d79) = 0x0066),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: thirty_two_zero_bytes_encode_to_fifty_two_a,
+  parameters: [],
+  statement: ((Origin::base32 0x0000000000000000000000000000000000000000000000000000000000000000) = 0x61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: domain_is_lowercased,
+  parameters: [],
+  statement: ((Origin::domainOf 0x486f6c6f73706163652e4578616d706c65) = 0x00686f6c6f73706163652e6578616d706c65),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: empty_domain_is_refused,
+  parameters: [],
+  statement: ((Origin::domainOf 0x) = 0x026f726967696e2e646f6d61696e),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: hyphen_at_label_start_is_refused,
+  parameters: [],
+  statement: ((Origin::domainOf 0x2d782e6578616d706c65) = 0x026f726967696e2e646f6d61696e),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_non_blake3_label_is_refused,
+  parameters: [],
+  statement: ((Origin::hostOf 0x7368613235363a30303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030 0x686f6c6f73706163652e6578616d706c65) = 0x026f726967696e2e6c6162656c),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: no_domain_leaves_the_page_where_it_is,
+  parameters: [],
+  statement: ((Origin::placeOf 0x687474703a2f2f6c6f63616c686f73742f 0x626c616b65333a30303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030303030 0x) = 0x01),
+  proof: reflexivity{},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
