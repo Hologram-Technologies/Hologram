@@ -6,7 +6,7 @@ import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, readFileSync, rmSync } from "node:fs";
 
-const git = (...args) => execFileSync("git", args, { cwd: new URL("..", import.meta.url) }).toString().trim().split("\n");
+const git = (...args) => { try { return execFileSync("git", args, { cwd: new URL("..", import.meta.url) }).toString().trim().split("\n"); } catch (error) { if (error.code === "ENOENT") { console.error("git is needed to place shared files. Install git, then run node tools/place.mjs again."); process.exit(1); } throw error; } };
 process.chdir(git("rev-parse", "--show-toplevel")[0]);
 const ONE = "model/network/hub/app", PAGE = "model/foundation/ui-kit/app", WORDS = "language/prism.arch", MACHINE = "model/compute/arm64/app";
 

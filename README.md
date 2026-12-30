@@ -43,9 +43,9 @@ Everything in Hologram is meant to be named by a fingerprint of its contents, sh
 
 Linux opens on a page of its own, the [System Console](https://gethologram.ai/console.html).
 
-**On Windows, as an early preview**
+**Desktop downloads**
 
-The [preview for Windows](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2) starts Alpine Linux on your own processor. It is not signed yet, so Windows will warn you, and it has limits. Read its page before you install it.
+The site's Get the app button downloads [desktop-latest](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest): Windows, Mac and Linux files published 6 to 8 December 2026. A newer [Windows preview](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2) from 28 December starts Alpine Linux on your own processor. It is not signed yet, so Windows will warn you, and it has limits. Read its page before you install it.
 
 **Check an app on your own computer**, with Node.js 22 or later:
 
@@ -57,6 +57,20 @@ npx prism-code@latest verify app.holo
 In Windows PowerShell, write `curl.exe` instead of `curl`.
 
 `verify` reads the rules carried in the file and proves them again on your computer. It cannot tell you that this is the file you meant to get. For that, compare its κ with one from someone you trust.
+
+## Run or change it from this repo
+
+You need git and Node.js 22 or later.
+
+```sh
+git clone https://github.com/Hologram-Technologies/Hologram.git
+cd Hologram
+cd hosts/web
+npm run collect
+npm test
+```
+
+Open the pages from this clone with [Run it](hosts/web/README.md#run-it). Change Hologram with [Contributing](.github/CONTRIBUTING.md).
 
 ## What is planned
 

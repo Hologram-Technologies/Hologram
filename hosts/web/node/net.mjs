@@ -8,6 +8,7 @@
 // where `accept(handle)` and `connect`'s `handlers` are { connected?, refused?, data, end, close } and a handle is
 // { write(bytes), end(), destroy() }.
 const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "::", "0.0.0.0", "::ffff:127.0.0.1", "[::1]"]);
+const HOST_MAJOR = Number.parseInt(globalThis.process?.versions?.node ?? "22", 10) || 22;
 
 const isIPv4 = (s) => /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(String(s));
 const isIPv6 = (s) => { s = String(s); if (!/^[0-9a-fA-F:.]+$/.test(s) || !s.includes(":")) return false; try { new URL(`http://[${s}]/`); return true; } catch { return false; } };
@@ -234,7 +235,7 @@ export function netModule({ EventEmitter, stream, Buffer, transport, keepAlive, 
       const as4 = family === "ipv6" ? mapped(n) : null;
       return this.#rules.some((r) => (r.family === family && n >= r.from && n <= r.to) || (as4 !== null && r.family === "ipv4" && as4 >= r.from && as4 <= r.to));
     }
-    get rules() { return this.#rules.map((r) => r.text).reverse(); }
+    get rules() { const newest = [...this.#rules].reverse(); if (HOST_MAJOR < 24) return newest.map((r) => r.text); const rank = (text) => (text.startsWith("Address:") ? 0 : text.startsWith("Subnet:") ? 1 : 2); return newest.sort((a, b) => rank(a.text) - rank(b.text)).map((r) => r.text); }
     static isBlockList(value) { return value instanceof BlockList; }
   }
   class SocketAddress {

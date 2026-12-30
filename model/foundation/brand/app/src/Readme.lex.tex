@@ -89,9 +89,9 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "Linux opens on a page of its own, the [System Console](https://gethologram.ai/console.html).")
   (cons 0x
-  (cons (text "**On Windows, as an early preview**")
+  (cons (text "**Desktop downloads**")
   (cons 0x
-  (cons (text "The [preview for Windows](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2) starts Alpine Linux on your own processor. It is not signed yet, so Windows will warn you, and it has limits. Read its page before you install it.")
+  (cons (text "The site's Get the app button downloads [desktop-latest](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest): Windows, Mac and Linux files published 6 to 8 December 2026. A newer [Windows preview](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2) from 28 December starts Alpine Linux on your own processor. It is not signed yet, so Windows will warn you, and it has limits. Read its page before you install it.")
   (cons 0x
   (cons (text "**Check an app on your own computer**, with Node.js 22 or later:")
   (cons 0x
@@ -103,6 +103,20 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons (text "In Windows PowerShell, write `curl.exe` instead of `curl`.")
   (cons 0x
   (cons (text "`verify` reads the rules carried in the file and proves them again on your computer. It cannot tell you that this is the file you meant to get. For that, compare its \u03ba with one from someone you trust.")
+  (cons 0x
+  (cons (text "## Run or change it from this repo")
+  (cons 0x
+  (cons (text "You need git and Node.js 22 or later.")
+  (cons 0x
+  (cons (text "```sh")
+  (cons (text "git clone https://github.com/Hologram-Technologies/Hologram.git")
+  (cons (text "cd Hologram")
+  (cons (text "cd hosts/web")
+  (cons (text "npm run collect")
+  (cons (text "npm test")
+  (cons (text "```")
+  (cons 0x
+  (cons (text "Open the pages from this clone with [Run it](hosts/web/README.md#run-it). Change Hologram with [Contributing](.github/CONTRIBUTING.md).")
   (cons 0x
   (cons (text "## What is planned")
   (cons 0x
@@ -118,7 +132,7 @@ definition{name: readmeTop, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "| Part | What it does | Checked |")
   (cons (text "| --- | --- | --- |")
-  (nil Bytes)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
+  (nil Bytes)))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
 
 definition{name: readmeRest, parameters: [], result: (List Bytes),
   body:
@@ -207,21 +221,21 @@ definition{name: contributingLines, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "## Check your change")
   (cons 0x
-  (cons (around (text "You need ") (nodeNeeded) (text ". In place of `VERSION` below, write the version named as `prismCode` in [toolchain-pin.mjs](../hosts/web/toolchain-pin.mjs), so that you check with the same tool as the site. On Windows, use Git Bash."))
+  (cons (around (text "You need git and ") (nodeNeeded) (text ". Check with `npx prism-code@0.11.15`, the version named as `prismCode` in [toolchain-pin.mjs](../hosts/web/toolchain-pin.mjs), so that you check with the same tool as the site. The README uses `npx prism-code@latest` so a person verifying a downloaded app gets the current public release; this repository pins one version so every check is the same. On Windows, use Git Bash."))
   (cons 0x
   (cons (text "For a model, from the repository's top folder:")
   (cons 0x
   (cons (text "```sh")
   (cons (text "node tools/place.mjs              # puts shared files in place; run it again before each check or build")
   (cons (text "cd model/foundation/brand         # the project you changed")
-  (cons (text "npx prism-code@VERSION check      # Lean proves every theorem")
-  (cons (text "npx prism-code@VERSION build      # writes CONFORMANCE.md and the app, replays the examples")
+  (cons (text "npx prism-code@0.11.15 check      # Lean proves every theorem")
+  (cons (text "npx prism-code@0.11.15 build      # writes CONFORMANCE.md and the app, replays the examples")
   (cons (text "```")
   (cons 0x
   (cons (text "To print the main README, still in `model/foundation/brand`:")
   (cons 0x
   (cons (text "```sh")
-  (cons (text "npx prism-code@VERSION eval readme --json > page.json")
+  (cons (text "npx prism-code@0.11.15 eval readme --json > page.json")
   (cons (text "node -p 'JSON.parse(require(\"fs\").readFileSync(\"page.json\", \"utf8\")).summary.answers[0].response.slice(0, -1)' > ../../../README.md")
   (cons (text "rm page.json")
   (cons (text "```")
@@ -240,16 +254,18 @@ definition{name: contributingLines, parameters: [], result: (List Bytes),
   (cons 0x
   (cons (text "## Open a pull request")
   (cons 0x
-  (cons (text "1. Open it as a draft. The browser tests and the full model build wait until it is ready.")
-  (cons (text "2. Say what changed, what you checked, and what you did not.")
-  (cons (text "3. Mark it ready when it is finished. GitHub starts the checks your files need; on your first pull request they wait until a maintainer starts them. Fix any that fail because of your change.")
+  (cons (text "1. Make a branch: `git checkout -b describe-the-change`.")
+  (cons (text "2. Commit: `git add` the files you changed, then `git commit`.")
+  (cons (text "3. Open the pull request as a draft. The browser tests and the full model build wait until it is ready.")
+  (cons (text "4. Say what changed, what you checked, and what you did not.")
+  (cons (text "5. Mark it ready when it is finished. GitHub starts the checks your files need; on your first pull request they wait until a maintainer starts them. Fix any that fail because of your change.")
   (cons 0x
   (cons (text "[Governance](../GOVERNANCE.md) names the owner. We do not promise a review time.")
   (cons 0x
   (cons (text "## Licence")
   (cons 0x
   (cons (text "What you contribute is offered under the licence of the part you change: [Apache-2.0](../LICENSE), unless [Licensing](../LICENSING.md) names another for that part.")
-  (nil Bytes))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
+  (nil Bytes))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))))}
 
 definition{name: lineCount, parameters: [ls : (List Bytes)], result: Nat, body: (match ls | List.nil => 0 | List.cons l more => ((lineCount more) + 1)), recursive_argument: ls}
 
@@ -261,7 +277,7 @@ definition{name: securityFile, parameters: [], result: Bytes, body: (joined (sec
 
 definition{name: contributingFile, parameters: [], result: Bytes, body: (joined (contributingLines))}
 
-theorem{name: RDM_01_the_readme_has_this_many_lines, parameters: [], statement: (((lineCount (readmeTop)) + ((lineCount (rows (parts))) + (lineCount (readmeRest)))) = 105), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: RDM_01_the_readme_has_this_many_lines, parameters: [], statement: (((lineCount (readmeTop)) + ((lineCount (rows (parts))) + (lineCount (readmeRest)))) = 119), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 theorem{name: RDM_02_a_model_prints_rules_proved_and_its_own_register, parameters: [called : Bytes, does : Bytes, folder : Bytes], statement: ((row (record Part {called := called, does := does, host := false, folder := folder})) = (around (around (text "| ") called (text " | ")) (around does (text " | ") (around (text "[Rules proved](model/") folder (text "/CONFORMANCE.md)"))) (text " |"))), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
@@ -269,7 +285,7 @@ theorem{name: RDM_03_a_host_prints_tested_and_its_own_readme, parameters: [calle
 
 theorem{name: RDM_04_the_security_page_has_this_many_lines, parameters: [], statement: ((lineCount (securityLines)) = 26), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
-theorem{name: RDM_05_the_contributing_page_has_this_many_lines, parameters: [], statement: ((lineCount (contributingLines)) = 69), proof: reflexivity{}, axioms: [Quot.sound, propext]}
+theorem{name: RDM_05_the_contributing_page_has_this_many_lines, parameters: [], statement: ((lineCount (contributingLines)) = 71), proof: reflexivity{}, axioms: [Quot.sound, propext]}
 
 \end{semanticmodule}
 \end{lexlean}

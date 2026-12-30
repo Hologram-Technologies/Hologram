@@ -60,7 +60,7 @@ async function startWorker(entry, { counted = true } = {}) {
     return port;
   }
   const { Worker: NodeWorker } = await import(/* @vite-ignore */ "node:worker_threads");
-  const worker = new NodeWorker(entry, { execArgv: process.execArgv.filter((flag) => !flag.startsWith("--input-type")) });
+  const worker = new NodeWorker(entry, { execArgv: [] });
   live += 1;
   // Ended is gone: end() settles when the thread has exited.
   const gone = new Promise((resolve) => worker.once("exit", () => { live -= 1; resolve(); }));
