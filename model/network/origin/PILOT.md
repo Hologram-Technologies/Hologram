@@ -17,30 +17,32 @@ JavaScript output is uncertified on both builds. `production build` refuses `js-
 | `v05-snapshot-8150926` | prerelease tarball, kept outside the repo | tarball `875615944a4e156cf9780689e4aa07e1055230410c413824eb66aa24a085ec32`; linux binary `4e161cf1dc36b7a5e1f6b425d1c0c462b9ecd8642acb8c4372833e7a886f8616` |
 | `29788d87f89510e17f502bbde0c9b03390cddb13` | `release/v0.5` after #728, built here with rustc 1.97.1 | binary `665acaa95aa916c7b8866b9fb78d1638194780c5f3f779c13f22f90d344e351c` |
 
-Both report `lexlean 0.4.0`. The snapshot `js-std` digest is `blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef`. The `29788d87` digest is `blake3:86b5bfcec234512fcd7745c5e28b04856c5b561c9ceb3db70cedc8f46906a8bb`. The committed `production/request.json` names `js-std` and does not store those digests: the hosts gate refuses a rise in stored κ, and both compilers refuse a request with no digest (`LLC0201`). A projection run adds the digest of the build it uses, from the two lines above. The six generated `src/index.js` files were byte-identical across the two builds.
+Both report `lexlean 0.4.0`. The snapshot `js-std` digest is `blake3:504218b7d9bf1a0c890d56ae40005f79b1d8b3860fbeaeadbe4851976c7a5fef`. The `29788d87` digest is `blake3:86b5bfcec234512fcd7745c5e28b04856c5b561c9ceb3db70cedc8f46906a8bb`. The committed `production/request.json` names `js-std` and does not store those digests: the hosts gate refuses a rise in stored κ, and both compilers refuse a request with no digest (`LLC0201`). So the committed request cannot run as it stands: a projection run first adds the digest of the build it uses, from the two lines above. The six generated `src/index.js` files were byte-identical across the two builds.
 
 ## Theorems
+
+The 16 theorems were proved once on an unreleased LexLean build, on the agent's machine. No check in this repository reproduces that: `main` pins a released LexLean and no workflow runs this folder.
 
 `lexlean verify --all` on the snapshot answered **proved** for all 16 theorems in `OriginProofs`. The same command on `29788d87` succeeded and wrote attestation `blake3:98d1b12653851d954cc34d0874cf2c2353c5d151b576437f972d2ce41283deff`. That build's JSON has no `answers` list; the snapshot is the build that printed proved.
 
 | Theorem | Verdict |
 | --- | --- |
-| `empty_bytes_encode_to_empty` | PROVEN |
-| `rfc_f_encodes_to_my` | PROVEN |
-| `rfc_fo_encodes_to_mzxq` | PROVEN |
-| `rfc_foo_encodes_to_mzxw6` | PROVEN |
-| `rfc_foob_encodes_to_mzxw6yq` | PROVEN |
-| `rfc_fooba_encodes_to_mzxw6ytb` | PROVEN |
-| `rfc_foobar_encodes_to_mzxw6ytboi` | PROVEN |
-| `leftover_nonzero_bits_are_refused` | PROVEN |
-| `uppercase_base32_is_refused` | PROVEN |
-| `rfc_my_decodes_to_f` | PROVEN |
-| `thirty_two_zero_bytes_encode_to_fifty_two_a` | PROVEN |
-| `domain_is_lowercased` | PROVEN |
-| `empty_domain_is_refused` | PROVEN |
-| `hyphen_at_label_start_is_refused` | PROVEN |
-| `a_non_blake3_label_is_refused` | PROVEN |
-| `no_domain_leaves_the_page_where_it_is` | PROVEN |
+| `empty_bytes_encode_to_empty` | proved once, unreleased build |
+| `rfc_f_encodes_to_my` | proved once, unreleased build |
+| `rfc_fo_encodes_to_mzxq` | proved once, unreleased build |
+| `rfc_foo_encodes_to_mzxw6` | proved once, unreleased build |
+| `rfc_foob_encodes_to_mzxw6yq` | proved once, unreleased build |
+| `rfc_fooba_encodes_to_mzxw6ytb` | proved once, unreleased build |
+| `rfc_foobar_encodes_to_mzxw6ytboi` | proved once, unreleased build |
+| `leftover_nonzero_bits_are_refused` | proved once, unreleased build |
+| `uppercase_base32_is_refused` | proved once, unreleased build |
+| `rfc_my_decodes_to_f` | proved once, unreleased build |
+| `thirty_two_zero_bytes_encode_to_fifty_two_a` | proved once, unreleased build |
+| `domain_is_lowercased` | proved once, unreleased build |
+| `empty_domain_is_refused` | proved once, unreleased build |
+| `hyphen_at_label_start_is_refused` | proved once, unreleased build |
+| `a_non_blake3_label_is_refused` | proved once, unreleased build |
+| `no_domain_leaves_the_page_where_it_is` | proved once, unreleased build |
 | Every byte string round-trips through base32 | UNDECIDED |
 | `placeOf` matches the browser `URL` parser on every input | UNDECIDED |
 
@@ -113,3 +115,19 @@ No test in this repository, and no file found while searching it, records genera
 Run: snapshot checksum; `lexlean check` and `verify` on both builds; `production project` on both builds; `production build` refused with `LLC0203` on both builds; `node --test hosts/web/test/origin.test.mjs hosts/web/test/origin-model.test.mjs` (6 of 6); `python3 -I tools/hub/hosts.py --base origin/main` (ok; outside branches 180357 before and after); the comparison above. A planted rename of `leftover_nonzero_bits_are_refused` made `origin-model.test.mjs` fail, and the restored file passed.
 
 Not run: `qortara check` (the tool is not installed); `prism-code check` and `build` of this new project (it is `lexlean/project/2`, and Hologram's pinned prism-code was not changed); the full `hosts/web` suite; Firefox and WebKit.
+
+## A second trial: Rust compiled to WebAssembly
+
+Measured in pull request 700, which was not merged. **Not reproducible from this commit:** its project is not here, its theorems ran out of memory under the LexLean its own lock names, and nothing certified was committed.
+
+The same model with its six roots named `rust-std`, with LexLean 0.4.7: `rust-core` refused it (`LLT4005`), `check` passed, verifying the proofs was stopped at 14.7 GiB (`LLV7002`), and a build of the six roots without the proofs was certified for the generated Rust only, not for rustc, the WebAssembly or the browser. The 16 theorems were proved on the unreleased snapshot above.
+
+Its measurements, eight alternating runs, median time in milliseconds for one `base32` of 32 bytes:
+
+| Engine | Hand-written | Generated JavaScript | WebAssembly |
+| --- | --- | --- | --- |
+| Chromium 131 | 0.00040 | 0.121 | 0.0075 |
+| Firefox 132 | 0.00050 | 0.137 | 0.054 |
+| WebKit 18.2 | 0.0010 | 0.310 | 0.011 |
+
+Sizes: `origin.mjs` 3568 bytes; the six generated `index.js` 172457; the measured WebAssembly 80617, plus a 54-line shared loader of 2122 bytes. Each product module would still need a hand-written adapter unless the product calls the byte form. The product stays on `origin.mjs`.
