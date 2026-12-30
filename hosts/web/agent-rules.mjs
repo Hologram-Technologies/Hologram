@@ -43,7 +43,7 @@ export function rulesOf(vfs, { root = "/workspace", person = [], skills = [], sk
       add({ name: dir ? `AGENTS.md (${dir.replace(/\/$/, "")})` : "AGENTS.md", source: "workspace", kind: dir ? "glob" : "always", description: "", globs: dir ? [`${dir}**`] : [], text: text.trim() });
     } else if (path === "CLAUDE.md" || path === ".cursorrules") {
       add({ name: path, source: "workspace", kind: "always", description: "", globs: [], text: text.trim() });
-    } else if (path === ".agents/skills/prism/SKILL.md" || path === ".claude/skills/prism/SKILL.md") {
+    } else if ([".agents/skills/prism/SKILL.md", ".claude/skills/prism/SKILL.md"].includes(path)) {
       // Only the skill the pinned release ships (skill/skills.json): an altered SKILL.md is never an instruction.
       // 0.11.21 keeps the skill once in .agents; .claude holds a pointer, whose bytes are not the pin.
       if (labelOf(bytes) !== skillPin) continue;

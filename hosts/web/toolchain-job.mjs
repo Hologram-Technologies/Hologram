@@ -300,19 +300,26 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
   // The examples need no proof, and show most mistakes at once (model-cli.mjs gate). A build that would fail on one
   // stops here, with the theorems not judged; check says it now and goes on.
   let examples = null;
-  if (taken?.snapshot && m.examples.hasExamples(taken.snapshot)) {
+  if (taken.snapshot && m.examples.hasExamples(taken.snapshot)) {
     const examplesAt = performance.now();
     const ran = m.examples.runExamples(taken.snapshot);
     timings.examples = Math.round(performance.now() - examplesAt);
-    examples = ran ? { ran, stated: true, theorems: taken.snapshot.modules.flatMap((mod) => mod.semantic.declarations).filter((d) => d.kind === "theorem").length } : null;
+    if (ran) {
+      let theorems = 0;
+      for (const mod of taken.snapshot.modules) for (const d of mod.semantic.declarations) if (d.kind === "theorem") theorems += 1;
+      examples = { ran, stated: true, theorems };
+    }
   }
-  const apart = (examples?.ran?.failed ?? []).filter((v) => v.answered !== null);
+  const apart = [];
+  for (const v of examples?.ran?.failed ?? []) if (v.answered !== null) apart.push(v);
   if (write && apart.length) {
     const theorems = examples.theorems;
     Object.assign(summary, { theoremsDeclared: theorems, theoremsVerified: null, theoremsNotJudged: theorems });
-    const more = apart.length > 1 ? ` ${apart.length - 1} more example${apart.length === 2 ? " differs" : "s differ"}.` : "";
+    let more = "";
+    if (apart.length > 1) more = ` ${apart.length - 1} more example${apart.length === 2 ? " differs" : "s differ"}.`;
     const first = apart[0];
-    diagnostics.push(diagnostic({ code: "build.vectors", message: `An example and the model's rules disagree: for the request ${first.request} vector ${first.index + 1} states ${first.stated}, and the rules answer ${first.answered}.${more} The build stopped here, so ${theorems} theorem${theorems === 1 ? " was" : "s were"} not judged.`, remediation: "Decide which one you meant, the rule or the example, and change that one, then build again." }));
+    const judged = theorems === 1 ? " was" : "s were";
+    diagnostics.push(diagnostic({ code: "build.vectors", message: `An example and the model's rules disagree: for the request ${first.request} vector ${first.index + 1} states ${first.stated}, and the rules answer ${first.answered}.${more} The build stopped here, so ${theorems} theorem${judged} not judged.`, remediation: "Decide which one you meant, the rule or the example, and change that one, then build again." }));
     return { code: EXIT.FAILED, summary, diagnostics, writes, modelFiles };
   }
   let proved;
@@ -338,7 +345,8 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     // Proofs kept from an earlier job of this holospace, as prism-code keeps them on the machine (proof-cache.mjs):
     // the kernel judges a kept proof again instead of finding it. Nothing kept is trusted: a proof the kernel does
     // not accept is set aside and searched for.
-    const bundles = new Map((job.proofs ?? []).map(([key, bytes]) => [key, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes)]));
+    const bundles = new Map();
+    for (const [key, bytes] of job.proofs ?? []) bundles.set(key, bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes));
     const proofs = {
       get: async (key) => bundles.get(key) ?? null,
       put: async (key, bytes) => { bundles.set(key, bytes); },
@@ -364,12 +372,17 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
       if (!proved) {
         judgedTheorems = result.theorems ?? [];
         const theoremsNow = judgedTheorems.map(m.prove.reported);
-        const missed = theoremsNow.filter((t) => t.status !== "proved");
-        proved = result.refusal
-          ? { ok: false, theorems: theoremsNow, message: `The model could not be put to Lean's kernel: ${result.refusal}. This is a limit of this prover, not a verdict on the app.` }
-          : missed.length
-            ? { ok: false, theorems: theoremsNow, message: `${missed.length} of ${theoremsNow.length} theorems are not proved: ${missed.slice(0, 3).map((t) => `${t.theorem} (${t.detail.replace(/^not proved: /, "")})`).join("; ")}.` }
-            : { ok: true, theorems: theoremsNow, remembered: result.remembered, ...(record ? { record: await m.prove.kernelRecord(taken.snapshot, k, { proofs, times }) } : {}) };
+        const missed = [];
+        for (const t of theoremsNow) if (t.status !== "proved") missed.push(t);
+        if (result.refusal) proved = { ok: false, theorems: theoremsNow, message: `The model could not be put to Lean's kernel: ${result.refusal}. This is a limit of this prover, not a verdict on the app.` };
+        else if (missed.length) {
+          const named = [];
+          for (const t of missed.slice(0, 3)) named.push(`${t.theorem} (${t.detail.replace(/^not proved: /, "")})`);
+          proved = { ok: false, theorems: theoremsNow, message: `${missed.length} of ${theoremsNow.length} theorems are not proved: ${named.join("; ")}.` };
+        } else {
+          proved = { ok: true, theorems: theoremsNow, remembered: result.remembered };
+          if (record) proved.record = await m.prove.kernelRecord(taken.snapshot, k, { proofs, times });
+        }
       }
     } catch (error) {
       return { code: EXIT.FAILED, summary, diagnostics: [...diagnostics, diagnostic({ code: error?.code ?? "kernel.unavailable", message: `Lean's kernel could not run here (${error?.message ?? error}). This says nothing about the app.` })], writes, modelFiles };
@@ -388,7 +401,13 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     summary.verdicts = m.verdict.counted(theorems);
     if (m.verdict.cutShort(theorems) > 0) summary.limitReached = m.verdict.cutShort(theorems);
     const few = summary.verdicts.proved <= 8;
-    summary.theorems = theorems.filter((t) => !t.skipped).filter((t) => few || !String(t.status).startsWith("proved")).map((t) => ({ theorem: t.theorem ?? t.name, ...m.hints.explained(t, { kept: kept !== null }) }));
+    const listed = [];
+    for (const t of theorems) {
+      if (t.skipped) continue;
+      if (!few && String(t.status).startsWith("proved")) continue;
+      listed.push({ theorem: t.theorem ?? t.name, ...m.hints.explained(t, { kept: kept !== null }) });
+    }
+    summary.theorems = listed;
     if (!few) summary.provedNotListed = summary.verdicts.proved;
     if (!kept && proved.remembered > 0) summary.theoremsRemembered = proved.remembered;
   }
@@ -400,7 +419,8 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
     summary.examples = { total: ran.total, run: ran.run, passed: ran.passed, branches: ran.branches };
     if (!(proved.ok && write)) {
       for (const v of ran.failed) {
-        const one = diagnostic({ code: "eval.vector", severity: proved.ok ? "warning" : "error", message: `Example ${v.index}, ${v.request}: the model states ${v.stated}, and its rules now answer ${v.answered ?? `nothing (${v.fault})`}`, remediation: "Correct the rule, or the example if the new answer is the one you mean." });
+        const answer = v.answered ?? `nothing (${v.fault})`;
+        const one = diagnostic({ code: "eval.vector", severity: proved.ok ? "warning" : "error", message: `Example ${v.index}, ${v.request}: the model states ${v.stated}, and its rules now answer ${answer}`, remediation: "Correct the rule, or the example if the new answer is the one you mean." });
         if (!proved.ok && one.severity === "error") exampleErrors.push(one); else diagnostics.push(one);
       }
     }
@@ -410,8 +430,14 @@ async function gate(job, m, { write, kernel, shown, record = false, out = {} }) 
   }
   const spent = out.proofTimes ?? {};
   const steps = { check: timings.lexleanSnapshot, examples: timings.examples, open: timings.kernelOpen, break: spent.break, find: spent.find, judge: spent.judge };
-  summary.times = Object.fromEntries(Object.entries(steps).filter(([, ms]) => ms !== undefined).map(([step, ms]) => [step, Math.round(ms)]));
-  if (spent.proofs) summary.proofs = Object.fromEntries(Object.entries(spent.proofs).map(([how, names]) => [how, names.size]));
+  const times = {};
+  for (const [step, ms] of Object.entries(steps)) if (ms !== undefined) times[step] = Math.round(ms);
+  summary.times = times;
+  if (spent.proofs) {
+    const proofs = {};
+    for (const [how, names] of Object.entries(spent.proofs)) proofs[how] = names.size;
+    summary.proofs = proofs;
+  }
   // Said on stderr, not in the report, whose members are prism-code's own (parity.test.mjs holds them to npx's).
   if (!kept && proved.remembered > 0) out.theoremsRemembered = { remembered: proved.remembered, of: theorems.length };
   if (ratchet.applies) {
@@ -599,17 +625,27 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
       try { for (const r of m.contract.parseRegister(acceptedText).accepted ?? []) if (typeof r.id === "string" && typeof r.key === "string") accepted.set(r.id, r.key); } catch { /* an unreadable file accepts nothing */ }
     }
     const rows = ids.map((r) => (accepted.has(r.id) ? { ...r, accepted: accepted.get(r.id) } : r));
-    const judgedRows = kept === null ? [] : rows.filter((r) => Array.isArray(r.theorems) && r.theorems.length).map((r) => m.facts.rowFacts(r, kept, statements).facts);
-    const count = (code) => (kept === null ? null : judgedRows.filter((f) => m.rules.status(f) === code).length);
-    const proved = kept === null ? null : new Set(kept.filter((t) => String(t.status ?? "proved").startsWith("proved")).map((t) => t.qualified ?? t.name));
+    const judgedRows = [];
+    if (kept !== null) for (const r of rows) if (Array.isArray(r.theorems) && r.theorems.length) judgedRows.push(m.facts.rowFacts(r, kept, statements).facts);
+    const count = (code) => {
+      if (kept === null) return null;
+      let n = 0;
+      for (const f of judgedRows) if (m.rules.status(f) === code) n += 1;
+      return n;
+    };
     const text = brief.renderBrief({ name, brief: read.brief, ids: rows, claims, kept, statements, defectsRun: job.defectsRun ?? null });
+    let guarantees = 0, refusals = 0, ruleOnly = 0;
+    for (const r of rows) if (r.failure) refusals += 1; else guarantees += 1;
+    if (kept !== null) for (const f of judgedRows) if (m.rules.status(f) !== 3 && m.rules.scope(f) === 1) ruleOnly += 1;
+    let defectsCaught = null;
+    if (job.defectsRun) { defectsCaught = 0; for (const r of job.defectsRun.results) if (r.caught) defectsCaught += 1; }
     const summary = {
       brief: "BRIEF.md", hasBrief: read.brief !== null,
-      guarantees: rows.filter((r) => !r.failure).length, refusals: rows.filter((r) => r.failure).length,
+      guarantees, refusals,
       proved: count(0), changed: count(1), notAccepted: count(2),
-      ruleOnly: kept === null ? null : judgedRows.filter((f) => m.rules.status(f) !== 3 && m.rules.scope(f) === 1).length,
+      ruleOnly: kept === null ? null : ruleOnly,
       limits: read.brief?.limits.length ?? 0, defects: read.brief?.defects.length ?? 0,
-      defectsCaught: job.defectsRun ? job.defectsRun.results.filter((r) => r.caught).length : null,
+      defectsCaught,
       ...(job.print ? { text } : {}),
     };
     return done(read.diagnostics.length ? EXIT.FAILED : EXIT.OK, summary, read.diagnostics, { writes: job.print ? [] : [["BRIEF.md", new TextEncoder().encode(text)]] });
@@ -630,7 +666,11 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
       const checked = await gate(at, m, { write: false, kernel, shown, record: false, out: {} });
       const evaluated = await evalJob({ ...at, vectors: true, requests: [] }, m, { admitted: admitted.module, lexlean, done: (code, summary, diagnostics) => ({ code, summary, diagnostics }) });
       // As prism-code's saidOf: a warning judges nothing, so it catches no defect, and neither does a form the prover does not cover.
-      return { said: new Set(checked.diagnostics.filter((x) => x.severity !== "warning" && x.code !== "proof.not-judged" && !String(x.code).startsWith("brief.")).map(named)), differ: new Set(evaluated.diagnostics.filter((x) => x.code === "eval.vector").map((x) => x.message)) };
+      const said = new Set();
+      for (const x of checked.diagnostics) if (x.severity !== "warning" && x.code !== "proof.not-judged" && !String(x.code).startsWith("brief.")) said.add(named(x));
+      const differ = new Set();
+      for (const x of evaluated.diagnostics) if (x.code === "eval.vector") differ.add(x.message);
+      return { said, differ };
     };
     const baseline = await judged(files);
     const results = [];
@@ -728,7 +768,11 @@ export async function runJob(job, { mount, load = null, say = () => {}, warm = n
   // What the gate remembered, the record has the kernel judge again: the build says what it did last (model-cli.mjs).
   if (built.ok && gated.proved?.record && summary.theoremsRemembered) {
     delete summary.theoremsRemembered;
-    if (summary.theorems) summary.theorems = (gated.theorems ?? []).filter((t) => !t.skipped).map((t) => ({ theorem: t.theorem ?? t.name, ...m.hints.explained({ ...t, remembered: false }, { kept: false }) }));
+    if (summary.theorems) {
+      const listed = [];
+      for (const t of gated.theorems ?? []) if (!t.skipped) listed.push({ theorem: t.theorem ?? t.name, ...m.hints.explained({ ...t, remembered: false }, { kept: false }) });
+      summary.theorems = listed;
+    }
   }
   if (job.command === "build") summary.guarantees = guaranteesOf(job, m, gated);
   // What a first open downloads, by part (prism-code build's `weight`), from the bytes before they are handed over.
@@ -752,10 +796,15 @@ function guaranteesOf(job, m, gated) {
   const kept = (gated.judgedTheorems ?? []).map((t) => ({ ...t, qualified: t.qualified ?? (prefix && t.name?.startsWith(`${prefix}.`) ? t.name.slice(prefix.length + 1) : t.name ?? t.theorem) }));
   if (!kept.length || !gated.taken?.snapshot) return null;
   const statements = m.facts.statementsOf(gated.taken.snapshot);
-  const withAccepted = rows.map((r) => (accepted.has(r.id) ? { ...r, accepted: accepted.get(r.id) } : r));
-  const judged = withAccepted.filter((r) => Array.isArray(r.theorems) && r.theorems.length).map((r) => m.facts.rowFacts(r, kept, statements).facts);
-  const count = (code) => judged.filter((f) => m.rules.status(f) === code).length;
-  return { accepted: count(0), changed: count(1), notAccepted: count(2), ruleOnly: judged.filter((f) => m.rules.status(f) !== 3 && m.rules.scope(f) === 1).length };
+  const judged = [];
+  for (const r of rows) {
+    const row = accepted.has(r.id) ? { ...r, accepted: accepted.get(r.id) } : r;
+    if (Array.isArray(row.theorems) && row.theorems.length) judged.push(m.facts.rowFacts(row, kept, statements).facts);
+  }
+  const count = (code) => { let n = 0; for (const f of judged) if (m.rules.status(f) === code) n += 1; return n; };
+  let ruleOnly = 0;
+  for (const f of judged) if (m.rules.status(f) !== 3 && m.rules.scope(f) === 1) ruleOnly += 1;
+  return { accepted: count(0), changed: count(1), notAccepted: count(2), ruleOnly };
 }
 
 /**

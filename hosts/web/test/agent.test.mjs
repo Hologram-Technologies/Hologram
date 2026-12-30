@@ -400,7 +400,7 @@ test("one step writes what is kept: every other writer of a person's files is na
     "agents-roster.mjs": 4, // a custom agent the person wrote in Customize
     "space.mjs": 3, "holospace.mjs": 1, // a project begun, pulled or opened
     "prism-shell.mjs": 4, "wasi.mjs": 2, "dev.mjs": 1, // what the person runs in their own terminal
-    "toolchain.mjs": 6, "toolchain-init.mjs": 4, // prism-code's own output, in the project it is run in
+    "toolchain.mjs": 6, "toolchain-init.mjs": 5, // prism-code's own output, in the project it is run in: the skill once, and the pointer Claude Code reads
   };
   const count = async (pattern) => {
     const found = {};
