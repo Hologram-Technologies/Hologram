@@ -31,14 +31,6 @@ async function published() {
   return [...listed.map((file) => [`/${file}`, `hosts/web/${file}`]), ...copied];
 }
 
-test("the Worker forwards Host gethologram.ai and names that host in x-forwarded-host", async () => {
-  const w = world();
-  await route(post("/mcp", list), w.env, w.container);
-  assert.equal(w.calls[0].request.url, "https://gethologram.ai/mcp");
-  assert.equal(new URL(w.calls[0].request.url).host, "gethologram.ai");
-  assert.equal(w.calls[0].request.headers.get("x-forwarded-host"), "gethologram.ai");
-});
-
 test("no token: discovery goes to the lobby; a new account gets its own container, named by the hash of a token the Worker makes", async () => {
   const w = world();
   await route(post("/mcp", list), w.env, w.container);

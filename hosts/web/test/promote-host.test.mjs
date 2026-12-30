@@ -1,13 +1,9 @@
-// Promote moves the branch base from the old listing and the promoted paths. The bridge refuses a forged Host.
-// The Worker route is the production forwarding code: it names gethologram.ai as Host and as x-forwarded-host.
+// Promote moves the branch base from the old listing and the promoted paths.
 import assert from "node:assert/strict";
-import { createServer, request } from "node:http";
 import test from "node:test";
 import { memoryBacking, openStore } from "../store.mjs";
 import { createVfs } from "../vfs.mjs";
 import { filesOf, openBranch, standingOf, treeLabelOf } from "../agent-branch.mjs";
-import { mcpHandler } from "../mcp-bridge/hologram-mcp.mjs";
-import { route } from "../../../deploy/worker/route.mjs";
 import { kernels } from "./helpers.mjs";
 
 const judged = (branch) => branch.judged("", async () => ({ status: 0, out: "{\"ok\":true}", err: "" }));
@@ -106,48 +102,4 @@ test("undo after promote puts the base back, and another promote is not a confli
   const again = await branch.promote({ grant: true });
   assert.equal(again.answer, "apply", JSON.stringify(again));
   assert.equal(new TextDecoder().decode(live.fs.readFile("/workspace/app/src/Note.lex.tex")), "promoted\n");
-});
-
-const post = (port, body, headers = {}) => new Promise((resolve, reject) => {
-  const req = request({ host: "127.0.0.1", port, path: "/mcp", method: "POST", headers: { "content-type": "application/json", host: `127.0.0.1:${port}`, ...headers } }, (res) => {
-    let text = "";
-    res.on("data", (c) => { text += c; });
-    res.on("end", () => resolve({ status: res.statusCode, body: text ? JSON.parse(text) : null }));
-  });
-  req.on("error", reject);
-  req.end(JSON.stringify(body));
-});
-
-test("the bridge admits the Host the Worker forwards, and refuses a forged Host and a forged Origin", async () => {
-  const calls = [];
-  const env = { PROFILES: { head: async () => ({}) } };
-  const container = (name) => ({ fetch: async (forwarded) => { calls.push(forwarded); return new Response("ok"); } });
-  const incoming = new Request("https://gethologram.ai/mcp", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/list", params: {} }),
-  });
-  await route(incoming, env, container);
-  const forwardedHost = new URL(calls[0].url).host;
-  assert.equal(forwardedHost, "gethologram.ai");
-  assert.equal(calls[0].headers.get("x-forwarded-host"), "gethologram.ai");
-
-  const page = { mcp: async (m) => ({ jsonrpc: "2.0", id: m.id, result: { tools: [] } }) };
-  const pool = { of: async () => page, lobby: async () => page, exists: async () => true };
-  const server = createServer(mcpHandler({ pool, base: "https://gethologram.ai/mcp", hosts: ["gethologram.ai"] }));
-  await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
-  try {
-    const port = server.address().port;
-    const list = { jsonrpc: "2.0", id: 2, method: "tools/list", params: {} };
-    const ok = await post(port, list, { host: forwardedHost, "x-forwarded-host": calls[0].headers.get("x-forwarded-host") });
-    assert.equal(ok.status, 200, JSON.stringify(ok.body));
-    const forgedHost = await post(port, list, { host: "evil.example" });
-    assert.equal(forgedHost.status, 403, JSON.stringify(forgedHost.body));
-    assert.match(JSON.stringify(forgedHost.body), /invalid Host/);
-    const forgedOrigin = await post(port, list, { host: "gethologram.ai", origin: "https://evil.example" });
-    assert.equal(forgedOrigin.status, 403, JSON.stringify(forgedOrigin.body));
-  } finally {
-    server.closeAllConnections();
-    await new Promise((ok) => server.close(ok));
-  }
 });

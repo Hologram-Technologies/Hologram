@@ -102,10 +102,12 @@ export async function openBranch({ kernels, store, live, session, root = "/works
   const vfs = createVfs();
   vfs.restore(live.snapshot());
   const base = treeLabelOf(filesOf(live, root), known);
-  const held = base;
   const repository = `agent/${session}`;
   const points = [];
   let projects = null;
+  const keepBase = (listing) => {
+    Object.assign(base, { listing, label: labelOf(enc.encode(canonical(listing))) });
+  };
 
   const full = (path) => {
     const base = root.replace(/\/$/, "");
@@ -310,7 +312,7 @@ export async function openBranch({ kernels, store, live, session, root = "/works
       if (change.to === null) delete listing[change.path];
       else listing[change.path] = change.to;
     }
-    Object.assign(base, { listing, label: labelOf(enc.encode(canonical(listing))) });
+    keepBase(listing);
     return { answer, changes, undo };
   }
 
@@ -344,12 +346,12 @@ export async function openBranch({ kernels, store, live, session, root = "/works
       if (path in record.files) listing[path] = record.files[path];
       else delete listing[path];
     }
-    Object.assign(base, { listing, label: labelOf(enc.encode(canonical(listing))) });
+    keepBase(listing);
     return { answer: "apply", restored: writes.filter(([, bytes]) => bytes !== null).length };
   }
 
   return Object.freeze({
-    vfs, get base() { return held.label; }, repository,
+    vfs, get base() { return base.label; }, repository,
     write: (path, bytes, { expect, principal } = {}) => change("write", path, bytes, expect, principal),
     remove: (path, { expect, principal } = {}) => change("remove", path, null, expect, principal),
     checkpoint, restore, giveBack, standing, diff, judged, keep, promote, undoPromote,
