@@ -171,9 +171,10 @@ jobs:
             (cd "$installed_dir" && "$GITHUB_WORKSPACE/$installer" --appimage-extract >/dev/null)
             installed=$installed_dir/squashfs-root
           elif [ "${{ matrix.os }}" = windows ]; then
-            "$installer" /S
+            timeout 180 "$installer" /S
             installed="$LOCALAPPDATA/Hologram"
             bin="$LOCALAPPDATA/Hologram/hologram-desktop.exe"
+            test -f "$bin"
           else
             mnt=$(mktemp -d)
             hdiutil attach -nobrowse -mountpoint "$mnt" "$installer"
@@ -189,9 +190,20 @@ jobs:
         timeout-minutes: 40
         env:
           RUNS: ${{ needs.plan.outputs.runs }}
+          BIN: ${{ steps.bins.outputs.bin }}
+          INSTALLER: ${{ steps.bins.outputs.installer }}
+          INSTALLED: ${{ steps.bins.outputs.installed }}
         run: |
-          cmd="node tools/bench/test/desktop-app.mjs --out desktop-bench-${{ matrix.os }}.json --runs $RUNS --binary '${{ steps.bins.outputs.bin }}' --installer '${{ steps.bins.outputs.installer }}' --installed '${{ steps.bins.outputs.installed }}' --commit '$GITHUB_SHA'"
-          if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a $cmd; else eval $cmd; fi
+          set -euo pipefail
+          test -f "$BIN"
+          if [ "${{ matrix.os }}" = linux ]; then
+            file "$BIN"
+            ldd "$BIN" | tee /tmp/ldd.txt
+            ! grep -q "not found" /tmp/ldd.txt
+            xvfb-run -a node tools/bench/test/desktop-app.mjs --out desktop-bench-${{ matrix.os }}.json --runs "$RUNS" --binary "$BIN" --installer "$INSTALLER" --installed "$INSTALLED" --commit "$GITHUB_SHA"
+          else
+            node tools/bench/test/desktop-app.mjs --out desktop-bench-${{ matrix.os }}.json --runs "$RUNS" --binary "$BIN" --installer "$INSTALLER" --installed "$INSTALLED" --commit "$GITHUB_SHA"
+          fi
       - name: Summary
         if: always()
         run: |
@@ -272,7 +284,11 @@ jobs:
           (cd hosts/desktop/src-tauri && ~/.tauri-cli/bin/cargo-tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked)
           mkdir -p "$RUNNER_TEMP/head"
           cp -R hosts/desktop/src-tauri/target/${{ matrix.target }}/release/bundle "$RUNNER_TEMP/head/"
-          cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop* "$RUNNER_TEMP/head/" || true
+          if [ -f hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop.exe ]; then
+            cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop.exe "$RUNNER_TEMP/head/"
+          else
+            cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop "$RUNNER_TEMP/head/"
+          fi
       - name: Build base
         env:
           BASE: ${{ github.event.pull_request.base.sha || github.sha }}
@@ -288,7 +304,11 @@ jobs:
           (cd hosts/desktop/src-tauri && ~/.tauri-cli/bin/cargo-tauri build --target ${{ matrix.target }} --bundles ${{ matrix.bundles }} -- --locked)
           mkdir -p "$RUNNER_TEMP/base"
           cp -R hosts/desktop/src-tauri/target/${{ matrix.target }}/release/bundle "$RUNNER_TEMP/base/"
-          cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop* "$RUNNER_TEMP/base/" || true
+          if [ -f hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop.exe ]; then
+            cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop.exe "$RUNNER_TEMP/base/"
+          else
+            cp hosts/desktop/src-tauri/target/${{ matrix.target }}/release/hologram-desktop "$RUNNER_TEMP/base/"
+          fi
       - name: Install both and compare, alternating
         timeout-minutes: 45
         env:
@@ -300,31 +320,35 @@ jobs:
             local side=$1 root=$2
             local installer bin installed
             installer=$(find "$root/bundle" -type f \( -name '*.exe' -o -name '*.dmg' -o -name '*.AppImage' \) | head -1)
-            bin=$(find "$root" -maxdepth 1 -type f -name 'hologram-desktop*' | head -1)
+            if [ -f "$root/hologram-desktop.exe" ]; then bin="$root/hologram-desktop.exe"; else bin="$root/hologram-desktop"; fi
             if [ "${{ matrix.os }}" = linux ]; then
               chmod +x "$installer" "$bin"
               installed=$(mktemp -d)
               (cd "$installed" && "$installer" --appimage-extract >/dev/null)
               installed=$installed/squashfs-root
+              file "$bin"
+              ldd "$bin" | tee "/tmp/ldd-$side.txt"
+              ! grep -q "not found" "/tmp/ldd-$side.txt"
             elif [ "${{ matrix.os }}" = windows ]; then
               installed="$RUNNER_TEMP/install-$side"
               "$installer" /S "/D=$installed"
               bin="$installed/hologram-desktop.exe"
             else
               mnt=$(mktemp -d)
-              hdiutil attach -nobrowse -mountpoint "$mnt" "$installer"
+              hdiutil attach -nobrowse -mountpoint "$mnt" "$installer" >/dev/null
               installed=$(mktemp -d)
               cp -R "$mnt/"*.app "$installed/"
-              hdiutil detach "$mnt"
+              hdiutil detach "$mnt" >/dev/null
               installed=$(echo "$installed"/*.app)
               bin="$installed/Contents/MacOS/hologram-desktop"
             fi
+            test -f "$bin"
             echo "$bin|$installer|$installed"
           }
           IFS='|' read -r base_bin base_inst base_installed <<< "$(prep base "$RUNNER_TEMP/base")"
           IFS='|' read -r head_bin head_inst head_installed <<< "$(prep head "$RUNNER_TEMP/head")"
-          cmd="node tools/bench/test/desktop-compare.mjs --runs $RUNS --base-bin '$base_bin' --head-bin '$head_bin' --base-installer '$base_inst' --head-installer '$head_inst' --base-installed '$base_installed' --head-installed '$head_installed' --base-commit '$BASE' --head-commit '$GITHUB_SHA' --out-base compare-base-${{ matrix.os }}.json --out-head compare-head-${{ matrix.os }}.json --out-gate gate-${{ matrix.os }}.json --identical --out-noise noise-${{ matrix.os }}.json"
-          if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a bash -lc "$cmd"; else eval "$cmd"; fi
+          compare=(node tools/bench/test/desktop-compare.mjs --runs "$RUNS" --base-bin "$base_bin" --head-bin "$head_bin" --base-installer "$base_inst" --head-installer "$head_inst" --base-installed "$base_installed" --head-installed "$head_installed" --base-commit "$BASE" --head-commit "$GITHUB_SHA" --out-base compare-base-${{ matrix.os }}.json --out-head compare-head-${{ matrix.os }}.json --out-gate gate-${{ matrix.os }}.json --identical --out-noise noise-${{ matrix.os }}.json)
+          if [ "${{ matrix.os }}" = linux ]; then xvfb-run -a "${compare[@]}"; else "${compare[@]}"; fi
       - name: Planted size increase and planted slowdown must fail
         if: matrix.os == 'linux'
         run: |

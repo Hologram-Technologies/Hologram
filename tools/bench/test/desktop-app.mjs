@@ -226,7 +226,8 @@ async function once({ cold, binary: bin = binary }) {
   const marker = join(dir, "loaded");
   const shot = join(dir, "frame.png");
   const started = performance.now();
-  const child = spawn(bin, [], { env: { ...process.env, HOLOGRAM_BENCH: marker }, stdio: "ignore", detached: platform() !== "win32" });
+  const abs = resolve(bin);
+  const child = spawn(abs, [], { env: { ...process.env, HOLOGRAM_BENCH: marker }, stdio: ["ignore", "ignore", "inherit"], detached: platform() !== "win32" });
   let first_window_ms = null, first_paint_ms = null, paint_method = "screenshot of the display once the Hologram window is visible";
   try {
     while (!existsSync(marker)) {
