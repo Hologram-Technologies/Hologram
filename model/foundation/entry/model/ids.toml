@@ -57,3 +57,9 @@ id = "AE-04"
 level = "open"
 suite = "entry"
 statement = "The two sites' front pages are the model's answers. Each committed page is compared with its answer byte for byte. The rest of a page's text, with the scripts inside it, is carried by the model as text: nothing is proved about it"
+
+[[id]]
+id = "AE-05"
+level = "open"
+suite = "entry"
+statement = "gethologram.ai's sitemap.xml and 404.html are the model's answers. Each build replays those two paths. The sitemap names the home page, agent.html, llms.txt and mcp.json, and no project page. None of this is a theorem: this prover does not cover equality over bytes"

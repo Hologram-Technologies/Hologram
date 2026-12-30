@@ -28,3 +28,10 @@ Feature: entry
     Given the model in app/src/Sites.lex.tex
     When pages.yml asks the built holo for each page
     Then the committed page is that answer, byte for byte, or the run is refused
+
+  @AE-05 @open
+  Scenario: gethologram.ai's sitemap.xml and 404.html are the model's answers. Each build replays those two paths. The sitemap names the home page, agent.html, llms.txt and mcp.json, and no project page. None of this is a theorem: this prover does not cover equality over bytes
+    Given the model in app/src/HologramEntry.lex.tex and the acceptance vectors in app/src/App.lex.tex
+    When prism-code build replays the sitemap and 404 vectors
+    Then each answer is the bytes the vector states
+    And this is replay, not proof: how a browser or a crawler reads the files is not shown

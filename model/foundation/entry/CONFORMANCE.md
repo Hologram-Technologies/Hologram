@@ -24,6 +24,7 @@ The three honesty levels (R2):
 | `AE-02` | `open` | The launch page and the stores file are the model's answers, the page's text is fixed by the model's fourteen lines and by nothing else, and each build replays two new vectors: the stores path answers its 32 bytes, and the request `scan hologram/telegram.html`, which is not a path the entry lists, answers `none`: the model's own search of the page for twenty listed strings. The page itself has no vector and is not replayed. None of this is a theorem: this prover does not cover equality over bytes |  |
 | `AE-03` | `build` | gethologram.ai and holohub.io draw one mark: each front page takes its circles from the model's one list of dots, and only whether a circle carries its size's class differs | `EntryProofs.holohubDrawsTheOneMark`, `EntryProofs.hologramDrawsTheOneMark` |
 | `AE-04` | `open` | The two sites' front pages are the model's answers. Each committed page is compared with its answer byte for byte. The rest of a page's text, with the scripts inside it, is carried by the model as text: nothing is proved about it |  |
+| `AE-05` | `open` | gethologram.ai's sitemap.xml and 404.html are the model's answers. Each build replays those two paths. The sitemap names the home page, agent.html, llms.txt and mcp.json, and no project page. None of this is a theorem: this prover does not cover equality over bytes |  |
 
 ## Cited authorities
 
