@@ -49,7 +49,7 @@ fn open() -> NativeMachine {
 
 fn run(m: &mut NativeMachine, cmd: &str) -> (i32, String) {
     let out = m
-        .run_cmd(cmd, "", Duration::from_secs(120))
+        .run(Window::Own, cmd, "", Duration::from_secs(120))
         .unwrap_or_else(|e| panic!("run: {e}"));
     (
         out.exit_code,
