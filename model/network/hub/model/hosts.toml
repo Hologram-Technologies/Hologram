@@ -586,6 +586,33 @@ kept = "HostGateAnswers.every_request_is_answered_at_listed_numbers"
 rule = "HostGate.judge"
 
 [[host]]
+file = "hosts/web/promote-base.answers"
+generated = true
+kappa = "blake3:4a0fcd2240898d9fe598ee24a9c53b607202e4ecdb4600d987745390afb73355"
+from = "model/network/browser/app/src/PromoteBaseAnswers.lex.tex"
+theorem = "PromoteBaseAnswers.the_file_is_every_answer"
+kept = "PromoteBaseAnswers.every_move_is_answered_at_listed_numbers"
+rule = "PromoteBase.moveBase"
+
+[[host]]
+file = "hosts/web/write-guard.answers"
+generated = true
+kappa = "blake3:538a24ca2ad9a055d98b9204f6fdebf26f9b40c46e49de40a97c611c7271b03c"
+from = "model/network/browser/app/src/WriteGuardAnswers.lex.tex"
+theorem = "WriteGuardAnswers.the_file_is_every_answer"
+kept = "WriteGuardAnswers.every_write_is_answered_at_listed_numbers"
+rule = "PromoteBase.writeAllowed"
+
+[[host]]
+file = "hosts/web/reset-projects.answers"
+generated = true
+kappa = "blake3:afcf7ab3e64460a03e73d1944e38fd4db1a1ca025d3970cdb42c7589dfbb2d66"
+from = "model/network/browser/app/src/ResetProjectsAnswers.lex.tex"
+theorem = "ResetProjectsAnswers.the_file_is_every_answer"
+kept = "ResetProjectsAnswers.every_reset_is_answered_at_listed_numbers"
+rule = "PromoteBase.resetsProjects"
+
+[[host]]
 file = "tools/hub/hosts.py"
 branches = 163
 lines = 652

@@ -11,7 +11,7 @@
 // Its frames carry `tiles` (the bytes of tiles not sent before) and `audio` (the sound of the steps taken).
 import { RUNTIME } from "./lib/ts-runtime.mjs";
 import { kappa } from "../vendor/prism-code-0.11.14/src/blake3.mjs";
-import { recordAddress, canonical } from "./lib/kappa.mjs";
+import { recordAddress, canonical } from "../kappa.mjs";
 import { sender } from "./lib/stream.mjs";
 import { piece, hold, stats } from "./lib/pieces.mjs";
 import { machine } from "./lib/machine.mjs";
