@@ -15,6 +15,9 @@ into the product, and nothing in the product reads these rules. The design is [.
   every act, apps as trees of blocks, and questions to stand-in models.
 - `stress-result-3-engine-rules-2026-12-30.json`: the third form: all of it again after a question to a model on another
   PC was made to need a yes, a model with no licence was refused, and a question's name was given five facts.
+- `stress-result-4-one-count-2026-12-30.json`: the fourth form: every judgement through the drawing's one count for Read,
+  Write and Own, compared with this model's table of 256 answers before each window starts; and kept answers switched
+  off for Read by a room's owner.
 
 ## Where it stands
 
