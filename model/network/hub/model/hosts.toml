@@ -568,9 +568,18 @@ kept = "MirrorDrawAnswers.every_attr_is_answered_at_listed_numbers"
 rule = "MirrorDraw.keepAttr"
 
 [[host]]
+file = "hosts/web/host-gate.answers"
+generated = true
+kappa = "blake3:f741e603d8c0a761d6614ffe2bc99462d7aa58ed6bf77567a28ceff0803a3af6"
+from = "model/network/browser/app/src/HostGateAnswers.lex.tex"
+theorem = "HostGateAnswers.the_file_is_every_answer"
+kept = "HostGateAnswers.every_request_is_answered_at_listed_numbers"
+rule = "HostGate.judge"
+
+[[host]]
 file = "tools/hub/hosts.py"
-branches = 179
-lines = 477
+branches = 163
+lines = 652
 class = "ci"
 needs = ["text-parsing", "crypto-hash", "io-files"]
 why = "This gate: counts host branches. Outside code is moved, not new, when its bytes were at the base and no base path still holds them: a rename passes, a second copy does not."

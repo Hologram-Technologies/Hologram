@@ -19,7 +19,7 @@ A project is a folder under `model/` with its model in LexLean, a language whose
 | The main README, Security or this page | `model/foundation/brand/app/src/Readme.lex.tex`, then print the page as shown below | The page |
 | The `Home`, `Skill` or `SurfaceKit` folder of a project | The same folder in `model/network/hub/app/src` | The copy that `tools/place.mjs` puts in the project |
 | Another document | The document | |
-| Hand-written code | Open an issue first. New behaviour goes into a model, not here; what is here may only shrink ([rule G1](../GOVERNANCE.md#g1-hologram-is-written-in-lexlean)) | |
+| Hand-written code | Do not add any. New behaviour starts in the LexLean model; running code is generated from it. What is here may only fall ([rule G1](../GOVERNANCE.md#g1-hologram-is-written-in-lexlean)) | |
 
 [AGENTS.md](../AGENTS.md) has the full rules.
 
