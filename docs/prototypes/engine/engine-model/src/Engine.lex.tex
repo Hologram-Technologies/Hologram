@@ -1229,122 +1229,274 @@ definition{
 }
 
 definition{
-  name: pick,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
+  name: lowerName,
+  parameters: [],
   result: Nat,
-  body: (if (needed <=? score) then (if (needed <=? score2) then (if ((0 <? here) && (here2 =? 0)) then (alreadyHere) else (if ((here =? 0) && (0 <? here2)) then (notPicked) else (if (size <? size2) then (smaller) else (notPicked)))) else (meetsTheNeed)) else (if (needed <=? score2) then (notPicked) else (if (score2 <? score) then (scoresHigher) else (notPicked)))),
+  body: 5,
+  axioms: []
+}
+
+definition{
+  name: pick,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  result: Nat,
+  body: (if (needed <=? score) then (if (needed <=? score2) then (if ((0 <? here) && (here2 =? 0)) then (alreadyHere) else (if ((here =? 0) && (0 <? here2)) then (notPicked) else (if (size <? size2) then (smaller) else (if (size2 <? size) then (notPicked) else (if (name <? name2) then (lowerName) else (notPicked)))))) else (meetsTheNeed)) else (if (needed <=? score2) then (notPicked) else (if (score2 <? score) then (scoresHigher) else (if (score <? score2) then (notPicked) else (if (name <? name2) then (lowerName) else (notPicked)))))),
   axioms: []
 }
 
 definition{
   name: breaksNeverBothPicked,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
   result: Bool,
-  body: ((0 <? (pick needed score here size score2 here2 size2)) && (0 <? (pick needed score2 here2 size2 score here size))),
+  body: ((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score here size name))),
   axioms: []
 }
 
 theorem{
   name: neverBothPicked,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
-  statement: ((breaksNeverBothPicked needed score here size score2 here2 size2) = false),
-  proof: linear_arithmetic{definitions: [alreadyHere, breaksNeverBothPicked, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  statement: ((breaksNeverBothPicked needed score here size name score2 here2 size2 name2) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksNeverBothPicked, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOfTwoDifferentModelsOneIsPicked,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  result: Bool,
+  body: ((not (name =? name2)) && ((not (0 <? (pick needed score here size name score2 here2 size2 name2))) && (not (0 <? (pick needed score2 here2 size2 name2 score here size name))))),
+  axioms: []
+}
+
+theorem{
+  name: ofTwoDifferentModelsOneIsPicked,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  statement: ((breaksOfTwoDifferentModelsOneIsPicked needed score here size name score2 here2 size2 name2) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOfTwoDifferentModelsOneIsPicked, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksOneThatMeetsTheNeedIsNeverPassedOver,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
   result: Bool,
-  body: (((needed <=? score) && (score2 <? needed)) && (not (0 <? (pick needed score here size score2 here2 size2)))),
+  body: (((needed <=? score) && (score2 <? needed)) && (not (0 <? (pick needed score here size name score2 here2 size2 name2)))),
   axioms: []
 }
 
 theorem{
   name: oneThatMeetsTheNeedIsNeverPassedOver,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
-  statement: ((breaksOneThatMeetsTheNeedIsNeverPassedOver needed score here size score2 here2 size2) = false),
-  proof: linear_arithmetic{definitions: [alreadyHere, breaksOneThatMeetsTheNeedIsNeverPassedOver, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  statement: ((breaksOneThatMeetsTheNeedIsNeverPassedOver needed score here size name score2 here2 size2 name2) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOneThatMeetsTheNeedIsNeverPassedOver, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksNeverPickedBelowTheNeedOverOneThatMeetsIt,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
   result: Bool,
-  body: (((score <? needed) && (needed <=? score2)) && (0 <? (pick needed score here size score2 here2 size2))),
+  body: (((score <? needed) && (needed <=? score2)) && (0 <? (pick needed score here size name score2 here2 size2 name2))),
   axioms: []
 }
 
 theorem{
   name: neverPickedBelowTheNeedOverOneThatMeetsIt,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
-  statement: ((breaksNeverPickedBelowTheNeedOverOneThatMeetsIt needed score here size score2 here2 size2) = false),
-  proof: linear_arithmetic{definitions: [alreadyHere, breaksNeverPickedBelowTheNeedOverOneThatMeetsIt, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  statement: ((breaksNeverPickedBelowTheNeedOverOneThatMeetsIt needed score here size name score2 here2 size2 name2) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksNeverPickedBelowTheNeedOverOneThatMeetsIt, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksAmongGoodOnesNothingIsFetched,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
   result: Bool,
-  body: ((((needed <=? score) && (needed <=? score2)) && ((0 <? here) && (here2 =? 0))) && (not ((pick needed score here size score2 here2 size2) =? (alreadyHere)))),
+  body: ((((needed <=? score) && (needed <=? score2)) && ((0 <? here) && (here2 =? 0))) && (not ((pick needed score here size name score2 here2 size2 name2) =? (alreadyHere)))),
   axioms: []
 }
 
 theorem{
   name: amongGoodOnesNothingIsFetched,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
-  statement: ((breaksAmongGoodOnesNothingIsFetched needed score here size score2 here2 size2) = false),
-  proof: linear_arithmetic{definitions: [alreadyHere, breaksAmongGoodOnesNothingIsFetched, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  statement: ((breaksAmongGoodOnesNothingIsFetched needed score here size name score2 here2 size2 name2) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksAmongGoodOnesNothingIsFetched, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksAmongGoodOnesOneToFetchNeverBeatsOneHere,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
   result: Bool,
-  body: ((((needed <=? score) && (needed <=? score2)) && ((here =? 0) && (0 <? here2))) && (0 <? (pick needed score here size score2 here2 size2))),
+  body: ((((needed <=? score) && (needed <=? score2)) && ((here =? 0) && (0 <? here2))) && (0 <? (pick needed score here size name score2 here2 size2 name2))),
   axioms: []
 }
 
 theorem{
   name: amongGoodOnesOneToFetchNeverBeatsOneHere,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
-  statement: ((breaksAmongGoodOnesOneToFetchNeverBeatsOneHere needed score here size score2 here2 size2) = false),
-  proof: linear_arithmetic{definitions: [alreadyHere, breaksAmongGoodOnesOneToFetchNeverBeatsOneHere, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  statement: ((breaksAmongGoodOnesOneToFetchNeverBeatsOneHere needed score here size name score2 here2 size2 name2) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksAmongGoodOnesOneToFetchNeverBeatsOneHere, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksBelowTheNeedALowerScoreIsNeverPicked,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
   result: Bool,
-  body: (((score <? needed) && (score <? score2)) && (0 <? (pick needed score here size score2 here2 size2))),
+  body: (((score <? needed) && (score <? score2)) && (0 <? (pick needed score here size name score2 here2 size2 name2))),
   axioms: []
 }
 
 theorem{
   name: belowTheNeedALowerScoreIsNeverPicked,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
-  statement: ((breaksBelowTheNeedALowerScoreIsNeverPicked needed score here size score2 here2 size2) = false),
-  proof: linear_arithmetic{definitions: [alreadyHere, breaksBelowTheNeedALowerScoreIsNeverPicked, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  statement: ((breaksBelowTheNeedALowerScoreIsNeverPicked needed score here size name score2 here2 size2 name2) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksBelowTheNeedALowerScoreIsNeverPicked, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
   name: breaksTheReasonGivenIsTheReason,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
   result: Bool,
-  body: ((((pick needed score here size score2 here2 size2) =? (meetsTheNeed)) && (needed <=? score2)) || ((((pick needed score here size score2 here2 size2) =? (alreadyHere)) && (here =? 0)) || ((((pick needed score here size score2 here2 size2) =? (smaller)) && (size2 <=? size)) || (((pick needed score here size score2 here2 size2) =? (scoresHigher)) && (score <=? score2))))),
+  body: ((((pick needed score here size name score2 here2 size2 name2) =? (meetsTheNeed)) && (needed <=? score2)) || ((((pick needed score here size name score2 here2 size2 name2) =? (alreadyHere)) && (here =? 0)) || ((((pick needed score here size name score2 here2 size2 name2) =? (smaller)) && (size2 <=? size)) || ((((pick needed score here size name score2 here2 size2 name2) =? (scoresHigher)) && (score <=? score2)) || (((pick needed score here size name score2 here2 size2 name2) =? (lowerName)) && (name2 <=? name)))))),
   axioms: []
 }
 
 theorem{
   name: theReasonGivenIsTheReason,
-  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, score2 : Nat, here2 : Nat, size2 : Nat],
-  statement: ((breaksTheReasonGivenIsTheReason needed score here size score2 here2 size2) = false),
-  proof: linear_arithmetic{definitions: [alreadyHere, breaksTheReasonGivenIsTheReason, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat],
+  statement: ((breaksTheReasonGivenIsTheReason needed score here size name score2 here2 size2 name2) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksTheReasonGivenIsTheReason, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOrderDoesNotMatterWhenAllMeetTheNeed,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  result: Bool,
+  body: ((((needed <=? score) && (needed <=? score2)) && (needed <=? score3)) && (((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score3 here3 size3 name3))) && (not (0 <? (pick needed score here size name score3 here3 size3 name3))))),
+  axioms: []
+}
+
+theorem{
+  name: orderDoesNotMatterWhenAllMeetTheNeed,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  statement: ((breaksOrderDoesNotMatterWhenAllMeetTheNeed needed score here size name score2 here2 size2 name2 score3 here3 size3 name3) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOrderDoesNotMatterWhenAllMeetTheNeed, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOrderDoesNotMatterWhenNoneMeetsTheNeed,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  result: Bool,
+  body: ((((score <? needed) && (score2 <? needed)) && (score3 <? needed)) && (((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score3 here3 size3 name3))) && (not (0 <? (pick needed score here size name score3 here3 size3 name3))))),
+  axioms: []
+}
+
+theorem{
+  name: orderDoesNotMatterWhenNoneMeetsTheNeed,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  statement: ((breaksOrderDoesNotMatterWhenNoneMeetsTheNeed needed score here size name score2 here2 size2 name2 score3 here3 size3 name3) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOrderDoesNotMatterWhenNoneMeetsTheNeed, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOrderDoesNotMatterWhenOnlyTheFirstFalls,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  result: Bool,
+  body: ((((score <? needed) && (needed <=? score2)) && (needed <=? score3)) && (((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score3 here3 size3 name3))) && (not (0 <? (pick needed score here size name score3 here3 size3 name3))))),
+  axioms: []
+}
+
+theorem{
+  name: orderDoesNotMatterWhenOnlyTheFirstFalls,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  statement: ((breaksOrderDoesNotMatterWhenOnlyTheFirstFalls needed score here size name score2 here2 size2 name2 score3 here3 size3 name3) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOrderDoesNotMatterWhenOnlyTheFirstFalls, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOrderDoesNotMatterWhenOnlyTheSecondFalls,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  result: Bool,
+  body: ((((needed <=? score) && (score2 <? needed)) && (needed <=? score3)) && (((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score3 here3 size3 name3))) && (not (0 <? (pick needed score here size name score3 here3 size3 name3))))),
+  axioms: []
+}
+
+theorem{
+  name: orderDoesNotMatterWhenOnlyTheSecondFalls,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  statement: ((breaksOrderDoesNotMatterWhenOnlyTheSecondFalls needed score here size name score2 here2 size2 name2 score3 here3 size3 name3) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOrderDoesNotMatterWhenOnlyTheSecondFalls, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOrderDoesNotMatterWhenOnlyTheThirdFalls,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  result: Bool,
+  body: ((((needed <=? score) && (needed <=? score2)) && (score3 <? needed)) && (((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score3 here3 size3 name3))) && (not (0 <? (pick needed score here size name score3 here3 size3 name3))))),
+  axioms: []
+}
+
+theorem{
+  name: orderDoesNotMatterWhenOnlyTheThirdFalls,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  statement: ((breaksOrderDoesNotMatterWhenOnlyTheThirdFalls needed score here size name score2 here2 size2 name2 score3 here3 size3 name3) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOrderDoesNotMatterWhenOnlyTheThirdFalls, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOrderDoesNotMatterWhenOnlyTheFirstMeets,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  result: Bool,
+  body: ((((needed <=? score) && (score2 <? needed)) && (score3 <? needed)) && (((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score3 here3 size3 name3))) && (not (0 <? (pick needed score here size name score3 here3 size3 name3))))),
+  axioms: []
+}
+
+theorem{
+  name: orderDoesNotMatterWhenOnlyTheFirstMeets,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  statement: ((breaksOrderDoesNotMatterWhenOnlyTheFirstMeets needed score here size name score2 here2 size2 name2 score3 here3 size3 name3) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOrderDoesNotMatterWhenOnlyTheFirstMeets, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOrderDoesNotMatterWhenOnlyTheSecondMeets,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  result: Bool,
+  body: ((((score <? needed) && (needed <=? score2)) && (score3 <? needed)) && (((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score3 here3 size3 name3))) && (not (0 <? (pick needed score here size name score3 here3 size3 name3))))),
+  axioms: []
+}
+
+theorem{
+  name: orderDoesNotMatterWhenOnlyTheSecondMeets,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  statement: ((breaksOrderDoesNotMatterWhenOnlyTheSecondMeets needed score here size name score2 here2 size2 name2 score3 here3 size3 name3) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOrderDoesNotMatterWhenOnlyTheSecondMeets, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOrderDoesNotMatterWhenOnlyTheThirdMeets,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  result: Bool,
+  body: ((((score <? needed) && (score2 <? needed)) && (needed <=? score3)) && (((0 <? (pick needed score here size name score2 here2 size2 name2)) && (0 <? (pick needed score2 here2 size2 name2 score3 here3 size3 name3))) && (not (0 <? (pick needed score here size name score3 here3 size3 name3))))),
+  axioms: []
+}
+
+theorem{
+  name: orderDoesNotMatterWhenOnlyTheThirdMeets,
+  parameters: [needed : Nat, score : Nat, here : Nat, size : Nat, name : Nat, score2 : Nat, here2 : Nat, size2 : Nat, name2 : Nat, score3 : Nat, here3 : Nat, size3 : Nat, name3 : Nat],
+  statement: ((breaksOrderDoesNotMatterWhenOnlyTheThirdMeets needed score here size name score2 here2 size2 name2 score3 here3 size3 name3) = false),
+  proof: linear_arithmetic{definitions: [alreadyHere, breaksOrderDoesNotMatterWhenOnlyTheThirdMeets, lowerName, meetsTheNeed, notPicked, pick, scoresHigher, smaller]},
   axioms: [Quot.sound, propext]
 }
 
@@ -1417,6 +1569,1022 @@ theorem{
   parameters: [skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
   statement: ((breaksEngineAskedWithoutAnyYes skill kept local network hosted yes) = false),
   proof: linear_arithmetic{definitions: [breaksEngineAskedWithoutAnyYes, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, engineIsAsked, route, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: treePieceUsed,
+  parameters: [equalsItsName : Nat, pathChecked : Nat],
+  result: Bool,
+  body: ((0 <? equalsItsName) && (0 <? pathChecked)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoPieceUsedThatDiffersFromItsName,
+  parameters: [equalsItsName : Nat, pathChecked : Nat],
+  result: Bool,
+  body: ((equalsItsName =? 0) && (treePieceUsed equalsItsName pathChecked)),
+  axioms: []
+}
+
+theorem{
+  name: noPieceUsedThatDiffersFromItsName,
+  parameters: [equalsItsName : Nat, pathChecked : Nat],
+  statement: ((breaksNoPieceUsedThatDiffersFromItsName equalsItsName pathChecked) = false),
+  proof: linear_arithmetic{definitions: [breaksNoPieceUsedThatDiffersFromItsName, treePieceUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoPieceUsedOutsideTheModelsTree,
+  parameters: [equalsItsName : Nat, pathChecked : Nat],
+  result: Bool,
+  body: ((pathChecked =? 0) && (treePieceUsed equalsItsName pathChecked)),
+  axioms: []
+}
+
+theorem{
+  name: noPieceUsedOutsideTheModelsTree,
+  parameters: [equalsItsName : Nat, pathChecked : Nat],
+  statement: ((breaksNoPieceUsedOutsideTheModelsTree equalsItsName pathChecked) = false),
+  proof: linear_arithmetic{definitions: [breaksNoPieceUsedOutsideTheModelsTree, treePieceUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksACheckedPieceNeedsNoWholeFile,
+  parameters: [equalsItsName : Nat, pathChecked : Nat],
+  result: Bool,
+  body: (((0 <? equalsItsName) && (0 <? pathChecked)) && (not (treePieceUsed equalsItsName pathChecked))),
+  axioms: []
+}
+
+theorem{
+  name: aCheckedPieceNeedsNoWholeFile,
+  parameters: [equalsItsName : Nat, pathChecked : Nat],
+  statement: ((breaksACheckedPieceNeedsNoWholeFile equalsItsName pathChecked) = false),
+  proof: linear_arithmetic{definitions: [breaksACheckedPieceNeedsNoWholeFile, treePieceUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mayWorkLayer,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  result: Bool,
+  body: ((layer =? worked) && (layer <? arrived)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoLayerWorkedBeforeItsPieces,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  result: Bool,
+  body: ((arrived <=? layer) && (mayWorkLayer layer worked arrived)),
+  axioms: []
+}
+
+theorem{
+  name: noLayerWorkedBeforeItsPieces,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  statement: ((breaksNoLayerWorkedBeforeItsPieces layer worked arrived) = false),
+  proof: linear_arithmetic{definitions: [breaksNoLayerWorkedBeforeItsPieces, mayWorkLayer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoLayerSkipped,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  result: Bool,
+  body: ((worked <? layer) && (mayWorkLayer layer worked arrived)),
+  axioms: []
+}
+
+theorem{
+  name: noLayerSkipped,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  statement: ((breaksNoLayerSkipped layer worked arrived) = false),
+  proof: linear_arithmetic{definitions: [breaksNoLayerSkipped, mayWorkLayer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoLayerWorkedTwice,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  result: Bool,
+  body: ((layer <? worked) && (mayWorkLayer layer worked arrived)),
+  axioms: []
+}
+
+theorem{
+  name: noLayerWorkedTwice,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  statement: ((breaksNoLayerWorkedTwice layer worked arrived) = false),
+  proof: linear_arithmetic{definitions: [breaksNoLayerWorkedTwice, mayWorkLayer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheNextLayerStartsAsSoonAsItIsHere,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  result: Bool,
+  body: (((layer =? worked) && (layer <? arrived)) && (not (mayWorkLayer layer worked arrived))),
+  axioms: []
+}
+
+theorem{
+  name: theNextLayerStartsAsSoonAsItIsHere,
+  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  statement: ((breaksTheNextLayerStartsAsSoonAsItIsHere layer worked arrived) = false),
+  proof: linear_arithmetic{definitions: [breaksTheNextLayerStartsAsSoonAsItIsHere, mayWorkLayer]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pieceAsked,
+  parameters: [here : Nat, wantedBy : Nat],
+  result: Bool,
+  body: (here =? 0),
+  axioms: []
+}
+
+definition{
+  name: breaksAPieceHereIsNeverAskedAgain,
+  parameters: [here : Nat, wantedBy : Nat],
+  result: Bool,
+  body: ((0 <? here) && (pieceAsked here wantedBy)),
+  axioms: []
+}
+
+theorem{
+  name: aPieceHereIsNeverAskedAgain,
+  parameters: [here : Nat, wantedBy : Nat],
+  statement: ((breaksAPieceHereIsNeverAskedAgain here wantedBy) = false),
+  proof: linear_arithmetic{definitions: [breaksAPieceHereIsNeverAskedAgain, pieceAsked]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWhoWantsAPieceDoesNotMatter,
+  parameters: [here : Nat, wantedBy : Nat, wantedBy2 : Nat],
+  result: Bool,
+  body: ((pieceAsked here wantedBy) && (not (pieceAsked here wantedBy2))),
+  axioms: []
+}
+
+theorem{
+  name: whoWantsAPieceDoesNotMatter,
+  parameters: [here : Nat, wantedBy : Nat, wantedBy2 : Nat],
+  statement: ((breaksWhoWantsAPieceDoesNotMatter here wantedBy wantedBy2) = false),
+  proof: linear_arithmetic{definitions: [breaksWhoWantsAPieceDoesNotMatter, pieceAsked]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: askedNext,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  result: Bool,
+  body: ((piece =? held) && (held <? total)),
+  axioms: []
+}
+
+definition{
+  name: breaksNeverResumesFromTheStart,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  result: Bool,
+  body: (((0 <? held) && (piece =? 0)) && (askedNext piece held total)),
+  axioms: []
+}
+
+theorem{
+  name: neverResumesFromTheStart,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  statement: ((breaksNeverResumesFromTheStart piece held total) = false),
+  proof: linear_arithmetic{definitions: [askedNext, breaksNeverResumesFromTheStart]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverAsksAPieceItHas,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  result: Bool,
+  body: ((piece <? held) && (askedNext piece held total)),
+  axioms: []
+}
+
+theorem{
+  name: neverAsksAPieceItHas,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  statement: ((breaksNeverAsksAPieceItHas piece held total) = false),
+  proof: linear_arithmetic{definitions: [askedNext, breaksNeverAsksAPieceItHas]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverAsksBeyondTheModel,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  result: Bool,
+  body: ((total <=? piece) && (askedNext piece held total)),
+  axioms: []
+}
+
+theorem{
+  name: neverAsksBeyondTheModel,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  statement: ((breaksNeverAsksBeyondTheModel piece held total) = false),
+  proof: linear_arithmetic{definitions: [askedNext, breaksNeverAsksBeyondTheModel]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheFirstMissingPieceIsAsked,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  result: Bool,
+  body: (((piece =? held) && (held <? total)) && (not (askedNext piece held total))),
+  axioms: []
+}
+
+theorem{
+  name: theFirstMissingPieceIsAsked,
+  parameters: [piece : Nat, held : Nat, total : Nat],
+  statement: ((breaksTheFirstMissingPieceIsAsked piece held total) = false),
+  proof: linear_arithmetic{definitions: [askedNext, breaksTheFirstMissingPieceIsAsked]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: answerPieceShown,
+  parameters: [mayRead : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((0 <? mayRead) && (0 <? equalsItsName)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoAnswerPieceWithoutTheRightToRead,
+  parameters: [mayRead : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((mayRead =? 0) && (answerPieceShown mayRead equalsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noAnswerPieceWithoutTheRightToRead,
+  parameters: [mayRead : Nat, equalsItsName : Nat],
+  statement: ((breaksNoAnswerPieceWithoutTheRightToRead mayRead equalsItsName) = false),
+  proof: linear_arithmetic{definitions: [answerPieceShown, breaksNoAnswerPieceWithoutTheRightToRead]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoAnswerPieceThatDiffersFromItsName,
+  parameters: [mayRead : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((equalsItsName =? 0) && (answerPieceShown mayRead equalsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noAnswerPieceThatDiffersFromItsName,
+  parameters: [mayRead : Nat, equalsItsName : Nat],
+  statement: ((breaksNoAnswerPieceThatDiffersFromItsName mayRead equalsItsName) = false),
+  proof: linear_arithmetic{definitions: [answerPieceShown, breaksNoAnswerPieceThatDiffersFromItsName]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: takenFrom,
+  parameters: [source : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: (0 <? equalsItsName),
+  axioms: []
+}
+
+definition{
+  name: breaksTheSourceDoesNotMatter,
+  parameters: [source : Nat, source2 : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((takenFrom source equalsItsName) && (not (takenFrom source2 equalsItsName))),
+  axioms: []
+}
+
+theorem{
+  name: theSourceDoesNotMatter,
+  parameters: [source : Nat, source2 : Nat, equalsItsName : Nat],
+  statement: ((breaksTheSourceDoesNotMatter source source2 equalsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksTheSourceDoesNotMatter, takenFrom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoSourceIsTrusted,
+  parameters: [source : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((equalsItsName =? 0) && (takenFrom source equalsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noSourceIsTrusted,
+  parameters: [source : Nat, equalsItsName : Nat],
+  statement: ((breaksNoSourceIsTrusted source equalsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoSourceIsTrusted, takenFrom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: recordUsed,
+  parameters: [signatureHolds : Nat, recordEqualsItsName : Nat],
+  result: Bool,
+  body: ((0 <? signatureHolds) && (0 <? recordEqualsItsName)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoRecordFromAnUnsignedIndex,
+  parameters: [signatureHolds : Nat, recordEqualsItsName : Nat],
+  result: Bool,
+  body: ((signatureHolds =? 0) && (recordUsed signatureHolds recordEqualsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noRecordFromAnUnsignedIndex,
+  parameters: [signatureHolds : Nat, recordEqualsItsName : Nat],
+  statement: ((breaksNoRecordFromAnUnsignedIndex signatureHolds recordEqualsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoRecordFromAnUnsignedIndex, recordUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoRecordThatDiffersFromItsName,
+  parameters: [signatureHolds : Nat, recordEqualsItsName : Nat],
+  result: Bool,
+  body: ((recordEqualsItsName =? 0) && (recordUsed signatureHolds recordEqualsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noRecordThatDiffersFromItsName,
+  parameters: [signatureHolds : Nat, recordEqualsItsName : Nat],
+  statement: ((breaksNoRecordThatDiffersFromItsName signatureHolds recordEqualsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoRecordThatDiffersFromItsName, recordUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: routeWithin,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Nat,
+  body: (if (0 <? onlyHere) then (route skill kept local network hosted 0) else (route skill kept local network hosted yes)),
+  axioms: []
+}
+
+definition{
+  name: breaksOnlyHereNeverUsesNetworkCompute,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((0 <? onlyHere) && ((routeWithin onlyHere skill kept local network hosted yes) =? (byNetworkCompute))),
+  axioms: []
+}
+
+theorem{
+  name: onlyHereNeverUsesNetworkCompute,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksOnlyHereNeverUsesNetworkCompute onlyHere skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksOnlyHereNeverUsesNetworkCompute, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, routeWithin, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOnlyHereNeverUsesAHostedModel,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((0 <? onlyHere) && ((routeWithin onlyHere skill kept local network hosted yes) =? (byHostedModel))),
+  axioms: []
+}
+
+theorem{
+  name: onlyHereNeverUsesAHostedModel,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksOnlyHereNeverUsesAHostedModel onlyHere skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksOnlyHereNeverUsesAHostedModel, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, routeWithin, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWithoutTheLimitTheRouteIsUnchanged,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((onlyHere =? 0) && (not ((routeWithin onlyHere skill kept local network hosted yes) =? (route skill kept local network hosted yes)))),
+  axioms: []
+}
+
+theorem{
+  name: withoutTheLimitTheRouteIsUnchanged,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksWithoutTheLimitTheRouteIsUnchanged onlyHere skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksWithoutTheLimitTheRouteIsUnchanged, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, routeWithin, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheLimitTakesNothingFromThisPC,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  result: Bool,
+  body: ((((0 <? onlyHere) && (skill =? 0)) && ((kept =? 0) && (0 <? local))) && (not ((routeWithin onlyHere skill kept local network hosted yes) =? (byLocalModel)))),
+  axioms: []
+}
+
+theorem{
+  name: theLimitTakesNothingFromThisPC,
+  parameters: [onlyHere : Nat, skill : Nat, kept : Nat, local : Nat, network : Nat, hosted : Nat, yes : Nat],
+  statement: ((breaksTheLimitTakesNothingFromThisPC onlyHere skill kept local network hosted yes) = false),
+  proof: linear_arithmetic{definitions: [breaksTheLimitTakesNothingFromThisPC, byHostedModel, byKeptAnswer, byLocalModel, byNetworkCompute, bySkill, route, routeWithin, saysWhyNot]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockAskedNow,
+  parameters: [here : Nat, askOpen : Nat],
+  result: Bool,
+  body: ((here =? 0) && (askOpen =? 0)),
+  axioms: []
+}
+
+definition{
+  name: breaksNeverAskedTwiceWhileOneAskIsOpen,
+  parameters: [here : Nat, askOpen : Nat],
+  result: Bool,
+  body: ((0 <? askOpen) && (blockAskedNow here askOpen)),
+  axioms: []
+}
+
+theorem{
+  name: neverAskedTwiceWhileOneAskIsOpen,
+  parameters: [here : Nat, askOpen : Nat],
+  statement: ((breaksNeverAskedTwiceWhileOneAskIsOpen here askOpen) = false),
+  proof: linear_arithmetic{definitions: [blockAskedNow, breaksNeverAskedTwiceWhileOneAskIsOpen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNeverAskedWhenItIsHere,
+  parameters: [here : Nat, askOpen : Nat],
+  result: Bool,
+  body: ((0 <? here) && (blockAskedNow here askOpen)),
+  axioms: []
+}
+
+theorem{
+  name: neverAskedWhenItIsHere,
+  parameters: [here : Nat, askOpen : Nat],
+  statement: ((breaksNeverAskedWhenItIsHere here askOpen) = false),
+  proof: linear_arithmetic{definitions: [blockAskedNow, breaksNeverAskedWhenItIsHere]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: givenToAsker,
+  parameters: [asker : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: (0 <? equalsItsName),
+  axioms: []
+}
+
+definition{
+  name: breaksNoAskerGetsUncheckedBytes,
+  parameters: [asker : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((equalsItsName =? 0) && (givenToAsker asker equalsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noAskerGetsUncheckedBytes,
+  parameters: [asker : Nat, equalsItsName : Nat],
+  statement: ((breaksNoAskerGetsUncheckedBytes asker equalsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoAskerGetsUncheckedBytes, givenToAsker]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEveryWaitingAskerGetsTheSame,
+  parameters: [asker : Nat, asker2 : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((givenToAsker asker equalsItsName) && (not (givenToAsker asker2 equalsItsName))),
+  axioms: []
+}
+
+theorem{
+  name: everyWaitingAskerGetsTheSame,
+  parameters: [asker : Nat, asker2 : Nat, equalsItsName : Nat],
+  statement: ((breaksEveryWaitingAskerGetsTheSame asker asker2 equalsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksEveryWaitingAskerGetsTheSame, givenToAsker]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: askStillOpen,
+  parameters: [askOpen : Nat, ended : Nat],
+  result: Bool,
+  body: ((0 <? askOpen) && (ended =? 0)),
+  axioms: []
+}
+
+definition{
+  name: breaksAFailedAskFreesTheBlock,
+  parameters: [askOpen : Nat, ended : Nat],
+  result: Bool,
+  body: ((0 <? ended) && (askStillOpen askOpen ended)),
+  axioms: []
+}
+
+theorem{
+  name: aFailedAskFreesTheBlock,
+  parameters: [askOpen : Nat, ended : Nat],
+  statement: ((breaksAFailedAskFreesTheBlock askOpen ended) = false),
+  proof: linear_arithmetic{definitions: [askStillOpen, breaksAFailedAskFreesTheBlock]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNothingIsOpenThatWasNotAsked,
+  parameters: [askOpen : Nat, ended : Nat],
+  result: Bool,
+  body: ((askOpen =? 0) && (askStillOpen askOpen ended)),
+  axioms: []
+}
+
+theorem{
+  name: nothingIsOpenThatWasNotAsked,
+  parameters: [askOpen : Nat, ended : Nat],
+  statement: ((breaksNothingIsOpenThatWasNotAsked askOpen ended) = false),
+  proof: linear_arithmetic{definitions: [askStillOpen, breaksNothingIsOpenThatWasNotAsked]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: copyComplete,
+  parameters: [total : Nat, blocksHeld : Nat, blocksVerified : Nat],
+  result: Bool,
+  body: (((0 <? total) && (blocksHeld =? total)) && (blocksVerified =? total)),
+  axioms: []
+}
+
+definition{
+  name: breaksNotCompleteWithABlockMissing,
+  parameters: [total : Nat, blocksHeld : Nat, blocksVerified : Nat],
+  result: Bool,
+  body: ((blocksHeld <? total) && (copyComplete total blocksHeld blocksVerified)),
+  axioms: []
+}
+
+theorem{
+  name: notCompleteWithABlockMissing,
+  parameters: [total : Nat, blocksHeld : Nat, blocksVerified : Nat],
+  statement: ((breaksNotCompleteWithABlockMissing total blocksHeld blocksVerified) = false),
+  proof: linear_arithmetic{definitions: [breaksNotCompleteWithABlockMissing, copyComplete]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNotCompleteWithABlockUnchecked,
+  parameters: [total : Nat, blocksHeld : Nat, blocksVerified : Nat],
+  result: Bool,
+  body: ((blocksVerified <? total) && (copyComplete total blocksHeld blocksVerified)),
+  axioms: []
+}
+
+theorem{
+  name: notCompleteWithABlockUnchecked,
+  parameters: [total : Nat, blocksHeld : Nat, blocksVerified : Nat],
+  statement: ((breaksNotCompleteWithABlockUnchecked total blocksHeld blocksVerified) = false),
+  proof: linear_arithmetic{definitions: [breaksNotCompleteWithABlockUnchecked, copyComplete]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnEmptyCopyIsNotComplete,
+  parameters: [total : Nat, blocksHeld : Nat, blocksVerified : Nat],
+  result: Bool,
+  body: ((total =? 0) && (copyComplete total blocksHeld blocksVerified)),
+  axioms: []
+}
+
+theorem{
+  name: anEmptyCopyIsNotComplete,
+  parameters: [total : Nat, blocksHeld : Nat, blocksVerified : Nat],
+  statement: ((breaksAnEmptyCopyIsNotComplete total blocksHeld blocksVerified) = false),
+  proof: linear_arithmetic{definitions: [breaksAnEmptyCopyIsNotComplete, copyComplete]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: noLicenceStated,
+  parameters: [],
+  result: Nat,
+  body: 0,
+  axioms: []
+}
+
+definition{
+  name: licenceApache20,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: licenceMit,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: licenceBsd2Clause,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  axioms: []
+}
+
+definition{
+  name: licenceBsd3Clause,
+  parameters: [],
+  result: Nat,
+  body: 4,
+  axioms: []
+}
+
+definition{
+  name: licenceIsc,
+  parameters: [],
+  result: Nat,
+  body: 5,
+  axioms: []
+}
+
+definition{
+  name: licenceCc010,
+  parameters: [],
+  result: Nat,
+  body: 6,
+  axioms: []
+}
+
+definition{
+  name: licenceCcBy40,
+  parameters: [],
+  result: Nat,
+  body: 7,
+  axioms: []
+}
+
+definition{
+  name: licenceUnlicense,
+  parameters: [],
+  result: Nat,
+  body: 8,
+  axioms: []
+}
+
+definition{
+  name: licenceIsOpen,
+  parameters: [licence : Nat],
+  result: Bool,
+  body: ((1 <=? licence) && (licence <=? 8)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoStatedLicenceIsNeverOpen,
+  parameters: [licence : Nat],
+  result: Bool,
+  body: ((licence =? (noLicenceStated)) && (licenceIsOpen licence)),
+  axioms: []
+}
+
+theorem{
+  name: noStatedLicenceIsNeverOpen,
+  parameters: [licence : Nat],
+  statement: ((breaksNoStatedLicenceIsNeverOpen licence) = false),
+  proof: linear_arithmetic{definitions: [breaksNoStatedLicenceIsNeverOpen, licenceApache20, licenceBsd2Clause, licenceBsd3Clause, licenceCc010, licenceCcBy40, licenceIsOpen, licenceIsc, licenceMit, licenceUnlicense, noLicenceStated]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksALicenceOffTheListIsNeverOpen,
+  parameters: [licence : Nat],
+  result: Bool,
+  body: ((8 <? licence) && (licenceIsOpen licence)),
+  axioms: []
+}
+
+theorem{
+  name: aLicenceOffTheListIsNeverOpen,
+  parameters: [licence : Nat],
+  statement: ((breaksALicenceOffTheListIsNeverOpen licence) = false),
+  proof: linear_arithmetic{definitions: [breaksALicenceOffTheListIsNeverOpen, licenceApache20, licenceBsd2Clause, licenceBsd3Clause, licenceCc010, licenceCcBy40, licenceIsOpen, licenceIsc, licenceMit, licenceUnlicense, noLicenceStated]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEveryListedLicenceIsOpen,
+  parameters: [licence : Nat],
+  result: Bool,
+  body: (((1 <=? licence) && (licence <=? 8)) && (not (licenceIsOpen licence))),
+  axioms: []
+}
+
+theorem{
+  name: everyListedLicenceIsOpen,
+  parameters: [licence : Nat],
+  statement: ((breaksEveryListedLicenceIsOpen licence) = false),
+  proof: linear_arithmetic{definitions: [breaksEveryListedLicenceIsOpen, licenceApache20, licenceBsd2Clause, licenceBsd3Clause, licenceCc010, licenceCcBy40, licenceIsOpen, licenceIsc, licenceMit, licenceUnlicense, noLicenceStated]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: suitsTheTask,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  result: Bool,
+  body: ((task =? modelTask) && ((hasLanguages =? 0) || ((source =? modelSource) && (target =? modelTarget)))),
+  axioms: []
+}
+
+definition{
+  name: breaksAModelForAnotherTaskNeverSuits,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  result: Bool,
+  body: ((not (task =? modelTask)) && (suitsTheTask task modelTask hasLanguages source modelSource target modelTarget)),
+  axioms: []
+}
+
+theorem{
+  name: aModelForAnotherTaskNeverSuits,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  statement: ((breaksAModelForAnotherTaskNeverSuits task modelTask hasLanguages source modelSource target modelTarget) = false),
+  proof: linear_arithmetic{definitions: [breaksAModelForAnotherTaskNeverSuits, suitsTheTask]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnotherSourceLanguageNeverSuits,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  result: Bool,
+  body: (((0 <? hasLanguages) && (not (source =? modelSource))) && (suitsTheTask task modelTask hasLanguages source modelSource target modelTarget)),
+  axioms: []
+}
+
+theorem{
+  name: anotherSourceLanguageNeverSuits,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  statement: ((breaksAnotherSourceLanguageNeverSuits task modelTask hasLanguages source modelSource target modelTarget) = false),
+  proof: linear_arithmetic{definitions: [breaksAnotherSourceLanguageNeverSuits, suitsTheTask]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnotherTargetLanguageNeverSuits,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  result: Bool,
+  body: (((0 <? hasLanguages) && (not (target =? modelTarget))) && (suitsTheTask task modelTask hasLanguages source modelSource target modelTarget)),
+  axioms: []
+}
+
+theorem{
+  name: anotherTargetLanguageNeverSuits,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  statement: ((breaksAnotherTargetLanguageNeverSuits task modelTask hasLanguages source modelSource target modelTarget) = false),
+  proof: linear_arithmetic{definitions: [breaksAnotherTargetLanguageNeverSuits, suitsTheTask]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksATaskWithoutLanguagesIgnoresThem,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  result: Bool,
+  body: (((task =? modelTask) && (hasLanguages =? 0)) && (not (suitsTheTask task modelTask hasLanguages source modelSource target modelTarget))),
+  axioms: []
+}
+
+theorem{
+  name: aTaskWithoutLanguagesIgnoresThem,
+  parameters: [task : Nat, modelTask : Nat, hasLanguages : Nat, source : Nat, modelSource : Nat, target : Nat, modelTarget : Nat],
+  statement: ((breaksATaskWithoutLanguagesIgnoresThem task modelTask hasLanguages source modelSource target modelTarget) = false),
+  proof: linear_arithmetic{definitions: [breaksATaskWithoutLanguagesIgnoresThem, suitsTheTask]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: graphIsRead,
+  parameters: [unknownOperations : Nat],
+  result: Bool,
+  body: (unknownOperations =? 0),
+  axioms: []
+}
+
+definition{
+  name: breaksNoGraphReadWithAnUnknownOperation,
+  parameters: [unknownOperations : Nat],
+  result: Bool,
+  body: ((0 <? unknownOperations) && (graphIsRead unknownOperations)),
+  axioms: []
+}
+
+theorem{
+  name: noGraphReadWithAnUnknownOperation,
+  parameters: [unknownOperations : Nat],
+  statement: ((breaksNoGraphReadWithAnUnknownOperation unknownOperations) = false),
+  proof: linear_arithmetic{definitions: [breaksNoGraphReadWithAnUnknownOperation, graphIsRead]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAGraphOfKnownOperationsIsRead,
+  parameters: [unknownOperations : Nat],
+  result: Bool,
+  body: ((unknownOperations =? 0) && (not (graphIsRead unknownOperations))),
+  axioms: []
+}
+
+theorem{
+  name: aGraphOfKnownOperationsIsRead,
+  parameters: [unknownOperations : Nat],
+  statement: ((breaksAGraphOfKnownOperationsIsRead unknownOperations) = false),
+  proof: linear_arithmetic{definitions: [breaksAGraphOfKnownOperationsIsRead, graphIsRead]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: namedInTheRefusal,
+  parameters: [operation : Nat, firstUnknown : Nat, unknownOperations : Nat],
+  result: Bool,
+  body: ((0 <? unknownOperations) && (operation =? firstUnknown)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoOperationNamedWhenAllAreKnown,
+  parameters: [operation : Nat, firstUnknown : Nat, unknownOperations : Nat],
+  result: Bool,
+  body: ((unknownOperations =? 0) && (namedInTheRefusal operation firstUnknown unknownOperations)),
+  axioms: []
+}
+
+theorem{
+  name: noOperationNamedWhenAllAreKnown,
+  parameters: [operation : Nat, firstUnknown : Nat, unknownOperations : Nat],
+  statement: ((breaksNoOperationNamedWhenAllAreKnown operation firstUnknown unknownOperations) = false),
+  proof: linear_arithmetic{definitions: [breaksNoOperationNamedWhenAllAreKnown, namedInTheRefusal]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOnlyTheFirstUnknownIsNamed,
+  parameters: [operation : Nat, firstUnknown : Nat, unknownOperations : Nat],
+  result: Bool,
+  body: ((not (operation =? firstUnknown)) && (namedInTheRefusal operation firstUnknown unknownOperations)),
+  axioms: []
+}
+
+theorem{
+  name: onlyTheFirstUnknownIsNamed,
+  parameters: [operation : Nat, firstUnknown : Nat, unknownOperations : Nat],
+  statement: ((breaksOnlyTheFirstUnknownIsNamed operation firstUnknown unknownOperations) = false),
+  proof: linear_arithmetic{definitions: [breaksOnlyTheFirstUnknownIsNamed, namedInTheRefusal]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheFirstUnknownIsNamed,
+  parameters: [operation : Nat, firstUnknown : Nat, unknownOperations : Nat],
+  result: Bool,
+  body: (((0 <? unknownOperations) && (operation =? firstUnknown)) && (not (namedInTheRefusal operation firstUnknown unknownOperations))),
+  axioms: []
+}
+
+theorem{
+  name: theFirstUnknownIsNamed,
+  parameters: [operation : Nat, firstUnknown : Nat, unknownOperations : Nat],
+  statement: ((breaksTheFirstUnknownIsNamed operation firstUnknown unknownOperations) = false),
+  proof: linear_arithmetic{definitions: [breaksTheFirstUnknownIsNamed, namedInTheRefusal]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: weightsBf16,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: weightsF16,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: weightsF32,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  axioms: []
+}
+
+definition{
+  name: weightsQ8,
+  parameters: [],
+  result: Nat,
+  body: 4,
+  axioms: []
+}
+
+definition{
+  name: weightFormatIsRead,
+  parameters: [format : Nat],
+  result: Bool,
+  body: ((1 <=? format) && (format <=? 4)),
+  axioms: []
+}
+
+definition{
+  name: breaksAnUnstatedFormatIsNeverRead,
+  parameters: [format : Nat],
+  result: Bool,
+  body: ((format =? 0) && (weightFormatIsRead format)),
+  axioms: []
+}
+
+theorem{
+  name: anUnstatedFormatIsNeverRead,
+  parameters: [format : Nat],
+  statement: ((breaksAnUnstatedFormatIsNeverRead format) = false),
+  proof: linear_arithmetic{definitions: [breaksAnUnstatedFormatIsNeverRead, weightFormatIsRead, weightsBf16, weightsF16, weightsF32, weightsQ8]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAFormatOffTheListIsNeverRead,
+  parameters: [format : Nat],
+  result: Bool,
+  body: ((4 <? format) && (weightFormatIsRead format)),
+  axioms: []
+}
+
+theorem{
+  name: aFormatOffTheListIsNeverRead,
+  parameters: [format : Nat],
+  statement: ((breaksAFormatOffTheListIsNeverRead format) = false),
+  proof: linear_arithmetic{definitions: [breaksAFormatOffTheListIsNeverRead, weightFormatIsRead, weightsBf16, weightsF16, weightsF32, weightsQ8]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: mayBeShown,
+  parameters: [licence : Nat, makerNamed : Nat],
+  result: Bool,
+  body: ((not (licence =? (licenceCcBy40))) || (0 <? makerNamed)),
+  axioms: []
+}
+
+definition{
+  name: breaksCcByIsNeverShownWithoutItsMaker,
+  parameters: [licence : Nat, makerNamed : Nat],
+  result: Bool,
+  body: (((licence =? (licenceCcBy40)) && (makerNamed =? 0)) && (mayBeShown licence makerNamed)),
+  axioms: []
+}
+
+theorem{
+  name: ccByIsNeverShownWithoutItsMaker,
+  parameters: [licence : Nat, makerNamed : Nat],
+  statement: ((breaksCcByIsNeverShownWithoutItsMaker licence makerNamed) = false),
+  proof: linear_arithmetic{definitions: [breaksCcByIsNeverShownWithoutItsMaker, licenceCcBy40, mayBeShown]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOtherLicencesAreShownEitherWay,
+  parameters: [licence : Nat, makerNamed : Nat],
+  result: Bool,
+  body: ((not (licence =? (licenceCcBy40))) && (not (mayBeShown licence makerNamed))),
+  axioms: []
+}
+
+theorem{
+  name: otherLicencesAreShownEitherWay,
+  parameters: [licence : Nat, makerNamed : Nat],
+  statement: ((breaksOtherLicencesAreShownEitherWay licence makerNamed) = false),
+  proof: linear_arithmetic{definitions: [breaksOtherLicencesAreShownEitherWay, licenceCcBy40, mayBeShown]},
   axioms: [Quot.sound, propext]
 }
 

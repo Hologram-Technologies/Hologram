@@ -17,7 +17,7 @@ One call, `pipeline(task, model)`. Behind it one implementation, generated from 
 | Thing | State |
 |---|---|
 | This design, with 16 steps and a test for each | Written |
-| The decisions of the path as LexLean rules ([engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex)) | Lean proved 71 of 71 claims. Read by no engine code |
+| The decisions of the path as LexLean rules ([engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex)) | Lean proved 128 of 128 claims. Read by no engine code |
 | Trials with an unchanged transformers.js pointed at holohub.io | Run in one browser, on small models; results below |
 | Hologram's earlier engine: one small model answering in a browser tab, whole numbers only | Exists; the starting point for steps 1 to 4 |
 | The engine of this design | Not started |
@@ -53,14 +53,14 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 
 1. **Whole numbers are the rule; decimals only as a tested worker.** The processor's decimal unit may do the arithmetic only where a test shows the same bits as the whole-number rule. A model run this way is marked "equal where tested", never "exact". A first test is 1,000 questions with no difference allowed; one difference sends that task back to the whole-number rule.
 2. **"Any model" means: it runs, or one sentence says why not.** Never a wrong answer, never silence.
-3. **A model that states no licence is refused**, by name, in one sentence.
+3. **Only eight permissive licences are used**: Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, ISC, CC0-1.0, CC-BY-4.0 and Unlicense. A model that states no licence, or any other licence, is refused in one sentence that names the model and the licence. This is the owner's choice of 30 December 2026. It leaves out many well-known models: those under non-commercial or share-alike licences, the OpenRAIL family, and makers' own model licences. In a count of holohub's signed index that day, 366 of 506 models were on the list, 117 under another licence and 23 stated none. A model under CC-BY-4.0 is shown with its maker's name wherever it is shown.
 4. **Only the model is edited.** Every line of the engine is to be LexLean or generated from it. This needs LexLean to print JavaScript and vector WebAssembly, which it does not do yet; until then the engine cannot be called 100% LexLean.
 5. **Who answers a task, in order:** a skill (no model at all), a kept answer, a model on this device, compute elsewhere, a hosted model. Nothing leaves the device without the person's yes. "Compute elsewhere" means the person's own second device first, then a member of a shared room, a provider last.
 6. **Two rights.** May read: a kept answer may be given, and nothing else ever happens. May ask: work may start. With neither, nothing, kept answers included. Stated cost: reading a kept answer can reveal the question behind it.
 
 ## The decisions as a LexLean model
 
-[engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex). Lean's kernel proved all 71 claims (prism-code 0.11.15; κ of the checked model `blake3:46c5bf39a4086bfe726dca28433f8b8f1047c5bcbfdc4d72a6abb8982a42feb0`). Each rule is a small table of yes-or-no facts, so using one is a lookup.
+[engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex). Lean's kernel proved all 128 claims (prism-code 0.11.15; κ of the checked model `blake3:5371d0b22f530c8d67a2c89418e7f18730c06c6cce495f098a66e6881175c802`). Each rule is a small table of yes-or-no facts, so using one is a lookup.
 
 | Rule | Decides | Proved, in words |
 |---|---|---|
@@ -72,15 +72,44 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 | `usedAfterRead` | Whether bytes read back from the device's own store are used | Never unless they equal their name now; the own store gets no trust |
 | `mayBeNamed` | When bytes get their BLAKE3 name | Never before they equal the hub's own SHA-256; a BLAKE3 name handed over must match too |
 | `sameScore` | When a kept test score may be reused | Another model or another test is another score |
-| `pick` | Which of two models that may both be chosen, and why | Never both; one that meets the need is never passed over for one that does not; among those that meet it, one already here is never beaten by one to fetch; below the need a lower score is never picked; the reason given is the reason |
+| `pick` | Which of two models that may both be chosen, and why | Never both; one that meets the need is never passed over for one that does not; among those that meet it, one already here is never beaten by one to fetch; below the need a lower score is never picked; all else equal the lower name wins, so of two different models one is always picked; if the first beats the second and the second the third, the first beats the third, so over a list the order of comparing does not matter; the reason given is the reason |
 | `engineIsAsked` | Whether the engine is entered at all | Never when a skill answers, an answer is kept, or no model on the device may be chosen; and it needs no yes, because nothing leaves |
+| `recordUsed` | Whether a model's record from the hub's index is used | Never from an index whose signature does not hold; never a record that differs from its name |
+| `blockAskedNow`, `givenToAsker`, `askStillOpen` | One fetch for many askers | A block is never asked twice while one ask is open; every waiting asker gets the same checked bytes; a failed ask frees the block for the next source |
+| `copyComplete` | When a copy of a model is complete | Never with a block missing, never with a block unchecked |
+| `licenceIsOpen` | Which licences are used | Only the eight on the list; none stated and anything else never |
+| `graphIsRead`, `namedInTheRefusal`, `weightFormatIsRead` | Whether another model family can be read | Never with an operation the engine does not have; the refusal names the first such operation and no other; a number format off the list is never read |
+| `mayBeShown` | Showing a model under CC-BY-4.0 | Never without its maker named |
+| `suitsTheTask` | Whether a model suits a task | Never a model for another task; for translation never another source or target language |
+| `routeWithin` | The person's one limit, "only on this device" | With it on: never compute elsewhere, never a hosted model, whatever is offered or agreed; nothing on the device is lost by it. The table does not grow |
 | `route` (6 facts, 64 cases) | Who answers a task | A skill means no model; a kept answer comes before any model; nothing leaves without a yes; this device before anywhere else |
 
 **What this proves and what it does not.** It proves that these rules, as written, have these properties. The facts they take (is this piece faulty, does it fit, does this model suit the task) are measured by code that does not exist yet. The file was printed by a script from each rule written once; the script is not part of the model.
 
-**What `pick` does not weigh:** speed. No speed of a model on a device has been measured, so there is no fact to give it. It compares two models; that the result among many does not depend on the order of comparing is not proved.
+**What `pick` does not weigh:** speed. No speed of a model on a device has been measured, so there is no fact to give it. It will be added only when speed is measured for each model on the device.
 
-**Planted faults.** Fifteen times, one rule in a scratch copy was changed to do a forbidden thing (run beyond the room, use an untested worker, let a question leave without a yes, choose without a licence, and so on). The check passed none of them. One fault, a wrong reason given, was at first caught only by the table of all cases; claims in words were added and now catch it too.
+**Planted faults.** Twenty-three times, one rule in a scratch copy was changed to do a forbidden thing (run beyond the room, use an untested worker, let a question leave without a yes, choose without a licence, and so on). The check passed none of them. One fault, a wrong reason given, was at first caught only by the table of all cases; claims in words were added and now catch it too.
+
+## Streaming by name
+
+A design. Nothing in this section is built.
+
+**What "streaming" can and cannot mean.** Every word a language model gives passes through all of its layers, so no word can come before the last piece of the model is here. vtensor-harness agrees with this: by its own records a first visit takes 772 to 899 s to "ready" before any answer. What it streams is (1) weights in 2 MiB pieces from the device's own store through a ring of slots into the calculation, reading only the parts a prompt selects, and (2) the answer's words to the caller as they are made. It shows a person nothing of an answer before the whole model is on the device. So this design never promises words before the last piece. It promises that as little as possible is left to do when the last piece lands.
+
+BLAKE3 names a file by a tree over its bytes, so any piece can be checked against the file's name without the rest of the file. Six uses of that, each with its rule in the model:
+
+| | What it gives | Rule and what is proved | What holohub allows today | Proved done by |
+|---|---|---|---|---|
+| a | A model is a tree of named pieces; each is checked on arrival without the whole file | `treePieceUsed`: no piece used that differs from its name or lies outside the model's tree | holohub names whole files by SHA-256, which cannot check a piece. `mayBeNamed` is the bridge: holohub hands out no BLAKE3 block lists today: in its signed index of 30 December, 497 of 506 models name no file by BLAKE3 and none carries a block list. So on first arrival the whole file is checked once against SHA-256; then the device makes the file's BLAKE3 tree itself and keeps it. Every later read, and every later arrival from another holder, is checked piece by piece. The first arrival is NOT checkable piece by piece | One wrong bit in any one piece of 600: that piece refused, the others kept |
+| b | The question is worked through layer by layer while pieces arrive; at the last piece only the last layer and the output are left | `mayWorkLayer`: no layer before its pieces, none skipped, none twice, the next starts as soon as it is here. NOT in this model: that the result equals working after everything arrived. That theorem belongs to the engine's arithmetic | Needs a model stored so that each layer's bytes are a run of pieces, in order. Whether a given stored file is laid out so is read from the file, not assumed | Same tokens as loading first; the first word at most X after the last piece, X fixed before the trial |
+| c | Only the difference travels: versions or models that share pieces fetch each once | `pieceAsked`: a piece here is never asked again, whoever wants it | Works wherever two files share whole pieces at the same cut points. Unknown how often real model versions do | A second version of a model: bytes fetched equal the bytes that differ, counted |
+| d | A cut line resumes at the missing piece | `askedNext`: never from the start, never a piece it has, never beyond the model | Byte ranges, which the upstream stores answer | Cut at 10 random places: bytes fetched in all equal the model's size, plus at most one piece per cut |
+| e | The answer's words leave as named pieces on the same stream the screen uses | `answerPieceShown`: none without the right to read, none that differs from its name | Not a hub matter | A second window shows the same words from the same pieces; a window without the right shows none |
+| f | Pieces from several sources at once | `takenFrom`: taking a piece depends on its bytes, never on who sent it; no source is trusted | Two upstream sources exist; a second device or a room member as a source is not built | Two sources, one giving wrong pieces at random: same model bytes, every wrong piece refused |
+
+**A known gap of today's parts.** Two askers on one device, asking for the same model at the same moment, each fetch every block: in a trial of the existing block code, 518 blocks were asked for a model of 259. Nothing was wrong in what arrived; the work was done twice. The rule that a block being fetched is asked once, and every asker waits for it, is now in the model and proved; no code follows it yet.
+
+Words held back until measured: "streams the model". "Streaming" for the answer's words is fine once it is measured.
 
 ## Trials, 30 December 2026
 
@@ -123,6 +152,25 @@ Stressed on one 23 MB model: 300 of 300 single wrong bits at random places refus
 | The same again with scores kept under the names of model and test | Second ask: nothing fetched, chosen in 0.17 s, answer 0.5 s after asking. A changed test reused no score |
 
 What it shows: finding, fetching, checking and running by task works. Choosing well needs more: what a task needs should come from the model's own card, not its name; a six-question test did not tell three models apart; 11 of 15 models looked at stated no licence, which the decision above refuses.
+
+### A scratch drop-in
+
+A hand-written module that re-exports transformers.js's own names, with holohub wired in, every byte checked from the network and from its own store, and a second source taking over. The page sets nothing. **The arithmetic is still transformers.js's, so this is not the engine and not the drop-in of this design**; it tries the parts around the arithmetic. It is not in this repository. It has since been dropped: this repository already holds checked block fetching from several sources, and the scratch module was a weaker second copy of it.
+
+| Trial | Result |
+|---|---|
+| One page of unchanged transformers.js calls, four tasks, 26 answers, run with the module and with the library | 26 of 26 equal. Expected, since the arithmetic is the same; it shows the names and the path change nothing |
+| Files | 21 fetched once, 376 MB, each checked; every later read came from the own store and was checked again |
+| The same ask again | 0 files fetched |
+| One wrong bit from the first source | Refused; second source took over; same answer |
+| One wrong bit from both sources | No answer; one sentence names the file |
+| First source 6 s late, or silent | Given up after 4 s; second source took over; same answer |
+| One wrong bit in the own store | Refused, fetched again, same answer |
+| Line cut, model here / not here | Answer in 0.16 s / one sentence, no answer |
+| 1,000 asks in a row | 1,000 of 1,000 the same bits; typical 4.4 ms, worst 7.1 ms; script memory 59 MB before and after |
+| 30 loads, dropped each time; 30 more not dropped | Same bits 60 of 60; script memory 59 to 64 MB |
+
+Not shown: a first answer before the whole model has arrived (transformers.js needs the whole file, so this waits for the engine); low memory; a second browser; a large model. The earlier rise in page memory is still not explained: the script's own memory stays flat, so the rise lies outside it, and that part was not measured.
 
 ## Order of the work, each step with its test
 
