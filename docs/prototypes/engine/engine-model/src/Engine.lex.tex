@@ -1629,74 +1629,122 @@ theorem{
 }
 
 definition{
-  name: mayWorkLayer,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  name: mayApplyBlock,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
   result: Bool,
-  body: ((layer =? worked) && (layer <? arrived)),
+  body: (((step =? worked) && (step <? arrived)) && ((1 <=? pass) && (pass <=? times))),
   axioms: []
 }
 
 definition{
-  name: breaksNoLayerWorkedBeforeItsPieces,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  name: breaksNoStepWorkedBeforeItsPieces,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
   result: Bool,
-  body: ((arrived <=? layer) && (mayWorkLayer layer worked arrived)),
+  body: ((arrived <=? step) && (mayApplyBlock step worked arrived pass times)),
   axioms: []
 }
 
 theorem{
-  name: noLayerWorkedBeforeItsPieces,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
-  statement: ((breaksNoLayerWorkedBeforeItsPieces layer worked arrived) = false),
-  proof: linear_arithmetic{definitions: [breaksNoLayerWorkedBeforeItsPieces, mayWorkLayer]},
+  name: noStepWorkedBeforeItsPieces,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  statement: ((breaksNoStepWorkedBeforeItsPieces step worked arrived pass times) = false),
+  proof: linear_arithmetic{definitions: [breaksNoStepWorkedBeforeItsPieces, mayApplyBlock]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: breaksNoLayerSkipped,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  name: breaksNoStepSkipped,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
   result: Bool,
-  body: ((worked <? layer) && (mayWorkLayer layer worked arrived)),
+  body: ((worked <? step) && (mayApplyBlock step worked arrived pass times)),
   axioms: []
 }
 
 theorem{
-  name: noLayerSkipped,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
-  statement: ((breaksNoLayerSkipped layer worked arrived) = false),
-  proof: linear_arithmetic{definitions: [breaksNoLayerSkipped, mayWorkLayer]},
+  name: noStepSkipped,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  statement: ((breaksNoStepSkipped step worked arrived pass times) = false),
+  proof: linear_arithmetic{definitions: [breaksNoStepSkipped, mayApplyBlock]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: breaksNoLayerWorkedTwice,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  name: breaksNoStepWorkedTwice,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
   result: Bool,
-  body: ((layer <? worked) && (mayWorkLayer layer worked arrived)),
+  body: ((step <? worked) && (mayApplyBlock step worked arrived pass times)),
   axioms: []
 }
 
 theorem{
-  name: noLayerWorkedTwice,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
-  statement: ((breaksNoLayerWorkedTwice layer worked arrived) = false),
-  proof: linear_arithmetic{definitions: [breaksNoLayerWorkedTwice, mayWorkLayer]},
+  name: noStepWorkedTwice,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  statement: ((breaksNoStepWorkedTwice step worked arrived pass times) = false),
+  proof: linear_arithmetic{definitions: [breaksNoStepWorkedTwice, mayApplyBlock]},
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: breaksTheNextLayerStartsAsSoonAsItIsHere,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
+  name: breaksNoPassBeyondTheModelsTimes,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
   result: Bool,
-  body: (((layer =? worked) && (layer <? arrived)) && (not (mayWorkLayer layer worked arrived))),
+  body: ((times <? pass) && (mayApplyBlock step worked arrived pass times)),
   axioms: []
 }
 
 theorem{
-  name: theNextLayerStartsAsSoonAsItIsHere,
-  parameters: [layer : Nat, worked : Nat, arrived : Nat],
-  statement: ((breaksTheNextLayerStartsAsSoonAsItIsHere layer worked arrived) = false),
-  proof: linear_arithmetic{definitions: [breaksTheNextLayerStartsAsSoonAsItIsHere, mayWorkLayer]},
+  name: noPassBeyondTheModelsTimes,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  statement: ((breaksNoPassBeyondTheModelsTimes step worked arrived pass times) = false),
+  proof: linear_arithmetic{definitions: [breaksNoPassBeyondTheModelsTimes, mayApplyBlock]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoPassBeforeTheFirst,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  result: Bool,
+  body: ((pass =? 0) && (mayApplyBlock step worked arrived pass times)),
+  axioms: []
+}
+
+theorem{
+  name: noPassBeforeTheFirst,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  statement: ((breaksNoPassBeforeTheFirst step worked arrived pass times) = false),
+  proof: linear_arithmetic{definitions: [breaksNoPassBeforeTheFirst, mayApplyBlock]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnOrdinaryModelHasOnePass,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  result: Bool,
+  body: (((times =? 1) && (not (pass =? 1))) && (mayApplyBlock step worked arrived pass times)),
+  axioms: []
+}
+
+theorem{
+  name: anOrdinaryModelHasOnePass,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  statement: ((breaksAnOrdinaryModelHasOnePass step worked arrived pass times) = false),
+  proof: linear_arithmetic{definitions: [breaksAnOrdinaryModelHasOnePass, mayApplyBlock]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheNextStepStartsAsSoonAsItIsHere,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  result: Bool,
+  body: ((((step =? worked) && (step <? arrived)) && ((1 <=? pass) && (pass <=? times))) && (not (mayApplyBlock step worked arrived pass times))),
+  axioms: []
+}
+
+theorem{
+  name: theNextStepStartsAsSoonAsItIsHere,
+  parameters: [step : Nat, worked : Nat, arrived : Nat, pass : Nat, times : Nat],
+  statement: ((breaksTheNextStepStartsAsSoonAsItIsHere step worked arrived pass times) = false),
+  proof: linear_arithmetic{definitions: [breaksTheNextStepStartsAsSoonAsItIsHere, mayApplyBlock]},
   axioms: [Quot.sound, propext]
 }
 
@@ -2585,6 +2633,462 @@ theorem{
   parameters: [licence : Nat, makerNamed : Nat],
   statement: ((breaksOtherLicencesAreShownEitherWay licence makerNamed) = false),
   proof: linear_arithmetic{definitions: [breaksOtherLicencesAreShownEitherWay, licenceCcBy40, mayBeShown]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: evaluationStartsNow,
+  parameters: [keptAnswer : Nat, evaluationOpen : Nat],
+  result: Bool,
+  body: ((keptAnswer =? 0) && (evaluationOpen =? 0)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoSecondEvaluationWhileOneIsOpen,
+  parameters: [keptAnswer : Nat, evaluationOpen : Nat],
+  result: Bool,
+  body: ((0 <? evaluationOpen) && (evaluationStartsNow keptAnswer evaluationOpen)),
+  axioms: []
+}
+
+theorem{
+  name: noSecondEvaluationWhileOneIsOpen,
+  parameters: [keptAnswer : Nat, evaluationOpen : Nat],
+  statement: ((breaksNoSecondEvaluationWhileOneIsOpen keptAnswer evaluationOpen) = false),
+  proof: linear_arithmetic{definitions: [breaksNoSecondEvaluationWhileOneIsOpen, evaluationStartsNow]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoEvaluationWhenAnAnswerIsKept,
+  parameters: [keptAnswer : Nat, evaluationOpen : Nat],
+  result: Bool,
+  body: ((0 <? keptAnswer) && (evaluationStartsNow keptAnswer evaluationOpen)),
+  axioms: []
+}
+
+theorem{
+  name: noEvaluationWhenAnAnswerIsKept,
+  parameters: [keptAnswer : Nat, evaluationOpen : Nat],
+  statement: ((breaksNoEvaluationWhenAnAnswerIsKept keptAnswer evaluationOpen) = false),
+  proof: linear_arithmetic{definitions: [breaksNoEvaluationWhenAnAnswerIsKept, evaluationStartsNow]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksANewQuestionIsEvaluated,
+  parameters: [keptAnswer : Nat, evaluationOpen : Nat],
+  result: Bool,
+  body: (((keptAnswer =? 0) && (evaluationOpen =? 0)) && (not (evaluationStartsNow keptAnswer evaluationOpen))),
+  axioms: []
+}
+
+theorem{
+  name: aNewQuestionIsEvaluated,
+  parameters: [keptAnswer : Nat, evaluationOpen : Nat],
+  statement: ((breaksANewQuestionIsEvaluated keptAnswer evaluationOpen) = false),
+  proof: linear_arithmetic{definitions: [breaksANewQuestionIsEvaluated, evaluationStartsNow]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: resultGivenTo,
+  parameters: [askedThisQuestion : Nat, evaluationFinished : Nat],
+  result: Bool,
+  body: ((0 <? askedThisQuestion) && (0 <? evaluationFinished)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoResultBeforeItIsFinished,
+  parameters: [askedThisQuestion : Nat, evaluationFinished : Nat],
+  result: Bool,
+  body: ((evaluationFinished =? 0) && (resultGivenTo askedThisQuestion evaluationFinished)),
+  axioms: []
+}
+
+theorem{
+  name: noResultBeforeItIsFinished,
+  parameters: [askedThisQuestion : Nat, evaluationFinished : Nat],
+  statement: ((breaksNoResultBeforeItIsFinished askedThisQuestion evaluationFinished) = false),
+  proof: linear_arithmetic{definitions: [breaksNoResultBeforeItIsFinished, resultGivenTo]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoResultToOneWhoDidNotAsk,
+  parameters: [askedThisQuestion : Nat, evaluationFinished : Nat],
+  result: Bool,
+  body: ((askedThisQuestion =? 0) && (resultGivenTo askedThisQuestion evaluationFinished)),
+  axioms: []
+}
+
+theorem{
+  name: noResultToOneWhoDidNotAsk,
+  parameters: [askedThisQuestion : Nat, evaluationFinished : Nat],
+  statement: ((breaksNoResultToOneWhoDidNotAsk askedThisQuestion evaluationFinished) = false),
+  proof: linear_arithmetic{definitions: [breaksNoResultToOneWhoDidNotAsk, resultGivenTo]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksEveryAskerGetsTheResult,
+  parameters: [askedThisQuestion : Nat, evaluationFinished : Nat],
+  result: Bool,
+  body: (((0 <? askedThisQuestion) && (0 <? evaluationFinished)) && (not (resultGivenTo askedThisQuestion evaluationFinished))),
+  axioms: []
+}
+
+theorem{
+  name: everyAskerGetsTheResult,
+  parameters: [askedThisQuestion : Nat, evaluationFinished : Nat],
+  statement: ((breaksEveryAskerGetsTheResult askedThisQuestion evaluationFinished) = false),
+  proof: linear_arithmetic{definitions: [breaksEveryAskerGetsTheResult, resultGivenTo]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pieceFetchedForThisAsk,
+  parameters: [selected : Nat, here : Nat],
+  result: Bool,
+  body: ((0 <? selected) && (here =? 0)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoUnselectedPieceFetched,
+  parameters: [selected : Nat, here : Nat],
+  result: Bool,
+  body: ((selected =? 0) && (pieceFetchedForThisAsk selected here)),
+  axioms: []
+}
+
+theorem{
+  name: noUnselectedPieceFetched,
+  parameters: [selected : Nat, here : Nat],
+  statement: ((breaksNoUnselectedPieceFetched selected here) = false),
+  proof: linear_arithmetic{definitions: [breaksNoUnselectedPieceFetched, pieceFetchedForThisAsk]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoSelectedPieceFetchedTwice,
+  parameters: [selected : Nat, here : Nat],
+  result: Bool,
+  body: ((0 <? here) && (pieceFetchedForThisAsk selected here)),
+  axioms: []
+}
+
+theorem{
+  name: noSelectedPieceFetchedTwice,
+  parameters: [selected : Nat, here : Nat],
+  statement: ((breaksNoSelectedPieceFetchedTwice selected here) = false),
+  proof: linear_arithmetic{definitions: [breaksNoSelectedPieceFetchedTwice, pieceFetchedForThisAsk]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: pieceReadForThisAsk,
+  parameters: [selected : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((0 <? selected) && (0 <? equalsItsName)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoUnselectedPieceRead,
+  parameters: [selected : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((selected =? 0) && (pieceReadForThisAsk selected equalsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noUnselectedPieceRead,
+  parameters: [selected : Nat, equalsItsName : Nat],
+  statement: ((breaksNoUnselectedPieceRead selected equalsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoUnselectedPieceRead, pieceReadForThisAsk]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoSelectedPieceReadUnchecked,
+  parameters: [selected : Nat, equalsItsName : Nat],
+  result: Bool,
+  body: ((equalsItsName =? 0) && (pieceReadForThisAsk selected equalsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noSelectedPieceReadUnchecked,
+  parameters: [selected : Nat, equalsItsName : Nat],
+  statement: ((breaksNoSelectedPieceReadUnchecked selected equalsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoSelectedPieceReadUnchecked, pieceReadForThisAsk]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: conversationResumes,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  result: Bool,
+  body: (((0 <? stateHeld) && (0 <? stateEqualsItsName)) && (stateModel =? model)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoResumeFromAStateNotHeld,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  result: Bool,
+  body: ((stateHeld =? 0) && (conversationResumes stateHeld stateEqualsItsName stateModel model)),
+  axioms: []
+}
+
+theorem{
+  name: noResumeFromAStateNotHeld,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  statement: ((breaksNoResumeFromAStateNotHeld stateHeld stateEqualsItsName stateModel model) = false),
+  proof: linear_arithmetic{definitions: [breaksNoResumeFromAStateNotHeld, conversationResumes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoResumeFromAChangedState,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  result: Bool,
+  body: ((stateEqualsItsName =? 0) && (conversationResumes stateHeld stateEqualsItsName stateModel model)),
+  axioms: []
+}
+
+theorem{
+  name: noResumeFromAChangedState,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  statement: ((breaksNoResumeFromAChangedState stateHeld stateEqualsItsName stateModel model) = false),
+  proof: linear_arithmetic{definitions: [breaksNoResumeFromAChangedState, conversationResumes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoResumeFromAnotherModelsState,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  result: Bool,
+  body: ((not (stateModel =? model)) && (conversationResumes stateHeld stateEqualsItsName stateModel model)),
+  axioms: []
+}
+
+theorem{
+  name: noResumeFromAnotherModelsState,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  statement: ((breaksNoResumeFromAnotherModelsState stateHeld stateEqualsItsName stateModel model) = false),
+  proof: linear_arithmetic{definitions: [breaksNoResumeFromAnotherModelsState, conversationResumes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAGoodStateResumes,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  result: Bool,
+  body: ((((0 <? stateHeld) && (0 <? stateEqualsItsName)) && (stateModel =? model)) && (not (conversationResumes stateHeld stateEqualsItsName stateModel model))),
+  axioms: []
+}
+
+theorem{
+  name: aGoodStateResumes,
+  parameters: [stateHeld : Nat, stateEqualsItsName : Nat, stateModel : Nat, model : Nat],
+  statement: ((breaksAGoodStateResumes stateHeld stateEqualsItsName stateModel model) = false),
+  proof: linear_arithmetic{definitions: [breaksAGoodStateResumes, conversationResumes]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: stepResultFound,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  result: Bool,
+  body: (((block =? keptBlock) && (state =? keptState)) && (pass =? keptPass)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoResultOfAnotherBlock,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  result: Bool,
+  body: ((not (block =? keptBlock)) && (stepResultFound block keptBlock state keptState pass keptPass)),
+  axioms: []
+}
+
+theorem{
+  name: noResultOfAnotherBlock,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  statement: ((breaksNoResultOfAnotherBlock block keptBlock state keptState pass keptPass) = false),
+  proof: linear_arithmetic{definitions: [breaksNoResultOfAnotherBlock, stepResultFound]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoResultOfAnotherState,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  result: Bool,
+  body: ((not (state =? keptState)) && (stepResultFound block keptBlock state keptState pass keptPass)),
+  axioms: []
+}
+
+theorem{
+  name: noResultOfAnotherState,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  statement: ((breaksNoResultOfAnotherState block keptBlock state keptState pass keptPass) = false),
+  proof: linear_arithmetic{definitions: [breaksNoResultOfAnotherState, stepResultFound]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoResultOfAnotherPass,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  result: Bool,
+  body: ((not (pass =? keptPass)) && (stepResultFound block keptBlock state keptState pass keptPass)),
+  axioms: []
+}
+
+theorem{
+  name: noResultOfAnotherPass,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  statement: ((breaksNoResultOfAnotherPass block keptBlock state keptState pass keptPass) = false),
+  proof: linear_arithmetic{definitions: [breaksNoResultOfAnotherPass, stepResultFound]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheSameStepIsFoundNotWorked,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  result: Bool,
+  body: ((((block =? keptBlock) && (state =? keptState)) && (pass =? keptPass)) && (not (stepResultFound block keptBlock state keptState pass keptPass))),
+  axioms: []
+}
+
+theorem{
+  name: theSameStepIsFoundNotWorked,
+  parameters: [block : Nat, keptBlock : Nat, state : Nat, keptState : Nat, pass : Nat, keptPass : Nat],
+  statement: ((breaksTheSameStepIsFoundNotWorked block keptBlock state keptState pass keptPass) = false),
+  proof: linear_arithmetic{definitions: [breaksTheSameStepIsFoundNotWorked, stepResultFound]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: blockFitsTheRoom,
+  parameters: [cacheAcrossPasses : Nat, roomAfterWeights : Nat],
+  result: Bool,
+  body: (cacheAcrossPasses <=? roomAfterWeights),
+  axioms: []
+}
+
+definition{
+  name: breaksNoBlockAdmittedBeyondTheRoom,
+  parameters: [cacheAcrossPasses : Nat, roomAfterWeights : Nat],
+  result: Bool,
+  body: ((roomAfterWeights <? cacheAcrossPasses) && (blockFitsTheRoom cacheAcrossPasses roomAfterWeights)),
+  axioms: []
+}
+
+theorem{
+  name: noBlockAdmittedBeyondTheRoom,
+  parameters: [cacheAcrossPasses : Nat, roomAfterWeights : Nat],
+  statement: ((breaksNoBlockAdmittedBeyondTheRoom cacheAcrossPasses roomAfterWeights) = false),
+  proof: linear_arithmetic{definitions: [blockFitsTheRoom, breaksNoBlockAdmittedBeyondTheRoom]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: objectUsed,
+  parameters: [objectEqualsItsName : Nat],
+  result: Bool,
+  body: (0 <? objectEqualsItsName),
+  axioms: []
+}
+
+definition{
+  name: breaksNoObjectUsedThatDiffersFromItsName,
+  parameters: [objectEqualsItsName : Nat],
+  result: Bool,
+  body: ((objectEqualsItsName =? 0) && (objectUsed objectEqualsItsName)),
+  axioms: []
+}
+
+theorem{
+  name: noObjectUsedThatDiffersFromItsName,
+  parameters: [objectEqualsItsName : Nat],
+  statement: ((breaksNoObjectUsedThatDiffersFromItsName objectEqualsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoObjectUsedThatDiffersFromItsName, objectUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnObjectEqualToItsNameIsUsed,
+  parameters: [objectEqualsItsName : Nat],
+  result: Bool,
+  body: ((0 <? objectEqualsItsName) && (not (objectUsed objectEqualsItsName))),
+  axioms: []
+}
+
+theorem{
+  name: anObjectEqualToItsNameIsUsed,
+  parameters: [objectEqualsItsName : Nat],
+  statement: ((breaksAnObjectEqualToItsNameIsUsed objectEqualsItsName) = false),
+  proof: linear_arithmetic{definitions: [breaksAnObjectEqualToItsNameIsUsed, objectUsed]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: programStarts,
+  parameters: [programEqualsItsName : Nat, programName : Nat, statedName : Nat],
+  result: Bool,
+  body: ((objectUsed programEqualsItsName) && (programName =? statedName)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoProgramStartsUnchecked,
+  parameters: [programEqualsItsName : Nat, programName : Nat, statedName : Nat],
+  result: Bool,
+  body: ((programEqualsItsName =? 0) && (programStarts programEqualsItsName programName statedName)),
+  axioms: []
+}
+
+theorem{
+  name: noProgramStartsUnchecked,
+  parameters: [programEqualsItsName : Nat, programName : Nat, statedName : Nat],
+  statement: ((breaksNoProgramStartsUnchecked programEqualsItsName programName statedName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoProgramStartsUnchecked, objectUsed, programStarts]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoOtherProgramStarts,
+  parameters: [programEqualsItsName : Nat, programName : Nat, statedName : Nat],
+  result: Bool,
+  body: ((not (programName =? statedName)) && (programStarts programEqualsItsName programName statedName)),
+  axioms: []
+}
+
+theorem{
+  name: noOtherProgramStarts,
+  parameters: [programEqualsItsName : Nat, programName : Nat, statedName : Nat],
+  statement: ((breaksNoOtherProgramStarts programEqualsItsName programName statedName) = false),
+  proof: linear_arithmetic{definitions: [breaksNoOtherProgramStarts, objectUsed, programStarts]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheStatedProgramStarts,
+  parameters: [programEqualsItsName : Nat, programName : Nat, statedName : Nat],
+  result: Bool,
+  body: (((0 <? programEqualsItsName) && (programName =? statedName)) && (not (programStarts programEqualsItsName programName statedName))),
+  axioms: []
+}
+
+theorem{
+  name: theStatedProgramStarts,
+  parameters: [programEqualsItsName : Nat, programName : Nat, statedName : Nat],
+  statement: ((breaksTheStatedProgramStarts programEqualsItsName programName statedName) = false),
+  proof: linear_arithmetic{definitions: [breaksTheStatedProgramStarts, objectUsed, programStarts]},
   axioms: [Quot.sound, propext]
 }
 

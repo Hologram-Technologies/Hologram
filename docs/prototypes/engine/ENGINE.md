@@ -17,7 +17,7 @@ One call, `pipeline(task, model)`. Behind it one implementation, generated from 
 | Thing | State |
 |---|---|
 | This design, with 16 steps and a test for each | Written |
-| The decisions of the path as LexLean rules ([engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex)) | Lean proved 128 of 128 claims. Read by no engine code |
+| The decisions of the path as LexLean rules ([engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex)) | Lean proved 155 of 155 claims. Read by no engine code |
 | Trials with an unchanged transformers.js pointed at holohub.io | Run in one browser, on small models; results below |
 | Hologram's earlier engine: one small model answering in a browser tab, whole numbers only | Exists; the starting point for steps 1 to 4 |
 | The engine of this design | Not started |
@@ -60,7 +60,7 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 
 ## The decisions as a LexLean model
 
-[engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex). Lean's kernel proved all 128 claims (prism-code 0.11.15; κ of the checked model `blake3:5371d0b22f530c8d67a2c89418e7f18730c06c6cce495f098a66e6881175c802`). Each rule is a small table of yes-or-no facts, so using one is a lookup.
+[engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex). Lean's kernel proved all 155 claims (prism-code 0.11.15; κ of the checked model `blake3:01b020b69b81b4ff51ebaaadee7267a25d1813e24c2d3c87b0d7241a2a74b364`). Each rule is a small table of yes-or-no facts, so using one is a lookup.
 
 | Rule | Decides | Proved, in words |
 |---|---|---|
@@ -79,6 +79,13 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 | `copyComplete` | When a copy of a model is complete | Never with a block missing, never with a block unchecked |
 | `licenceIsOpen` | Which licences are used | Only the eight on the list; none stated and anything else never |
 | `graphIsRead`, `namedInTheRefusal`, `weightFormatIsRead` | Whether another model family can be read | Never with an operation the engine does not have; the refusal names the first such operation and no other; a number format off the list is never read |
+| `mayApplyBlock` | A step: one named block of layers, on a pass within the times the model states (a looped model applies a block several times; an ordinary model once) | Never before its pieces, never skipped, never twice, never a pass beyond the model's times; an ordinary model has one pass |
+| `evaluationStartsNow`, `resultGivenTo` | One evaluation for many askers | Never a second while one is open, never when an answer is kept; no result before it is finished, none to one who did not ask |
+| `pieceFetchedForThisAsk`, `pieceReadForThisAsk` | Reading only what a question selects | An unselected piece is never fetched or read; a selected one never read unchecked |
+| `conversationResumes` | A conversation after a restart | Never from a state not held, a changed state, or another model's state |
+| `stepResultFound` | A kept result of one step, found by block, state and pass | Never one of another block (so never after the weights or operations change), another state or another pass |
+| `blockFitsTheRoom` | Room for a block applied several times | Never admitted beyond the room |
+| `objectUsed`, `programStarts` | The single rule: an object is used only if it equals its name; the engine program is one | Nothing used that differs from its name; the program never starts unchecked, and no other program starts |
 | `mayBeShown` | Showing a model under CC-BY-4.0 | Never without its maker named |
 | `suitsTheTask` | Whether a model suits a task | Never a model for another task; for translation never another source or target language |
 | `routeWithin` | The person's one limit, "only on this device" | With it on: never compute elsewhere, never a hosted model, whatever is offered or agreed; nothing on the device is lost by it. The table does not grow |
@@ -88,7 +95,7 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 
 **What `pick` does not weigh:** speed. No speed of a model on a device has been measured, so there is no fact to give it. It will be added only when speed is measured for each model on the device.
 
-**Planted faults.** Twenty-three times, one rule in a scratch copy was changed to do a forbidden thing (run beyond the room, use an untested worker, let a question leave without a yes, choose without a licence, and so on). The check passed none of them. One fault, a wrong reason given, was at first caught only by the table of all cases; claims in words were added and now catch it too.
+**Planted faults.** Thirty-one times, one rule in a scratch copy was changed to do a forbidden thing (run beyond the room, use an untested worker, let a question leave without a yes, choose without a licence, and so on). The check passed none of them. One fault, a wrong reason given, was at first caught only by the table of all cases; claims in words were added and now catch it too.
 
 ## Streaming by name
 
@@ -101,7 +108,7 @@ BLAKE3 names a file by a tree over its bytes, so any piece can be checked agains
 | | What it gives | Rule and what is proved | What holohub allows today | Proved done by |
 |---|---|---|---|---|
 | a | A model is a tree of named pieces; each is checked on arrival without the whole file | `treePieceUsed`: no piece used that differs from its name or lies outside the model's tree | holohub names whole files by SHA-256, which cannot check a piece. `mayBeNamed` is the bridge: holohub hands out no BLAKE3 block lists today: in its signed index of 30 December, 497 of 506 models name no file by BLAKE3 and none carries a block list. So on first arrival the whole file is checked once against SHA-256; then the device makes the file's BLAKE3 tree itself and keeps it. Every later read, and every later arrival from another holder, is checked piece by piece. The first arrival is NOT checkable piece by piece | One wrong bit in any one piece of 600: that piece refused, the others kept |
-| b | The question is worked through layer by layer while pieces arrive; at the last piece only the last layer and the output are left | `mayWorkLayer`: no layer before its pieces, none skipped, none twice, the next starts as soon as it is here. NOT in this model: that the result equals working after everything arrived. That theorem belongs to the engine's arithmetic | Needs a model stored so that each layer's bytes are a run of pieces, in order. Whether a given stored file is laid out so is read from the file, not assumed | Same tokens as loading first; the first word at most X after the last piece, X fixed before the trial |
+| b | The question is worked through layer by layer while pieces arrive; at the last piece only the last layer and the output are left | `mayApplyBlock` (a step applies a named block of layers; an ordinary model applies each once): no step before its pieces, none skipped, none twice, the next starts as soon as it is here. NOT in this model: that the result equals working after everything arrived. That theorem belongs to the engine's arithmetic | Needs a model stored so that each layer's bytes are a run of pieces, in order. Whether a given stored file is laid out so is read from the file, not assumed | Same tokens as loading first; the first word at most X after the last piece, X fixed before the trial |
 | c | Only the difference travels: versions or models that share pieces fetch each once | `pieceAsked`: a piece here is never asked again, whoever wants it | Works wherever two files share whole pieces at the same cut points. Unknown how often real model versions do | A second version of a model: bytes fetched equal the bytes that differ, counted |
 | d | A cut line resumes at the missing piece | `askedNext`: never from the start, never a piece it has, never beyond the model | Byte ranges, which the upstream stores answer | Cut at 10 random places: bytes fetched in all equal the model's size, plus at most one piece per cut |
 | e | The answer's words leave as named pieces on the same stream the screen uses | `answerPieceShown`: none without the right to read, none that differs from its name | Not a hub matter | A second window shows the same words from the same pieces; a window without the right shows none |
