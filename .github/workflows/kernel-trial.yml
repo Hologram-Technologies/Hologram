@@ -180,10 +180,16 @@ jobs:
             python -c "import sys; sys.stdout.buffer.write(bytes(i % 251 for i in range($n)))" > "$tmp/$name"
             "$measure" "$name" "$tmp/$name" 8
           done
+          pytmp="$tmp"
+          pybin="$bin"
+          if command -v cygpath >/dev/null; then
+            pytmp=$(cygpath -w "$tmp")
+            pybin=$(cygpath -w "$bin")
+          fi
           python - <<PY
           import os, subprocess, time
-          bin="$bin"
-          tmp="$tmp"
+          bin=r"$pybin"
+          tmp=r"$pytmp"
           open(os.path.join(tmp,"empty"),"wb").write(b"")
           def timed(path):
               xs=[]
@@ -205,10 +211,14 @@ jobs:
             python -c "import sys; sys.stdout.buffer.write(bytes([($i + j) % 251 for j in range(64)]))" > "$tmp/store/src$i"
             "$bin" record "$tmp/store" "$tmp/store/src$i" >/dev/null
           done
+          pystore="$tmp/store"
+          if command -v cygpath >/dev/null; then
+            pystore=$(cygpath -w "$tmp/store")
+          fi
           python - <<PY
           import os, subprocess, time, statistics
-          bin="$bin"
-          store="$tmp/store"
+          bin=r"$pybin"
+          store=r"$pystore"
           ks=[]
           for i in range(1,1001):
               src=os.path.join(store, f"src{i}")
@@ -228,8 +238,8 @@ jobs:
           k=$("$bin" hash "$tmp/big" | tr -d '\r\n')
           python - <<PY
           import subprocess, time
-          bin="$bin"
-          store="$tmp/store"
+          bin=r"$pybin"
+          store=r"$pystore"
           k="$k"
           times=[]
           for run in range(8):
@@ -240,10 +250,14 @@ jobs:
           print(f"fetch64m median={times[4]:.6f} min={times[0]:.6f} max={times[-1]:.6f}")
           PY
           ls -l "$bin" "$measure"
+          py64="$tmp/64m"
+          if command -v cygpath >/dev/null; then
+            py64=$(cygpath -w "$tmp/64m")
+          fi
           python - <<PY
           import os, subprocess, sys
-          bin="$bin"
-          p="$tmp/64m"
+          bin=r"$pybin"
+          p=r"$py64"
           # peak RSS of one generated 64 MiB hash, where the host reports it
           if sys.platform.startswith("linux"):
               subprocess.check_call(["/usr/bin/time","-f","maxrss_kb=%M", bin, "hash", p])
