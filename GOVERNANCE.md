@@ -9,26 +9,41 @@ The accountable owner is the GitHub account `trinityinvestor` (formerly `humuhum
 
 Stated by the owner on 2026-12-14: "all hologram native features and apps are 100% written in lexlean; any generated code must be a projection from canonical lexlean model".
 
-1. Every Hologram-native feature and app is written in LexLean. Its behaviour, its rules and its refusals are definitions and theorems of the canonical model.
-2. Any code that runs is generated as a projection of that model. No person or agent writes running code by hand.
-3. When LexLean cannot yet generate something, the contributor names the missing capability by its id in the closed list of `model/network/hub/model/hosts.toml` (or asks for a new id there) and stops. The missing part is not hand-written in the meantime.
+Stated by the owner on 2026-12-30: "Let's add this as rule and CI check going forward for all new merged PRs. Hologram will be written in LexLean only, all code will be generated from it."
 
-What measures it: the hosts gate (`tools/hub/hosts.py`, the `hub-hosts` check). It counts every hand-written file and every place such a file decides something, and it refuses a change that raises a count above the base branch.
+Stated by the owner at 08:17 on 2026-12-30: "Hologram will be model centric runtime. With all code generated from canonical LexLean model."
+
+Going forward, for every new merged pull request:
+
+1. One canonical LexLean model is the only source. Everything that runs is either generated from that model or interprets it.
+2. Every Hologram-native feature and app is written in LexLean. Its behaviour, its rules and its refusals are definitions and theorems of that model.
+3. Any code that runs is generated as a projection of that model. No person or agent writes running code by hand. New behaviour starts in the LexLean model, and running code is generated from it.
+4. Hand-written code outside LexLean may only fall. A new hand-written running-code file is refused.
+5. When LexLean cannot yet generate something, the contributor names the missing capability by its id in the closed list of `model/network/hub/model/hosts.toml` (or asks for a new id there) and stops. The missing part is not hand-written in the meantime.
+6. Existing hand-written code is listed debt until it is translated. Nothing is hidden or deleted to make a count look lower.
+
+What measures it: the hosts gate (`tools/hub/hosts.py`). The required `qualification` check runs it on every pull request. It counts every programming language in the repository, shell among them. It reports hand-written files, lines and branches before and after, the change, and the remaining total. It refuses a rise, a new hand-written file even when totals fall, an added branch, and a reduction made by reclassifying, renaming, minifying, a linguist override, wrapping old code as text in `.tex`, or marking a file generated or vendored without a verified source. A generated file names its LexLean source and is reproduced exactly from it. A hand-written interpreter or host still counts as hand-written. Interpreting a model does not exempt it.
+
+The words proved, tested and generated stay distinct. A theorem Lean's kernel accepted is proved. A check that ran is tested. A file reproduced from its LexLean source is generated.
 
 What is true today, said plainly:
 
 - The hand-written hosts on main are counted debt. The count may only fall. No host is removed before its model is on main and shown equal to it.
-- The gate's ledger covers `model/network/hub/`, `services/dashboard/`, `services/payments/` and `tools/hub/`, one row a file. Everything else, `hosts/web/` above all, is held only by two repository-wide totals (hand-written files and their branches), with no row a file and no named capability. Giving `hosts/web/` its own rows is an open owner decision.
+- The gate's ledger covers `model/network/hub/`, `services/dashboard/`, `services/payments/` and `tools/hub/`, one row a file. Everything else, `hosts/web/` above all, is held by repository-wide totals, with no row a file and no named capability. Giving `hosts/web/` its own rows is an open owner decision.
 - A generator that is itself hand-written does not make its output a projection. Such output is counted until LexLean projects it.
+- The checker that counts and compares is tested, not proved. The decision that reads its flags is the LexLean rule `HostGate.judge`, shipped as the proved list `hosts/web/host-gate.answers`.
+- Today's released tools do not generate the checker from that model. The missing capabilities are named on the gate's ledger row. The checker stays listed debt.
 
-What the rule does not forbid, and where each lives:
+Listed exceptions, counted and named, not LexLean:
 
 - Third-party code kept byte for byte under its own licence: `vendor/` folders and the sources cited in `model/network/hub/model/hosts.toml`. Code from Hologram's own organisations is not third-party and is counted.
 - Tests and their fixtures: `test/` and `fixtures/` folders. They check; they implement nothing.
 - CI and deployment configuration: `.github/` and `deploy/`.
 - Documentation: `docs/` and `.md` files.
 
-Design detail is in the Hologram specification, sections 1.0b and 10.
+Each exception is reported with its file, line and branch counts. An exception is not a second source.
+
+Design detail of the model-centric runtime comes in a separate change. Earlier design notes remain in the Hologram specification, sections 1.0b and 10.
 
 ### G2. Everything Hologram shows has an address
 
