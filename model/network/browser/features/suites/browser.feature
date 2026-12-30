@@ -83,6 +83,14 @@ Feature: browser
     And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
     And the hosts gate holds the shell's browser-act.answers to the list, and the shell's test browser-act holds the page's copy to that file, and its reading
 
+  @BROWSER-13 @build
+  Scenario: The mirror's draw rules are their complete lists of answers for the numbers listed, and answer every other number from the last one listed
+    Given the model in app/src/MirrorDraw.lex.tex and app/src/MirrorDrawLast.lex.tex
+    When prism-code check has Lean's kernel prove the four theorems of MirrorDrawAnswers and the one of MirrorDrawLast
+    Then each list is the rule's answer to every kind it covers, each number is kept to the last one listed before the rule answers, and keeping it twice is keeping it once
+    And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
+    And the hosts gate holds the shell's mirror-draw-node.answers and mirror-draw-attr.answers to the lists, and the shell's test mirror-draw holds the page's copies to those files, and its reading
+
   @BROWSER-09 @build @rejects
   Scenario: A request that is not six bytes is refused
     Given the model in app/src/App.lex.tex

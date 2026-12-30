@@ -1,0 +1,91 @@
+\begin{lexlean}{MirrorDrawAnswers}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{MirrorDraw}
+\importmodule{MirrorDrawLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: digitText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then 0x30 else (if (n =? 1) then 0x31 else (if (n =? 2) then 0x32 else (if (n =? 3) then 0x33 else (if (n =? 4) then 0x34 else (if (n =? 5) then 0x35 else (if (n =? 6) then 0x36 else (if (n =? 7) then 0x37 else (if (n =? 8) then 0x38 else 0x39))))))))),
+  axioms: []
+}
+
+definition{
+  name: numberText,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n <? 10) then (digitText n) else (prim append (digitText (prim quotient n 10 0 : Nat)) (digitText (prim remainder n 10 0 : Nat)) : Bytes)),
+  axioms: []
+}
+
+definition{
+  name: nodeAnswersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (MirrorDraw::drawNode i)) (nodeAnswersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: attrAnswersFrom,
+  parameters: [fuel : Nat, i : Nat],
+  result: Bytes,
+  body: (match fuel | Nat.zero => 0x | Nat.succ rest => (prim append (digitText (MirrorDraw::keepAttr i)) (attrAnswersFrom rest (i + 1)) : Bytes)),
+  axioms: [],
+  recursive_argument: fuel
+}
+
+definition{
+  name: nodeObject,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (numberText (MirrorDrawLast::lastNode)) (prim append 0x0a (nodeAnswersFrom 7 0) : Bytes) : Bytes),
+  axioms: []
+}
+
+definition{
+  name: attrObject,
+  parameters: [],
+  result: Bytes,
+  body: (prim append (numberText (MirrorDrawLast::lastAttr)) (prim append 0x0a (attrAnswersFrom 4 0) : Bytes) : Bytes),
+  axioms: []
+}
+
+theorem{
+  name: the_node_file_is_every_answer,
+  parameters: [],
+  statement: ((nodeObject) = 0x360a30313231313031),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_attr_file_is_every_answer,
+  parameters: [],
+  statement: ((attrObject) = 0x330a30313131),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: every_node_is_answered_at_listed_numbers,
+  parameters: [kind : Nat],
+  statement: ((MirrorDraw::drawNode kind) = (MirrorDraw::drawNode (MirrorDrawLast::atMost (MirrorDrawLast::lastNode) kind))),
+  proof: linear_arithmetic{definitions: [MirrorDraw::drawNode, MirrorDrawLast::atMost, MirrorDrawLast::lastNode]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: every_attr_is_answered_at_listed_numbers,
+  parameters: [kind : Nat],
+  statement: ((MirrorDraw::keepAttr kind) = (MirrorDraw::keepAttr (MirrorDrawLast::atMost (MirrorDrawLast::lastAttr) kind))),
+  proof: linear_arithmetic{definitions: [MirrorDraw::keepAttr, MirrorDrawLast::atMost, MirrorDrawLast::lastAttr]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

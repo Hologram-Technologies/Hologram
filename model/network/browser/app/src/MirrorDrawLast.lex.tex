@@ -1,0 +1,26 @@
+\begin{lexlean}{MirrorDrawLast}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: lastNode, parameters: [], result: Nat, body: 6, executable: true}
+definition{name: lastAttr, parameters: [], result: Nat, body: 3, executable: true}
+
+definition{
+  name: atMost,
+  parameters: [most : Nat, n : Nat],
+  result: Nat,
+  body: (if (most <=? n) then most else n),
+  executable: true
+}
+
+theorem{
+  name: keeping_twice_is_keeping_once,
+  parameters: [most : Nat, n : Nat],
+  statement: ((atMost most (atMost most n)) = (atMost most n)),
+  proof: linear_arithmetic{definitions: [atMost]},
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -550,6 +550,24 @@ kept = "BrowserActAnswers.every_act_is_answered_at_listed_numbers"
 rule = "BrowserAct.actJudge"
 
 [[host]]
+file = "hosts/web/mirror-draw-node.answers"
+generated = true
+kappa = "blake3:99cd4c5496f20c8529a605c35cca250b7823d129b59e728bc35bd9417e63001e"
+from = "model/network/browser/app/src/MirrorDrawAnswers.lex.tex"
+theorem = "MirrorDrawAnswers.the_node_file_is_every_answer"
+kept = "MirrorDrawAnswers.every_node_is_answered_at_listed_numbers"
+rule = "MirrorDraw.drawNode"
+
+[[host]]
+file = "hosts/web/mirror-draw-attr.answers"
+generated = true
+kappa = "blake3:9bd6c5421e3de9891ad83d2af23f33651d652289d7a4b7f5c05d53b027e36ec7"
+from = "model/network/browser/app/src/MirrorDrawAnswers.lex.tex"
+theorem = "MirrorDrawAnswers.the_attr_file_is_every_answer"
+kept = "MirrorDrawAnswers.every_attr_is_answered_at_listed_numbers"
+rule = "MirrorDraw.keepAttr"
+
+[[host]]
 file = "tools/hub/hosts.py"
 branches = 179
 lines = 477
