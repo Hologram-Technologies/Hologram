@@ -1,0 +1,1386 @@
+{
+ "schema": "hologram/desktop-app-results/1",
+ "date": "2026-12-30",
+ "source": {
+  "run": "https://github.com/Hologram-Technologies/Hologram/actions/runs/52741137663",
+  "run_id": 52741137663,
+  "head_sha": "ee355432d71cd6490aa0b19579fd54e3868159ea",
+  "measured_commit": "da3d4c64f191ed39fe54d45c53118c598929f52c",
+  "note": "GitHub checked out the pull request merge commit da3d4c64. App code is the same as main 9a9c0dae plus this bench. Figures below are from that run only."
+ },
+ "measure": {
+  "windows": {
+   "machine": {
+    "os": "win32",
+    "os_version": "Microsoft Windows Server 2025 Datacenter 10.0.26100",
+    "arch": "x64",
+    "release": "10.0.26100",
+    "cpu": "AMD EPYC 9V74 80-Core Processor                ",
+    "cpus": 4,
+    "memory_gb": 16,
+    "runner": "win25-vs2026 20261213.340.1",
+    "runner_name": "GitHub Actions 1000094793",
+    "webview": "158.0.4370.61",
+    "commit": "da3d4c64f191ed39fe54d45c53118c598929f52c",
+    "date": "2026-12-30"
+   },
+   "summary": {
+    "runs": 8,
+    "installer_bytes": 28502995,
+    "installed_bytes": 32051725,
+    "cold_first_paint_ms": {
+     "median": 1239,
+     "p95": 1286,
+     "min": 1194,
+     "max": 4136,
+     "iqr": 28,
+     "n": 8
+    },
+    "cold_first_window_ms": {
+     "median": 795,
+     "p95": 854,
+     "min": 778,
+     "max": 1716,
+     "iqr": 20,
+     "n": 8
+    },
+    "cold_page_loaded_ms": {
+     "median": 1254,
+     "p95": 1303,
+     "min": 1211,
+     "max": 11855,
+     "iqr": 27,
+     "n": 8
+    },
+    "warm_first_paint_ms": {
+     "median": 1238,
+     "p95": 1283,
+     "min": 1211,
+     "max": 1407,
+     "iqr": 15,
+     "n": 8
+    },
+    "warm_page_loaded_ms": {
+     "median": 1254,
+     "p95": 1300,
+     "min": 1228,
+     "max": 1432,
+     "iqr": 16,
+     "n": 8
+    },
+    "memory_bytes": {
+     "median": 996884480,
+     "p95": 1004204032,
+     "min": 978530304,
+     "max": 1088192512,
+     "iqr": 7692288,
+     "n": 8
+    },
+    "idle_cpu_pct": {
+     "median": 0,
+     "p95": 0.31,
+     "min": 0,
+     "max": 0.94,
+     "iqr": 0,
+     "n": 8
+    },
+    "processes": 7,
+    "timeline": {
+     "steps": {
+      "run": {
+       "median": 0.1,
+       "p95": 0.1,
+       "min": 0.1,
+       "max": 0.1,
+       "iqr": 0,
+       "n": 8
+      },
+      "setup": {
+       "median": 6,
+       "p95": 7,
+       "min": 5.7,
+       "max": 7.1,
+       "iqr": 0.9,
+       "n": 8
+      },
+      "window built": {
+       "median": 414.3,
+       "p95": 428.7,
+       "min": 406.5,
+       "max": 11241.3,
+       "iqr": 12.1,
+       "n": 8
+      },
+      "page started": {
+       "median": 431.8,
+       "p95": 445.4,
+       "min": 422.9,
+       "max": 11287.9,
+       "iqr": 13.1,
+       "n": 8
+      },
+      "page finished": {
+       "median": 648.1,
+       "p95": 661.5,
+       "min": 628.7,
+       "max": 11797.1,
+       "iqr": 23.4,
+       "n": 8
+      }
+     },
+     "served_files": {
+      "median": 118,
+      "p95": 118,
+      "min": 118,
+      "max": 122,
+      "iqr": 0,
+      "n": 8
+     },
+     "served_bytes": {
+      "median": 8733224,
+      "p95": 8733224,
+      "min": 8733224,
+      "max": 12435051,
+      "iqr": 0,
+      "n": 8
+     },
+     "served_check_ms": {
+      "median": 33.559,
+      "p95": 41.801,
+      "min": 31.77,
+      "max": 47.548,
+      "iqr": 4.585,
+      "n": 8
+     },
+     "first_served": {
+      "median": 418,
+      "p95": 431.7,
+      "min": 410.4,
+      "max": 11255.9,
+      "iqr": 12.6,
+      "n": 8
+     },
+     "last_served": {
+      "median": 1456.2,
+      "p95": 1484.9,
+      "min": 1434,
+      "max": 12547.9,
+      "iqr": 30.1,
+      "n": 8
+     }
+    }
+   },
+   "unmeasured": {
+    "linux_boot_hardware": "unmeasured: hardware-virtualised Linux boot is a Linux measurement; this runner is not Linux",
+    "input_to_pixel": "unmeasured: hosted runners have no reliable path from a trusted input event to a captured pixel of the Linux guest or the Hologram window",
+    "phone": "unmeasured: this bench runs the desktop app on GitHub-hosted Windows, macOS and Linux runners; phones are not on those runners"
+   },
+   "failures": [],
+   "settle_ms": 8000,
+   "idle_ms": 5000
+  },
+  "macos": {
+   "machine": {
+    "os": "darwin",
+    "os_version": "26.7.3",
+    "arch": "arm64",
+    "release": "25.6.0",
+    "cpu": "Apple M1 (Virtual)",
+    "cpus": 3,
+    "memory_gb": 7,
+    "runner": "macos26 20261215.0569.1",
+    "runner_name": "GitHub Actions 1000094790",
+    "webview": "21624.5.1.11.3",
+    "commit": "da3d4c64f191ed39fe54d45c53118c598929f52c",
+    "date": "2026-12-30"
+   },
+   "summary": {
+    "runs": 8,
+    "installer_bytes": 56512452,
+    "installed_bytes": 60866598,
+    "cold_first_paint_ms": {
+     "median": 1059,
+     "p95": 1510,
+     "min": 711,
+     "max": 4204,
+     "iqr": 330,
+     "n": 8
+    },
+    "cold_first_window_ms": {
+     "median": 700,
+     "p95": 1057,
+     "min": 598,
+     "max": 2791,
+     "iqr": 155,
+     "n": 8
+    },
+    "cold_page_loaded_ms": {
+     "median": 6371,
+     "p95": 10579,
+     "min": 5236,
+     "max": 17088,
+     "iqr": 2509,
+     "n": 8
+    },
+    "warm_first_paint_ms": {
+     "median": 1032,
+     "p95": 1440,
+     "min": 744,
+     "max": 2388,
+     "iqr": 469,
+     "n": 8
+    },
+    "warm_page_loaded_ms": {
+     "median": 6411,
+     "p95": 8782,
+     "min": 4746,
+     "max": 10137,
+     "iqr": 2642,
+     "n": 8
+    },
+    "memory_bytes": {
+     "median": 1461616640,
+     "p95": 1475919872,
+     "min": 1451163648,
+     "max": 1575796736,
+     "iqr": 22691840,
+     "n": 8
+    },
+    "idle_cpu_pct": {
+     "median": 0.4,
+     "p95": 0.6,
+     "min": 0,
+     "max": 0.8,
+     "iqr": 0.6,
+     "n": 8
+    },
+    "processes": 4,
+    "timeline": {
+     "steps": {
+      "run": {
+       "median": 0,
+       "p95": 0.1,
+       "min": 0,
+       "max": 0.4,
+       "iqr": 0.1,
+       "n": 8
+      },
+      "setup": {
+       "median": 216.5,
+       "p95": 353.6,
+       "min": 138.4,
+       "max": 1193.8,
+       "iqr": 39.4,
+       "n": 8
+      },
+      "window built": {
+       "median": 489.6,
+       "p95": 806.7,
+       "min": 437.9,
+       "max": 2306,
+       "iqr": 184.3,
+       "n": 8
+      },
+      "page started": {
+       "median": 1810.5,
+       "p95": 2204.6,
+       "min": 1536.8,
+       "max": 4163.3,
+       "iqr": 193.9,
+       "n": 8
+      },
+      "page finished": {
+       "median": 6353.9,
+       "p95": 10550.8,
+       "min": 5201.9,
+       "max": 17068,
+       "iqr": 2496.7,
+       "n": 8
+      }
+     },
+     "served_files": {
+      "median": 190,
+      "p95": 190,
+      "min": 190,
+      "max": 193,
+      "iqr": 0,
+      "n": 8
+     },
+     "served_bytes": {
+      "median": 56796104,
+      "p95": 56796104,
+      "min": 56796104,
+      "max": 60494877,
+      "iqr": 0,
+      "n": 8
+     },
+     "served_check_ms": {
+      "median": 114.802,
+      "p95": 152.876,
+      "min": 102.721,
+      "max": 961.655,
+      "iqr": 34.332,
+      "n": 8
+     },
+     "first_served": {
+      "median": 1802,
+      "p95": 2196.3,
+      "min": 1531.3,
+      "max": 3993.7,
+      "iqr": 200.3,
+      "n": 8
+     },
+     "last_served": {
+      "median": 10538.6,
+      "p95": 12526.9,
+      "min": 9170.2,
+      "max": 17593.2,
+      "iqr": 1942.7,
+      "n": 8
+     }
+    }
+   },
+   "unmeasured": {
+    "linux_boot_hardware": "unmeasured: hardware-virtualised Linux boot is a Linux measurement; this runner is not Linux",
+    "input_to_pixel": "unmeasured: hosted runners have no reliable path from a trusted input event to a captured pixel of the Linux guest or the Hologram window",
+    "phone": "unmeasured: this bench runs the desktop app on GitHub-hosted Windows, macOS and Linux runners; phones are not on those runners"
+   },
+   "failures": [],
+   "settle_ms": 8000,
+   "idle_ms": 5000
+  },
+  "linux": {
+   "machine": {
+    "os": "linux",
+    "os_version": "Ubuntu 24.04.5 LTS",
+    "arch": "x64",
+    "release": "7.0.0-1020-azure",
+    "cpu": "AMD EPYC 9V74 80-Core Processor",
+    "cpus": 4,
+    "memory_gb": 15.6,
+    "runner": "ubuntu24 20261129.29.1",
+    "runner_name": "GitHub Actions 1000094791",
+    "webview": "2.52.6",
+    "commit": "da3d4c64f191ed39fe54d45c53118c598929f52c",
+    "date": "2026-12-30"
+   },
+   "summary": {
+    "runs": 8,
+    "installer_bytes": 105282040,
+    "installed_bytes": 279073256,
+    "cold_first_paint_ms": {
+     "unmeasured": "unmeasured: the window appeared but the screenshot stayed blank or the capture tool failed; first_window_ms is the stand-in"
+    },
+    "cold_first_window_ms": {
+     "median": 588,
+     "p95": 1241,
+     "min": 494,
+     "max": 1639,
+     "iqr": 446,
+     "n": 8
+    },
+    "cold_page_loaded_ms": {
+     "median": 2421,
+     "p95": 2880,
+     "min": 1794,
+     "max": 5568,
+     "iqr": 652,
+     "n": 8
+    },
+    "warm_first_paint_ms": null,
+    "warm_page_loaded_ms": {
+     "median": 1029,
+     "p95": 1061,
+     "min": 920,
+     "max": 1067,
+     "iqr": 38,
+     "n": 8
+    },
+    "memory_bytes": {
+     "median": 1186396160,
+     "p95": 1358021632,
+     "min": 1050278912,
+     "max": 1424644096,
+     "iqr": 171125760,
+     "n": 8
+    },
+    "idle_cpu_pct": {
+     "median": 340.8,
+     "p95": 343,
+     "min": 337.6,
+     "max": 344.2,
+     "iqr": 4,
+     "n": 8
+    },
+    "processes": 3,
+    "timeline": {
+     "steps": {
+      "run": {
+       "median": 2,
+       "p95": 3,
+       "min": 1.1,
+       "max": 172.1,
+       "iqr": 1.2,
+       "n": 8
+      },
+      "setup": {
+       "median": 251.8,
+       "p95": 443,
+       "min": 83.7,
+       "max": 1483.3,
+       "iqr": 254.3,
+       "n": 8
+      },
+      "window built": {
+       "median": 658.6,
+       "p95": 832.1,
+       "min": 289.6,
+       "max": 2460,
+       "iqr": 482.2,
+       "n": 8
+      },
+      "page started": {
+       "median": 1503.7,
+       "p95": 1944.3,
+       "min": 1056.5,
+       "max": 3506.1,
+       "iqr": 568.8,
+       "n": 8
+      },
+      "page finished": {
+       "median": 1709.1,
+       "p95": 2057.5,
+       "min": 1341.7,
+       "max": 4738.8,
+       "iqr": 546.9,
+       "n": 8
+      }
+     },
+     "served_files": {
+      "median": 117,
+      "p95": 117,
+      "min": 117,
+      "max": 120,
+      "iqr": 0,
+      "n": 8
+     },
+     "served_bytes": {
+      "median": 8065684,
+      "p95": 8065684,
+      "min": 8065684,
+      "max": 11764457,
+      "iqr": 0,
+      "n": 8
+     },
+     "served_check_ms": {
+      "median": 53.488,
+      "p95": 211.634,
+      "min": 39.556,
+      "max": 267.575,
+      "iqr": 153.819,
+      "n": 8
+     },
+     "first_served": {
+      "median": 1500.3,
+      "p95": 1941.2,
+      "min": 1047.6,
+      "max": 3502.3,
+      "iqr": 613.8,
+      "n": 8
+     },
+     "last_served": {
+      "median": 5165.9,
+      "p95": 6163.2,
+      "min": 4733.6,
+      "max": 9029.4,
+      "iqr": 773.8,
+      "n": 8
+     }
+    }
+   },
+   "unmeasured": {
+    "linux_boot_hardware": "unmeasured: this bench measures the desktop app start, not a guest boot; /dev/kvm is present but the published Linux image was not started",
+    "input_to_pixel": "unmeasured: hosted runners have no reliable path from a trusted input event to a captured pixel of the Linux guest or the Hologram window",
+    "phone": "unmeasured: this bench runs the desktop app on GitHub-hosted Windows, macOS and Linux runners; phones are not on those runners"
+   },
+   "failures": [],
+   "settle_ms": 8000,
+   "idle_ms": 5000
+  }
+ },
+ "compare": {
+  "windows": {
+   "base": {
+    "machine": {
+     "os": "win32",
+     "os_version": "Microsoft Windows Server 2025 Datacenter 10.0.26100",
+     "arch": "x64",
+     "release": "10.0.26100",
+     "cpu": "AMD EPYC 7763 64-Core Processor                ",
+     "cpus": 4,
+     "memory_gb": 16,
+     "runner": "win25-vs2026 20261213.340.1",
+     "webview": "158.0.4370.61",
+     "commit": "9a9c0dae03f6aca569e4796ca43aa687ba42c023",
+     "date": "2026-12-30"
+    },
+    "summary": {
+     "runs": 8,
+     "installer_bytes": 28502497,
+     "installed_bytes": 32051725,
+     "cold_first_paint_ms": {
+      "median": 1592,
+      "p95": 1749,
+      "min": 1569,
+      "max": 3304,
+      "iqr": 23,
+      "n": 8
+     },
+     "cold_page_loaded_ms": {
+      "median": 1608,
+      "p95": 1765,
+      "min": 1587,
+      "max": 7284,
+      "iqr": 30,
+      "n": 8
+     },
+     "warm_page_loaded_ms": {
+      "median": 1600,
+      "p95": 1631,
+      "min": 1594,
+      "max": 1641,
+      "iqr": 23,
+      "n": 8
+     },
+     "memory_bytes": {
+      "median": 970764288,
+      "p95": 1001472000,
+      "min": 969613312,
+      "max": 1087053824,
+      "iqr": 3100672,
+      "n": 8
+     },
+     "idle_cpu_pct": {
+      "median": 0.31,
+      "p95": 0.31,
+      "min": 0,
+      "max": 0.63,
+      "iqr": 0.31,
+      "n": 8
+     }
+    },
+    "failures": []
+   },
+   "head": {
+    "machine": {
+     "os": "win32",
+     "os_version": "Microsoft Windows Server 2025 Datacenter 10.0.26100",
+     "arch": "x64",
+     "release": "10.0.26100",
+     "cpu": "AMD EPYC 7763 64-Core Processor                ",
+     "cpus": 4,
+     "memory_gb": 16,
+     "runner": "win25-vs2026 20261213.340.1",
+     "webview": "158.0.4370.61",
+     "commit": "da3d4c64f191ed39fe54d45c53118c598929f52c",
+     "date": "2026-12-30"
+    },
+    "summary": {
+     "runs": 8,
+     "installer_bytes": 28501614,
+     "installed_bytes": 32051725,
+     "cold_first_paint_ms": {
+      "median": 1596,
+      "p95": 1605,
+      "min": 1541,
+      "max": 1656,
+      "iqr": 14,
+      "n": 8
+     },
+     "cold_page_loaded_ms": {
+      "median": 1612,
+      "p95": 1622,
+      "min": 1561,
+      "max": 1674,
+      "iqr": 14,
+      "n": 8
+     },
+     "warm_page_loaded_ms": {
+      "median": 1599,
+      "p95": 1608,
+      "min": 1571,
+      "max": 1663,
+      "iqr": 15,
+      "n": 8
+     },
+     "memory_bytes": {
+      "median": 972529664,
+      "p95": 980901888,
+      "min": 969736192,
+      "max": 997601280,
+      "iqr": 6881280,
+      "n": 8
+     },
+     "idle_cpu_pct": {
+      "median": 0,
+      "p95": 0,
+      "min": 0,
+      "max": 0,
+      "iqr": 0,
+      "n": 8
+     }
+    },
+    "failures": []
+   },
+   "gate": {
+    "ok": true,
+    "rows": [
+     {
+      "name": "installer_bytes",
+      "base": 28502497,
+      "head": 28501614,
+      "allowed": 28568033,
+      "margin": 65536,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "installed_bytes",
+      "base": 32051725,
+      "head": 32051725,
+      "allowed": 32117261,
+      "margin": 65536,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "cold_page_loaded_ms",
+      "base": 1608,
+      "head": 1612,
+      "allowed": 1858,
+      "margin": 250,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "warm_page_loaded_ms",
+      "base": 1600,
+      "head": 1599,
+      "allowed": 1850,
+      "margin": 250,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "cold_first_paint_ms",
+      "base": 1592,
+      "head": 1596,
+      "allowed": 1842,
+      "margin": 250,
+      "gated": false,
+      "ok": true,
+      "why": "reported, not gated"
+     },
+     {
+      "name": "memory_bytes",
+      "base": 970764288,
+      "head": 972529664,
+      "allowed": 995764288,
+      "margin": 25000000,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "idle_cpu_pct",
+      "base": 0.31,
+      "head": 0,
+      "allowed": 50.31,
+      "margin": 50,
+      "gated": false,
+      "ok": true,
+      "why": "reported, not gated"
+     }
+    ],
+    "failed": []
+   }
+  },
+  "macos": {
+   "base": {
+    "machine": {
+     "os": "darwin",
+     "os_version": "26.7.3",
+     "arch": "arm64",
+     "release": "25.6.0",
+     "cpu": "Apple M1 (Virtual)",
+     "cpus": 3,
+     "memory_gb": 7,
+     "runner": "macos26 20261215.0569.1",
+     "webview": "21624.5.1.11.3",
+     "commit": "9a9c0dae03f6aca569e4796ca43aa687ba42c023",
+     "date": "2026-12-30"
+    },
+    "summary": {
+     "runs": 8,
+     "installer_bytes": 56512447,
+     "installed_bytes": 60866598,
+     "cold_first_paint_ms": {
+      "median": 846,
+      "p95": 1466,
+      "min": 658,
+      "max": 5819,
+      "iqr": 306,
+      "n": 8
+     },
+     "cold_page_loaded_ms": {
+      "median": 6689,
+      "p95": 9959,
+      "min": 6144,
+      "max": 16524,
+      "iqr": 1508,
+      "n": 8
+     },
+     "warm_page_loaded_ms": {
+      "median": 6680,
+      "p95": 7269,
+      "min": 6035,
+      "max": 9119,
+      "iqr": 747,
+      "n": 8
+     },
+     "memory_bytes": {
+      "median": 1469579264,
+      "p95": 1476886528,
+      "min": 1450328064,
+      "max": 1746960384,
+      "iqr": 21479424,
+      "n": 8
+     },
+     "idle_cpu_pct": {
+      "median": 0.4,
+      "p95": 0.8,
+      "min": 0,
+      "max": 0.8,
+      "iqr": 0.6,
+      "n": 8
+     }
+    },
+    "failures": []
+   },
+   "head": {
+    "machine": {
+     "os": "darwin",
+     "os_version": "26.7.3",
+     "arch": "arm64",
+     "release": "25.6.0",
+     "cpu": "Apple M1 (Virtual)",
+     "cpus": 3,
+     "memory_gb": 7,
+     "runner": "macos26 20261215.0569.1",
+     "webview": "21624.5.1.11.3",
+     "commit": "da3d4c64f191ed39fe54d45c53118c598929f52c",
+     "date": "2026-12-30"
+    },
+    "summary": {
+     "runs": 8,
+     "installer_bytes": 56512469,
+     "installed_bytes": 60866598,
+     "cold_first_paint_ms": {
+      "median": 818,
+      "p95": 1202,
+      "min": 715,
+      "max": 1280,
+      "iqr": 284,
+      "n": 8
+     },
+     "cold_page_loaded_ms": {
+      "median": 6740,
+      "p95": 6928,
+      "min": 5597,
+      "max": 7336,
+      "iqr": 660,
+      "n": 8
+     },
+     "warm_page_loaded_ms": {
+      "median": 6894,
+      "p95": 7212,
+      "min": 5412,
+      "max": 10381,
+      "iqr": 434,
+      "n": 8
+     },
+     "memory_bytes": {
+      "median": 1454063616,
+      "p95": 1462927360,
+      "min": 1446903808,
+      "max": 1471381504,
+      "iqr": 12206080,
+      "n": 8
+     },
+     "idle_cpu_pct": {
+      "median": 0.6,
+      "p95": 0.6,
+      "min": 0.4,
+      "max": 0.8,
+      "iqr": 0.2,
+      "n": 8
+     }
+    },
+    "failures": []
+   },
+   "gate": {
+    "ok": true,
+    "rows": [
+     {
+      "name": "installer_bytes",
+      "base": 56512447,
+      "head": 56512469,
+      "allowed": 56577983,
+      "margin": 65536,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "installed_bytes",
+      "base": 60866598,
+      "head": 60866598,
+      "allowed": 60932134,
+      "margin": 65536,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "cold_page_loaded_ms",
+      "base": 6689,
+      "head": 6740,
+      "allowed": 9705,
+      "margin": 250,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "warm_page_loaded_ms",
+      "base": 6680,
+      "head": 6894,
+      "allowed": 8174,
+      "margin": 250,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "cold_first_paint_ms",
+      "base": 846,
+      "head": 818,
+      "allowed": 1458,
+      "margin": 250,
+      "gated": false,
+      "ok": true,
+      "why": "reported, not gated"
+     },
+     {
+      "name": "memory_bytes",
+      "base": 1469579264,
+      "head": 1454063616,
+      "allowed": 1512538112,
+      "margin": 25000000,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "idle_cpu_pct",
+      "base": 0.4,
+      "head": 0.6,
+      "allowed": 50.4,
+      "margin": 50,
+      "gated": false,
+      "ok": true,
+      "why": "reported, not gated"
+     }
+    ],
+    "failed": []
+   }
+  },
+  "linux": {
+   "base": {
+    "machine": {
+     "os": "linux",
+     "os_version": "Ubuntu 24.04.5 LTS",
+     "arch": "x64",
+     "release": "7.0.0-1020-azure",
+     "cpu": "AMD EPYC 9V74 80-Core Processor",
+     "cpus": 4,
+     "memory_gb": 15.6,
+     "runner": "ubuntu24 20261129.29.1",
+     "webview": "2.52.6",
+     "commit": "9a9c0dae03f6aca569e4796ca43aa687ba42c023",
+     "date": "2026-12-30"
+    },
+    "summary": {
+     "runs": 8,
+     "installer_bytes": 105282040,
+     "installed_bytes": 279073256,
+     "cold_first_paint_ms": {
+      "unmeasured": "first paint was not captured"
+     },
+     "cold_page_loaded_ms": {
+      "median": 1504,
+      "p95": 1544,
+      "min": 1205,
+      "max": 1772,
+      "iqr": 211,
+      "n": 8
+     },
+     "warm_page_loaded_ms": {
+      "median": 1130,
+      "p95": 1155,
+      "min": 911,
+      "max": 1161,
+      "iqr": 43,
+      "n": 8
+     },
+     "memory_bytes": {
+      "median": 1092125696,
+      "p95": 1140883456,
+      "min": 984204288,
+      "max": 1222002688,
+      "iqr": 129490944,
+      "n": 8
+     },
+     "idle_cpu_pct": {
+      "median": 343.4,
+      "p95": 345,
+      "min": 342,
+      "max": 346.8,
+      "iqr": 2,
+      "n": 8
+     }
+    },
+    "failures": []
+   },
+   "head": {
+    "machine": {
+     "os": "linux",
+     "os_version": "Ubuntu 24.04.5 LTS",
+     "arch": "x64",
+     "release": "7.0.0-1020-azure",
+     "cpu": "AMD EPYC 9V74 80-Core Processor",
+     "cpus": 4,
+     "memory_gb": 15.6,
+     "runner": "ubuntu24 20261129.29.1",
+     "webview": "2.52.6",
+     "commit": "da3d4c64f191ed39fe54d45c53118c598929f52c",
+     "date": "2026-12-30"
+    },
+    "summary": {
+     "runs": 8,
+     "installer_bytes": 105282040,
+     "installed_bytes": 279073256,
+     "cold_first_paint_ms": {
+      "unmeasured": "first paint was not captured"
+     },
+     "cold_page_loaded_ms": {
+      "median": 1510,
+      "p95": 1575,
+      "min": 1329,
+      "max": 1583,
+      "iqr": 194,
+      "n": 8
+     },
+     "warm_page_loaded_ms": {
+      "median": 1118,
+      "p95": 1152,
+      "min": 919,
+      "max": 1248,
+      "iqr": 206,
+      "n": 8
+     },
+     "memory_bytes": {
+      "median": 1074439168,
+      "p95": 1149500416,
+      "min": 1006313472,
+      "max": 1159159808,
+      "iqr": 93887488,
+      "n": 8
+     },
+     "idle_cpu_pct": {
+      "median": 343,
+      "p95": 344.8,
+      "min": 341.6,
+      "max": 345.2,
+      "iqr": 2.2,
+      "n": 8
+     }
+    },
+    "failures": []
+   },
+   "gate": {
+    "ok": true,
+    "rows": [
+     {
+      "name": "installer_bytes",
+      "base": 105282040,
+      "head": 105282040,
+      "allowed": 105347576,
+      "margin": 65536,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "installed_bytes",
+      "base": 279073256,
+      "head": 279073256,
+      "allowed": 279138792,
+      "margin": 65536,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "cold_page_loaded_ms",
+      "base": 1504,
+      "head": 1510,
+      "allowed": 1926,
+      "margin": 250,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "warm_page_loaded_ms",
+      "base": 1130,
+      "head": 1118,
+      "allowed": 1542,
+      "margin": 250,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "cold_first_paint_ms",
+      "base": null,
+      "head": null,
+      "margin": 250,
+      "gated": false,
+      "ok": true,
+      "why": "missing figure"
+     },
+     {
+      "name": "memory_bytes",
+      "base": 1092125696,
+      "head": 1074439168,
+      "allowed": 1351107584,
+      "margin": 25000000,
+      "gated": true,
+      "ok": true,
+      "why": "within margin"
+     },
+     {
+      "name": "idle_cpu_pct",
+      "base": 343.4,
+      "head": 343,
+      "allowed": 393.4,
+      "margin": 50,
+      "gated": false,
+      "ok": true,
+      "why": "reported, not gated"
+     }
+    ],
+    "failed": []
+   }
+  }
+ },
+ "unmeasured": {
+  "linux_first_paint": "unmeasured: on the Ubuntu 24.04 xvfb runner the Hologram window appeared, but the screenshot stayed blank or the capture tool failed. first_window_ms is recorded as the stand-in.",
+  "linux_boot_hardware": "unmeasured: this bench measures the desktop app start, not a guest boot. The Linux runner of this run reported /dev/kvm present; the published Linux image was not started.",
+  "input_to_pixel": "unmeasured: hosted runners have no reliable path from a trusted input event to a captured pixel of the Linux guest or the Hologram window.",
+  "phone": "unmeasured: this bench runs the desktop app on GitHub-hosted Windows, macOS and Linux runners; phones are not on those runners."
+ },
+ "margins": {
+  "schema": "hologram/desktop-margins/1",
+  "note": "Starting margins for the first hosted run of 2026-12-30. Size margin is 64 KiB because installer bytes of one commit must not grow by more than a small pad. Time and memory margins are floors; the gate also adds twice the IQR observed in the same job. Idle CPU stays ungated: the Linux hosted run of 2026-12-30 sat near 291% of one core. First paint stays ungated until every OS captures it; the Linux xvfb run of that date left the screenshot blank. These figures are margins, not measurements of the app.",
+  "quantities": {
+   "installer_bytes": {
+    "kind": "size",
+    "margin": 65536,
+    "gated": true
+   },
+   "installed_bytes": {
+    "kind": "size",
+    "margin": 65536,
+    "gated": true
+   },
+   "cold_page_loaded_ms": {
+    "kind": "time",
+    "margin": 250,
+    "spread_k": 2,
+    "gated": true
+   },
+   "warm_page_loaded_ms": {
+    "kind": "time",
+    "margin": 250,
+    "spread_k": 2,
+    "gated": true
+   },
+   "cold_first_paint_ms": {
+    "kind": "time",
+    "margin": 250,
+    "spread_k": 2,
+    "gated": false
+   },
+   "memory_bytes": {
+    "kind": "time",
+    "margin": 25000000,
+    "spread_k": 2,
+    "gated": true
+   },
+   "idle_cpu_pct": {
+    "kind": "time",
+    "margin": 50,
+    "gated": false
+   }
+  }
+ },
+ "noise": {
+  "windows": {
+   "ok": true,
+   "rows": [
+    {
+     "name": "installer_bytes",
+     "base": 28501614,
+     "head": 28501614,
+     "allowed": 28567150,
+     "margin": 65536,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "installed_bytes",
+     "base": 32051725,
+     "head": 32051725,
+     "allowed": 32117261,
+     "margin": 65536,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "cold_page_loaded_ms",
+     "base": 1604,
+     "head": 1614,
+     "allowed": 1854,
+     "margin": 250,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "warm_page_loaded_ms",
+     "base": 1599,
+     "head": 1587,
+     "allowed": 1849,
+     "margin": 250,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "cold_first_paint_ms",
+     "base": 1596,
+     "head": 1596,
+     "allowed": 1846,
+     "margin": 250,
+     "gated": false,
+     "ok": true,
+     "why": "reported, not gated"
+    },
+    {
+     "name": "memory_bytes",
+     "base": 978137088,
+     "head": 971882496,
+     "allowed": 1003137088,
+     "margin": 25000000,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "idle_cpu_pct",
+     "base": 0,
+     "head": 0,
+     "allowed": 50,
+     "margin": 50,
+     "gated": false,
+     "ok": true,
+     "why": "reported, not gated"
+    }
+   ],
+   "failed": []
+  },
+  "macos": {
+   "ok": true,
+   "rows": [
+    {
+     "name": "installer_bytes",
+     "base": 56512469,
+     "head": 56512469,
+     "allowed": 56578005,
+     "margin": 65536,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "installed_bytes",
+     "base": 60866598,
+     "head": 60866598,
+     "allowed": 60932134,
+     "margin": 65536,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "cold_page_loaded_ms",
+     "base": 6740,
+     "head": 6328,
+     "allowed": 9276,
+     "margin": 250,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "warm_page_loaded_ms",
+     "base": 6894,
+     "head": 6572,
+     "allowed": 10074,
+     "margin": 250,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "cold_first_paint_ms",
+     "base": 818,
+     "head": 818,
+     "allowed": 1386,
+     "margin": 250,
+     "gated": false,
+     "ok": true,
+     "why": "reported, not gated"
+    },
+    {
+     "name": "memory_bytes",
+     "base": 1454063616,
+     "head": 1450344448,
+     "allowed": 1481949184,
+     "margin": 25000000,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "idle_cpu_pct",
+     "base": 0.6,
+     "head": 0.6,
+     "allowed": 50.6,
+     "margin": 50,
+     "gated": false,
+     "ok": true,
+     "why": "reported, not gated"
+    }
+   ],
+   "failed": []
+  },
+  "linux": {
+   "ok": true,
+   "rows": [
+    {
+     "name": "installer_bytes",
+     "base": 105282040,
+     "head": 105282040,
+     "allowed": 105347576,
+     "margin": 65536,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "installed_bytes",
+     "base": 279073256,
+     "head": 279073256,
+     "allowed": 279138792,
+     "margin": 65536,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "cold_page_loaded_ms",
+     "base": 1510,
+     "head": 1336,
+     "allowed": 1906,
+     "margin": 250,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "warm_page_loaded_ms",
+     "base": 1127,
+     "head": 930,
+     "allowed": 1481,
+     "margin": 250,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "cold_first_paint_ms",
+     "base": null,
+     "head": null,
+     "margin": 250,
+     "gated": false,
+     "ok": true,
+     "why": "missing figure"
+    },
+    {
+     "name": "memory_bytes",
+     "base": 1071175680,
+     "head": 1077854208,
+     "allowed": 1357549568,
+     "margin": 25000000,
+     "gated": true,
+     "ok": true,
+     "why": "within margin"
+    },
+    {
+     "name": "idle_cpu_pct",
+     "base": 343,
+     "head": 343,
+     "allowed": 393,
+     "margin": 50,
+     "gated": false,
+     "ok": true,
+     "why": "reported, not gated"
+    }
+   ],
+   "failed": []
+  }
+ },
+ "planted": {
+  "linux_compare_job": "https://github.com/Hologram-Technologies/Hologram/actions/runs/52741137663/job/163234505546",
+  "note": "The Linux compare job passed, and that job refuses to pass unless a 1 MiB installer pad and a 20 s start slowdown are both refused by desktop-gate.mjs. Gate unit tests also plant those defects."
+ }
+}

@@ -1,6 +1,6 @@
 {
   "schema": "hologram/desktop-margins/1",
-  "note": "Starting margins for the first hosted run of 2026-12-30. Size margin is 64 KiB because installer bytes of one commit must not grow by more than a small pad. Time and memory margins are floors; the gate also adds twice the IQR observed in the same job. Idle CPU stays ungated: the Linux hosted run of 2026-12-30 sat near 291% of one core. First paint stays ungated until every OS captures it; the Linux xvfb run of that date left the screenshot blank. These figures are margins, not measurements of the app.",
+  "note": "Margins for the hosted bench of 2026-12-30, run 52741137663. Size margin is 64 KiB: two builds of the same app differed by at most 4,096 bytes on that run. Time and memory margins are floors; the gate also adds twice the IQR observed in the same job. On that run the compare IQR of cold page loaded was 30 ms on Windows, 1,508 ms on macOS and 211 ms on Linux. Idle CPU stays ungated: Linux sat near 341% of one core. First paint stays ungated: Linux xvfb did not capture it. These figures are margins, not measurements of the app.",
   "quantities": {
     "installer_bytes": { "kind": "size", "margin": 65536, "gated": true },
     "installed_bytes": { "kind": "size", "margin": 65536, "gated": true },

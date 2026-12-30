@@ -1,6 +1,6 @@
 # bench
 
-The desktop app is measured by `tools/bench/test/desktop-app.mjs` (sizes, cold and warm start, first paint, memory, idle CPU, the core's `HOLOGRAM_BENCH` timeline) on GitHub's hosted runners (`.github/workflows/desktop-bench.yml`). Pull requests that touch the app build base and head in the same job and start them alternately (`tools/bench/test/desktop-compare.mjs`); `tools/bench/test/desktop-gate.mjs` refuses a size or time regression past the margins in `tools/bench/test/desktop-margins.json`. The earlier Tauri-against-Electron start and memory method stays in `tools/bench/native/desktop.mjs`.
+The desktop app is measured by `tools/bench/test/desktop-app.mjs` (sizes, cold and warm start, first paint, memory, idle CPU, the core's `HOLOGRAM_BENCH` timeline) on GitHub's hosted runners (`.github/workflows/desktop-bench.yml`). Pull requests that touch the app build base and head in the same job and start them alternately (`tools/bench/test/desktop-compare.mjs`); `tools/bench/test/desktop-gate.mjs` refuses a size or time regression past the margins in `tools/bench/test/desktop-margins.json`. The earlier Tauri-against-Electron start and memory method stays in `tools/bench/native/desktop.mjs`. The committed record of the 2026-12-30 hosted run is `tools/bench/results/2026-12-30-desktop-app.json`.
 
 
 The same steps, measured on StackBlitz WebContainers and on Holospace, in Chromium, Firefox and WebKit (Playwright,
