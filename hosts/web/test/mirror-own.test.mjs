@@ -41,10 +41,11 @@ test("the page's wallet list is the proved file, byte for byte", () => {
   assert.equal(LIST, readFileSync(new URL("../q-wallet.answers", import.meta.url), "utf8"));
 });
 
-test("what is not five whole numbers from 0 up still answers as it did", () => {
+test("what is not five whole numbers from 0 up is refused", () => {
   for (const bad of [undefined, null, true, false, "1", "0", 1.5, NaN, Infinity, -1]) {
-    assert.equal(walletGate(0, 0, 1, 1, bad), 1);
+    assert.equal(walletGate(0, 0, 1, 1, bad), 0);
     assert.equal(walletGate(0, bad, 1, 1, 1), 0);
+    assert.equal(walletGate(bad, 0, 1, 1, 1), 0);
   }
   assert.equal(walletGate(0, -0, 1, 1, 1), 2);
 });

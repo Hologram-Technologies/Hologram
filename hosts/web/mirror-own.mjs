@@ -64,10 +64,10 @@ export const LIST = "1 1 2 2 2\n000000000000121000000000000000000000000000000000
 const walletListed = openAnswers(LIST);
 
 /** The model's walletGate: 0 refuse, 1 show it to the person, 2 sign it. The list is QWallet's proved answers.
- * A request the reader refuses still answers as it did, by the same equalities. */
+ * A request the reader refuses is refused (0). */
 export function walletGate(who, ask, wordsCarryName, testNet, deviceChecked) {
   try { return walletListed(who, ask, wordsCarryName, testNet, deviceChecked); }
-  catch { return ask === 0 && wordsCarryName === 1 && testNet === 1 ? (deviceChecked === 1 ? 2 : 1) : 0; }
+  catch { return 0; }
 }
 
 /** The request the Browser hands the wallet for a kept page, or null when the model refuses it. The Browser never
