@@ -1,0 +1,206 @@
+# Proofs for LexLean theorems that had no CI proof step: legal, strings, screen, the messenger
+# models, the search rule, and the shared space model. A draft pull request still runs this,
+# because these theorems are otherwise unproved. The coverage check fails when a .lex.tex
+# states a theorem and no proof step names its folder.
+name: lexlean proofs
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: lexlean-proofs-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  PRISM_TELEMETRY: "0"
+
+jobs:
+  coverage:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Every theorem file is covered or exempt
+        run: bash .github/lexlean-proof-coverage.sh
+      - name: A planted uncovered theorem is refused
+        run: |
+          planted=$(mktemp -d)
+          mkdir -p "$planted/model/foundation/legal/app/src" "$planted/uncovered"
+          printf 'theorem{\n  name: kept,\n}\n' > "$planted/model/foundation/legal/app/src/TermsProofs.lex.tex"
+          bash .github/lexlean-proof-coverage.sh "$planted"
+          printf 'theorem{\n  name: planted_uncovered,\n}\n' > "$planted/uncovered/Planted.lex.tex"
+          if bash .github/lexlean-proof-coverage.sh "$planted"; then echo "an uncovered theorem passed"; exit 1; fi
+
+  proofs:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - run: node tools/place.mjs
+      - name: prism-code at the pinned version
+        run: echo "PRISM_CODE=$(node -p "require('./hosts/web/toolchain/listing.json').prismCode.version")" >> "$GITHUB_ENV"
+      - name: LexLean 0.4.3, the project/1 checker prism-code 0.11.15 runs, held to its archive
+        run: |
+          base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.3
+          mkdir -p "$RUNNER_TEMP/lexlean-043" && cd "$RUNNER_TEMP/lexlean-043"
+          curl -fsSLO "$base/lexlean-0.4.3-binaries.tar.gz"
+          curl -fsSLO "$base/checksums.txt"
+          grep 'lexlean-0.4.3-binaries.tar.gz' checksums.txt | sha256sum -c -
+          tar xzf lexlean-0.4.3-binaries.tar.gz
+          bin=$(find . -type f -name lexlean -path '*x86_64-unknown-linux*' | head -1)
+          chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
+          "$bin" --version
+      - name: The tools the proof store is keyed on
+        run: echo "TOOLS=${RUNNER_OS}-node$(node -p 'process.versions.node')-zlib$(node -p 'process.versions.zlib')-prism-code${PRISM_CODE}" >> "$GITHUB_ENV"
+      - name: prism-code's proof store, from the nearest earlier run
+        uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.prism/kappa/proofs
+          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('model/foundation/legal/**', 'model/foundation/strings/**', 'model/foundation/screen/**', 'hosts/web/messenger/model/**', 'hosts/web/messenger/search-rule/**') }}
+          restore-keys: prism-proofs-${{ env.TOOLS }}-
+      - name: Bring no remembered verdicts
+        run: rm -rf ~/.prism/kappa/kernel-path
+      - name: Prove the legal model
+        working-directory: model/foundation/legal
+        run: timeout 1200 npx -y "prism-code@${PRISM_CODE}" check --json
+      - name: Prove the strings model
+        working-directory: model/foundation/strings
+        run: npx -y "prism-code@${PRISM_CODE}" check --json
+      - name: Prove the screen model
+        working-directory: model/foundation/screen
+        run: npx -y "prism-code@${PRISM_CODE}" check --json
+      - name: Prove the messenger column and record models
+        run: |
+          rm -rf "$RUNNER_TEMP/messenger-model"
+          mkdir -p "$RUNNER_TEMP/messenger-model/src/Messenger"
+          cp hosts/web/messenger/model/src/Messenger/*.lex.tex "$RUNNER_TEMP/messenger-model/src/Messenger/"
+          cat > "$RUNNER_TEMP/messenger-model/lexlean.toml" << 'EOF'
+          spec = "lexlean/project/1"
+          name = "hologram-messenger-column"
+          language = "1.2"
+          module_prefix = "HologramMessengerColumn"
+          source_roots = ["src"]
+          entrypoints = ["src/Messenger/ColumnProofs.lex.tex", "src/Messenger/RecordProofs.lex.tex"]
+          build_root = ".lexlean"
+          lockfile = "lexlean.lock"
+          lean_workspace = "."
+          lean_toolchain = "leanprover/lean4:v4.32.2"
+
+          [[lexicon_source]]
+          package = "lexlean.std.bool"
+          kind = "builtin"
+
+          [[lexicon_source]]
+          package = "lexlean.std.nat"
+          kind = "builtin"
+
+          [limits]
+          max_file_bytes = 4194304
+          max_total_source_bytes = 67108864
+          max_primitive_atoms = 2000000
+          max_token_lattice_edges = 4000000
+          max_parse_states = 4000000
+          max_ir_nodes = 2000000
+          max_scope_depth = 1024
+          max_import_depth = 128
+          max_diagnostics = 256
+          max_child_output_bytes = 16777216
+          child_timeout_ms = 300000
+          EOF
+          printf 'name = "HologramMessengerColumn"\nversion = "0.1.0"\ndefaultTargets = ["HologramMessengerColumn"]\n\n[[lean_lib]]\nname = "HologramMessengerColumn"\n' > "$RUNNER_TEMP/messenger-model/lakefile.toml"
+          printf '%s\n' '{"version":"1.2.0","packagesDir":".lake/packages","packages":[],"name":"HologramMessengerColumn","lakeDir":".lake","fixedToolchain":false}' > "$RUNNER_TEMP/messenger-model/lake-manifest.json"
+          printf 'leanprover/lean4:v4.32.2\n' > "$RUNNER_TEMP/messenger-model/lean-toolchain"
+          (cd "$RUNNER_TEMP/messenger-model" && lexlean lock && npx -y "prism-code@${PRISM_CODE}" check --json)
+      - name: Prove the messenger search rule
+        run: |
+          rm -rf "$RUNNER_TEMP/search-rule"
+          npx -y "prism-code@${PRISM_CODE}" init "$RUNNER_TEMP/search-rule" --name messengersearch --no-skill
+          mkdir -p "$RUNNER_TEMP/search-rule/app/src/Foundation/View/Text/V1"
+          cp model/network/hub/app/src/Foundation/Bytes.lex.tex "$RUNNER_TEMP/search-rule/app/src/Foundation/Bytes.lex.tex"
+          cp model/network/hub/app/src/Foundation/View/Text/V1/Model.lex.tex "$RUNNER_TEMP/search-rule/app/src/Foundation/View/Text/V1/Model.lex.tex"
+          cp hosts/web/messenger/search-rule/src/App.lex.tex "$RUNNER_TEMP/search-rule/app/src/App.lex.tex"
+          (cd "$RUNNER_TEMP/search-rule" && npx -y "prism-code@${PRISM_CODE}" lock && npx -y "prism-code@${PRISM_CODE}" build --json)
+      - name: A planted false theorem is refused
+        run: |
+          rm -rf "$RUNNER_TEMP/false-proof"
+          npx -y "prism-code@${PRISM_CODE}" init "$RUNNER_TEMP/false-proof" --name falseproof --no-skill
+          printf '%s\n' '\begin{lexlean}{App}' '\useglossary{lexlean.std.nat@1.2.0}' '\title{Natural number addition}' '\begin{semanticmodule}' 'theorem{' '  name: planted_false,' '  parameters: [],' '  statement: (1 = 0),' '  proof: reflexivity{},' '  axioms: []' '}' '\end{semanticmodule}' '\end{lexlean}' > "$RUNNER_TEMP/false-proof/app/src/App.lex.tex"
+          if (cd "$RUNNER_TEMP/false-proof" && npx -y "prism-code@${PRISM_CODE}" lock && npx -y "prism-code@${PRISM_CODE}" check --json); then
+            echo "a planted false theorem was proved"
+            exit 1
+          fi
+      - name: Keep prism-code's proof store
+        if: github.ref == 'refs/heads/main'
+        uses: actions/cache/save@0057852bfaa89a56745cba8c7296529d2fc39830 # v4
+        with:
+          path: ~/.prism/kappa/proofs
+          key: prism-proofs-${{ env.TOOLS }}-${{ hashFiles('model/foundation/legal/**', 'model/foundation/strings/**', 'model/foundation/screen/**', 'hosts/web/messenger/model/**', 'hosts/web/messenger/search-rule/**') }}
+
+  space:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Lean and LexLean 0.4.6
+        run: |
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/leanprover/elan/releases/download/v4.5.0/elan-x86_64-unknown-linux-gnu.tar.gz
+          echo "797beeb1244d07a6887942f85b32b5c03339c5a69adbb24ffa6ca747eb6bd5e4  elan-x86_64-unknown-linux-gnu.tar.gz" | sha256sum -c -
+          tar xzf elan-x86_64-unknown-linux-gnu.tar.gz
+          ./elan-init -y --default-toolchain none
+          "$HOME/.elan/bin/elan" toolchain install leanprover/lean4:v4.32.2
+          echo "$HOME/.elan/bin" >> "$GITHUB_PATH"
+          base=https://github.com/UOR-Foundation/LexLean/releases/download/v0.4.6
+          mkdir -p "$RUNNER_TEMP/lexlean" && cd "$RUNNER_TEMP/lexlean"
+          curl -fsSLO "$base/lexlean-0.4.6-binaries.tar.gz"
+          echo "1d95d6c135ff3a992e036cb4fa9919bd556113c52f3c9e2fb1014fa6f1d18c16  lexlean-0.4.6-binaries.tar.gz" | sha256sum -c -
+          tar xzf lexlean-0.4.6-binaries.tar.gz
+          bin=$(find . -type f -name lexlean -path '*x86_64-unknown-linux*' | head -1)
+          chmod +x "$bin" && echo "$PWD/$(dirname "$bin")" >> "$GITHUB_PATH"
+      - name: Prove the shared space model
+        run: |
+          rm -rf "$RUNNER_TEMP/space"
+          mkdir -p "$RUNNER_TEMP/space/src"
+          cp hosts/web/shared/lexlean/space.lex.tex "$RUNNER_TEMP/space/src/Model.lex.tex"
+          cat > "$RUNNER_TEMP/space/lexlean.toml" << 'EOF'
+          spec = "lexlean/project/2"
+          name = "hologram-space"
+          language = "1.2"
+          module_prefix = "HologramSpace"
+          source_roots = ["src"]
+          entrypoints = ["src/Model.lex.tex"]
+          build_root = ".lexlean"
+          lockfile = "lexlean.lock"
+          lean_workspace = "."
+          lean_toolchain = "leanprover/lean4:v4.32.2"
+
+          [[lexicon_source]]
+          package = "lexlean.std.nat"
+          kind = "builtin"
+
+          [limits]
+          max_file_bytes = 4194304
+          max_total_source_bytes = 67108864
+          max_primitive_atoms = 2000000
+          max_token_lattice_edges = 4000000
+          max_parse_states = 4000000
+          max_ir_nodes = 2000000
+          max_scope_depth = 1024
+          max_import_depth = 128
+          max_diagnostics = 256
+          max_child_output_bytes = 16777216
+          child_timeout_ms = 300000
+          EOF
+          printf 'name = "hologram_space_host"\nversion = "0.1.0"\n' > "$RUNNER_TEMP/space/lakefile.toml"
+          printf '%s\n' '{"version":"1.2.0","packagesDir":".lake/packages","packages":[],"name":"hologram_space_host","lakeDir":".lake","fixedToolchain":false}' > "$RUNNER_TEMP/space/lake-manifest.json"
+          printf 'leanprover/lean4:v4.32.2\n' > "$RUNNER_TEMP/space/lean-toolchain"
+          (cd "$RUNNER_TEMP/space" && lexlean lock && lexlean verify)

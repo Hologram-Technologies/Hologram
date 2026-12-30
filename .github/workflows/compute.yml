@@ -20,7 +20,7 @@ defaults:
 jobs:
   model:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 90
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -46,6 +46,14 @@ jobs:
       - name: The lock is the sources as they are
         working-directory: model/compute/tensor/model
         run: lexlean lock --check
+      # Sha256's three theorems compute a digest. prism-code refuses that project, which is why
+      # integer-only-model cuts those theorems out of its copy. LexLean 0.4.6 proves them here.
+      - name: The standard library lock is the sources as they are
+        working-directory: model/compute/tensor/std
+        run: lexlean lock --check
+      - name: Prove every standard-library theorem, Sha256 among them
+        working-directory: model/compute/tensor/std
+        run: lexlean verify
       - name: Prove every theorem and project every production root
         working-directory: model/compute/tensor/model
         run: |
