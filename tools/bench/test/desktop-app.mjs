@@ -225,10 +225,6 @@ function parseTimeline(lines) {
   }
   const served_bytes = served.reduce((n, s) => n + s.bytes, 0);
   const served_check_ms = served.reduce((n, s) => n + s.us, 0) / 1000;
-  const finished = steps["page finished"] ?? null;
-  const before = finished == null ? served : served.filter((s) => s.t <= finished);
-  const after = finished == null ? [] : served.filter((s) => s.t > finished);
-  const sum = (xs) => xs.reduce((n, s) => n + s.bytes, 0);
   return {
     steps,
     served_files: served.length,
@@ -236,8 +232,6 @@ function parseTimeline(lines) {
     served_check_ms: +served_check_ms.toFixed(3),
     first_served: served[0]?.t ?? null,
     last_served: served.at(-1)?.t ?? null,
-    served_before_finished: { files: before.length, bytes: sum(before) },
-    served_after_finished: { files: after.length, bytes: sum(after) },
     served: served.map((s) => ({ t: s.t, path: s.path, bytes: s.bytes })),
   };
 }
@@ -273,18 +267,6 @@ async function once({ cold, binary: bin = binary }) {
     await sleep(SETTLE_MS);
     const ids = [...new Set([...tree(child.pid), ...webkitProcesses().filter((id) => !before.has(id))])];
     const memory = memoryOf(ids);
-    const memory_by_process = ids.map((id) => {
-      let name = String(id), rss = 0, pss = 0;
-      try {
-        if (platform() === "linux") {
-          name = readFileSync(`/proc/${id}/comm`, "utf8").trim();
-          const roll = readFileSync(`/proc/${id}/smaps_rollup`, "utf8");
-          rss = 1024 * Number(/^Rss:\s+(\d+)/m.exec(roll)?.[1] ?? 0);
-          pss = 1024 * Number(/^Pss:\s+(\d+)/m.exec(roll)?.[1] ?? 0);
-        }
-      } catch {}
-      return { pid: id, name, rss, pss };
-    });
     const cpu0 = cpuSeconds(ids);
     await sleep(IDLE_MS);
     const ids2 = [...new Set([...tree(child.pid), ...webkitProcesses().filter((id) => !before.has(id))])];
@@ -299,7 +281,6 @@ async function once({ cold, binary: bin = binary }) {
       paint_method,
       page_loaded_ms,
       memory,
-      memory_by_process,
       processes: ids2.length,
       idle_cpu_pct,
       timeline,

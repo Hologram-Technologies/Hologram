@@ -202,7 +202,6 @@ jobs:
             ldd "$BIN" | tee /tmp/ldd.txt
             ! grep -q "not found" /tmp/ldd.txt
             xvfb-run -a node tools/bench/test/desktop-app.mjs --out desktop-bench-${{ matrix.os }}.json --runs "$RUNS" --binary "$BIN" --installer "$INSTALLER" --installed "$INSTALLED" --commit "$GITHUB_SHA"
-            xvfb-run -a node tools/bench/test/desktop-linux-cpu.mjs "$BIN" 8 | tee desktop-linux-cpu.json
           else
             node tools/bench/test/desktop-app.mjs --out desktop-bench-${{ matrix.os }}.json --runs "$RUNS" --binary "$BIN" --installer "$INSTALLER" --installed "$INSTALLED" --commit "$GITHUB_SHA"
           fi
@@ -234,9 +233,7 @@ jobs:
         if: always()
         with:
           name: desktop-bench-${{ matrix.os }}
-          path: |
-            desktop-bench-${{ matrix.os }}.json
-            desktop-linux-cpu.json
+          path: desktop-bench-${{ matrix.os }}.json
           if-no-files-found: warn
 
   compare:
