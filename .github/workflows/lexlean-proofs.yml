@@ -26,16 +26,26 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
-      - name: Every theorem file is covered or exempt
-        run: bash .github/lexlean-proof-coverage.sh
-      - name: A planted uncovered theorem is refused
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+      - name: Every theorem file is covered or exempt, and a planted uncovered theorem is refused
+        run: node --test hosts/web/test/lexlean-proof-coverage.test.mjs
+      - name: The repository itself has no uncovered theorem file
         run: |
-          planted=$(mktemp -d)
-          mkdir -p "$planted/model/foundation/legal/app/src" "$planted/uncovered"
-          printf 'theorem{\n  name: kept,\n}\n' > "$planted/model/foundation/legal/app/src/TermsProofs.lex.tex"
-          bash .github/lexlean-proof-coverage.sh "$planted"
-          printf 'theorem{\n  name: planted_uncovered,\n}\n' > "$planted/uncovered/Planted.lex.tex"
-          if bash .github/lexlean-proof-coverage.sh "$planted"; then echo "an uncovered theorem passed"; exit 1; fi
+          node --input-type=module -e '
+            import { readdirSync, readFileSync, statSync } from "node:fs";
+            import { join } from "node:path";
+            const exempt = (f) => f.startsWith("hosts/web/test/") || f.startsWith("hosts/web/fixtures/") || f.startsWith("docs/prototypes/") || f.startsWith("tools/engine-harness/test/");
+            const covered = (f) => /^(model\/(foundation\/(legal|strings|screen|sandbox|agent|voice|door|skill|onboarding|home|interface|ui-kit|entry|brand|integer-only)|compute\/(workspace|runtime|arm64|engine|machine|tensor|kept-proofs)|network\/(networking|fleet|names|browser|hub)|storage\/(keep-proofs|content-store))\/|hosts\/web\/(messenger\/(model|search-rule)|shared\/lexlean)\/)/.test(f);
+            const walk = (dir = "") => readdirSync(dir || ".").flatMap((name) => {
+              const rel = dir ? dir + "/" + name : name;
+              return statSync(rel).isDirectory() ? (rel === ".git" ? [] : walk(rel)) : (rel.endsWith(".lex.tex") ? [rel] : []);
+            });
+            const missing = walk().filter((f) => /^theorem\{/m.test(readFileSync(f, "utf8")) && !exempt(f) && !covered(f));
+            if (missing.length) { console.error(missing.join("\n")); process.exit(1); }
+            console.log("every theorem file is covered or exempt");
+          '
 
   proofs:
     runs-on: ubuntu-24.04
