@@ -43,9 +43,9 @@ Everything in Hologram is meant to be named by a fingerprint of its contents, sh
 
 Linux opens on a page of its own, the [System Console](https://gethologram.ai/console.html).
 
-**Desktop downloads**
+**On Windows, as an early preview**
 
-The site's Get the app button downloads [desktop-latest](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest): Windows, Mac and Linux files published 6 to 8 December 2026. A newer [Windows preview](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2) from 28 December starts Alpine Linux on your own processor. It is not signed yet, so Windows will warn you, and it has limits. Read its page before you install it.
+The [preview for Windows](https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-preview-v0.4.0-preview.2) starts Alpine Linux on your own processor. It is not signed yet, so Windows will warn you, and it has limits. Read its page before you install it.
 
 **Check an app on your own computer**, with Node.js 22 or later:
 

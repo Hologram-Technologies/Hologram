@@ -221,5 +221,5 @@ export async function fetchByName(name, sources, kernels, { stage = "import", fe
     if (answer === "retry") continue;
     throw Object.assign(new Error(`${name}: the bytes received were rejected`), { code: "admission.rejected", trail });
   }
-  throw Object.assign(new Error(`${name}: no source gave it. Next: pin a served index in corpus.json and keep the SHA-256 check, or restore the kept copy of that name.`), { code: "admission.unavailable", trail });
+  throw Object.assign(new Error(`${name}: no source gave it`), { code: "admission.unavailable", trail });
 }

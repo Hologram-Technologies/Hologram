@@ -17,6 +17,7 @@ const seen = { formats: new Set(), worlds: new Set(), vectors: 0 };
 
 test("the corpus is every app the index lists", () => {
   assert.equal(manifest.index, pin.index.sha256);
+  assert.ok(manifest.apps.length >= 14);
   assert.equal(manifest.apps.length, index.apps.length);
   assert.deepEqual(manifest.apps.filter((app) => !app.collected).map((app) => `${app.name}: ${app.reason}`), []);
 });

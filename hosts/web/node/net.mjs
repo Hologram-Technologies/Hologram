@@ -7,7 +7,7 @@
 // `transport` is { listen(port, accept) -> Promise<{ id, port }>, unlisten(id), connect(port, handlers) -> handle },
 // where `accept(handle)` and `connect`'s `handlers` are { connected?, refused?, data, end, close } and a handle is
 // { write(bytes), end(), destroy() }.
-const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "::", "0.0.0.0", "::ffff:127.0.0.1", "[::1]"]), HOST_MAJOR = Number.parseInt(String(globalThis.process?.versions?.node).split(".")[0], 10);
+const LOOPBACK = new Set(["localhost", "127.0.0.1", "::1", "::", "0.0.0.0", "::ffff:127.0.0.1", "[::1]"]);
 
 const isIPv4 = (s) => /^(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)(\.(25[0-5]|2[0-4]\d|1\d\d|[1-9]?\d)){3}$/.test(String(s));
 const isIPv6 = (s) => { s = String(s); if (!/^[0-9a-fA-F:.]+$/.test(s) || !s.includes(":")) return false; try { new URL(`http://[${s}]/`); return true; } catch { return false; } };
@@ -208,7 +208,7 @@ export function netModule({ EventEmitter, stream, Buffer, transport, keepAlive, 
     [Symbol.asyncDispose]() { return new Promise((resolve) => (this._listening ? this.close(() => resolve()) : resolve())); }
   }
 
-  // BlockList and SocketAddress, as Node's: rules over IPv4 and IPv6 addresses, ranges and subnets, checked by address.
+  // BlockList and SocketAddress, as Node 22's: rules newest first, over IPv4 and IPv6 addresses, ranges and subnets, checked by address.
   // An IPv4 address checked as IPv6 (::ffff:a.b.c.d) matches IPv4 rules, as Node's does.
   const familyOf = (type) => { const t = String(type ?? "ipv4").toLowerCase(); if (t !== "ipv4" && t !== "ipv6") throw Object.assign(new TypeError(`The argument 'type' must be one of: 'ipv4', 'ipv6'. Received '${type}'`), { code: "ERR_INVALID_ARG_VALUE" }); return t; };
   const v4 = (s) => String(s).split(".").reduce((n, part) => (n << 8n) | BigInt(Number(part)), 0n);
@@ -234,7 +234,7 @@ export function netModule({ EventEmitter, stream, Buffer, transport, keepAlive, 
       const as4 = family === "ipv6" ? mapped(n) : null;
       return this.#rules.some((r) => (r.family === family && n >= r.from && n <= r.to) || (as4 !== null && r.family === "ipv4" && as4 >= r.from && as4 <= r.to));
     }
-    get rules() { const newestFirst = this.#rules.map((r) => r.text).reverse(); const grouped = [...newestFirst].sort((a, b) => "Address:Subnet:Range:".indexOf(`${a.split(":")[0]}:`) - "Address:Subnet:Range:".indexOf(`${b.split(":")[0]}:`)); return [newestFirst, grouped][Number(HOST_MAJOR >= 24)]; }
+    get rules() { return this.#rules.map((r) => r.text).reverse(); }
     static isBlockList(value) { return value instanceof BlockList; }
   }
   class SocketAddress {

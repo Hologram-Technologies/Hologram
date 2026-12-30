@@ -2,11 +2,11 @@
 // project's own folder (UOR-Foundation/PrismPM issue 974). Run once after a clone, and before a check or a build. Nothing placed is committed.
 // The word list goes from here when prism-code supplies its own.
 import assert from "node:assert/strict";
-import { execFileSync, spawnSync } from "node:child_process";
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { cpSync, readFileSync, rmSync } from "node:fs";
 
-const git = (...args) => { const ran = spawnSync("git", args, { cwd: new URL("..", import.meta.url), encoding: "utf8" }); const stop = () => { console.error("git is needed to place shared files. Install git, then run node tools/place.mjs again."); process.exit(1); }; const boom = () => { throw Object.assign(new Error(`git ${args.join(" ")} failed`), ran); }; const ok = () => ran.stdout.trim().split("\n"); return ({ ENOENT: stop, undefined: () => [boom, ok][Number(ran.status === 0)]() })[`${ran.error?.code}`](); };
+const git = (...args) => execFileSync("git", args, { cwd: new URL("..", import.meta.url) }).toString().trim().split("\n");
 process.chdir(git("rev-parse", "--show-toplevel")[0]);
 const ONE = "model/network/hub/app", PAGE = "model/foundation/ui-kit/app", WORDS = "language/prism.arch", MACHINE = "model/compute/arm64/app";
 
