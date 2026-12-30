@@ -56,6 +56,7 @@ for n in 1 2 3; do
   pid=$!
   for _ in $(seq 1 180); do
     grep -q "READY $HV_MARK" "$dir/hold.log" && break
+    kill -0 "$pid" 2>/dev/null || break
     sleep 1
   done
   grep -q "READY $HV_MARK" "$dir/hold.log"
@@ -66,12 +67,45 @@ for n in 1 2 3; do
   echo "kill_repeat=$n ok"
 done
 
+# The same synced write on the old pin must fail, or the file must be gone after the kill.
+dir="$work/old-control"
+fresh "$dir"
+export HV_STORE="$dir/store" HV_DISK="$dir/disk.img" HV_DISK_DIR="$dir/disk" HV_SCRATCH="$dir/scratch"
+export HV_MARK="old-control"
+set +e
+"$work/old" write-hold > "$dir/hold.log" 2>&1 &
+pid=$!
+ready=0
+for _ in $(seq 1 180); do
+  if grep -q "READY $HV_MARK" "$dir/hold.log"; then
+    ready=1
+    break
+  fi
+  if ! kill -0 "$pid" 2>/dev/null; then
+    break
+  fi
+  sleep 1
+done
+if [ "$ready" = 1 ]; then
+  kill -9 "$pid"
+  wait "$pid" || true
+  "$work/old" absent | tee "$dir/read.log"
+  grep -q "READ " "$dir/read.log"
+  echo "old_pin_synced_write_lost ok"
+else
+  wait "$pid" || true
+  grep -q "SYNC_FAILED" "$dir/hold.log"
+  echo "old_pin_synced_write_failed ok"
+fi
+set -e
+
+# The old pin's guest sync does not keep the file, so this disk is saved by a clean sleep.
 dir="$work/old-disk"
 fresh "$dir"
 export HV_STORE="$dir/store" HV_DISK="$dir/disk.img" HV_DISK_DIR="$dir/disk" HV_SCRATCH="$dir/scratch"
 export HV_MARK="old-pin"
-"$work/old" save | tee "$dir/save.log"
-grep -q "SAVED $HV_MARK" "$dir/save.log"
+"$work/old" clean-sleep | tee "$dir/save.log"
+grep -q "CLEAN_SLEEP $HV_MARK" "$dir/save.log"
 "$work/new" read | tee "$dir/read.log"
 grep -q "READ $HV_MARK" "$dir/read.log"
-echo "old_disk_opens ok"
+echo "old_disk_clean_sleep_opens ok"

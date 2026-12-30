@@ -3,7 +3,6 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use hologram_hv::kvm::native::NativeMachine;
-use hologram_hv::kvm::KvmMachine;
 use hologram_hv::machine::{Config, Machine};
 use hologram_hv::{base, Window};
 
@@ -11,7 +10,7 @@ fn env(name: &str) -> PathBuf {
     PathBuf::from(std::env::var_os(name).unwrap_or_else(|| panic!("{name}")))
 }
 
-fn open() -> NativeMachine<KvmMachine> {
+fn open() -> NativeMachine {
     let store = env("HV_STORE");
     let disk = env("HV_DISK");
     let disk_dir = env("HV_DISK_DIR");
@@ -48,44 +47,63 @@ fn open() -> NativeMachine<KvmMachine> {
     m
 }
 
-fn run(m: &mut NativeMachine<KvmMachine>, cmd: &str) -> String {
+fn run(m: &mut NativeMachine, cmd: &str) -> (i32, String) {
     let out = m
         .run_cmd(cmd, "", Duration::from_secs(120))
         .unwrap_or_else(|e| panic!("run: {e}"));
-    String::from_utf8_lossy(&out.stdout).into_owned()
+    (
+        out.exit_code,
+        String::from_utf8_lossy(&out.stdout).into_owned(),
+    )
 }
 
 fn main() {
-    let mode = std::env::args().nth(1).expect("write-hold, read, or save");
+    let mode = std::env::args()
+        .nth(1)
+        .expect("write-hold, read, absent, or clean-sleep");
     let mut m = open();
     match mode.as_str() {
         "write-hold" => {
             let mark = std::env::var("HV_MARK").expect("HV_MARK");
-            let wrote = run(
+            let (code, wrote) = run(
                 &mut m,
                 &format!("echo {mark} > /root/pin-file && sync && cat /root/pin-file"),
             );
-            assert!(wrote.contains(&mark), "guest did not write {mark}: {wrote}");
+            if code != 0 || !wrote.contains(&mark) {
+                eprintln!("SYNC_FAILED code={code} out={wrote}");
+                std::process::exit(2);
+            }
             println!("READY {mark}");
             let _ = std::io::Write::flush(&mut std::io::stdout());
             std::thread::sleep(Duration::from_secs(600));
         }
-        "save" => {
+        "clean-sleep" => {
             let mark = std::env::var("HV_MARK").expect("HV_MARK");
-            let wrote = run(
+            let (code, wrote) = run(
                 &mut m,
-                &format!("echo {mark} > /root/pin-file && sync && cat /root/pin-file"),
+                &format!("echo {mark} > /root/pin-file && cat /root/pin-file"),
             );
+            assert_eq!(code, 0, "guest did not write {mark}: {wrote}");
             assert!(wrote.contains(&mark), "guest did not write {mark}: {wrote}");
             m.sleep(Window::Own)
                 .unwrap_or_else(|e| panic!("sleep: {e}"));
-            println!("SAVED {mark}");
+            println!("CLEAN_SLEEP {mark}");
         }
         "read" => {
             let mark = std::env::var("HV_MARK").expect("HV_MARK");
-            let got = run(&mut m, "cat /root/pin-file");
+            let (_, got) = run(&mut m, "cat /root/pin-file");
             println!("READ {}", got.trim());
             assert!(got.contains(&mark), "file missing or changed: {got}");
+            m.sleep(Window::Own).ok();
+        }
+        "absent" => {
+            let mark = std::env::var("HV_MARK").expect("HV_MARK");
+            let (_, got) = run(&mut m, "cat /root/pin-file || true");
+            println!("READ {}", got.trim());
+            assert!(
+                !got.contains(&mark),
+                "the old pin kept a synced file across the kill: {got}"
+            );
             m.sleep(Window::Own).ok();
         }
         other => panic!("unknown mode {other}"),
