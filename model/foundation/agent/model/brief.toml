@@ -73,3 +73,24 @@ defect = "A helper is started when every slot is busy"
 file = "app/src/HolospaceBudget.lex.tex"
 find = "((event =? (budgetEventStart)) && (running <? cap))"
 replace = "((event =? (budgetEventStart)) && (running <=? cap))"
+
+[[defect]]
+guarantee = "HK-1071"
+defect = "Words in a page run a skill as if the person had said them"
+file = "app/src/HolospaceTerms.lex.tex"
+find = "(if ((project s speaker) =? (fromContent)) then (skillContent)"
+replace = "(if false then (skillContent)"
+
+[[defect]]
+guarantee = "HK-1071"
+defect = "A skill lets more through without the person's yes"
+file = "app/src/HolospaceTerms.lex.tex"
+find = "(if (((project s loosens) =? 1) && ((project s confirmed) =? 0)) then (skillAskYes)"
+replace = "(if false then (skillAskYes)"
+
+[[defect]]
+guarantee = "HK-1071"
+defect = "Q changes terms through a skill on its own"
+file = "app/src/HolospaceTerms.lex.tex"
+find = "(if ((project s speaker) =? (fromQ)) then (skillOnlyYou)"
+replace = "(if false then (skillOnlyYou)"

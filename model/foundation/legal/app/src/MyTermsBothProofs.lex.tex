@@ -1,0 +1,159 @@
+\begin{lexlean}{MyTermsBothProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Terms}
+\importmodule{MyTerms}
+\importmodule{MyTermsBoth}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaks_something_of_the_persons_goes_only_if_the_existing_check_allows_it,
+  parameters: [a : MyTerms::Ask, r : Terms::Check],
+  result: Bool,
+  body: ((((MyTermsBoth::oneAnswer a r) =? 0) || ((MyTermsBoth::oneAnswer a r) =? 10)) && ((not ((Terms::tJudge r) =? 0)) && (not ((Terms::tJudge r) =? 15))))
+}
+
+theorem{
+  name: something_of_the_persons_goes_only_if_the_existing_check_allows_it,
+  parameters: [a : MyTerms::Ask, r : Terms::Check],
+  statement: ((breaks_something_of_the_persons_goes_only_if_the_existing_check_allows_it a r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::useOwnYes,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTermsBoth::oneAnswer,
+      breaks_something_of_the_persons_goes_only_if_the_existing_check_allows_it
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_side_that_gave_no_answer_gets_nothing_without_the_persons_own_yes,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  result: Bool,
+  body: (((project a answer) =? 0) && ((((MyTerms::finalAnswer a base) =? 0) || ((MyTerms::finalAnswer a base) =? 10)) && (not ((project a yes) =? 1))))
+}
+
+theorem{
+  name: a_side_that_gave_no_answer_gets_nothing_without_the_persons_own_yes,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  statement: ((breaks_a_side_that_gave_no_answer_gets_nothing_without_the_persons_own_yes a base) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_a_side_that_gave_no_answer_gets_nothing_without_the_persons_own_yes
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_what_the_request_sends_both_rules_allow,
+  parameters: [ns : (List Nat), r : Terms::Check],
+  result: Bool,
+  body: ((((MyTermsBoth::termsDecision ns r) =? 0) || ((MyTermsBoth::termsDecision ns r) =? 10)) && ((not ((Terms::tJudge r) =? 0)) && (not ((Terms::tJudge r) =? 15))))
+}
+
+theorem{
+  name: what_the_request_sends_both_rules_allow,
+  parameters: [ns : (List Nat), r : Terms::Check],
+  statement: ((breaks_what_the_request_sends_both_rules_allow ns r) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::useOwnYes,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTermsBoth::termsDecision,
+      MyTermsBoth::termsWith,
+      breaks_what_the_request_sends_both_rules_allow
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_what_the_request_sends_has_their_yes_or_the_persons_own,
+  parameters: [ns : (List Nat), base : Nat],
+  result: Bool,
+  body: ((((MyTermsBoth::termsWith ns base) =? 0) || ((MyTermsBoth::termsWith ns base) =? 10)) && ((not (((MyTermsBoth::termsAt ns 5) =? 2) && ((MyTermsBoth::termsAt ns 6) =? 1))) && (not ((MyTermsBoth::termsAt ns 11) =? 1))))
+}
+
+theorem{
+  name: what_the_request_sends_has_their_yes_or_the_persons_own,
+  parameters: [ns : (List Nat), base : Nat],
+  statement: ((breaks_what_the_request_sends_has_their_yes_or_the_persons_own ns base) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      MyTermsBoth::termsAsk,
+      MyTermsBoth::termsWith,
+      breaks_what_the_request_sends_has_their_yes_or_the_persons_own
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

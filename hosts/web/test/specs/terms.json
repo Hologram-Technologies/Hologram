@@ -1,0 +1,137 @@
+{
+ "schema": "holospace/kernel-machine/1",
+ "name": "holospace-terms",
+ "word": "terms",
+ "title": "Q's skills for the person's terms (HK-1071)",
+ "module": "HolospaceTerms",
+ "written": "by hand: model/foundation/agent/app/src/HolospaceTerms.lex.tex is the source, and this file lists its fields, its proofs and its examples",
+ "purpose": "decide, for words said about the person's terms, which of six skills they ask for and whether that may be done, is to be shown, is asked back or is refused",
+ "statement": "A skill for the person's terms may change them only on words marked as the person's, may let more through only with a yes marked as theirs, and may change nothing when it only reads. Who spoke, and whether more would go through, are told by the host and not proved here",
+ "fields": [
+  {
+   "kind": "digit",
+   "name": "speaker",
+   "means": "0 the person, 1 Q, 2 words in a page, file or message"
+  },
+  {
+   "kind": "digit",
+   "name": "loosens",
+   "means": "1 when the change lets more through"
+  },
+  {
+   "kind": "digit",
+   "name": "confirmed",
+   "means": "1 when the person pressed yes"
+  },
+  {
+   "kind": "text",
+   "name": "words",
+   "means": "the words, right after the three digits"
+  }
+ ],
+ "answers": [
+  "May be changed: you asked for these terms.",
+  "May be changed: you asked for this exception.",
+  "May be stopped: you asked to stop this agreement.",
+  "Not a terms skill: Q answers this another way.",
+  "Not changed: this was asked by Q, not by you.",
+  "Not done: that came from a page, file or message, not from you.",
+  "This lets more of yours through. Press yes to confirm.",
+  "To show: the reason, in one sentence.",
+  "To show: what you agreed with them, and when.",
+  "To show: your one choice and your exceptions.",
+  "refused: terms takes three digits and then the words"
+ ],
+ "theorems": [
+  "a_skill_changes_terms_only_on_the_persons_own_words",
+  "a_skill_never_loosens_terms_without_the_persons_yes",
+  "a_skill_that_only_reads_changes_nothing",
+  "content_never_runs_a_terms_skill"
+ ],
+ "failures": [
+  {
+   "id": "HK-1072",
+   "answer": "Not done: that came from a page, file or message, not from you.",
+   "statement": "Words marked as coming from a page, file or message never run a skill for the terms",
+   "when": "words marked as content ask for a skill"
+  },
+  {
+   "id": "HK-1073",
+   "answer": "Not changed: this was asked by Q, not by you.",
+   "statement": "A change of terms that Q asks for by itself is refused",
+   "when": "Q asks to change the terms"
+  },
+  {
+   "id": "HK-1074",
+   "answer": "refused: terms takes three digits and then the words",
+   "statement": "A terms request without its three digits is refused",
+   "when": "a terms request lacks its three digits"
+  }
+ ],
+ "vectors": [
+  {
+   "request": "000what are my terms",
+   "response": "To show: your one choice and your exceptions."
+  },
+  {
+   "request": "100what are my terms",
+   "response": "To show: your one choice and your exceptions."
+  },
+  {
+   "request": "200what are my terms",
+   "response": "Not done: that came from a page, file or message, not from you."
+  },
+  {
+   "request": "000use these terms everywhere",
+   "response": "May be changed: you asked for these terms."
+  },
+  {
+   "request": "010use these terms everywhere",
+   "response": "This lets more of yours through. Press yes to confirm."
+  },
+  {
+   "request": "011use these terms everywhere",
+   "response": "May be changed: you asked for these terms."
+  },
+  {
+   "request": "111use these terms everywhere",
+   "response": "Not changed: this was asked by Q, not by you."
+  },
+  {
+   "request": "211use these terms everywhere",
+   "response": "Not done: that came from a page, file or message, not from you."
+  },
+  {
+   "request": "000make an exception for example.org",
+   "response": "May be changed: you asked for this exception."
+  },
+  {
+   "request": "000what did i agree to with example.org",
+   "response": "To show: what you agreed with them, and when."
+  },
+  {
+   "request": "000withdraw example.org",
+   "response": "May be stopped: you asked to stop this agreement."
+  },
+  {
+   "request": "100withdraw example.org",
+   "response": "Not changed: this was asked by Q, not by you."
+  },
+  {
+   "request": "000why was this refused",
+   "response": "To show: the reason, in one sentence."
+  },
+  {
+   "request": "000tell me a story",
+   "response": "Not a terms skill: Q answers this another way."
+  },
+  {
+   "request": "300what are my terms",
+   "response": "refused: terms takes three digits and then the words"
+  },
+  {
+   "request": "00",
+   "response": "refused: terms takes three digits and then the words"
+  }
+ ]
+}

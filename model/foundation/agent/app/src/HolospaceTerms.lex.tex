@@ -1,0 +1,139 @@
+\begin{lexlean}{HolospaceTerms}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: skillMine, parameters: [], result: Nat, body: 0}
+
+definition{name: skillEverywhere, parameters: [], result: Nat, body: 1}
+
+definition{name: skillException, parameters: [], result: Nat, body: 2}
+
+definition{name: skillAgreed, parameters: [], result: Nat, body: 3}
+
+definition{name: skillWithdraw, parameters: [], result: Nat, body: 4}
+
+definition{name: skillWhy, parameters: [], result: Nat, body: 5}
+
+definition{name: fromPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: fromQ, parameters: [], result: Nat, body: 1}
+
+definition{name: fromContent, parameters: [], result: Nat, body: 2}
+
+definition{name: skillSaid, parameters: [], result: Nat, body: 0}
+
+definition{name: skillDone, parameters: [], result: Nat, body: 1}
+
+definition{name: skillAskYes, parameters: [], result: Nat, body: 2}
+
+definition{name: skillOnlyYou, parameters: [], result: Nat, body: 3}
+
+definition{name: skillContent, parameters: [], result: Nat, body: 4}
+
+definition{name: skillInvalid, parameters: [], result: Nat, body: 5}
+
+structure{
+  name: SkillAsk,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: skill, type: Nat},
+    {name: speaker, type: Nat},
+    {name: loosens, type: Nat},
+    {name: confirmed, type: Nat}
+  ]
+}
+
+definition{
+  name: skillChanges,
+  parameters: [skill : Nat],
+  result: Bool,
+  body: (((skill =? (skillEverywhere)) || (skill =? (skillException))) || (skill =? (skillWithdraw)))
+}
+
+definition{
+  name: skillInRange,
+  parameters: [s : SkillAsk],
+  result: Bool,
+  body: (((((project s skill) <? 6) && ((project s speaker) <? 3)) && ((project s loosens) <? 2)) && ((project s confirmed) <? 2))
+}
+
+definition{
+  name: skillAnswer,
+  parameters: [s : SkillAsk],
+  result: Nat,
+  body: (if (skillInRange s) then (if ((project s speaker) =? (fromContent)) then (skillContent) else (if (not (skillChanges (project s skill))) then (skillSaid) else (if ((project s speaker) =? (fromQ)) then (skillOnlyYou) else (if (((project s loosens) =? 1) && ((project s confirmed) =? 0)) then (skillAskYes) else (skillDone))))) else (skillInvalid))
+}
+
+definition{name: sayMine, parameters: [], result: Bytes, body: (prim utf8_encode "To show: your one choice and your exceptions." : Bytes)}
+
+definition{name: sayExceptionSet, parameters: [], result: Bytes, body: (prim utf8_encode "May be changed: you asked for this exception." : Bytes)}
+
+definition{name: sayAgreed, parameters: [], result: Bytes, body: (prim utf8_encode "To show: what you agreed with them, and when." : Bytes)}
+
+definition{name: sayWithdrawnNow, parameters: [], result: Bytes, body: (prim utf8_encode "May be stopped: you asked to stop this agreement." : Bytes)}
+
+definition{name: sayWhy, parameters: [], result: Bytes, body: (prim utf8_encode "To show: the reason, in one sentence." : Bytes)}
+
+definition{name: sayAskYes, parameters: [], result: Bytes, body: (prim utf8_encode "This lets more of yours through. Press yes to confirm." : Bytes)}
+
+definition{name: sayFromContent, parameters: [], result: Bytes, body: (prim utf8_encode "Not done: that came from a page, file or message, not from you." : Bytes)}
+
+definition{name: sayNoSkill, parameters: [], result: Bytes, body: (prim utf8_encode "Not a terms skill: Q answers this another way." : Bytes)}
+
+definition{name: sayChanged, parameters: [], result: Bytes, body: (prim utf8_encode "May be changed: you asked for these terms." : Bytes)}
+
+definition{name: sayOnlyYou, parameters: [], result: Bytes, body: (prim utf8_encode "Not changed: this was asked by Q, not by you." : Bytes)}
+
+definition{name: sayRefused, parameters: [], result: Bytes, body: (prim utf8_encode "refused: terms takes three digits and then the words" : Bytes)}
+
+definition{name: wordsMine, parameters: [], result: Bytes, body: (prim utf8_encode "what are my terms" : Bytes)}
+
+definition{name: wordsEverywhere, parameters: [], result: Bytes, body: (prim utf8_encode "use these terms everywhere" : Bytes)}
+
+definition{name: wordsException, parameters: [], result: Bytes, body: (prim utf8_encode "make an exception for " : Bytes)}
+
+definition{name: wordsAgreed, parameters: [], result: Bytes, body: (prim utf8_encode "what did i agree to with " : Bytes)}
+
+definition{name: wordsWithdraw, parameters: [], result: Bytes, body: (prim utf8_encode "withdraw " : Bytes)}
+
+definition{name: wordsWhy, parameters: [], result: Bytes, body: (prim utf8_encode "why was this refused" : Bytes)}
+
+definition{
+  name: termsDigit,
+  parameters: [s : Bytes, i : Nat],
+  result: Nat,
+  body: (match (prim index s i : (Option UInt8)) | Option.none => 99 | Option.some b => (if ((prim to_nat b : Nat) <? 48) then 99 else (prim subtract (prim to_nat b : Nat) 48 : Nat)))
+}
+
+definition{
+  name: termsStartsWith,
+  parameters: [request : Bytes, words : Bytes],
+  result: Bool,
+  body: (match (prim slice request 3 (prim length words : Nat) : (Option Bytes)) | Option.none => false | Option.some part => (prim equal part words : Bool))
+}
+
+definition{
+  name: termsSkillOf,
+  parameters: [request : Bytes],
+  result: Nat,
+  body: (if (termsStartsWith request (wordsMine)) then 0 else (if (termsStartsWith request (wordsEverywhere)) then 1 else (if (termsStartsWith request (wordsException)) then 2 else (if (termsStartsWith request (wordsAgreed)) then 3 else (if (termsStartsWith request (wordsWithdraw)) then 4 else (if (termsStartsWith request (wordsWhy)) then 5 else 9))))))
+}
+
+definition{
+  name: termsSay,
+  parameters: [skill : Nat, n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then (if (skill =? 0) then (sayMine) else (if (skill =? 3) then (sayAgreed) else (sayWhy))) else (if (n =? 1) then (if (skill =? 1) then (sayChanged) else (if (skill =? 2) then (sayExceptionSet) else (sayWithdrawnNow))) else (if (n =? 2) then (sayAskYes) else (if (n =? 3) then (sayOnlyYou) else (if (n =? 4) then (sayFromContent) else (sayRefused))))))
+}
+
+definition{
+  name: termsDispatch,
+  parameters: [request : Bytes],
+  result: Bytes,
+  body: (if ((((termsDigit request 0) <? 3) && ((termsDigit request 1) <? 2)) && ((termsDigit request 2) <? 2)) then (if ((termsSkillOf request) =? 9) then (sayNoSkill) else (termsSay (termsSkillOf request) (skillAnswer (record SkillAsk {skill := (termsSkillOf request), speaker := (termsDigit request 0), loosens := (termsDigit request 1), confirmed := (termsDigit request 2)})))) else (sayRefused))
+}
+\end{semanticmodule}
+\end{lexlean}

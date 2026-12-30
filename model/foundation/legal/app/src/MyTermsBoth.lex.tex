@@ -1,0 +1,68 @@
+\begin{lexlean}{MyTermsBoth}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Terms}
+\importmodule{MyTerms}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: oneAnswer,
+  parameters: [a : MyTerms::Ask, r : Terms::Check],
+  result: Nat,
+  body: (MyTerms::finalAnswer a (Terms::tJudge r))
+}
+
+definition{
+  name: termsAt,
+  parameters: [ns : (List Nat), i : Nat],
+  result: Nat,
+  body: (match ns | List.nil => 0 | List.cons h r => (match i | Nat.zero => h | Nat.succ j => (termsAt r j))),
+  recursive_argument: ns
+}
+
+definition{
+  name: termsCount,
+  parameters: [ns : (List Nat)],
+  result: Nat,
+  body: (match ns | List.nil => 0 | List.cons h r => (1 + (termsCount r))),
+  recursive_argument: ns
+}
+
+definition{
+  name: termsRest,
+  parameters: [ns : (List Nat), i : Nat],
+  result: (List Nat),
+  body: (match ns | List.nil => (nil Nat) | List.cons h r => (match i | Nat.zero => (cons h r) | Nat.succ j => (termsRest r j))),
+  recursive_argument: ns
+}
+
+definition{
+  name: termsAsk,
+  parameters: [ns : (List Nat)],
+  result: MyTerms::Ask,
+  body: (record MyTerms::Ask {leaves := (termsAt ns 1), onlyHere := (termsAt ns 2), carries := (termsAt ns 3), withdrawn := (termsAt ns 4), answer := (termsAt ns 5), both := (termsAt ns 6), usual := (termsAt ns 7), hasOwn := (termsAt ns 8), own := (termsAt ns 9), agreed := (termsAt ns 10), yes := (termsAt ns 11)})
+}
+
+definition{
+  name: termsRow,
+  parameters: [ns : (List Nat), r : Terms::Check],
+  result: Nat,
+  body: (MyTerms::rowState (termsAsk ns) (Terms::tJudge r))
+}
+
+definition{
+  name: termsWith,
+  parameters: [ns : (List Nat), base : Nat],
+  result: Nat,
+  body: (MyTerms::finalAnswer (termsAsk ns) base)
+}
+
+definition{
+  name: termsDecision,
+  parameters: [ns : (List Nat), r : Terms::Check],
+  result: Nat,
+  body: (termsWith ns (Terms::tJudge r))
+}
+\end{semanticmodule}
+\end{lexlean}

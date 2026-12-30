@@ -1,0 +1,239 @@
+\begin{lexlean}{MyTerms}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: partyNone, parameters: [], result: Nat, body: 0}
+
+definition{name: partyNo, parameters: [], result: Nat, body: 1}
+
+definition{name: partyYes, parameters: [], result: Nat, body: 2}
+
+definition{name: useSent, parameters: [], result: Nat, body: 0}
+
+definition{name: useHere, parameters: [], result: Nat, body: 1}
+
+definition{name: useVisitor, parameters: [], result: Nat, body: 2}
+
+definition{name: useInvalid, parameters: [], result: Nat, body: 3}
+
+definition{name: useOnlyHere, parameters: [], result: Nat, body: 4}
+
+definition{name: useWithdrawn, parameters: [], result: Nat, body: 5}
+
+definition{name: useNoAnswer, parameters: [], result: Nat, body: 6}
+
+definition{name: useSaidNo, parameters: [], result: Nat, body: 7}
+
+definition{name: useNotSame, parameters: [], result: Nat, body: 8}
+
+definition{name: useOther, parameters: [], result: Nat, body: 9}
+
+definition{name: useOwnYes, parameters: [], result: Nat, body: 10}
+
+definition{name: useUnfit, parameters: [], result: Nat, body: 11}
+
+definition{name: baseFits, parameters: [], result: Nat, body: 0}
+
+definition{name: baseUnstated, parameters: [], result: Nat, body: 15}
+
+definition{name: yesNone, parameters: [], result: Nat, body: 0}
+
+definition{name: yesPerson, parameters: [], result: Nat, body: 1}
+
+definition{name: byPerson, parameters: [], result: Nat, body: 0}
+
+definition{name: byQ, parameters: [], result: Nat, body: 1}
+
+definition{name: byContent, parameters: [], result: Nat, body: 2}
+
+definition{name: changeDone, parameters: [], result: Nat, body: 0}
+
+definition{name: changeOnlyYou, parameters: [], result: Nat, body: 1}
+
+definition{name: changeContent, parameters: [], result: Nat, body: 2}
+
+definition{name: changeInvalid, parameters: [], result: Nat, body: 3}
+
+definition{name: keepKept, parameters: [], result: Nat, body: 0}
+
+definition{name: keepAlready, parameters: [], result: Nat, body: 1}
+
+definition{name: keepNeverChanged, parameters: [], result: Nat, body: 2}
+
+definition{name: keepInvalid, parameters: [], result: Nat, body: 3}
+
+structure{
+  name: Ask,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: leaves, type: Nat},
+    {name: onlyHere, type: Nat},
+    {name: carries, type: Nat},
+    {name: withdrawn, type: Nat},
+    {name: answer, type: Nat},
+    {name: both, type: Nat},
+    {name: usual, type: Nat},
+    {name: hasOwn, type: Nat},
+    {name: own, type: Nat},
+    {name: agreed, type: Nat},
+    {name: yes, type: Nat}
+  ]
+}
+
+definition{
+  name: applies,
+  parameters: [usual : Nat, hasOwn : Nat, own : Nat],
+  result: Nat,
+  body: (if (hasOwn =? 1) then own else usual)
+}
+
+definition{
+  name: askInRange,
+  parameters: [a : Ask],
+  result: Bool,
+  body: ((((((((((((project a leaves) <? 2) && ((project a onlyHere) <? 2)) && ((project a carries) <? 2)) && ((project a withdrawn) <? 2)) && ((project a answer) <? 3)) && ((project a both) <? 2)) && ((project a usual) <? 10)) && ((project a hasOwn) <? 2)) && ((project a own) <? 10)) && ((project a agreed) <? 10)) && ((project a yes) <? 4))
+}
+
+definition{
+  name: judgeIn,
+  parameters: [a : Ask],
+  result: Nat,
+  body: (if ((project a leaves) =? 0) then (useHere) else (if ((project a onlyHere) =? 1) then (useOnlyHere) else (if ((project a carries) =? 0) then (useVisitor) else (if ((project a withdrawn) =? 1) then (useWithdrawn) else (if ((project a answer) =? (partyNone)) then (if ((project a yes) =? (yesPerson)) then (useOwnYes) else (useNoAnswer)) else (if ((project a answer) =? (partyNo)) then (useSaidNo) else (if ((project a both) =? 0) then (useNotSame) else (if (((project a agreed) <? (applies (project a usual) (project a hasOwn) (project a own))) || ((applies (project a usual) (project a hasOwn) (project a own)) <? (project a agreed))) then (useOther) else (useSent)))))))))
+}
+
+definition{
+  name: judge,
+  parameters: [a : Ask],
+  result: Nat,
+  body: (if (askInRange a) then (judgeIn a) else (useInvalid))
+}
+
+definition{
+  name: isSending,
+  parameters: [n : Nat],
+  result: Bool,
+  body: ((n =? (useSent)) || (n =? (useOwnYes)))
+}
+
+definition{
+  name: baseAllows,
+  parameters: [base : Nat],
+  result: Bool,
+  body: ((base =? (baseFits)) || (base =? (baseUnstated)))
+}
+
+definition{
+  name: finalAnswer,
+  parameters: [a : Ask, base : Nat],
+  result: Nat,
+  body: (if ((isSending (judge a)) && (not (baseAllows base))) then (useUnfit) else (judge a))
+}
+
+structure{
+  name: Change,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: by, type: Nat},
+    {name: before, type: Nat},
+    {name: after, type: Nat}
+  ]
+}
+
+definition{
+  name: changeInRange,
+  parameters: [c : Change],
+  result: Bool,
+  body: ((((project c by) <? 3) && ((project c before) <? 10)) && ((project c after) <? 10))
+}
+
+definition{
+  name: changeAnswer,
+  parameters: [c : Change],
+  result: Nat,
+  body: (if (changeInRange c) then (if ((project c by) =? (byPerson)) then (changeDone) else (if ((project c by) =? (byQ)) then (changeOnlyYou) else (changeContent))) else (changeInvalid))
+}
+
+definition{
+  name: termsAfter,
+  parameters: [c : Change],
+  result: Nat,
+  body: (if ((changeAnswer c) =? (changeDone)) then (project c after) else (project c before))
+}
+
+structure{
+  name: Keep,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: known, type: Nat},
+    {name: same, type: Nat}
+  ]
+}
+
+definition{
+  name: keepAnswer,
+  parameters: [k : Keep],
+  result: Nat,
+  body: (if (((project k known) <? 2) && ((project k same) <? 2)) then (if ((project k known) =? 0) then (keepKept) else (if ((project k same) =? 1) then (keepAlready) else (keepNeverChanged))) else (keepInvalid))
+}
+definition{name: rowFollows, parameters: [], result: Nat, body: 0}
+
+definition{name: rowBlocked, parameters: [], result: Nat, body: 1}
+
+definition{name: rowStopped, parameters: [], result: Nat, body: 2}
+
+definition{name: rowHere, parameters: [], result: Nat, body: 3}
+
+definition{name: countNone, parameters: [], result: Nat, body: 0}
+
+definition{name: countSent, parameters: [], result: Nat, body: 1}
+
+definition{name: countStopped, parameters: [], result: Nat, body: 2}
+
+definition{
+  name: rowAsk,
+  parameters: [a : Ask],
+  result: Ask,
+  body: (record Ask {leaves := 1, onlyHere := (project a onlyHere), carries := 1, withdrawn := (project a withdrawn), answer := (project a answer), both := (project a both), usual := (project a usual), hasOwn := (project a hasOwn), own := (project a own), agreed := (project a agreed), yes := 0})
+}
+
+definition{
+  name: rowOf,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (if (n =? (useSent)) then (rowFollows) else (if (n =? (useWithdrawn)) then (rowStopped) else (if (n =? (useOnlyHere)) then (rowHere) else (rowBlocked))))
+}
+
+definition{
+  name: rowState,
+  parameters: [a : Ask, base : Nat],
+  result: Nat,
+  body: (rowOf (finalAnswer (rowAsk a) base))
+}
+
+definition{
+  name: stopAfter,
+  parameters: [by : Nat, withdrawn : Nat],
+  result: Nat,
+  body: (if (by =? (byPerson)) then 1 else withdrawn)
+}
+
+definition{
+  name: pressStop,
+  parameters: [a : Ask, by : Nat],
+  result: Ask,
+  body: (record Ask {leaves := (project a leaves), onlyHere := (project a onlyHere), carries := (project a carries), withdrawn := (stopAfter by (project a withdrawn)), answer := (project a answer), both := (project a both), usual := (project a usual), hasOwn := (project a hasOwn), own := (project a own), agreed := (project a agreed), yes := (project a yes)})
+}
+
+definition{
+  name: countAs,
+  parameters: [n : Nat],
+  result: Nat,
+  body: (if (isSending n) then (countSent) else (if ((n =? (useHere)) || (n =? (useVisitor))) then (countNone) else (countStopped)))
+}
+\end{semanticmodule}
+\end{lexlean}

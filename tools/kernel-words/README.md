@@ -28,9 +28,11 @@ in one rule to see `check` refuse it by name. Pin the built holo in `hosts/web/k
 
 ## Words written by hand in the agent kernel
 
-Two words of the agent kernel are not rule tables: `hold` (HK-97, who holds the input of a terminal or the app's View)
+Four words of the agent kernel are not rule tables. `standing` (HK-1062) compares two labels, and `terms` (HK-1071) reads which
+of six skills for the person's terms some words ask for; each is written by hand in its own module, with its theorems
+listed in its spec. `terms` has no reference test yet. The other two are `hold` (HK-97, who holds the input of a terminal or the app's View)
 and `budget` (HK-98, the day's stored budget and the cap on helpers). Their guarantee is about a sequence of acts, not
-one request, so each is a small state machine proved as an invariant: one theorem that it holds in the initial state,
+one request, so each of these two is a small state machine proved as an invariant: one theorem that it holds in the initial state,
 and one per action that the action keeps it (LexLean 1.2's form; every proof is `linear_arithmetic`).
 
 - The source is the module itself: `model/foundation/agent/app/src/HolospaceHold.lex.tex` and `HolospaceBudget.lex.tex`, with their
