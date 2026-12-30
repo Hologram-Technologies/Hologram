@@ -33,6 +33,14 @@ The three honesty levels (R2):
 | `BROWSER-12` | `build` | The rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed | `BrowserActAnswers.the_file_is_every_answer`, `BrowserActAnswers.every_act_is_answered_at_listed_numbers`, `BrowserActLast.keeping_twice_is_keeping_once` |
 | `BROWSER-13` | `build` | The mirror's draw rules are their complete lists of answers for the numbers listed, and answer every other number from the last one listed | `MirrorDrawAnswers.the_node_file_is_every_answer`, `MirrorDrawAnswers.the_attr_file_is_every_answer`, `MirrorDrawAnswers.every_node_is_answered_at_listed_numbers`, `MirrorDrawAnswers.every_attr_is_answered_at_listed_numbers`, `MirrorDrawLast.keeping_twice_is_keeping_once` |
 | `BROWSER-09` | `build` | A request that is not six bytes is refused | `BrowserActProofs.an_action_outside_the_set_is_refused`, refuses with `refused: a request is six bytes: who, action, host granted, page untrusted, snapshot current, public read` |
+| `MACHINE-01` | `build` | The person is never refused a known act in their own machine | `MachineActProofs.the_person_is_never_refused_a_known_act` |
+| `MACHINE-02` | `build` | An act whose verb is outside the five is refused | `MachineActProofs.an_unknown_verb_is_refused` |
+| `MACHINE-03` | `build` | An agent may always look at the machine | `MachineActProofs.an_agent_may_always_look` |
+| `MACHINE-04` | `build` | An agent never points, types or keys into a password field | `MachineActProofs.an_agent_never_acts_into_a_password_field` |
+| `MACHINE-05` | `build` | An agent's run goes only when it writes in the home folder; anything else asks | `MachineActProofs.an_agent_run_goes_only_in_the_home_folder` |
+| `MACHINE-06` | `build` | An agent aims only by the current screen, unless the field is a password, which is refused | `MachineActProofs.an_agent_aims_only_by_the_current_screen` |
+| `MACHINE-07` | `build` | An agent asks on what it cannot name, and types or keys into a terminal only after asking | `MachineActProofs.an_agent_asks_on_what_it_cannot_name`, `MachineActProofs.pointing_at_a_terminal_goes_and_typing_asks` |
+| `MACHINE-08` | `build` | The machine-act rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed | `MachineActAnswers.the_file_is_every_answer`, `MachineActAnswers.every_act_is_answered_at_listed_numbers`, `MachineActLast.keeping_twice_is_keeping_once` |
 
 ## Cited authorities
 

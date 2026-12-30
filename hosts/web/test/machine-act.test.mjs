@@ -1,7 +1,25 @@
 // machine-act.mjs holds MachineAct's rules for every input in range (and a margin past it).
+// The hosts gate holds machine-act.answers to Lean's proof of MachineActAnswers.the_file_is_every_answer.
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import test from "node:test";
 import { judgeAct, machineAct, roleOf } from "../machine-act.mjs";
+
+test("the answers file is the model's list, and the host agrees on every whole number listed and past it", () => {
+  const answers = readFileSync(new URL("../machine-act.answers", import.meta.url), "utf8");
+  const model = readFileSync(new URL("../../../model/network/browser/app/src/MachineActAnswers.lex.tex", import.meta.url), "utf8");
+  const hex = /name: the_file_is_every_answer,[\s\S]*?= 0x([0-9a-f]+)\)/.exec(model)[1];
+  assert.equal(answers, Buffer.from(hex, "hex").toString("latin1"));
+  const [, lasts, digits] = /^((?:0|[1-9]\d*)(?: (?:0|[1-9]\d*))*)\n(\d+)$/.exec(answers);
+  const last = lasts.split(" ").map(Number);
+  const at = (given) => Number(digits[given.reduce((n, v, i) => n * (last[i] + 1) + Math.min(v, last[i]), 0)]);
+  for (let who = 0; who <= 3; who += 1)
+    for (let verb = 0; verb <= 8; verb += 1)
+      for (let role = 0; role <= 9; role += 1)
+        for (let path = 0; path <= 4; path += 1)
+          for (let fresh = 0; fresh <= 4; fresh += 1)
+            assert.equal(machineAct(who, verb, role, path, fresh), at([who, verb, role, path, fresh]), `${who} ${verb} ${role} ${path} ${fresh}`);
+});
 
 const R = Array.from({ length: 12 }, (_, i) => i), P = [0, 1, 2, 3, 9], F = [0, 1, 2, 9];
 const every = (fn) => { for (const r of R) for (const p of P) for (const f of F) fn(r, p, f); };

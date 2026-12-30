@@ -96,3 +96,53 @@ Feature: browser
     Given the model in app/src/App.lex.tex
     When the request is four bytes
     Then the answer is the refusal that names the six bytes a request is
+
+  @MACHINE-01 @build
+  Scenario: The person is never refused a known act in their own machine
+    Given the model in app/src/MachineAct.lex.tex
+    When prism-code check has Lean's kernel prove MachineActProofs.the_person_is_never_refused_a_known_act
+    Then every known act of the person's goes ahead
+
+  @MACHINE-02 @build
+  Scenario: An act whose verb is outside the five is refused
+    Given the model in app/src/MachineAct.lex.tex
+    When prism-code check has Lean's kernel prove MachineActProofs.an_unknown_verb_is_refused
+    Then verb 5 or above is refused
+
+  @MACHINE-03 @build
+  Scenario: An agent may always look at the machine
+    Given the model in app/src/MachineAct.lex.tex
+    When prism-code check has Lean's kernel prove MachineActProofs.an_agent_may_always_look
+    Then the look goes ahead
+
+  @MACHINE-04 @build
+  Scenario: An agent never points, types or keys into a password field
+    Given the model in app/src/MachineAct.lex.tex
+    When prism-code check has Lean's kernel prove MachineActProofs.an_agent_never_acts_into_a_password_field
+    Then the act is refused
+
+  @MACHINE-05 @build
+  Scenario: An agent's run goes only when it writes in the home folder; anything else asks
+    Given the model in app/src/MachineAct.lex.tex
+    When prism-code check has Lean's kernel prove MachineActProofs.an_agent_run_goes_only_in_the_home_folder
+    Then a run in the home folder goes, and any other run asks
+
+  @MACHINE-06 @build
+  Scenario: An agent aims only by the current screen, unless the field is a password, which is refused
+    Given the model in app/src/MachineAct.lex.tex
+    When prism-code check has Lean's kernel prove MachineActProofs.an_agent_aims_only_by_the_current_screen
+    Then a stale look is taken again, and a password field is still refused
+
+  @MACHINE-07 @build
+  Scenario: An agent asks on what it cannot name, and types or keys into a terminal only after asking
+    Given the model in app/src/MachineAct.lex.tex
+    When prism-code check has Lean's kernel prove the two theorems of MACHINE-07
+    Then an unnamed role asks, pointing at a terminal goes, and typing or keying into it asks
+
+  @MACHINE-08 @build
+  Scenario: The machine-act rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed
+    Given the model in app/src/MachineAct.lex.tex and app/src/MachineActLast.lex.tex
+    When prism-code check has Lean's kernel prove the two theorems of MachineActAnswers and the one of MachineActLast
+    Then the list is the rule's answer to every request it covers, each number is kept to the last one listed before the rule answers, and keeping it twice is keeping it once
+    And that a larger number therefore gets the answer of the last one listed is the reader's step, which no single theorem states
+    And the hosts gate holds the shell's machine-act.answers to the list, and the shell's test machine-act holds the page's copy to that file, and its reading

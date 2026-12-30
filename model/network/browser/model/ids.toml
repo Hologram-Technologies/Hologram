@@ -123,3 +123,59 @@ statement = "A request that is not six bytes is refused"
 theorems = ["BrowserActProofs.an_action_outside_the_set_is_refused"]
 failure = "refused: a request is six bytes: who, action, host granted, page untrusted, snapshot current, public read"
 negative = "BROWSER-09"
+
+[[id]]
+id = "MACHINE-01"
+level = "build"
+suite = "browser"
+statement = "The person is never refused a known act in their own machine"
+theorems = ["MachineActProofs.the_person_is_never_refused_a_known_act"]
+
+[[id]]
+id = "MACHINE-02"
+level = "build"
+suite = "browser"
+statement = "An act whose verb is outside the five is refused"
+theorems = ["MachineActProofs.an_unknown_verb_is_refused"]
+
+[[id]]
+id = "MACHINE-03"
+level = "build"
+suite = "browser"
+statement = "An agent may always look at the machine"
+theorems = ["MachineActProofs.an_agent_may_always_look"]
+
+[[id]]
+id = "MACHINE-04"
+level = "build"
+suite = "browser"
+statement = "An agent never points, types or keys into a password field"
+theorems = ["MachineActProofs.an_agent_never_acts_into_a_password_field"]
+
+[[id]]
+id = "MACHINE-05"
+level = "build"
+suite = "browser"
+statement = "An agent's run goes only when it writes in the home folder; anything else asks"
+theorems = ["MachineActProofs.an_agent_run_goes_only_in_the_home_folder"]
+
+[[id]]
+id = "MACHINE-06"
+level = "build"
+suite = "browser"
+statement = "An agent aims only by the current screen, unless the field is a password, which is refused"
+theorems = ["MachineActProofs.an_agent_aims_only_by_the_current_screen"]
+
+[[id]]
+id = "MACHINE-07"
+level = "build"
+suite = "browser"
+statement = "An agent asks on what it cannot name, and types or keys into a terminal only after asking"
+theorems = ["MachineActProofs.an_agent_asks_on_what_it_cannot_name", "MachineActProofs.pointing_at_a_terminal_goes_and_typing_asks"]
+
+[[id]]
+id = "MACHINE-08"
+level = "build"
+suite = "browser"
+statement = "The machine-act rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed"
+theorems = ["MachineActAnswers.the_file_is_every_answer", "MachineActAnswers.every_act_is_answered_at_listed_numbers", "MachineActLast.keeping_twice_is_keeping_once"]

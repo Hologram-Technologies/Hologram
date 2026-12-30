@@ -1,0 +1,73 @@
+\begin{lexlean}{MachineActProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{MachineAct}
+\importmodule{MachineActLast}
+\title{Text application model}
+\begin{semanticmodule}
+theorem{
+  name: the_person_is_never_refused_a_known_act,
+  parameters: [verb : Nat, role : Nat, path : Nat, fresh : Nat],
+  statement: (((5 <=? verb) || ((MachineAct::machineAct 0 verb role path fresh) =? 0)) = true),
+  proof: linear_arithmetic{definitions: [MachineAct::actOf, MachineAct::machineAct, MachineActLast::atMost, MachineActLast::lastFresh, MachineActLast::lastPath, MachineActLast::lastRole, MachineActLast::lastVerb, MachineActLast::lastWho]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_unknown_verb_is_refused,
+  parameters: [who : Nat, verb : Nat, role : Nat, path : Nat, fresh : Nat],
+  statement: (((verb <? 5) || ((MachineAct::machineAct who verb role path fresh) =? 2)) = true),
+  proof: linear_arithmetic{definitions: [MachineAct::actOf, MachineAct::machineAct, MachineActLast::atMost, MachineActLast::lastFresh, MachineActLast::lastPath, MachineActLast::lastRole, MachineActLast::lastVerb, MachineActLast::lastWho]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_may_always_look,
+  parameters: [role : Nat, path : Nat, fresh : Nat],
+  statement: (((MachineAct::machineAct 1 0 role path fresh) =? 0) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_agent_never_acts_into_a_password_field,
+  parameters: [verb : Nat, path : Nat, fresh : Nat],
+  statement: ((((verb <? 1) || (4 <=? verb)) || ((MachineAct::machineAct 1 verb 3 path fresh) =? 2)) = true),
+  proof: linear_arithmetic{definitions: [MachineAct::actOf, MachineAct::aimed, MachineAct::machineAct, MachineActLast::atMost, MachineActLast::lastFresh, MachineActLast::lastPath, MachineActLast::lastRole, MachineActLast::lastVerb, MachineActLast::lastWho]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_run_goes_only_in_the_home_folder,
+  parameters: [role : Nat, path : Nat, fresh : Nat],
+  statement: ((((path =? 1) && ((MachineAct::machineAct 1 4 role path fresh) =? 0)) || ((not (path =? 1)) && ((MachineAct::machineAct 1 4 role path fresh) =? 1))) = true),
+  proof: linear_arithmetic{definitions: [MachineAct::actOf, MachineAct::machineAct, MachineAct::ran, MachineActLast::atMost, MachineActLast::lastFresh, MachineActLast::lastPath, MachineActLast::lastRole, MachineActLast::lastVerb, MachineActLast::lastWho]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_aims_only_by_the_current_screen,
+  parameters: [verb : Nat, role : Nat, path : Nat],
+  statement: (((((verb <? 1) || (4 <=? verb)) || (role =? 3)) || ((MachineAct::machineAct 1 verb role path 0) =? 3)) = true),
+  proof: linear_arithmetic{definitions: [MachineAct::actOf, MachineAct::aimed, MachineAct::machineAct, MachineActLast::atMost, MachineActLast::lastFresh, MachineActLast::lastPath, MachineActLast::lastRole, MachineActLast::lastVerb, MachineActLast::lastWho]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agent_asks_on_what_it_cannot_name,
+  parameters: [verb : Nat, path : Nat],
+  statement: ((((verb <? 1) || (4 <=? verb)) || (((MachineAct::machineAct 1 verb 0 path 1) =? 1) && ((MachineAct::machineAct 1 verb 6 path 1) =? 1))) = true),
+  proof: linear_arithmetic{definitions: [MachineAct::actOf, MachineAct::aimed, MachineAct::machineAct, MachineActLast::atMost, MachineActLast::lastFresh, MachineActLast::lastPath, MachineActLast::lastRole, MachineActLast::lastVerb, MachineActLast::lastWho]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: pointing_at_a_terminal_goes_and_typing_asks,
+  parameters: [path : Nat],
+  statement: ((((MachineAct::machineAct 1 1 4 path 1) =? 0) && (((MachineAct::machineAct 1 2 4 path 1) =? 1) && ((MachineAct::machineAct 1 3 4 path 1) =? 1))) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

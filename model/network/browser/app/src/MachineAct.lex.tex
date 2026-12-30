@@ -1,0 +1,71 @@
+\begin{lexlean}{MachineAct}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{MachineActLast}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: whoPerson, parameters: [], result: Nat, body: 0}
+definition{name: whoAgent, parameters: [], result: Nat, body: 1}
+
+definition{name: verbLook, parameters: [], result: Nat, body: 0}
+definition{name: verbPoint, parameters: [], result: Nat, body: 1}
+definition{name: verbType, parameters: [], result: Nat, body: 2}
+definition{name: verbKey, parameters: [], result: Nat, body: 3}
+definition{name: verbRun, parameters: [], result: Nat, body: 4}
+definition{name: verbUnknown, parameters: [], result: Nat, body: 5}
+
+definition{name: roleUnknown, parameters: [], result: Nat, body: 0}
+definition{name: roleText, parameters: [], result: Nat, body: 1}
+definition{name: roleButton, parameters: [], result: Nat, body: 2}
+definition{name: rolePassword, parameters: [], result: Nat, body: 3}
+definition{name: roleTerminal, parameters: [], result: Nat, body: 4}
+definition{name: roleLink, parameters: [], result: Nat, body: 5}
+definition{name: rolePast, parameters: [], result: Nat, body: 6}
+
+definition{name: pathUnknown, parameters: [], result: Nat, body: 0}
+definition{name: pathHome, parameters: [], result: Nat, body: 1}
+definition{name: pathOutside, parameters: [], result: Nat, body: 2}
+
+definition{name: freshNo, parameters: [], result: Nat, body: 0}
+definition{name: freshYes, parameters: [], result: Nat, body: 1}
+definition{name: freshPast, parameters: [], result: Nat, body: 2}
+
+definition{name: answerGo, parameters: [], result: Nat, body: 0}
+definition{name: answerAsk, parameters: [], result: Nat, body: 1}
+definition{name: answerRefuse, parameters: [], result: Nat, body: 2}
+definition{name: answerLookAgain, parameters: [], result: Nat, body: 3}
+
+definition{
+  name: aimed,
+  parameters: [verb : Nat, role : Nat, fresh : Nat],
+  result: Nat,
+  body: (if (role =? 3) then 2 else (if (not (fresh =? 1)) then 3 else (if ((role =? 0) || (6 <=? role)) then 1 else (if ((role =? 4) && (not (verb =? 1))) then 1 else 0)))),
+  executable: true
+}
+
+definition{
+  name: ran,
+  parameters: [path : Nat],
+  result: Nat,
+  body: (if (path =? 1) then 0 else 1),
+  executable: true
+}
+
+definition{
+  name: actOf,
+  parameters: [who : Nat, verb : Nat, role : Nat, path : Nat, fresh : Nat],
+  result: Nat,
+  body: (if (5 <=? verb) then 2 else (if (who =? 0) then 0 else (if (verb =? 0) then 0 else (if (verb =? 4) then (ran path) else (aimed verb role fresh))))),
+  executable: true
+}
+
+definition{
+  name: machineAct,
+  parameters: [who : Nat, verb : Nat, role : Nat, path : Nat, fresh : Nat],
+  result: Nat,
+  body: (actOf (MachineActLast::atMost (MachineActLast::lastWho) who) (MachineActLast::atMost (MachineActLast::lastVerb) verb) (MachineActLast::atMost (MachineActLast::lastRole) role) (MachineActLast::atMost (MachineActLast::lastPath) path) (MachineActLast::atMost (MachineActLast::lastFresh) fresh)),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

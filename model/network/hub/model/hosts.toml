@@ -568,6 +568,15 @@ kept = "MirrorDrawAnswers.every_attr_is_answered_at_listed_numbers"
 rule = "MirrorDraw.keepAttr"
 
 [[host]]
+file = "hosts/web/machine-act.answers"
+generated = true
+kappa = "blake3:72a4c6f5ad184eea19a7787e8320f23ae5f9ad4423eb8f1729950b56bb223fae"
+from = "model/network/browser/app/src/MachineActAnswers.lex.tex"
+theorem = "MachineActAnswers.the_file_is_every_answer"
+kept = "MachineActAnswers.every_act_is_answered_at_listed_numbers"
+rule = "MachineAct.machineAct"
+
+[[host]]
 file = "tools/hub/hosts.py"
 branches = 179
 lines = 477
