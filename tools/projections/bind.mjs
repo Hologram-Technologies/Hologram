@@ -40,7 +40,7 @@ async function write(lines, what) {
 // an enum whose first constructor, the model's refusal, also stands for bytes that are no text and for a count past 64 bits.
 function questions() {
   const carried = (type) => [...new RegExp(`inductive\\{\\s*name: ${type},[\\s\\S]*?\\n\\}`).exec(model)[0].matchAll(/\{name: (\w+), fields: \[(.*?)\]\}/g)]
-    .map(([, name, types]) => ({ name, types: types.split(", ").filter(Boolean) }));
+    .map(([, name, types]) => ({ name, types: types.match(/\([^()]*\)|\w+|$/g).slice(0, -1) }));
   const takes = {
     "Bytes": ["&str", (a) => `lit(${a})`],
     "(Option Bytes)": ["Option<&str>", (a) => `${a}.map(lit)`],
@@ -74,8 +74,7 @@ const name = (index, type) => {
 };
 name(fn.types[0].index, requestType);
 name(fn.result.index, answerType);
-if (!structures.has(requestType)) await write(questions(), `each ${requestType} and ${answerType}, for ${rootName}`);
-const fields = structures.get(requestType) ?? fail(`${requestType} is not a structure of the model`);
+const fields = structures.get(requestType) ?? await write(questions(), `each ${requestType} and ${answerType}, for ${rootName}`);
 const shape = adts[fn.types[0].index].constructors;
 if (shape.length !== 1 || shape[0].length !== fields.length) fail(`${requestType}'s fields and Adt${fn.types[0].index}'s differ`);
 shape[0].forEach((field, i) => (field.kind === "adt" ? name(field.index, fields[i].type) : fail(`${requestType}.${fields[i].name} is not an inductive`)));
