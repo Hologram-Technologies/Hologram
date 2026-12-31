@@ -1,0 +1,142 @@
+\begin{lexlean}{Kappa.Kernel}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Question}
+\importmodule{Kappa.Verdict}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: stageName, parameters: [stage : Nat], result: String, body: (if (stage =? 1) then "kernel.name" else (if (stage =? 2) then "kernel.right" else (if (stage =? 3) then "kernel.version" else (if (stage =? 4) then "kernel.evidence" else (if (stage =? 5) then "kernel.kept-answer" else (if (stage =? 6) then "kernel.needs" else (if (stage =? 7) then "kernel.machine" else (if (stage =? 8) then "kernel.question" else (if (stage =? 9) then "kernel.record" else (if (stage =? 10) then "kernel.end" else "kernel.unknown")))))))))), executable: true}
+
+definition{name: stageAfter, parameters: [stage : Nat, reply : Nat], result: Nat, body: (if (stage =? 8) then (if ((reply =? 1) || (reply =? 2)) then 8 else 9) else (if (stage =? 9) then (if (reply =? 1) then 10 else 9) else (if (stage =? 10) then 10 else (if (((0 <? stage) && (stage <? 8)) && (reply =? 1)) then (stage + 1) else 9)))), executable: true}
+
+definition{name: resultAfter, parameters: [soFar : Nat, stage : Nat, reply : Nat], result: Nat, body: (if (not (soFar =? 0)) then soFar else (if ((0 <? stage) && (stage <? 8)) then (if (reply =? 1) then 0 else (if ((stage =? 5) && (reply =? 2)) then 2 else (if (reply =? 3) then 4 else (if ((stage =? 7) && (reply =? 4)) then 5 else 3)))) else (if (stage =? 8) then (if ((reply =? 1) || (reply =? 2)) then 0 else (if ((reply =? 3) || (reply =? 5)) then 1 else 3)) else 3))), executable: true}
+
+definition{name: turnedAt, parameters: [soFar : Nat, stage : Nat, reply : Nat], result: Nat, body: (if (not (soFar =? 0)) then soFar else (if (((0 <? stage) && (stage <? 9)) && ((stageAfter stage reply) =? 9)) then stage else 0)), executable: true}
+
+definition{name: reasonAfter, parameters: [soFar : Nat, stage : Nat, reply : Nat, reason : Nat], result: Nat, body: (if (not (soFar =? 0)) then soFar else (if (((0 <? stage) && (stage <? 8)) && (reply =? 3)) then (reason + 1) else 0)), executable: true}
+
+definition{name: reasonName, parameters: [kept : Nat], result: String, body: (if (kept =? 2) then "not-yet.room-or-turn" else (if (kept =? 3) then "not-yet.another-machine-is-going-to-sleep" else (if (kept =? 4) then "not-yet.another-machine-must-be-asked-to-sleep" else (if (kept =? 5) then "not-yet.the-person-is-asked" else (if (kept =? 6) then "not-yet.the-engine-is-not-awake" else "not-yet.reason-not-said"))))), executable: true}
+
+definition{name: deviceAfter, parameters: [soFar : Nat, stage : Nat, reply : Nat, device : Nat], result: Nat, body: (if (not (soFar =? 0)) then soFar else (if ((stage =? 7) && (reply =? 4)) then (device + 1) else 0)), executable: true}
+
+definition{name: evidenceReply, parameters: [said : Nat, state : Nat], result: Nat, body: (if ((said =? 1) && (state <? 4)) then 1 else 0), executable: true}
+
+definition{name: evidenceAfter, parameters: [soFar : Nat, stage : Nat, reply : Nat, state : Nat], result: Nat, body: (if (not (soFar =? 0)) then soFar else (if ((stage =? 4) && (reply =? 1)) then (state + 1) else 0)), executable: true}
+
+definition{name: evidenceName, parameters: [kept : Nat], result: String, body: (if (kept =? 0) then "" else (Kappa.Verdict::stateName (prim subtract kept 1 : Nat)))}
+
+definition{name: toldAt, parameters: [stage : Nat, held : Nat], result: Nat, body: (if ((stage =? 3) && (not (held =? 1))) then 11 else stage), executable: true}
+
+definition{name: breaks_no_stage_is_skipped, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((0 <? stage) && (stage <? 9)) && (not ((((stageAfter stage reply) =? (stage + 1)) || ((stageAfter stage reply) =? 9)) || ((stage =? 8) && ((stageAfter stage reply) =? 8))))), executable: true}
+
+theorem{name: KN_57_no_stage_is_skipped, parameters: [stage : Nat, reply : Nat], statement: ((breaks_no_stage_is_skipped stage reply) = false), proof: linear_arithmetic{definitions: [breaks_no_stage_is_skipped, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_stages_3_to_8_need_a_granted_right, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((2 <? (stageAfter stage reply)) && ((stageAfter stage reply) <? 9)) && (not (((2 <? stage) && (stage <? 9)) || ((stage =? 2) && (reply =? 1))))), executable: true}
+
+theorem{name: KN_57_stages_3_to_8_need_a_granted_right, parameters: [stage : Nat, reply : Nat], statement: ((breaks_stages_3_to_8_need_a_granted_right stage reply) = false), proof: linear_arithmetic{definitions: [breaks_stages_3_to_8_need_a_granted_right, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_refusal_before_the_right_never_tells_whether_it_is_held, parameters: [stage : Nat, held : Nat, other : Nat], result: Bool, body: ((stage <? 3) && (not ((toldAt stage held) =? (toldAt stage other)))), executable: true}
+
+theorem{name: KN_57_a_refusal_before_the_right_never_tells_whether_it_is_held, parameters: [stage : Nat, held : Nat, other : Nat], statement: ((breaks_a_refusal_before_the_right_never_tells_whether_it_is_held stage held other) = false), proof: linear_arithmetic{definitions: [breaks_a_refusal_before_the_right_never_tells_whether_it_is_held, toldAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_kept_answer_is_given_only_at_stage_5, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((resultAfter 0 stage reply) =? 2) && (not ((stage =? 5) && (reply =? 2)))), executable: true}
+
+theorem{name: KN_57_a_kept_answer_is_given_only_at_stage_5, parameters: [stage : Nat, reply : Nat], statement: ((breaks_a_kept_answer_is_given_only_at_stage_5 stage reply) = false), proof: linear_arithmetic{definitions: [breaks_a_kept_answer_is_given_only_at_stage_5, resultAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_refusal_goes_to_the_record_and_never_to_the_machine, parameters: [stage : Nat, reply : Nat], result: Bool, body: ((((0 <? stage) && (stage <? 8)) && (not (reply =? 1))) && (not ((stageAfter stage reply) =? 9))), executable: true}
+
+theorem{name: KN_57_a_refusal_goes_to_the_record_and_never_to_the_machine, parameters: [stage : Nat, reply : Nat], statement: ((breaks_a_refusal_goes_to_the_record_and_never_to_the_machine stage reply) = false), proof: linear_arithmetic{definitions: [breaks_a_refusal_goes_to_the_record_and_never_to_the_machine, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_question_follows_a_started_machine_or_its_own_answer, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((stageAfter stage reply) =? 8) && (not (((stage =? 7) && (reply =? 1)) || ((stage =? 8) && ((reply =? 1) || (reply =? 2)))))), executable: true}
+
+theorem{name: KN_57_the_question_follows_a_started_machine_or_its_own_answer, parameters: [stage : Nat, reply : Nat], statement: ((breaks_the_question_follows_a_started_machine_or_its_own_answer stage reply) = false), proof: linear_arithmetic{definitions: [breaks_the_question_follows_a_started_machine_or_its_own_answer, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_end_is_reached_only_from_a_written_record, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((stageAfter stage reply) =? 10) && (not ((stage =? 10) || ((stage =? 9) && (reply =? 1))))), executable: true}
+
+theorem{name: KN_57_the_end_is_reached_only_from_a_written_record, parameters: [stage : Nat, reply : Nat], statement: ((breaks_the_end_is_reached_only_from_a_written_record stage reply) = false), proof: linear_arithmetic{definitions: [breaks_the_end_is_reached_only_from_a_written_record, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_nothing_happens_after_the_end, parameters: [reply : Nat], result: Bool, body: (not ((stageAfter 10 reply) =? 10)), executable: true}
+
+theorem{name: KN_57_nothing_happens_after_the_end, parameters: [reply : Nat], statement: ((breaks_nothing_happens_after_the_end reply) = false), proof: linear_arithmetic{definitions: [breaks_nothing_happens_after_the_end, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_result_is_set_exactly_when_a_path_turns_to_the_record, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((0 <? stage) && (stage <? 9)) && ((((stageAfter stage reply) =? 9) && ((resultAfter 0 stage reply) =? 0)) || ((not ((stageAfter stage reply) =? 9)) && (not ((resultAfter 0 stage reply) =? 0))))), executable: true}
+
+theorem{name: KN_57_the_result_is_set_exactly_when_a_path_turns_to_the_record, parameters: [stage : Nat, reply : Nat], statement: ((breaks_the_result_is_set_exactly_when_a_path_turns_to_the_record stage reply) = false), proof: linear_arithmetic{definitions: [breaks_the_result_is_set_exactly_when_a_path_turns_to_the_record, resultAfter, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_result_once_set_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat], result: Bool, body: ((not (soFar =? 0)) && (not ((resultAfter soFar stage reply) =? soFar))), executable: true}
+
+theorem{name: KN_57_a_result_once_set_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat], statement: ((breaks_a_result_once_set_never_changes soFar stage reply) = false), proof: linear_arithmetic{definitions: [breaks_a_result_once_set_never_changes, resultAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unknown_stop_is_recorded_as_refused, parameters: [kind : Nat, known : Nat], result: Bool, body: (((kind =? 0) || (8 <? kind)) && (not (((stageAfter 8 (Kappa.Question::answer kind known)) =? 9) && ((resultAfter 0 8 (Kappa.Question::answer kind known)) =? 3)))), executable: true}
+
+theorem{name: KN_57_an_unknown_stop_is_recorded_as_refused, parameters: [kind : Nat, known : Nat], statement: ((breaks_an_unknown_stop_is_recorded_as_refused kind known) = false), proof: linear_arithmetic{definitions: [Kappa.Question::answer, breaks_an_unknown_stop_is_recorded_as_refused, resultAfter, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_record_names_the_stage_where_the_path_turned, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((0 <? stage) && (stage <? 9)) && ((((stageAfter stage reply) =? 9) && (not ((turnedAt 0 stage reply) =? stage))) || ((not ((stageAfter stage reply) =? 9)) && (not ((turnedAt 0 stage reply) =? 0))))), executable: true}
+
+theorem{name: KN_57_the_record_names_the_stage_where_the_path_turned, parameters: [stage : Nat, reply : Nat], statement: ((breaks_the_record_names_the_stage_where_the_path_turned stage reply) = false), proof: linear_arithmetic{definitions: [breaks_the_record_names_the_stage_where_the_path_turned, stageAfter, turnedAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_stage_named_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat], result: Bool, body: ((not (soFar =? 0)) && (not ((turnedAt soFar stage reply) =? soFar))), executable: true}
+
+theorem{name: KN_57_the_stage_named_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat], statement: ((breaks_the_stage_named_never_changes soFar stage reply) = false), proof: linear_arithmetic{definitions: [breaks_the_stage_named_never_changes, stageAfter, turnedAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_not_yet_is_recorded_as_not_yet, parameters: [stage : Nat], result: Bool, body: (((0 <? stage) && (stage <? 8)) && (not (((stageAfter stage 3) =? 9) && ((resultAfter 0 stage 3) =? 4)))), executable: true}
+
+theorem{name: KN_57_not_yet_is_recorded_as_not_yet, parameters: [stage : Nat], statement: ((breaks_not_yet_is_recorded_as_not_yet stage) = false), proof: linear_arithmetic{definitions: [breaks_not_yet_is_recorded_as_not_yet, resultAfter, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_not_yet_is_recorded_as_not_yet, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((resultAfter 0 stage reply) =? 4) && (not (((0 <? stage) && (stage <? 8)) && (reply =? 3)))), executable: true}
+
+theorem{name: KN_57_only_not_yet_is_recorded_as_not_yet, parameters: [stage : Nat, reply : Nat], statement: ((breaks_only_not_yet_is_recorded_as_not_yet stage reply) = false), proof: linear_arithmetic{definitions: [breaks_only_not_yet_is_recorded_as_not_yet, resultAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_reason_for_not_yet_is_recorded_unchanged, parameters: [stage : Nat, reason : Nat], result: Bool, body: (((0 <? stage) && (stage <? 8)) && (not ((reasonAfter 0 stage 3 reason) =? (reason + 1)))), executable: true}
+
+theorem{name: KN_57_the_reason_for_not_yet_is_recorded_unchanged, parameters: [stage : Nat, reason : Nat], statement: ((breaks_the_reason_for_not_yet_is_recorded_unchanged stage reason) = false), proof: linear_arithmetic{definitions: [breaks_the_reason_for_not_yet_is_recorded_unchanged, reasonAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_reason_once_set_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat, reason : Nat], result: Bool, body: ((not (soFar =? 0)) && (not ((reasonAfter soFar stage reply reason) =? soFar))), executable: true}
+
+theorem{name: KN_57_a_reason_once_set_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat, reason : Nat], statement: ((breaks_a_reason_once_set_never_changes soFar stage reply reason) = false), proof: linear_arithmetic{definitions: [breaks_a_reason_once_set_never_changes, reasonAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_verdict_that_is_said_never_turns_into_a_refusal, parameters: [state : Nat], result: Bool, body: ((state <? 4) && (not (((stageAfter 4 (evidenceReply 1 state)) =? 5) && ((resultAfter 0 4 (evidenceReply 1 state)) =? 0)))), executable: true}
+
+theorem{name: KN_57_a_verdict_that_is_said_never_turns_into_a_refusal, parameters: [state : Nat], statement: ((breaks_a_verdict_that_is_said_never_turns_into_a_refusal state) = false), proof: linear_arithmetic{definitions: [breaks_a_verdict_that_is_said_never_turns_into_a_refusal, evidenceReply, resultAfter, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_state_unknown_or_not_said_stops_at_stage_4, parameters: [said : Nat, state : Nat], result: Bool, body: (((not (said =? 1)) || (3 <? state)) && (not (((stageAfter 4 (evidenceReply said state)) =? 9) && ((turnedAt 0 4 (evidenceReply said state)) =? 4)))), executable: true}
+
+theorem{name: KN_57_a_state_unknown_or_not_said_stops_at_stage_4, parameters: [said : Nat, state : Nat], statement: ((breaks_a_state_unknown_or_not_said_stops_at_stage_4 said state) = false), proof: linear_arithmetic{definitions: [breaks_a_state_unknown_or_not_said_stops_at_stage_4, evidenceReply, stageAfter, turnedAt]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_state_of_the_evidence_is_recorded_unchanged, parameters: [state : Nat], result: Bool, body: ((state <? 4) && (not ((evidenceAfter 0 4 (evidenceReply 1 state) state) =? (state + 1)))), executable: true}
+
+theorem{name: KN_57_the_state_of_the_evidence_is_recorded_unchanged, parameters: [state : Nat], statement: ((breaks_the_state_of_the_evidence_is_recorded_unchanged state) = false), proof: linear_arithmetic{definitions: [breaks_the_state_of_the_evidence_is_recorded_unchanged, evidenceAfter, evidenceReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_state_once_recorded_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat, state : Nat], result: Bool, body: ((not (soFar =? 0)) && (not ((evidenceAfter soFar stage reply state) =? soFar))), executable: true}
+
+theorem{name: KN_57_a_state_once_recorded_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat, state : Nat], statement: ((breaks_a_state_once_recorded_never_changes soFar stage reply state) = false), proof: linear_arithmetic{definitions: [breaks_a_state_once_recorded_never_changes, evidenceAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_elsewhere_is_never_a_start_nor_a_refusal_and_names_the_device, parameters: [device : Nat], result: Bool, body: (not ((((stageAfter 7 4) =? 9) && ((resultAfter 0 7 4) =? 5)) && ((deviceAfter 0 7 4 device) =? (device + 1)))), executable: true}
+
+theorem{name: KN_57_elsewhere_is_never_a_start_nor_a_refusal_and_names_the_device, parameters: [device : Nat], statement: ((breaks_elsewhere_is_never_a_start_nor_a_refusal_and_names_the_device device) = false), proof: linear_arithmetic{definitions: [breaks_elsewhere_is_never_a_start_nor_a_refusal_and_names_the_device, deviceAfter, resultAfter, stageAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_only_a_machine_that_belongs_elsewhere_is_recorded_as_elsewhere, parameters: [stage : Nat, reply : Nat], result: Bool, body: (((resultAfter 0 stage reply) =? 5) && (not ((stage =? 7) && (reply =? 4)))), executable: true}
+
+theorem{name: KN_57_only_a_machine_that_belongs_elsewhere_is_recorded_as_elsewhere, parameters: [stage : Nat, reply : Nat], statement: ((breaks_only_a_machine_that_belongs_elsewhere_is_recorded_as_elsewhere stage reply) = false), proof: linear_arithmetic{definitions: [breaks_only_a_machine_that_belongs_elsewhere_is_recorded_as_elsewhere, resultAfter]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_device_once_named_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat, device : Nat], result: Bool, body: ((not (soFar =? 0)) && (not ((deviceAfter soFar stage reply device) =? soFar))), executable: true}
+
+theorem{name: KN_57_a_device_once_named_never_changes, parameters: [soFar : Nat, stage : Nat, reply : Nat, device : Nat], statement: ((breaks_a_device_once_named_never_changes soFar stage reply device) = false), proof: linear_arithmetic{definitions: [breaks_a_device_once_named_never_changes, deviceAfter]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_57_a_whole_path_is_done, parameters: [], statement: ((((stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) 1) 5) 1) =? 10) && (((resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) 1) 5) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) 1) 5) 1) =? 1) && ((turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) 1) 5) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 2) 1) 5) 1) =? 8))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_57_a_kept_answer_ends_in_a_record, parameters: [], statement: ((((stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 2) 1) =? 10) && (((resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 2) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 2) 1) =? 2) && ((turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 2) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 2) 1) =? 5))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_57_a_path_with_no_right_ends_in_a_record, parameters: [], statement: ((((stageAfter (stageAfter (stageAfter 1 1) 0) 1) =? 10) && (((resultAfter (resultAfter (resultAfter 0 1 1) (stageAfter 1 1) 0) (stageAfter (stageAfter 1 1) 0) 1) =? 3) && ((turnedAt (turnedAt (turnedAt 0 1 1) (stageAfter 1 1) 0) (stageAfter (stageAfter 1 1) 0) 1) =? 2))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_57_a_halted_machine_ends_in_a_record, parameters: [], statement: ((((stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 4) 1) =? 10) && (((resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 4) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 4) 1) =? 3) && ((turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 4) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 1) 4) 1) =? 8))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_57_a_machine_waiting_for_room_ends_in_a_record_as_not_yet, parameters: [], statement: ((((stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 3) 1) =? 10) && (((resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 3) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 3) 1) =? 4) && ((turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 3) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 3) 1) =? 7))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_57_a_refuted_program_still_runs_to_its_end, parameters: [], statement: ((((stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) 2) 5) 1) =? 10) && (((resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) 2) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) 2) 5) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) 2) 5) 1) =? 1) && ((turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) 2) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) 2) 5) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) (evidenceReply 1 2)) 1) 1) 1) 2) 5) 1) =? 8))) = true), proof: reflexivity{}, axioms: []}
+
+theorem{name: KN_57_a_machine_that_belongs_elsewhere_ends_in_a_record, parameters: [], statement: ((((stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 4) 1) =? 10) && (((resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter (resultAfter 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 4) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 4) 1) =? 5) && ((turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt (turnedAt 0 1 1) (stageAfter 1 1) 1) (stageAfter (stageAfter 1 1) 1) 1) (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 4) (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter (stageAfter 1 1) 1) 1) 1) 1) 1) 4) 1) =? 7))) = true), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}
