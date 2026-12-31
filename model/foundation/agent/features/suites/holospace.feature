@@ -376,34 +376,6 @@ Feature: holospace
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with standing are answered by the agent kernel, by HolospaceStanding
 
-  @HK-1071 @build
-  Scenario: A skill for the person's terms may change them only on words marked as the person's, may let more through only with a yes marked as theirs, and may change nothing when it only reads. Who spoke, and whether more would go through, are told by the host and not proved here
-    Given the model in app/src/HolospaceTermsProofs.lex.tex
-    When prism-code check proves its 4 theorems with Lean's kernel
-    Then model/ids.toml names each of them for this claim, and none is unproved
-    And requests that begin with terms are answered by the agent kernel, by HolospaceTerms
-
-  @HK-1072 @build @rejects
-  Scenario: Words marked as coming from a page, file or message never run a skill for the terms
-    Given the model in app/src/HolospaceTerms.lex.tex
-    When words marked as content ask for a skill
-    Then the answer is exactly: Not done: that came from a page, file or message, not from you.
-    And prism-code build replays an acceptance vector answered with that text
-
-  @HK-1073 @build @rejects
-  Scenario: A change of terms that Q asks for by itself is refused
-    Given the model in app/src/HolospaceTerms.lex.tex
-    When Q asks to change the terms
-    Then the answer is exactly: Not changed: this was asked by Q, not by you.
-    And prism-code build replays an acceptance vector answered with that text
-
-  @HK-1074 @build @rejects
-  Scenario: A terms request without its three digits is refused
-    Given the model in app/src/HolospaceTerms.lex.tex
-    When a terms request lacks its three digits
-    Then the answer is exactly: refused: terms takes three digits and then the words
-    And prism-code build replays an acceptance vector answered with that text
-
   @CP-C1 @open
   Scenario: Tab next-edit completion: through a granted provider, and in the tab on a pinned local model (Qwen2.5-Coder-0.5B Q4_0, wllama 4.0.0) after a GPU canary; an 8-token completion measured at p50 75 ms on Chrome WebGPU, 95 ms on Chromium with four isolated threads, 391 ms on WebKit, about 1 s on Firefox CPU, against a 150 ms budget; AMD RDNA 3, Windows 11
     Given the Holospace shell's tests agent-local.browser.test.mjs, agent-phase2.browser.test.mjs, ide-extension.test.mjs

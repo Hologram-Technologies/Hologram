@@ -426,40 +426,6 @@ statement = "An answer holds only while what it was given on still stands: two e
 theorems = ["HolospaceStandingProofs.standingSameLabelsAreCurrent", "HolospaceStandingProofs.standingOtherLabelsAreStale", "HolospaceStandingProofs.standingWithOneLabelMissingIsInvalid", "HolospaceStandingProofs.standingWithNoLabelsIsInvalid", "HolospaceStandingProofs.standingWithLabelsNotLowerHexIsInvalid"]
 
 [[id]]
-id = "HK-1071"
-level = "build"
-suite = "holospace"
-statement = "A skill for the person's terms may change them only on words marked as the person's, may let more through only with a yes marked as theirs, and may change nothing when it only reads. Who spoke, and whether more would go through, are told by the host and not proved here"
-theorems = ["HolospaceTermsProofs.a_skill_changes_terms_only_on_the_persons_own_words", "HolospaceTermsProofs.a_skill_never_loosens_terms_without_the_persons_yes", "HolospaceTermsProofs.a_skill_that_only_reads_changes_nothing", "HolospaceTermsProofs.content_never_runs_a_terms_skill"]
-
-[[id]]
-id = "HK-1072"
-level = "build"
-suite = "holospace"
-statement = "Words marked as coming from a page, file or message never run a skill for the terms"
-theorems = ["HolospaceTermsProofs.a_skill_changes_terms_only_on_the_persons_own_words", "HolospaceTermsProofs.a_skill_never_loosens_terms_without_the_persons_yes", "HolospaceTermsProofs.a_skill_that_only_reads_changes_nothing", "HolospaceTermsProofs.content_never_runs_a_terms_skill"]
-failure = "Not done: that came from a page, file or message, not from you."
-negative = "HK-1071"
-
-[[id]]
-id = "HK-1073"
-level = "build"
-suite = "holospace"
-statement = "A change of terms that Q asks for by itself is refused"
-theorems = ["HolospaceTermsProofs.a_skill_changes_terms_only_on_the_persons_own_words", "HolospaceTermsProofs.a_skill_never_loosens_terms_without_the_persons_yes", "HolospaceTermsProofs.a_skill_that_only_reads_changes_nothing", "HolospaceTermsProofs.content_never_runs_a_terms_skill"]
-failure = "Not changed: this was asked by Q, not by you."
-negative = "HK-1071"
-
-[[id]]
-id = "HK-1074"
-level = "build"
-suite = "holospace"
-statement = "A terms request without its three digits is refused"
-theorems = ["HolospaceTermsProofs.a_skill_changes_terms_only_on_the_persons_own_words", "HolospaceTermsProofs.a_skill_never_loosens_terms_without_the_persons_yes", "HolospaceTermsProofs.a_skill_that_only_reads_changes_nothing", "HolospaceTermsProofs.content_never_runs_a_terms_skill"]
-failure = "refused: terms takes three digits and then the words"
-negative = "HK-1071"
-
-[[id]]
 id = "CP-C1"
 level = "open"
 suite = "holospace"

@@ -96,12 +96,11 @@
     "steer",
     "compact",
     "drive",
-    "standing",
-    "terms"
+    "standing"
    ],
-   "blake3": "blake3:40c82c2425c6839269cfdd18d5fae19d3c0ec8d54faa60c031f2cb14d6b4b469",
-   "sha256": "sha256:6a9926d8487c69e6695cd6d349039b6a261b862f5664c16a2e811180b07ad794",
-   "vectors": 932,
+   "blake3": "blake3:4dbfe4df0b51590323ac6c69773aa103f17e0d75e0d7783441847a88f8d29c3f",
+   "sha256": "sha256:6acf5b929b2fc10c66420f2f1bd1c8a251c70004c5c26f0769017389a7e14e13",
+   "vectors": 916,
    "source": "https://gethologram.ai/agent/app.holo"
   },
   {

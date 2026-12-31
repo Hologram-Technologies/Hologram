@@ -8,11 +8,11 @@ import json, pathlib, re, sys
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate", "source", "door", "extend", "improve", "repair", "roster", "hold", "budget", "account", "arrive", "project", "steer", "compact", "drive", "standing", "terms"]
+WORDS = ["egress", "secret", "model", "context", "tool", "bridge", "apply", "memo", "toolchain", "hunk", "ghost", "instruct", "exec", "taint", "index", "claim", "remember", "weights", "review", "policy", "delegate", "ingest", "extract", "ground", "cite", "publish", "curate", "source", "door", "extend", "improve", "repair", "roster", "hold", "budget", "account", "arrive", "project", "steer", "compact", "drive", "standing"]
 # Words written by hand, because their guarantee is about a sequence of acts and not one request (an invariant: one
 # theorem for the initial state and one per action). Their modules in model/foundation/agent/app/src are the source and are never
 # rendered; hosts/web/test/specs/<word>.json (holospace/kernel-machine/1) lists their theorems and examples.
-HAND = ["hold", "budget", "standing", "terms"]
+HAND = ["hold", "budget", "standing"]
 PREFIX = "PrismHolospaceAgentKernel"
 # The gap table's rows (docs/CURSOR-PARITY.md section 5) at the level each has: open, measured and reported, never
 # asserted. Each names the tests that measure it (hosts/web/test/) and, where there is one, the number, with its engine.

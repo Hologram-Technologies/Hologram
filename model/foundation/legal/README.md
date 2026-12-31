@@ -42,7 +42,6 @@ Modelled on IEEE 7012-2025, machine-readable personal privacy terms, as MyTerms 
 - The claims are about the answer numbers. The sentences and bytes that go with them are checked by examples only.
 - TERMS-04 and TERMS-05 did not finish a proof on an ordinary PC. TERMS-04 keeps its statement; its proof no longer unpacks the range test. TERMS-05 says the same with comparisons in place of either/or, and two small claims prove both wordings equal in range. `tools/gen_terms.py` still writes the old forms.
 - IDs TERMS-07 to TERMS-21. Nothing calls requests `6` to `10` yet. What becomes a call to this model once LexLean prints it: `services/legal/terms.mjs`, the wallet's second copy (`services/payments/wallet/terms.mjs`), and the `terms` hook of `place` in `hosts/web/kappa-providers.mjs`.
-- Q's skills for the terms are the word `terms` of the agent kernel (`model/foundation/agent`, HK-1071). It too says what may be done, and nothing shows its sentences yet. The sentences say stop; the words it listens for say withdraw.
 
 ## Planted defect (2026-12-12)
 - Defect: the withdrawn rule was removed from `tJudgeIn`, with `(if false then (tAnswerWithdrawn) ...`.
