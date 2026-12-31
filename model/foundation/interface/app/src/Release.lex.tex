@@ -62,7 +62,7 @@ definition{
   name: goodPart,
   parameters: [part : Bytes],
   result: Bool,
-  body: (not ((Octets::same part 0x) || ((Octets::same part 0x2e) || (Octets::same part 0x2e2e)))),
+  body: (if ((Octets::same part 0x) || ((Octets::same part 0x2e) || (Octets::same part 0x2e2e))) then false else true),
   executable: true
 }
 
