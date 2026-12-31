@@ -78,6 +78,6 @@ replace = "(if (shareRule2 request) then (shareAnswerShare)"
 [[defect]]
 guarantee = "HK-1069"
 defect = "A device with under 16 GB is given a machine of more than a quarter of its memory"
-file = "app/src/HolospaceMachine.lex.tex"
+file = "app/src/HolospaceAllot.lex.tex"
 find = "(if (gib <? 16) then (HolospaceSize::sizeMemoryMid)"
 replace = "(if (gib <? 9) then (HolospaceSize::sizeMemoryMid)"

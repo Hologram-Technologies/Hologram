@@ -212,7 +212,7 @@ test("size: a machine's size comes from the device, and what was not read is tak
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24, hypervisor: "kvm" }, "desktop"), { name: "large", processors: 4, memoryMiB: 8192 }, "no more than the engine is measured to hold there");
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24, hypervisor: "hvf" }, "desktop"), { name: "large", processors: 4, memoryMiB: 8192 });
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 16, processors: 4 }, "both"), { name: "medium", processors: 2, memoryMiB: 4096 }, "a device with four keeps two");
-  await assert.rejects(() => sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "server"), (e) => e.code === "fleet.machine");
+  await assert.rejects(() => sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "server"), (e) => e.code === "fleet.allot");
   for (const unread of [undefined, null, NaN, -1, 0, 12.5, Infinity]) assert.equal((await sizeFor(fleet, { memoryGiB: 32, processors: unread, hypervisor: "whp" }, "desktop")).processors, 2, String(unread));
 });
 

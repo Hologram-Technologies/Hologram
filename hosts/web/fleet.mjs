@@ -24,7 +24,7 @@ export const FIELDS = Object.freeze({
   size: ["memory", "processors", "use", "pressure"],
   attach: ["holder", "use", "place"],
   cores: ["size", "processors", "engine"],
-  machine: ["memory", "processors", "use", "pressure", "engine"],
+  allot: ["memory", "processors", "use", "pressure", "engine"],
   container: ["device", "specification", "admission", "checks", "user", "reach", "room"],
 });
 
@@ -285,15 +285,15 @@ export function scaleLabels(what) {
  *                         refusal's name) and `line`
  */
 /**
- * The size a machine is given on this device: { name, processors, memoryMiB }, the fleet kernel's `machine` word's
+ * The size a machine is given on this device: { name, processors, memoryMiB }, the fleet kernel's `allot` word's
  * answer on the device's own numbers ({ memoryGiB, processors, pressure, hypervisor }) and `use` ("desktop", "node" or
  * "both"). No person picks it. The answer is still put to `profile` and `quota` by whoever makes the machine. Throws
- * `fleet.machine` when the word cannot answer. A machine that slept wakes with the memory it slept with (the sleep's
+ * `fleet.allot` when the word cannot answer. A machine that slept wakes with the memory it slept with (the sleep's
  * record says it), so a larger size reaches only a machine started fresh.
  */
 export async function sizeFor(fleet, device, use) {
   const facts = { memory: `${Math.floor(device?.memoryGiB)}`, processors: `${device?.processors}`, use, pressure: `${device?.pressure === true}`, engine: hypervisorOf(device) };
-  const [name, memoryMiB, processors] = (await fleet.demand("machine", facts, { includes: (answer) => answer !== "invalid" })).split(" ");
+  const [name, memoryMiB, processors] = (await fleet.demand("allot", facts, { includes: (answer) => answer !== "invalid" })).split(" ");
   return Object.freeze({ name, processors: Number(processors), memoryMiB: Number(memoryMiB) });
 }
 

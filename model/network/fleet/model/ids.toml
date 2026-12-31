@@ -128,4 +128,4 @@ id = "HK-1069"
 level = "build"
 suite = "holospace"
 statement = "What a machine is given is read from the device's own numbers: over 2 GiB only up to a quarter of the device's memory, over 2 processors only as many as the device has, over 4 only where the engine is measured to hold them, at least 2 GiB and 2 processors for a machine a person uses, never more memory for being short of it, and what was not read is taken as nothing."
-theorems = ["HolospaceMachineProofs.machineInv001Holds", "HolospaceMachineProofs.machineInv002Holds", "HolospaceMachineProofs.machineInv003Holds", "HolospaceMachineProofs.machineInv004Holds", "HolospaceMachineProofs.machineInv005Holds", "HolospaceMachineProofs.machineInv006Holds"]
+theorems = ["HolospaceAllotProofs.allotInv001Holds", "HolospaceAllotProofs.allotInv002Holds", "HolospaceAllotProofs.allotInv003Holds", "HolospaceAllotProofs.allotInv004Holds", "HolospaceAllotProofs.allotInv005Holds", "HolospaceAllotProofs.allotInv006Holds"]

@@ -1,29 +1,29 @@
-\begin{lexlean}{HolospaceMachineProofs}
+\begin{lexlean}{HolospaceAllotProofs}
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
 \importmodule{HolospaceCores}
-\importmodule{HolospaceMachine}
+\importmodule{HolospaceAllot}
 \importmodule{HolospaceSize}
 \title{Text application model}
 \begin{semanticmodule}
 definition{
-  name: machineBreaksInv001,
+  name: allotBreaksInv001,
   parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
   result: Bool,
-  body: ((2 <? (HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure))) && (gib <? (((HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure)) + (HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure))) + ((HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure)) + (HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure))))))
+  body: ((2 <? (HolospaceAllot::allotGiB (HolospaceAllot::allotSize gib count use pressure))) && (gib <? (((HolospaceAllot::allotGiB (HolospaceAllot::allotSize gib count use pressure)) + (HolospaceAllot::allotGiB (HolospaceAllot::allotSize gib count use pressure))) + ((HolospaceAllot::allotGiB (HolospaceAllot::allotSize gib count use pressure)) + (HolospaceAllot::allotGiB (HolospaceAllot::allotSize gib count use pressure))))))
 }
 
 theorem{
-  name: machineInv001Holds,
+  name: allotInv001Holds,
   parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
-  statement: ((machineBreaksInv001 gib count use pressure) = false),
+  statement: ((allotBreaksInv001 gib count use pressure) = false),
   proof: linear_arithmetic{
     definitions: [
-      HolospaceMachine::machineGiB,
-      HolospaceMachine::machineMemory,
-      HolospaceMachine::machineProcessors,
-      HolospaceMachine::machineSize,
+      HolospaceAllot::allotGiB,
+      HolospaceAllot::allotMemory,
+      HolospaceAllot::allotProcessors,
+      HolospaceAllot::allotSize,
       HolospaceSize::sizeAnswerLarge,
       HolospaceSize::sizeAnswerMedium,
       HolospaceSize::sizeAnswerSmall,
@@ -49,29 +49,29 @@ theorem{
       HolospaceSize::sizeUseBoth,
       HolospaceSize::sizeUseDesktop,
       HolospaceSize::sizeUseNode,
-      machineBreaksInv001
+      allotBreaksInv001
     ]
   },
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: machineBreaksInv002,
+  name: allotBreaksInv002,
   parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
   result: Bool,
-  body: ((not (use =? (HolospaceSize::sizeUseNode))) && ((HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure)) <? 2))
+  body: ((not (use =? (HolospaceSize::sizeUseNode))) && ((HolospaceAllot::allotGiB (HolospaceAllot::allotSize gib count use pressure)) <? 2))
 }
 
 theorem{
-  name: machineInv002Holds,
+  name: allotInv002Holds,
   parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
-  statement: ((machineBreaksInv002 gib count use pressure) = false),
+  statement: ((allotBreaksInv002 gib count use pressure) = false),
   proof: linear_arithmetic{
     definitions: [
-      HolospaceMachine::machineGiB,
-      HolospaceMachine::machineMemory,
-      HolospaceMachine::machineProcessors,
-      HolospaceMachine::machineSize,
+      HolospaceAllot::allotGiB,
+      HolospaceAllot::allotMemory,
+      HolospaceAllot::allotProcessors,
+      HolospaceAllot::allotSize,
       HolospaceSize::sizeAnswerLarge,
       HolospaceSize::sizeAnswerMedium,
       HolospaceSize::sizeAnswerSmall,
@@ -97,29 +97,29 @@ theorem{
       HolospaceSize::sizeUseBoth,
       HolospaceSize::sizeUseDesktop,
       HolospaceSize::sizeUseNode,
-      machineBreaksInv002
+      allotBreaksInv002
     ]
   },
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: machineBreaksInv003,
+  name: allotBreaksInv003,
   parameters: [gib : Nat, count : Nat, use : Nat],
   result: Bool,
-  body: ((HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use (HolospaceSize::sizePressureNone))) <? (HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use (HolospaceSize::sizePressureMemory))))
+  body: ((HolospaceAllot::allotGiB (HolospaceAllot::allotSize gib count use (HolospaceSize::sizePressureNone))) <? (HolospaceAllot::allotGiB (HolospaceAllot::allotSize gib count use (HolospaceSize::sizePressureMemory))))
 }
 
 theorem{
-  name: machineInv003Holds,
+  name: allotInv003Holds,
   parameters: [gib : Nat, count : Nat, use : Nat],
-  statement: ((machineBreaksInv003 gib count use) = false),
+  statement: ((allotBreaksInv003 gib count use) = false),
   proof: linear_arithmetic{
     definitions: [
-      HolospaceMachine::machineGiB,
-      HolospaceMachine::machineMemory,
-      HolospaceMachine::machineProcessors,
-      HolospaceMachine::machineSize,
+      HolospaceAllot::allotGiB,
+      HolospaceAllot::allotMemory,
+      HolospaceAllot::allotProcessors,
+      HolospaceAllot::allotSize,
       HolospaceSize::sizeAnswerLarge,
       HolospaceSize::sizeAnswerMedium,
       HolospaceSize::sizeAnswerSmall,
@@ -145,25 +145,32 @@ theorem{
       HolospaceSize::sizeUseBoth,
       HolospaceSize::sizeUseDesktop,
       HolospaceSize::sizeUseNode,
-      machineBreaksInv003
+      allotBreaksInv003
     ]
   },
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: machineBreaksInv004,
+  name: allotBreaksInv004,
   parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
   result: Bool,
-  body: ((2 <? (HolospaceMachine::machineCount (HolospaceMachine::machineGiven gib count use engine))) && (count <? (HolospaceMachine::machineCount (HolospaceMachine::machineGiven gib count use engine))))
+  body: ((2 <? (HolospaceAllot::allotCount (HolospaceAllot::allotGiven gib count use engine))) && (count <? (HolospaceAllot::allotCount (HolospaceAllot::allotGiven gib count use engine))))
 }
 
 theorem{
-  name: machineInv004Holds,
+  name: allotInv004Holds,
   parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
-  statement: ((machineBreaksInv004 gib count use engine) = false),
+  statement: ((allotBreaksInv004 gib count use engine) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceAllot::allotCount,
+      HolospaceAllot::allotGiB,
+      HolospaceAllot::allotGiven,
+      HolospaceAllot::allotMemory,
+      HolospaceAllot::allotProcessors,
+      HolospaceAllot::allotSize,
+      HolospaceAllot::allotThreads,
       HolospaceCores::coresAnswerEight,
       HolospaceCores::coresAnswerFour,
       HolospaceCores::coresAnswerOne,
@@ -190,13 +197,6 @@ theorem{
       HolospaceCores::coresSizeMedium,
       HolospaceCores::coresSizeSmall,
       HolospaceCores::coresSizeTiny,
-      HolospaceMachine::machineCount,
-      HolospaceMachine::machineGiB,
-      HolospaceMachine::machineGiven,
-      HolospaceMachine::machineMemory,
-      HolospaceMachine::machineProcessors,
-      HolospaceMachine::machineSize,
-      HolospaceMachine::machineThreads,
       HolospaceSize::sizeAnswerLarge,
       HolospaceSize::sizeAnswerMedium,
       HolospaceSize::sizeAnswerSmall,
@@ -222,25 +222,32 @@ theorem{
       HolospaceSize::sizeUseBoth,
       HolospaceSize::sizeUseDesktop,
       HolospaceSize::sizeUseNode,
-      machineBreaksInv004
+      allotBreaksInv004
     ]
   },
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: machineBreaksInv005,
+  name: allotBreaksInv005,
   parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
   result: Bool,
-  body: ((not (use =? (HolospaceSize::sizeUseNode))) && ((HolospaceMachine::machineCount (HolospaceMachine::machineGiven gib count use engine)) <? 2))
+  body: ((not (use =? (HolospaceSize::sizeUseNode))) && ((HolospaceAllot::allotCount (HolospaceAllot::allotGiven gib count use engine)) <? 2))
 }
 
 theorem{
-  name: machineInv005Holds,
+  name: allotInv005Holds,
   parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
-  statement: ((machineBreaksInv005 gib count use engine) = false),
+  statement: ((allotBreaksInv005 gib count use engine) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceAllot::allotCount,
+      HolospaceAllot::allotGiB,
+      HolospaceAllot::allotGiven,
+      HolospaceAllot::allotMemory,
+      HolospaceAllot::allotProcessors,
+      HolospaceAllot::allotSize,
+      HolospaceAllot::allotThreads,
       HolospaceCores::coresAnswerEight,
       HolospaceCores::coresAnswerFour,
       HolospaceCores::coresAnswerOne,
@@ -267,13 +274,6 @@ theorem{
       HolospaceCores::coresSizeMedium,
       HolospaceCores::coresSizeSmall,
       HolospaceCores::coresSizeTiny,
-      HolospaceMachine::machineCount,
-      HolospaceMachine::machineGiB,
-      HolospaceMachine::machineGiven,
-      HolospaceMachine::machineMemory,
-      HolospaceMachine::machineProcessors,
-      HolospaceMachine::machineSize,
-      HolospaceMachine::machineThreads,
       HolospaceSize::sizeAnswerLarge,
       HolospaceSize::sizeAnswerMedium,
       HolospaceSize::sizeAnswerSmall,
@@ -299,25 +299,32 @@ theorem{
       HolospaceSize::sizeUseBoth,
       HolospaceSize::sizeUseDesktop,
       HolospaceSize::sizeUseNode,
-      machineBreaksInv005
+      allotBreaksInv005
     ]
   },
   axioms: [Quot.sound, propext]
 }
 
 definition{
-  name: machineBreaksInv006,
+  name: allotBreaksInv006,
   parameters: [gib : Nat, count : Nat, use : Nat],
   result: Bool,
-  body: (4 <? (HolospaceMachine::machineCount (HolospaceMachine::machineGiven gib count use (HolospaceCores::coresEngineFour))))
+  body: (4 <? (HolospaceAllot::allotCount (HolospaceAllot::allotGiven gib count use (HolospaceCores::coresEngineFour))))
 }
 
 theorem{
-  name: machineInv006Holds,
+  name: allotInv006Holds,
   parameters: [gib : Nat, count : Nat, use : Nat],
-  statement: ((machineBreaksInv006 gib count use) = false),
+  statement: ((allotBreaksInv006 gib count use) = false),
   proof: linear_arithmetic{
     definitions: [
+      HolospaceAllot::allotCount,
+      HolospaceAllot::allotGiB,
+      HolospaceAllot::allotGiven,
+      HolospaceAllot::allotMemory,
+      HolospaceAllot::allotProcessors,
+      HolospaceAllot::allotSize,
+      HolospaceAllot::allotThreads,
       HolospaceCores::coresAnswerEight,
       HolospaceCores::coresAnswerFour,
       HolospaceCores::coresAnswerOne,
@@ -344,13 +351,6 @@ theorem{
       HolospaceCores::coresSizeMedium,
       HolospaceCores::coresSizeSmall,
       HolospaceCores::coresSizeTiny,
-      HolospaceMachine::machineCount,
-      HolospaceMachine::machineGiB,
-      HolospaceMachine::machineGiven,
-      HolospaceMachine::machineMemory,
-      HolospaceMachine::machineProcessors,
-      HolospaceMachine::machineSize,
-      HolospaceMachine::machineThreads,
       HolospaceSize::sizeAnswerLarge,
       HolospaceSize::sizeAnswerMedium,
       HolospaceSize::sizeAnswerSmall,
@@ -376,7 +376,7 @@ theorem{
       HolospaceSize::sizeUseBoth,
       HolospaceSize::sizeUseDesktop,
       HolospaceSize::sizeUseNode,
-      machineBreaksInv006
+      allotBreaksInv006
     ]
   },
   axioms: [Quot.sound, propext]
