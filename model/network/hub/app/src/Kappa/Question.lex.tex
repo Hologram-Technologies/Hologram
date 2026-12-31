@@ -1,0 +1,69 @@
+\begin{lexlean}{Kappa.Question}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Hci.Hardware}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: windowsSource, parameters: [], result: String, body: "hologram-compute 2248eff2, crates/hologram-hv/src/whp/sys.rs lines 633 to 670; handled in whp/mod.rs lines 260 to 350. An access is known when it is not a string port access (line 270) and its instruction is decoded (line 300)", executable: true}
+
+definition{name: windowsKind, parameters: [number : Nat], result: Nat, body: (if (number =? 1) then 1 else (if (number =? 2) then 2 else (if (number =? 8) then 3 else (if (number =? 8193) then 4 else (if (number =? 4) then 5 else 0))))), executable: true}
+
+definition{name: linuxSource, parameters: [], result: String, body: "hologram-compute 2248eff2, crates/hologram-hv/src/kvm/mod.rs lines 294 to 311, which names the stops; their numbers are KVM_EXIT in kvm-bindings 0.10.0, x86_64/bindings.rs lines 322 to 344. The runner gives 10 when the call itself ended with EINTR or EAGAIN (line 310)", executable: true}
+
+definition{name: linuxKind, parameters: [number : Nat], result: Nat, body: (if (number =? 6) then 1 else (if (number =? 2) then 2 else (if (number =? 10) then 4 else (if ((number =? 8) || ((number =? 9) || ((number =? 17) || (number =? 24)))) then 5 else 0)))), executable: true}
+
+definition{name: armSource, parameters: [], result: String, body: "Hci.Hardware stopDecision, HCI-96", executable: true}
+
+definition{name: armKind, parameters: [number : Nat, event : Nat], result: Nat, body: (if (number =? 6) then 1 else (if (number =? 10) then 4 else (if (number =? 24) then (if (event =? 4) then 6 else (if (event =? 5) then 7 else (if (event =? 1) then 8 else 5))) else 0))), executable: true}
+
+definition{name: kindName, parameters: [kind : Nat], result: String, body: (if (kind =? 1) then "question.device-memory" else (if (kind =? 2) then "question.port" else (if (kind =? 3) then "question.waiting" else (if (kind =? 4) then "question.interrupted" else (if (kind =? 5) then "question.failed" else (if (kind =? 6) then "question.woken" else (if (kind =? 7) then "question.asleep" else (if (kind =? 8) then "question.powered-off" else "question.unknown")))))))), executable: true}
+
+definition{name: answer, parameters: [kind : Nat, known : Nat], result: Nat, body: (if ((kind =? 1) || (kind =? 2)) then (if (known =? 1) then 2 else 4) else (if ((kind =? 3) || ((kind =? 4) || (kind =? 6))) then 1 else (if (kind =? 7) then 3 else (if (kind =? 8) then 5 else 4)))), executable: true}
+
+definition{name: step, parameters: [state : Nat, actor : Nat, kind : Nat, known : Nat], result: Nat, body: (if (state =? 1) then (if (actor =? 1) then 2 else 1) else (if (state =? 2) then (if (actor =? 2) then (if (((answer kind known) =? 1) || ((answer kind known) =? 2)) then 1 else 3) else 2) else 3)), executable: true}
+
+definition{name: answerRefusal, parameters: [state : Nat, actor : Nat], result: Nat, body: (if (not (actor =? 2)) then 1 else (if (not (state =? 2)) then 2 else 0)), executable: true}
+
+definition{name: answerRefusalName, parameters: [code : Nat], result: String, body: (if (code =? 1) then "question.not-the-kernel" else (if (code =? 2) then "question.not-asked" else "")), executable: true}
+
+definition{name: breaks_a_runner_never_answers_its_own_question, parameters: [actor : Nat, kind : Nat, known : Nat], result: Bool, body: ((not (actor =? 2)) && ((not ((step 2 actor kind known) =? 2)) || ((answerRefusal 2 actor) =? 0))), executable: true}
+
+theorem{name: KN_56_a_runner_never_answers_its_own_question, parameters: [actor : Nat, kind : Nat, known : Nat], statement: ((breaks_a_runner_never_answers_its_own_question actor kind known) = false), proof: linear_arithmetic{definitions: [answer, answerRefusal, breaks_a_runner_never_answers_its_own_question, step]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unknown_kind_never_runs_on, parameters: [kind : Nat, known : Nat], result: Bool, body: (((kind =? 0) || (8 <? kind)) && (not ((step 2 2 kind known) =? 3))), executable: true}
+
+theorem{name: KN_56_an_unknown_kind_never_runs_on, parameters: [kind : Nat, known : Nat], statement: ((breaks_an_unknown_kind_never_runs_on kind known) = false), proof: linear_arithmetic{definitions: [answer, breaks_an_unknown_kind_never_runs_on, step]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unlisted_windows_number_is_unknown, parameters: [number : Nat], result: Bool, body: ((not (((number =? 1) || (number =? 2)) || ((number =? 4) || ((number =? 8) || (number =? 8193))))) && (not ((windowsKind number) =? 0))), executable: true}
+
+theorem{name: KN_56_an_unlisted_windows_number_is_unknown, parameters: [number : Nat], statement: ((breaks_an_unlisted_windows_number_is_unknown number) = false), proof: linear_arithmetic{definitions: [breaks_an_unlisted_windows_number_is_unknown, windowsKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_unlisted_linux_number_is_unknown, parameters: [number : Nat], result: Bool, body: ((not (((number =? 2) || (number =? 6)) || (((number =? 8) || (number =? 9)) || ((number =? 10) || ((number =? 17) || (number =? 24)))))) && (not ((linuxKind number) =? 0))), executable: true}
+
+theorem{name: KN_56_an_unlisted_linux_number_is_unknown, parameters: [number : Nat], statement: ((breaks_an_unlisted_linux_number_is_unknown number) = false), proof: linear_arithmetic{definitions: [breaks_an_unlisted_linux_number_is_unknown, linuxKind]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_question_is_answered_once, parameters: [kind : Nat, known : Nat], result: Bool, body: ((answerRefusal (step 2 2 kind known) 2) =? 0), executable: true}
+
+theorem{name: KN_56_a_question_is_answered_once, parameters: [kind : Nat, known : Nat], statement: ((breaks_a_question_is_answered_once kind known) = false), proof: linear_arithmetic{definitions: [answer, answerRefusal, breaks_a_question_is_answered_once, step]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: breaks_only_the_kernels_answer_runs_the_machine_again, parameters: [state : Nat, actor : Nat, kind : Nat, known : Nat], result: Bool, body: ((not (state =? 1)) && (((step state actor kind known) =? 1) && (not ((state =? 2) && (actor =? 2))))), executable: true}
+
+theorem{name: KN_56_only_the_kernels_answer_runs_the_machine_again, parameters: [state : Nat, actor : Nat, kind : Nat, known : Nat], statement: ((breaks_only_the_kernels_answer_runs_the_machine_again state actor kind known) = false), proof: linear_arithmetic{definitions: [answer, breaks_only_the_kernels_answer_runs_the_machine_again, step]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: breaks_a_known_access_is_answered_and_runs_on, parameters: [kind : Nat], result: Bool, body: (((kind =? 1) || (kind =? 2)) && (not (((answer kind 1) =? 2) && ((step 2 2 kind 1) =? 1)))), executable: true}
+
+theorem{name: KN_56_a_known_access_is_answered_and_runs_on, parameters: [kind : Nat], statement: ((breaks_a_known_access_is_answered_and_runs_on kind) = false), proof: linear_arithmetic{definitions: [answer, breaks_a_known_access_is_answered_and_runs_on, step]}, axioms: [Classical.choice, Quot.sound, propext]}
+
+definition{name: breaks_an_access_that_is_not_known_never_runs_on, parameters: [kind : Nat, known : Nat], result: Bool, body: (((kind =? 1) || (kind =? 2)) && ((not (known =? 1)) && (not ((step 2 2 kind known) =? 3)))), executable: true}
+
+theorem{name: KN_56_an_access_that_is_not_known_never_runs_on, parameters: [kind : Nat, known : Nat], statement: ((breaks_an_access_that_is_not_known_never_runs_on kind known) = false), proof: linear_arithmetic{definitions: [answer, breaks_an_access_that_is_not_known_never_runs_on, step]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_the_arm_answers_are_the_ones_hci_96_decides, parameters: [number : Nat, event : Nat, inSlot : Nat], result: Bool, body: (not ((answer (armKind number event) inSlot) =? (Hci.Hardware::stopDecision number event inSlot))), executable: true}
+
+theorem{name: KN_56_the_arm_answers_are_the_ones_hci_96_decides, parameters: [number : Nat, event : Nat, inSlot : Nat], statement: ((breaks_the_arm_answers_are_the_ones_hci_96_decides number event inSlot) = false), proof: linear_arithmetic{definitions: [Hci.Hardware::stopDecision, answer, armKind, breaks_the_arm_answers_are_the_ones_hci_96_decides]}, axioms: [Quot.sound, propext]}
+
+theorem{name: KN_56_number_8_waits_on_windows_and_fails_on_linux, parameters: [], statement: ((((windowsKind 8) =? 3) && ((linuxKind 8) =? 5)) = true), proof: reflexivity{}, axioms: []}
+
+\end{semanticmodule}
+\end{lexlean}
