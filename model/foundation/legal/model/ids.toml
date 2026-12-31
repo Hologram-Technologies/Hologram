@@ -65,7 +65,7 @@ id = "TERMS-05"
 level = "build"
 suite = "app"
 statement = "A party that agreed to exactly the person's current terms is never refused"
-theorems = ["TermsProofs.a_party_that_agreed_to_exactly_these_terms_is_never_refused"]
+theorems = ["TermsProofs.a_party_that_agreed_to_exactly_these_terms_is_never_refused", "TermsProofs.no_more_than_you_allow_means_not_done_or_allowed", "TermsProofs.signed_or_accepted_is_one_comparison"]
 
 [[id]]
 id = "TERMS-06"
@@ -75,3 +75,128 @@ statement = "A request that is not a well-formed check or record is refused, and
 theorems = ["TermsProofs.a_check_that_cannot_be_read_never_goes"]
 failure = "refused: a request to Your terms is a line of numbers, then for an agreement a new line with its words"
 negative = "TERMS-06"
+
+[[id]]
+id = "TERMS-07"
+level = "build"
+suite = "app"
+statement = "Something of the person's is sent only when the other side said yes and both hold the same record, or on the person's own yes for that one ask"
+theorems = ["MyTermsProofs.sent_under_an_agreement_only_when_the_other_side_said_yes", "MyTermsProofs.sent_only_when_both_sides_hold_the_same_record", "MyTermsProofs.something_of_the_persons_goes_only_on_their_yes_or_the_persons_own"]
+failure = "6\nNot sent: they have not agreed to your terms."
+negative = "TERMS-07"
+
+[[id]]
+id = "TERMS-08"
+level = "build"
+suite = "app"
+statement = "Under an agreement, what is sent goes only under exactly the terms that apply: the exception for that side if there is one, else the one usual choice"
+theorems = ["MyTermsProofs.sent_only_under_exactly_the_terms_that_apply", "MyTermsProofs.an_exception_wins_and_everything_else_gets_the_usual_choice"]
+failure = "9\nNot sent: they agreed to other terms than the ones you chose."
+negative = "TERMS-08"
+
+[[id]]
+id = "TERMS-09"
+level = "build"
+suite = "app"
+statement = "Under a withdrawn agreement nothing of the person's is sent"
+theorems = ["MyTermsProofs.a_withdrawn_agreement_sends_nothing"]
+failure = "5\nNot sent: you stopped this agreement."
+negative = "TERMS-09"
+
+[[id]]
+id = "TERMS-10"
+level = "build"
+suite = "app"
+statement = "With the limit Only on this PC, nothing leaves, whatever was agreed"
+theorems = ["MyTermsProofs.only_on_this_pc_means_nothing_leaves"]
+failure = "4\nNot sent: you chose to keep this on this PC."
+negative = "TERMS-10"
+
+[[id]]
+id = "TERMS-11"
+level = "build"
+suite = "app"
+statement = "What is the person's is never answered as a visit or as done on this PC when it would leave"
+theorems = ["MyTermsProofs.what_is_the_persons_never_goes_out_as_a_visitor"]
+
+[[id]]
+id = "TERMS-12"
+level = "build"
+suite = "app"
+statement = "A side that agreed to exactly the terms that apply is never refused by this rule"
+theorems = ["MyTermsProofs.a_side_that_agreed_to_exactly_these_terms_is_never_refused"]
+
+[[id]]
+id = "TERMS-13"
+level = "build"
+suite = "app"
+statement = "A change of terms asked for by Q is refused, and terms stay as they were unless the person asks for the change"
+theorems = ["MyTermsProofs.terms_stay_as_they_were_unless_the_person_asks", "MyTermsProofs.a_change_asked_for_by_q_is_never_done"]
+failure = "1\nNot changed: this was asked by Q, not by you."
+negative = "TERMS-13"
+
+[[id]]
+id = "TERMS-14"
+level = "build"
+suite = "app"
+statement = "A change of terms asked for by words in a page, file or message is refused"
+theorems = ["MyTermsProofs.a_change_asked_for_by_content_is_never_done"]
+failure = "2\nNot changed: this was asked by a page, file or message, not by you."
+negative = "TERMS-14"
+
+[[id]]
+id = "TERMS-15"
+level = "build"
+suite = "app"
+statement = "A record under a name that is already kept is answered as already kept or refused, never kept as new"
+theorems = ["MyTermsProofs.a_name_already_kept_is_never_kept_as_new"]
+failure = "2\nNot kept: another record here already has this name."
+negative = "TERMS-15"
+
+[[id]]
+id = "TERMS-16"
+level = "build"
+suite = "app"
+statement = "An ask that cannot be read is never answered as sent"
+theorems = ["MyTermsProofs.an_ask_that_cannot_be_read_sends_nothing"]
+failure = "3\nNot sent: this could not be read."
+negative = "TERMS-16"
+
+[[id]]
+id = "TERMS-17"
+level = "build"
+suite = "app"
+statement = "To a side that has given no answer, something of the person's goes only on the person's own yes for that one ask, never on Q's yes or on words in content"
+theorems = ["MyTermsProofs.without_an_agreement_only_the_persons_own_yes_sends"]
+failure = "6\nNot sent: they have not agreed to your terms."
+negative = "TERMS-17"
+
+[[id]]
+id = "TERMS-18"
+level = "build"
+suite = "app"
+statement = "Something of the person's goes only if both this rule and the check of the side's stated behaviour allow it"
+theorems = ["MyTermsProofs.something_of_the_persons_goes_only_if_both_rules_allow_it", "MyTermsBothProofs.something_of_the_persons_goes_only_if_the_existing_check_allows_it", "MyTermsBothProofs.a_side_that_gave_no_answer_gets_nothing_without_the_persons_own_yes", "MyTermsBothProofs.what_the_request_sends_both_rules_allow", "MyTermsBothProofs.what_the_request_sends_has_their_yes_or_the_persons_own"]
+failure = "11\nNot sent: what they do does not fit your terms."
+negative = "TERMS-18"
+
+[[id]]
+id = "TERMS-19"
+level = "build"
+suite = "app"
+statement = "An app whose line does not say it said yes to the person's terms is sent nothing under them, and one whose line says so is not refused"
+theorems = ["MyTermsProofs.an_app_not_shown_as_following_your_terms_sends_nothing_under_them", "MyTermsProofs.an_app_shown_as_following_your_terms_is_not_refused"]
+
+[[id]]
+id = "TERMS-20"
+level = "build"
+suite = "app"
+statement = "An ask under an agreement the person stopped is never answered as sent, and a press of Stop that is not the person's leaves the stop as it was"
+theorems = ["MyTermsProofs.an_ask_you_stopped_is_never_answered_as_sent", "MyTermsProofs.a_press_that_is_not_yours_leaves_the_stop_as_it_was"]
+
+[[id]]
+id = "TERMS-21"
+level = "build"
+suite = "app"
+statement = "An answer that something may be sent is counted as sent, and a refusal as blocked"
+theorems = ["MyTermsProofs.sent_is_counted_as_sent_and_a_refusal_as_blocked"]

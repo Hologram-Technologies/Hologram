@@ -405,7 +405,6 @@ theorem{
       Terms::tBasisNone,
       Terms::tBasisPublished,
       Terms::tBasisSigned,
-      Terms::tInRange,
       Terms::tJudge,
       Terms::tJudgeIn,
       Terms::tKindInfer,
@@ -512,10 +511,48 @@ theorem{
 }
 
 definition{
+  name: breaks_no_more_than_you_allow_means_not_done_or_allowed,
+  parameters: [does : Nat, allows : Nat],
+  result: Bool,
+  body: (((does <? 2) && (allows <? 2)) && (((does <=? allows) && (not ((does =? 0) || (allows =? 1)))) || ((not (does <=? allows)) && ((does =? 0) || (allows =? 1)))))
+}
+
+theorem{
+  name: no_more_than_you_allow_means_not_done_or_allowed,
+  parameters: [does : Nat, allows : Nat],
+  statement: ((breaks_no_more_than_you_allow_means_not_done_or_allowed does allows) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaks_no_more_than_you_allow_means_not_done_or_allowed
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_signed_or_accepted_is_one_comparison,
+  parameters: [basis : Nat, accepts : Nat],
+  result: Bool,
+  body: ((((0 <? basis) && (basis <? 3)) && (accepts <? 2)) && (((2 <=? (basis + accepts)) && (not ((basis =? 2) || (accepts =? 1)))) || ((not (2 <=? (basis + accepts))) && ((basis =? 2) || (accepts =? 1)))))
+}
+
+theorem{
+  name: signed_or_accepted_is_one_comparison,
+  parameters: [basis : Nat, accepts : Nat],
+  statement: ((breaks_signed_or_accepted_is_one_comparison basis accepts) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      breaks_signed_or_accepted_is_one_comparison
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: breaks_a_party_that_agreed_to_exactly_these_terms_is_never_refused,
   parameters: [r : Terms::Check],
   result: Bool,
-  body: (((Terms::tInRange r) && ((((((((((((((((project r saved) =? 1) && ((project r withdrawn) =? 0)) && ((project r termsSigned) =? 1)) && (0 <? (project r basis))) && ((project r valid) =? 1)) && ((project r agreed) <=? (project r current))) && ((project r current) <=? (project r agreed))) && ((project r version) <=? (project r agreedVersion))) && (((project r basis) =? 2) || ((project r acceptPublished) =? 1))) && (((project r trains) =? 0) || ((project r allowTrain) =? 1))) && (((project r keeps) =? 0) || ((project r allowKeep) =? 1))) && (((project r logs) =? 0) || ((project r allowLog) =? 1))) && (((project r shares) =? 0) || ((project r allowShare) =? 1))) && (((project r tracks) =? 0) || ((project r allowTrack) =? 1))) && (((project r wantCopy) =? 0) || ((project r copy) =? 1)))) && (0 <? (Terms::tJudge r)))
+  body: (((Terms::tInRange r) && ((((((((((((((((project r saved) =? 1) && ((project r withdrawn) =? 0)) && ((project r termsSigned) =? 1)) && (0 <? (project r basis))) && ((project r valid) =? 1)) && ((project r agreed) <=? (project r current))) && ((project r current) <=? (project r agreed))) && ((project r version) <=? (project r agreedVersion))) && (2 <=? ((project r basis) + (project r acceptPublished)))) && ((project r trains) <=? (project r allowTrain))) && ((project r keeps) <=? (project r allowKeep))) && ((project r logs) <=? (project r allowLog))) && ((project r shares) <=? (project r allowShare))) && ((project r tracks) <=? (project r allowTrack))) && ((project r wantCopy) <=? (project r copy)))) && (0 <? (Terms::tJudge r)))
 }
 
 theorem{

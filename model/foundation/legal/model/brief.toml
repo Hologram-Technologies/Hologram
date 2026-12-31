@@ -1,0 +1,123 @@
+schema = "prism/brief/1"
+
+thesis = "Your terms go first: nothing of yours leaves unless the other side agreed to exactly the terms you chose, or you said yes to that one ask."
+audience = "A person using Hologram, and every agent that acts for them."
+
+[[defect]]
+guarantee = "TERMS-07"
+defect = "A side that gave no answer is treated as if it had agreed"
+file = "app/src/MyTerms.lex.tex"
+find = "(if ((project a answer) =? (partyNone)) then (if"
+replace = "(if false then (if"
+
+[[defect]]
+guarantee = "TERMS-07"
+defect = "A record the other side does not hold is counted as an agreement"
+file = "app/src/MyTerms.lex.tex"
+find = "(if ((project a both) =? 0) then (useNotSame)"
+replace = "(if false then (useNotSame)"
+
+[[defect]]
+guarantee = "TERMS-08"
+defect = "An exception is ignored and the usual choice is used for everyone"
+file = "app/src/MyTerms.lex.tex"
+find = "body: (if (hasOwn =? 1) then own else usual)"
+replace = "body: usual"
+
+[[defect]]
+guarantee = "TERMS-09"
+defect = "A withdrawn agreement still sends"
+file = "app/src/MyTerms.lex.tex"
+find = "(if ((project a withdrawn) =? 1) then (useWithdrawn)"
+replace = "(if false then (useWithdrawn)"
+
+[[defect]]
+guarantee = "TERMS-10"
+defect = "The limit Only on this PC is skipped"
+file = "app/src/MyTerms.lex.tex"
+find = "(if ((project a onlyHere) =? 1) then (useOnlyHere)"
+replace = "(if false then (useOnlyHere)"
+
+[[defect]]
+guarantee = "TERMS-11"
+defect = "Everything is let out as a visit, whether it carries something of the person's or not"
+file = "app/src/MyTerms.lex.tex"
+find = "(if ((project a carries) =? 0) then (useVisitor)"
+replace = "(if true then (useVisitor)"
+
+[[defect]]
+guarantee = "TERMS-13"
+defect = "Q's own yes changes the person's terms"
+file = "app/src/MyTerms.lex.tex"
+find = "(if ((project c by) =? (byQ)) then (changeOnlyYou)"
+replace = "(if ((project c by) =? (byQ)) then (changeDone)"
+
+[[defect]]
+guarantee = "TERMS-14"
+defect = "Words in a page count as the person's yes"
+file = "app/src/MyTerms.lex.tex"
+find = "else (changeContent))) else (changeInvalid)"
+replace = "else (changeDone))) else (changeInvalid)"
+
+[[defect]]
+guarantee = "TERMS-15"
+defect = "A kept agreement is overwritten with other bytes"
+file = "app/src/MyTerms.lex.tex"
+find = "then (keepAlready) else (keepNeverChanged)"
+replace = "then (keepAlready) else (keepKept)"
+
+[[defect]]
+guarantee = "TERMS-16"
+defect = "A request with numbers out of range is judged anyway"
+file = "app/src/MyTerms.lex.tex"
+find = "body: (if (askInRange a) then (judgeIn a) else (useInvalid))"
+replace = "body: (judgeIn a)"
+
+[[defect]]
+guarantee = "TERMS-17"
+defect = "Q's yes, or words in a page, send to a side that has not agreed"
+file = "app/src/MyTerms.lex.tex"
+find = "(if ((project a yes) =? (yesPerson)) then (useOwnYes)"
+replace = "(if (0 <? (project a yes)) then (useOwnYes)"
+
+[[defect]]
+guarantee = "TERMS-12"
+defect = "A side that agreed to exactly the terms that apply is refused"
+file = "app/src/MyTerms.lex.tex"
+find = " <? (project a agreed))) then (useOther)"
+replace = " <=? (project a agreed))) then (useOther)"
+
+[[defect]]
+guarantee = "TERMS-18"
+defect = "The check of the side's stated behaviour is ignored"
+file = "app/src/MyTerms.lex.tex"
+find = "(if ((isSending (judge a)) && (not (baseAllows base))) then (useUnfit)"
+replace = "(if false then (useUnfit)"
+
+[[defect]]
+guarantee = "TERMS-19"
+defect = "A blocked app is shown as following your terms"
+file = "app/src/MyTerms.lex.tex"
+find = "then (rowHere) else (rowBlocked))))"
+replace = "then (rowHere) else (rowFollows))))"
+
+[[defect]]
+guarantee = "TERMS-20"
+defect = "Pressing Stop does nothing"
+file = "app/src/MyTerms.lex.tex"
+find = "then 1 else withdrawn)"
+replace = "then withdrawn else withdrawn)"
+
+[[defect]]
+guarantee = "TERMS-21"
+defect = "What was blocked is not counted"
+file = "app/src/MyTerms.lex.tex"
+find = "then (countNone) else (countStopped)))"
+replace = "then (countNone) else (countNone)))"
+
+[[defect]]
+guarantee = "TERMS-18"
+defect = "The request no longer asks the existing check"
+file = "app/src/MyTermsBoth.lex.tex"
+find = "(termsWith ns (Terms::tJudge r))"
+replace = "(termsWith ns 0)"
