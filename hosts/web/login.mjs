@@ -83,7 +83,6 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     $("join-code").hidden = true;
     $("help-box").hidden = true;
     $("login-unlock").hidden = !returning;
-    $("login-unlock").textContent = "Unlock";
     $("login-create").textContent = { join: "Join", restore: "Restore" }[mode] ?? "Create account";
     $("login-join").hidden = returning || mode !== "new";
     $("login-restore").hidden = returning || mode !== "new";
@@ -212,9 +211,10 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
   });
   $("me-kit-file").addEventListener("change", async ({ target, isTrusted }) => {
-    const [shown, kept] = await Promise.all([target.files[0].text(), account.recoveryKit().then((file) => file.text())]);
+    const picked = target.files[0].text();
     target.value = "";
-    $("me-kit-said").textContent = "That isn't the kit kept here. Nothing was deleted.";
+    const [shown, kept] = await Promise.all([picked, account.recoveryKit().then((file) => file.text())]);
+    $("me-kit-said").textContent = "That isn't the kit kept here. Choose another file";
     if (isTrusted && shown === kept) await account.forgetKit();
     menu();
   });
