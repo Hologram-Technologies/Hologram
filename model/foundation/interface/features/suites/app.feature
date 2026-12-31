@@ -49,8 +49,8 @@ Feature: app
   @UI-06 @build
   Scenario: The desktop app's text rules are one model: which page a hologram: link opens, which file of the release an address names and its content type, and which names are a κ, a SHA-256, a machine's or a release file's address; an outside address, a step up, a malformed escape or a malformed name is refused
     Given the model in app/src/AppText.lex.tex and its modules Links, Names, Octets and Release
-    When prism-code check has Lean's kernel prove their 42 theorems
-    Then a link to an outside address opens nothing, and an address that steps up or holds a malformed escape names no file
+    When prism-code check has Lean's kernel prove their 44 theorems
+    Then a link to an outside address opens nothing, and an address that steps up, names a drive or holds a malformed escape names no file
     And the desktop core (desktop-tauri) decides with this model as LexLean's certified Rust, never a copy of it
 
   @UI-07 @build
