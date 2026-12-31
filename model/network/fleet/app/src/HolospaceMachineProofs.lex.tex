@@ -1,0 +1,385 @@
+\begin{lexlean}{HolospaceMachineProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{HolospaceCores}
+\importmodule{HolospaceMachine}
+\importmodule{HolospaceSize}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: machineBreaksInv001,
+  parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
+  result: Bool,
+  body: ((2 <? (HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure))) && (gib <? (((HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure)) + (HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure))) + ((HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure)) + (HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure))))))
+}
+
+theorem{
+  name: machineInv001Holds,
+  parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
+  statement: ((machineBreaksInv001 gib count use pressure) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineGiB,
+      HolospaceMachine::machineMemory,
+      HolospaceMachine::machineProcessors,
+      HolospaceMachine::machineSize,
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      machineBreaksInv001
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv002,
+  parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
+  result: Bool,
+  body: ((not (use =? (HolospaceSize::sizeUseNode))) && ((HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use pressure)) <? 2))
+}
+
+theorem{
+  name: machineInv002Holds,
+  parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
+  statement: ((machineBreaksInv002 gib count use pressure) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineGiB,
+      HolospaceMachine::machineMemory,
+      HolospaceMachine::machineProcessors,
+      HolospaceMachine::machineSize,
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      machineBreaksInv002
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv003,
+  parameters: [gib : Nat, count : Nat, use : Nat],
+  result: Bool,
+  body: ((HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use (HolospaceSize::sizePressureNone))) <? (HolospaceMachine::machineGiB (HolospaceMachine::machineSize gib count use (HolospaceSize::sizePressureMemory))))
+}
+
+theorem{
+  name: machineInv003Holds,
+  parameters: [gib : Nat, count : Nat, use : Nat],
+  statement: ((machineBreaksInv003 gib count use) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceMachine::machineGiB,
+      HolospaceMachine::machineMemory,
+      HolospaceMachine::machineProcessors,
+      HolospaceMachine::machineSize,
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      machineBreaksInv003
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv004,
+  parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
+  result: Bool,
+  body: ((2 <? (HolospaceMachine::machineCount (HolospaceMachine::machineGiven gib count use engine))) && (count <? (HolospaceMachine::machineCount (HolospaceMachine::machineGiven gib count use engine))))
+}
+
+theorem{
+  name: machineInv004Holds,
+  parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
+  statement: ((machineBreaksInv004 gib count use engine) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      HolospaceMachine::machineCount,
+      HolospaceMachine::machineGiB,
+      HolospaceMachine::machineGiven,
+      HolospaceMachine::machineMemory,
+      HolospaceMachine::machineProcessors,
+      HolospaceMachine::machineSize,
+      HolospaceMachine::machineThreads,
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      machineBreaksInv004
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv005,
+  parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
+  result: Bool,
+  body: ((not (use =? (HolospaceSize::sizeUseNode))) && ((HolospaceMachine::machineCount (HolospaceMachine::machineGiven gib count use engine)) <? 2))
+}
+
+theorem{
+  name: machineInv005Holds,
+  parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
+  statement: ((machineBreaksInv005 gib count use engine) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      HolospaceMachine::machineCount,
+      HolospaceMachine::machineGiB,
+      HolospaceMachine::machineGiven,
+      HolospaceMachine::machineMemory,
+      HolospaceMachine::machineProcessors,
+      HolospaceMachine::machineSize,
+      HolospaceMachine::machineThreads,
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      machineBreaksInv005
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: machineBreaksInv006,
+  parameters: [gib : Nat, count : Nat, use : Nat],
+  result: Bool,
+  body: (4 <? (HolospaceMachine::machineCount (HolospaceMachine::machineGiven gib count use (HolospaceCores::coresEngineFour))))
+}
+
+theorem{
+  name: machineInv006Holds,
+  parameters: [gib : Nat, count : Nat, use : Nat],
+  statement: ((machineBreaksInv006 gib count use) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      HolospaceCores::coresAnswerEight,
+      HolospaceCores::coresAnswerFour,
+      HolospaceCores::coresAnswerOne,
+      HolospaceCores::coresAnswerTwelve,
+      HolospaceCores::coresAnswerTwo,
+      HolospaceCores::coresEngineEight,
+      HolospaceCores::coresEngineFour,
+      HolospaceCores::coresEngineTwelve,
+      HolospaceCores::coresJudge,
+      HolospaceCores::coresProcessorsFew,
+      HolospaceCores::coresProcessorsMany,
+      HolospaceCores::coresProcessorsMore,
+      HolospaceCores::coresProcessorsMost,
+      HolospaceCores::coresProcessorsSome,
+      HolospaceCores::coresRule1,
+      HolospaceCores::coresRule2,
+      HolospaceCores::coresRule3,
+      HolospaceCores::coresRule4,
+      HolospaceCores::coresRule5,
+      HolospaceCores::coresRule6,
+      HolospaceCores::coresRule7,
+      HolospaceCores::coresRule8,
+      HolospaceCores::coresSizeLarge,
+      HolospaceCores::coresSizeMedium,
+      HolospaceCores::coresSizeSmall,
+      HolospaceCores::coresSizeTiny,
+      HolospaceMachine::machineCount,
+      HolospaceMachine::machineGiB,
+      HolospaceMachine::machineGiven,
+      HolospaceMachine::machineMemory,
+      HolospaceMachine::machineProcessors,
+      HolospaceMachine::machineSize,
+      HolospaceMachine::machineThreads,
+      HolospaceSize::sizeAnswerLarge,
+      HolospaceSize::sizeAnswerMedium,
+      HolospaceSize::sizeAnswerSmall,
+      HolospaceSize::sizeAnswerTiny,
+      HolospaceSize::sizeJudge,
+      HolospaceSize::sizeMemoryHigh,
+      HolospaceSize::sizeMemoryLow,
+      HolospaceSize::sizeMemoryMid,
+      HolospaceSize::sizeMemoryTop,
+      HolospaceSize::sizePressureMemory,
+      HolospaceSize::sizePressureNone,
+      HolospaceSize::sizeProcessorsFew,
+      HolospaceSize::sizeProcessorsMany,
+      HolospaceSize::sizeProcessorsSome,
+      HolospaceSize::sizeRule1,
+      HolospaceSize::sizeRule2,
+      HolospaceSize::sizeRule3,
+      HolospaceSize::sizeRule4,
+      HolospaceSize::sizeRule5,
+      HolospaceSize::sizeRule6,
+      HolospaceSize::sizeRule7,
+      HolospaceSize::sizeRule8,
+      HolospaceSize::sizeUseBoth,
+      HolospaceSize::sizeUseDesktop,
+      HolospaceSize::sizeUseNode,
+      machineBreaksInv006
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

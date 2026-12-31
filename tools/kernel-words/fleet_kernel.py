@@ -4,11 +4,13 @@ modules in app/lexlean.toml, one row per word in model/ids.toml and its scenario
 Idempotent: run it again after a spec changes, then `npx prism-code@<the pinned version> build` in fleet/. A dev aid
 trusted only for reproducing, byte for byte, what Lean's kernel then proves.
 Usage: fleet_kernel.py <repo>"""
-import json, pathlib, re, sys
+import json, pathlib, re, sys, types
 from kgen import K, hexb
 from cover_word import covering
 
 WORDS = ["profile", "outbound", "quota", "pull", "workload", "share", "join", "scale", "sleep", "size", "attach", "cores", "container"]
+# Words written in LexLean by hand: their modules in app/src are the source, never rendered; here are their claim and examples.
+HAND = [{"p": "machine", "mod": "HolospaceMachine", "hk": "HK-1069", "statement": "What a machine is given is read from the device's own numbers: over 2 GiB only up to a quarter of the device's memory, over 2 processors only as many as the device has, over 4 only where the engine is measured to hold them, at least 2 GiB and 2 processors for a machine a person uses, never more memory for being short of it, and what was not read is taken as nothing.", "s": {"properties": ["size", "least", "short", "device", "two", "engine"]}, "vectors": [["machine 16 8 desktop false whp", "medium 4096 4"], ["machine 32 24 desktop false whp", "large 8192 12"], ["machine 32 23 desktop false whp", "large 8192 8"], ["machine 32 24 desktop false kvm", "large 8192 4"], ["machine 32 24 desktop true whp", "small 2048 12"], ["machine 31 16 both false whp", "medium 4096 8"], ["machine 15 16 desktop false whp", "small 2048 2"], ["machine 16 2 desktop false whp", "small 2048 2"], ["machine 16 7 desktop false whp", "medium 4096 2"], ["machine NaN NaN desktop false four", "small 2048 2"], ["machine 7 8 node false whp", "tiny 1024 1"], ["machine 8 8 node false whp", "small 2048 2"], ["machine 32 24 node true whp", "tiny 1024 2"], ["machine 1234567890 8 desktop false whp", "small 2048 2"], ["machine 16 8 sofa false whp", "invalid"], ["machine 16 8 desktop false", "invalid"], ["machine 16 8 desktop false whp more", "invalid"], ["machine ", "invalid"]]}]
 PREFIX = "PrismHolospaceFleetKernel"
 INVALID = "0x696e76616c6964"
 TITLE = "Holospace fleet kernel"
@@ -21,9 +23,7 @@ def router(ks):
     route = INVALID
     for k in reversed(ks):
         route = f"(if (prim equal word {hexb(k.p)} : Bool) then ({k.mod}::{k.p}Dispatch rest) else {route})"
-    first = ks[0]
-    vec = []
-    for k in ks: vec += covering(k)
+    vec = [v for k in ks for v in k.vectors]
     assert len(vec) < 1024, f"{len(vec)} vectors nest deeper than LexLean reads"
     items = "".join(f"(cons (record Foundation.View.Text.V1.Model::AcceptanceVector {{request := 0x{q.encode().hex()}, response := {hexb(a)}}}) " for q, a in vec)
     vectors = items + "(nil Foundation.View.Text.V1.Model::AcceptanceVector)" + ")" * len(vec)
@@ -35,8 +35,8 @@ def router(ks):
         f"{imports}\\title{{Text application model}}\n\\begin{{semanticmodule}}\n"
         f"definition{{\n  name: route,\n  parameters: [word : Bytes, rest : Bytes],\n  result: Bytes,\n  body: {route},\n  axioms: [Quot.sound, propext]\n}}\n\n"
         f"definition{{\n  name: dispatch,\n  parameters: [value : Bytes],\n  result: Bytes,\n  body: (if (112 <? {L}) then {INVALID} else "
-        f"(let e : Nat := ({first.mod}::{first.p}FieldEnd value 0 {L}); (if (e <? {L}) then (route ({first.mod}::{first.p}SliceOf value 0 e) "
-        f"({first.mod}::{first.p}SliceOf value (e + 1) (prim subtract (prim subtract {L} e : Nat) 1 : Nat))) else {INVALID}))),\n"
+        f"(let e : Nat := ({ks[0].mod}::{ks[0].p}FieldEnd value 0 {L}); (if (e <? {L}) then (route ({ks[0].mod}::{ks[0].p}SliceOf value 0 e) "
+        f"({ks[0].mod}::{ks[0].p}SliceOf value (e + 1) (prim subtract (prim subtract {L} e : Nat) 1 : Nat))) else {INVALID}))),\n"
         "  axioms: [Quot.sound, propext]\n}\n\n"
         "definition{\n  name: application,\n  parameters: [],\n  result: Foundation.View.Text.V1.Model::TextApplication,\n"
         "  body: (record Foundation.View.Text.V1.Model::TextApplication {profile := \"prismpm/text-application/1\", "
@@ -59,10 +59,11 @@ def main(repo):
     ks = []
     for w in WORDS:
         spec = json.loads((repo / "hosts" / "web" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
-        k = K(spec); k.statement = spec["statement"]; k.hk = spec["title"].split("(")[-1].rstrip(")")
+        k = K(spec); k.statement = spec["statement"]; k.hk = spec["title"].split("(")[-1].rstrip(")"); k.vectors = covering(k)
         (src / f"{k.mod}.lex.tex").write_bytes(k.model().encode("utf-8"))
         (src / f"{k.mod}Proofs.lex.tex").write_bytes(k.proofs().encode("utf-8"))
         ks.append(k)
+    ks += [types.SimpleNamespace(**h) for h in HAND]
     text, words, count = router(ks)
     (src / "HolospaceFleet.lex.tex").write_bytes(text.encode("utf-8"))
 
@@ -89,8 +90,7 @@ def main(repo):
     s = s[: s.index("[[id]]")] if "[[id]]" in s else s.rstrip("\n") + "\n\n"
     rows = []
     for k in ks:
-        n = len(k.s["properties"])
-        names = ", ".join(f'"{k.mod}Proofs.{k.p}Inv{i:03d}Holds"' for i in range(1, n + 1))
+        n = len(k.s["properties"]); names = ", ".join(f'"{k.mod}Proofs.{k.p}Inv{i:03d}Holds"' for i in range(1, n + 1))
         rows.append(f'[[id]]\nid = "{k.hk}"\nlevel = "build"\nsuite = "holospace"\nstatement = "{k.statement}"\ntheorems = [{names}]\n')
     p.write_bytes((s + "\n".join(rows)).encode("utf-8"))
 

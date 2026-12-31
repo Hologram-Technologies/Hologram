@@ -95,3 +95,10 @@ Feature: holospace
     When prism-code check proves its 16 theorems with Lean's kernel
     Then model/ids.toml names each of them for this claim, and none is unproved
     And requests that begin with container are answered by the fleet kernel, by HolospaceContainer
+
+  @HK-1069 @build
+  Scenario: What a machine is given is read from the device's own numbers: over 2 GiB only up to a quarter of the device's memory, over 2 processors only as many as the device has, over 4 only where the engine is measured to hold them, at least 2 GiB and 2 processors for a machine a person uses, never more memory for being short of it, and what was not read is taken as nothing.
+    Given the model in app/src/HolospaceMachineProofs.lex.tex
+    When prism-code check proves its 6 theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
+    And requests that begin with machine are answered by the fleet kernel, by HolospaceMachine
