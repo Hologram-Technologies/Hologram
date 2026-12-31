@@ -685,14 +685,14 @@ checked_by = "projections.yml"
 file = "hosts/desktop/src-tauri/generated/hologram_app_text/src/lib.rs"
 generated = true
 from = "model/foundation/interface/app/src/AppText.lex.tex"
-kappa = "blake3:c894e5281556ca936168e7a674bd7d1e6c5c411fd27b3b013f95551a531adcde"
+kappa = "blake3:522e9892d81b6ae11f233389fa2e4694d2b12a994dc348fa4c639acf81c96312"
 checked_by = "projections.yml"
 
 [[host]]
 file = "hosts/desktop/src-tauri/src/text_model.rs"
 generated = true
 from = "model/foundation/interface/app/src/AppText.lex.tex"
-kappa = "blake3:365c5dd1aa0fe1d2e38091d10e0814a49f02f4291c3e83450abc1884d6ceb5fe"
+kappa = "blake3:92c706d21bcc5728c708174728bababd771fbbc9092131f4febc883ce1d16c92"
 checked_by = "projections.yml"
 
 [[host]]

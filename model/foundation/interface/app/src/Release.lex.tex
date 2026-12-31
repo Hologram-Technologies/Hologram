@@ -72,7 +72,7 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => false
-    | Nat.succ rest => (let piece : Bytes := (Octets::sliceOr path at 1); (if (Octets::same piece 0x5c) then false else (if ((Octets::same piece 0x) || (Octets::same piece 0x2f)) then (if (goodPart (Octets::sliceOr path start (prim subtract at start : Nat))) then (if (Octets::same piece 0x) then true else (plainFrom rest path (at + 1) (at + 1))) else false) else (plainFrom rest path start (at + 1)))))),
+    | Nat.succ rest => (let piece : Bytes := (Octets::sliceOr path at 1); (if ((Octets::same piece 0x5c) || (Octets::same piece 0x3a)) then false else (if ((Octets::same piece 0x) || (Octets::same piece 0x2f)) then (if (goodPart (Octets::sliceOr path start (prim subtract at start : Nat))) then (if (Octets::same piece 0x) then true else (plainFrom rest path (at + 1) (at + 1))) else false) else (plainFrom rest path start (at + 1)))))),
   recursive_argument: fuel,
   executable: true
 }
@@ -198,6 +198,22 @@ theorem{
   name: no_backslash_is_named,
   parameters: [],
   statement: ((releasePath 0x2f615c62) = (ctor Option.none [Bytes])),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_drive_is_named,
+  parameters: [],
+  statement: ((releasePath 0x2f433a2f57696e646f7773) = (ctor Option.none [Bytes])),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: no_bare_drive_is_plain,
+  parameters: [],
+  statement: ((plain 0x433a6576696c) = false),
   proof: reflexivity{},
   axioms: []
 }

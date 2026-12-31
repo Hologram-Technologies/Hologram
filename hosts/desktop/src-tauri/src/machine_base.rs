@@ -16,7 +16,7 @@
 use std::collections::BTreeMap;
 use std::fs::{self, File};
 use std::io::{self, BufWriter, Read, Write};
-use std::path::{Component, Path, PathBuf};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{Duration, Instant};
 
@@ -73,10 +73,9 @@ fn is_sha256(s: &str) -> bool {
     text_model::hash(s).accepted()
 }
 
-/// A path inside the boot tar: relative, with no `..`.
+/// A path inside the boot tar: the model's plain path, relative, with no step up and no drive.
 fn inside(s: &str) -> Option<PathBuf> {
-    let p = PathBuf::from(s);
-    (!s.is_empty() && p.components().all(|c| matches!(c, Component::Normal(_)))).then_some(p)
+    text_model::plain(s).accepted().then_some(PathBuf::from(s))
 }
 
 fn file_of(v: &Value, what: &str, most: u64) -> Result<Asset, Failure> {
@@ -304,6 +303,8 @@ mod tests {
         assert!(manifest(&v).is_err());
         let mut v = published();
         v["files"]["boot"]["holds"]["vmlinuz"] = json!("/vmlinuz");
+        assert!(manifest(&v).is_err());
+        v["files"]["boot"]["holds"]["vmlinuz"] = json!("C:vmlinuz");
         assert!(manifest(&v).is_err());
         let mut v = published();
         v["parts"]["disk"] = json!("blake3:XYZ");

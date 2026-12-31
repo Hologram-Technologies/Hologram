@@ -31,11 +31,6 @@ use tauri::{AppHandle, LogicalPosition, LogicalSize, Manager, Runtime, Url, Webv
 /// The page agent, a function expression the core calls with one request.
 const AGENT: &str = include_str!("browser_agent.js");
 
-/// The commands, as build.rs names them to Tauri and capabilities/hologram.json allows them.
-pub const COMMANDS: &[&str] = &[
-    "browser_open", "browser_navigate", "browser_show", "browser_hide", "browser_back", "browser_forward", "browser_reload", "browser_close", "browser_snapshot", "browser_act",
-];
-
 /// A tab's own profile: every tab shares it, and nothing of Hologram's own page is in it.
 const PROFILE: [u8; 16] = *b"hologram-web-tab";
 

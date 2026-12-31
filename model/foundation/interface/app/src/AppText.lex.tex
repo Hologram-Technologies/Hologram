@@ -2,6 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
+\importmodule{Commands}
 \importmodule{Links}
 \importmodule{Names}
 \importmodule{Release}
@@ -20,7 +21,8 @@ inductive{
     {name: kappa, fields: [Bytes]},
     {name: hash, fields: [Bytes]},
     {name: machine, fields: [Bytes]},
-    {name: asset, fields: [Bytes]}
+    {name: asset, fields: [Bytes]},
+    {name: print, fields: [Bytes]}
   ]
 }
 
@@ -62,7 +64,8 @@ definition{
     | Question.kappa text => (judged (Names::kappa text))
     | Question.hash text => (judged (Names::hash text))
     | Question.machine text => (judged (Names::machine text))
-    | Question.asset address => (judged (Names::asset address))),
+    | Question.asset address => (judged (Names::asset address))
+    | Question.print name => (said (Commands::file name))),
   executable: true,
   production: {effects: [allocation, overflow], targets: [rust-std]}
 }
