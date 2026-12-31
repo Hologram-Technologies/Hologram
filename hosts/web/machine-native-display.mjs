@@ -139,6 +139,8 @@ export function nativeDisplay(machine, id, { onFail = null } = {}) {
         for (const event of events.filter((e) => e.down)) down.set(`${event.kind} ${event.code}`, event);
         line = [...[...down.values()].map((event) => ({ ...event, down: false })), ...line];
         for (const { refused } of asked) refused(error);
+        // Linux switched itself off: said in words by the page, in place of its last picture.
+        if (error?.code === "machine.off") onFail?.(error);
         // Letting go is tried once by itself; refused too, it waits for the next thing the person does.
         again = asked.length + askers.length > 0;
       }
@@ -329,7 +331,7 @@ export async function warmUp(machine, id, command, { wait = (ms) => new Promise(
   return { ran: false, why: "the desktop session did not start" };
 }
 
-export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, memory, vcpus, manifest = null, onProgress = null, onFail = null, withoutSleep = false } = {}) {
+export async function startNativeMachine(machine, { id, base, allow = [], width = 1280, height = 800, manifest = null, onProgress = null, onFail = null, withoutSleep = false } = {}) {
   // The release's machine/native-base.json, when given: the core fetches and imports the published image once
   // (machine_prepare, held to its κ), telling `onProgress` { stage, done, total } as it goes; after that it answers at
   // once. The machine then wakes by the published base's κ.
@@ -354,11 +356,9 @@ export async function startNativeMachine(machine, { id, base, allow = [], width 
   const [w, h] = screenFor(width, height);
   let woke;
   try {
-    // `memory` (MiB) and `vcpus`, when given, are the machine's size at its first boot; left out, the engine's own.
-    const sized = { ...(Number.isSafeInteger(memory) ? { memory } : {}), ...(Number.isSafeInteger(vcpus) ? { vcpus } : {}) };
     timed("holo:linux:wake-asked", { id });
     // On the person's word only, after a refusal that offered it: Linux starts from its disk without its last sleep.
-    woke = await machine[withoutSleep ? "start_without_sleep" : "wake"]({ id, base, allow, width: w, height: h, ...sized });
+    woke = await machine[withoutSleep ? "start_without_sleep" : "wake"]({ id, base, allow, width: w, height: h });
     // The engine's own time for the wake (`ms`) beside the page's clock, so a start can be judged from the page's
     // record with no stopwatch: wake-asked to wake-answered is the call as the page saw it, first-pixels is the
     // first picture of the screen arriving, and `engineMs` says how much of that was the engine restoring or booting.

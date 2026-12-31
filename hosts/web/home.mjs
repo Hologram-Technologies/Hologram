@@ -13,8 +13,7 @@ import { loadTheme, play } from "./plymouth.mjs";
 import { startDesktop } from "./desktop.mjs";
 import { startGetApp } from "./get-app.mjs";
 import { startFrontApp } from "./front-app.mjs";
-import { forgetLastFrames, sizeHere, startLinuxEntry } from "./linux-entry.mjs";
-import { startLinuxAgent } from "./linux-agent.mjs";
+import { forgetLastFrames, startLinuxEntry } from "./linux-entry.mjs";
 import { startWallpaper } from "./wallpaper.mjs";
 import { startLogin } from "./login.mjs";
 import { holospace } from "./account.mjs";
@@ -327,28 +326,20 @@ function boot() {
   });
   const frontApp = startFrontApp({ layer: document.getElementById("front-app") });
   globalThis.hologramFrontApp = frontApp;
-  const linux = startLinuxEntry({ layer: document.getElementById("linux-entry"), size: sizeHere, onImage: () => marks() });
+  const linux = startLinuxEntry({ layer: document.getElementById("linux-entry"), onImage: () => marks() });
   globalThis.hologramLinuxEntry = linux;
-  // Which Linux: Alpine or Ubuntu, in the View menu, only where the app's machine is (linux-entry.mjs keeps the choice).
+  // Which Linux, in the View menu, only where the app's machine is (linux-entry.mjs keeps the choice).
   const updatesButton = document.getElementById("linux-updates-btn");
   const marks = () => {
     for (const b of document.querySelectorAll("[data-linux]")) b.setAttribute("aria-pressed", String(b.dataset.linux === linux.state.image));
-    if (updatesButton) updatesButton.firstElementChild.textContent = `Ubuntu updates: ${linux.updates ? "on" : "off"}`;
+    if (updatesButton) updatesButton.firstElementChild.textContent = `Linux updates: ${linux.updates ? "on" : "off"}`;
   };
-  // Ubuntu's yes to its update sites, given or taken back here (linux-entry.mjs); it counts from the app's next start.
+  // The yes to its update sites, given or taken back here (linux-entry.mjs); it counts from the app's next start.
   updatesButton?.addEventListener("click", () => { linux.updates = !linux.updates; marks(); });
-  for (const item of document.querySelectorAll("[data-linux-image]")) item.hidden = !globalThis.hologramMachine;
+  if (globalThis.hologramMachine) for (const item of document.querySelectorAll("[data-linux-image]")) item.hidden = !item.hidden; // in the app only: what is written hidden shows, what cannot work there yet hides
+  linux.held().then((ids) => { for (const item of document.querySelectorAll("[data-linux-held]")) item.hidden = !ids.includes(item.dataset.linuxHeld); }); // only to a person who has one
   for (const button of document.querySelectorAll("[data-linux]")) button.addEventListener("click", () => { document.getElementById("m-view")?.hidePopover?.(); linux.choose(button.dataset.linux).then(marks, marks); });
   marks();
-  // An outside agent and the Linux machine (linux-agent.mjs, linux-bridge.mjs): only in the app, only when the person
-  // asks in the View menu. The agent's modules come from their bundle, the kernels from the pinned release.
-  const agentButton = document.getElementById("linux-agent-btn");
-  agentButton?.addEventListener("click", () => document.getElementById("m-view")?.hidePopover?.());
-  globalThis.hologramLinuxAgent = startLinuxAgent({ card: document.getElementById("linux-agent"), button: agentButton, open: async () => {
-    if (!globalThis.hologramMachine) return null;
-    const [{ linuxBridge }, { openPinnedKernels }] = await Promise.all([import("./agent-page.bundle.mjs"), import("./api.mjs")]);
-    return linuxBridge({ kernels: await openPinnedKernels(), machine: globalThis.hologramMachine, screen: () => document.querySelector("#linux-entry canvas.linux-screen") });
-  } });
   const login = startLogin({
     openApp: (id) => windows.launch(id),
     onChange: (now) => {

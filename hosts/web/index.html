@@ -83,13 +83,13 @@
     <ul class="menu">
       <li><button type="button" data-do="about-computer"><b>About this computer</b></button></li>
       <li><button type="button" data-do="wallpaper"><b>Theme…</b></button></li>
-      <li><a href="boot-splash.html"><b>Boot animation…</b></a></li>
+      <li data-linux-image><a href="boot-splash.html"><b>Boot animation…</b></a></li>
       <li class="sep"></li>
       <li><button type="button" data-q><b>Ask Q</b><kbd>Ctrl Shift Space</kbd></button></li>
       <li class="sep"></li>
       <li><button type="button" data-do="lock"><b>Lock</b></button></li>
-      <li><button type="button" data-do="restart"><b>Restart</b></button></li>
-      <li><button type="button" data-do="shutdown"><b>Shut down</b></button></li>
+      <li data-linux-image><button type="button" data-do="restart"><b>Restart</b></button></li>
+      <li data-linux-image><button type="button" data-do="shutdown"><b>Shut down</b></button></li>
     </ul>
   </div>
 
@@ -109,15 +109,14 @@
 
   <div id="m-view" class="pop pop-menu" popover>
     <ul class="menu">
-      <li><button type="button" data-do="fullscreen" id="full-btn"><b>Full screen</b></button></li>
+      <li data-linux-image><button type="button" data-do="fullscreen" id="full-btn"><b>Full screen</b></button></li>
       <li><button type="button" data-do="wallpaper"><b>Theme…</b></button></li>
-      <li><a href="boot-splash.html"><b>Boot animation…</b></a></li>
+      <li data-linux-image><a href="boot-splash.html"><b>Boot animation…</b></a></li>
       <li><button type="button" data-win="desktop"><b>Show desktop</b></button></li>
-      <li class="sep" data-linux-image hidden></li>
-      <li data-linux-image hidden><button type="button" data-linux="alpine"><b>Linux: Alpine</b></button></li>
-      <li data-linux-image hidden><button type="button" data-linux="ubuntu"><b>Linux: Ubuntu</b></button></li>
-      <li data-linux-image hidden><button type="button" id="linux-updates-btn"><b>Ubuntu updates: off</b></button></li>
-      <li data-linux-image hidden><button type="button" id="linux-agent-btn"><b>Connect an agent to Linux…</b></button></li>
+      <li data-linux-image hidden><button type="button" data-linux="debian"><b>Linux: Debian</b></button></li>
+      <li data-linux-held="desktop" hidden><button type="button" data-linux="alpine"><b>Linux: your Alpine</b></button></li>
+      <li data-linux-held="ubuntu" hidden><button type="button" data-linux="ubuntu"><b>Linux: your Ubuntu</b></button></li>
+      <li data-linux-image hidden><button type="button" id="linux-updates-btn"><b>Linux updates: off</b></button></li>
     </ul>
   </div>
 
@@ -147,13 +146,13 @@
   <div id="me" class="pop pop-right" popover>
     <div class="me-head"><span class="avatar" id="me-big"></span><div><b id="me-name"></b><small id="me-kind"></small></div></div>
     <ul class="menu">
-      <li><button type="button" id="me-in" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>
+      <li data-linux-image><button type="button" id="me-in" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>
       <li><button type="button" id="me-add"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>
       <li><button type="button" id="me-kit"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>
       <li class="sep"></li>
       <li><button type="button" id="lock-btn"><b>Lock</b></button></li>
-      <li><button type="button" id="restart-btn"><b>Restart</b></button></li>
-      <li><button type="button" id="off-btn"><b>Shut down</b></button></li>
+      <li data-linux-image><button type="button" id="restart-btn"><b>Restart</b></button></li>
+      <li data-linux-image><button type="button" id="off-btn"><b>Shut down</b></button></li>
     </ul>
   </div>
 
@@ -297,7 +296,7 @@
           <li>Open source, Apache-2.0</li>
           <li>Community support</li>
         </ul>
-        <button type="button" class="btn solid" id="tier-free">Start free</button>
+        <button type="button" class="btn solid" id="tier-free" data-linux-image>Start free</button>
       </article>
       <article class="tier">
         <h3>Enterprise</h3>
@@ -326,7 +325,7 @@
       <p class="hero-line">Self-verifying agentic operating system in your browser.</p>
       <p class="who" id="who-name" hidden></p>
       <p class="lede" id="who-sub" hidden></p>
-      <div class="cta"><button class="btn solid" type="button" id="cta-login">Log in</button><a class="guest" id="cta-guest" href="./agents.html">Continue as guest</a></div>
+      <div class="cta"><button class="btn solid" type="button" id="cta-login" data-linux-image>Log in</button><a class="guest" id="cta-guest" href="./agents.html">Continue as guest</a></div>
     </div>
     <p class="copyright">Hologram Technologies © 2026</p>
   </main>

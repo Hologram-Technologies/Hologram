@@ -295,6 +295,22 @@ pub fn disk_folder(machines: &Path, name: &str) -> PathBuf {
 /// The one sentence the person sees when their machines can't be read: nothing was changed, so trying again is safe.
 const KEPT: &str = "Your Linux files could not be opened. Nothing was changed.";
 
+/// What this PC has right now, for the room rule: threads; memory free, memory Windows can still promise, and memory in
+/// all, in MiB. 0 is "not read". Facts only: what follows from them is the printed rule's to say.
+fn room() -> [u64; 4] {
+    let threads = std::thread::available_parallelism().map_or(0, |n| n.get() as u64);
+    #[cfg(not(windows))]
+    return [threads, 0, 0, 0];
+    #[cfg(windows)]
+    {
+        use windows::Win32::System::SystemInformation::{GlobalMemoryStatusEx, MEMORYSTATUSEX};
+        let mut m = MEMORYSTATUSEX { dwLength: size_of::<MEMORYSTATUSEX>() as u32, ..Default::default() };
+        // SAFETY: Windows fills in a record of this function's own; a call that fails leaves zeros.
+        let _ = unsafe { GlobalMemoryStatusEx(&mut m) };
+        [threads, m.ullAvailPhys >> 20, m.ullAvailPageFile >> 20, m.ullTotalPhys >> 20]
+    }
+}
+
 /// The records kept at `path`: none when there is no list yet. A list that is there but can't be read is refused and
 /// left exactly as it is: read as empty, the next save would write over the person's machines and their sleeps.
 fn read_records(path: &Path) -> Result<HashMap<String, Record>, Failure> {
@@ -345,7 +361,7 @@ fn record_for(records: &mut HashMap<String, Record>, id: &str, asked: Option<&st
     }
     if record.base.is_empty() {
         records.remove(id);
-        return Err(fail("machine.call", format!("machine {id} has no base: name its base κ")));
+        return Err(fail("machine.call", "there is no such Linux on it. Choose Debian in the View menu."));
     }
     Ok(record.clone())
 }
@@ -377,6 +393,10 @@ fn number(body: &Value, key: &str) -> Option<u64> {
 }
 
 fn id_of(body: &Value) -> Result<String, Failure> {
+    // No caller chooses a size: the room rule does. One that asks is told, not ignored.
+    if body.get("memory").or(body.get("vcpus")).is_some() {
+        return Err(fail("machine.call", "a size was asked for, but Hologram chooses it. Ask again without a size."));
+    }
     match text(body, "id") {
         Some(id) if !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') => Ok(id.to_string()),
         _ => Err(fail("machine.call", "a machine is named by an id of letters, digits, - and _")),
@@ -429,16 +449,22 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
         (Some(w), Some(h)) => Some((w as u32, h as u32)),
         _ => None,
     };
+    // The least memory Linux needs, and the most processors and memory it was tried with. Disk is not asked here.
+    let [threads, free, promise, total] = room();
+    let ask = |rule: fn(u64, u64, u64, u64, u64, u64, u64, u64, u64) -> u64| rule(threads, free, promise, total, 2048, 4, 2048, 0, 0);
+    if ask(hologram_hv_policy::hv_device_says::run) > 1 {
+        return Err(fail("machine.call", format!("there is not enough memory for it. This computer has {total} MB, and {} MB are available now.", free.min(promise))));
+    }
     let made = engine::Handle::new(Settings {
         store: dir.join("store"),
         scratch: app.path().app_cache_dir().map(|d| d.join("machines")).unwrap_or_else(|_| std::env::temp_dir()),
         disk_dir: disk_folder(&dir, &name),
         last_sleep: record.snapshot.clone(),
-        base: opened,
+        base: (opened, dir.join("image").join(record.base.trim_start_matches("blake3:").replace(['/', '\\', '.', ':'], "-")).join("disk.img")), // one folder's name, never a path
         snapshot,
         from_disk,
-        memory_mib: number(body, "memory").unwrap_or(2048),
-        vcpus: number(body, "vcpus").unwrap_or(4) as u32,
+        memory_mib: ask(hologram_hv_policy::hv_device_memory::run),
+        vcpus: ask(hologram_hv_policy::hv_device_processors::run) as u32,
         display: size,
         allow: body.get("allow").and_then(Value::as_array).map(|a| a.iter().filter_map(|v| v.as_str().map(str::to_string)).collect()).unwrap_or_default(),
     })?;
@@ -524,7 +550,7 @@ pub async fn machine_list<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, b
 }
 
 /// The published Linux image made ready once (src/machine_base.rs): `body.manifest` is the release's
-/// machine/native-base.json. Refused before any byte is fetched where this computer has no hypervisor to run it.
+/// machine/debian-base.json. Refused before any byte is fetched where this computer has no hypervisor to run it.
 #[tauri::command]
 pub async fn machine_prepare<R: Runtime>(app: AppHandle<R>, _webview: Webview<R>, body: Value) -> Done {
     if !engine::available() {
@@ -787,7 +813,7 @@ pub struct Settings {
     pub disk_dir: PathBuf,
     /// The machine's last sleep: a disk folder with no save yet opens as that sleep left the disk.
     pub last_sleep: Option<String>,
-    pub base: String,
+    pub base: (String, PathBuf),
     pub snapshot: Option<String>,
     /// The sentence for a start from the disk although it had slept (`wake_from`); 0 for none.
     pub from_disk: u64,
@@ -860,7 +886,7 @@ mod engine {
         let mut bytes = [0u8; 32];
         getrandom::fill(&mut bytes).map_err(|e| fail("machine.failed", format!("no random source: {e}")))?;
         let digest = *blake3::hash(&bytes).as_bytes();
-        let pack = hologram_hv::pack::PackStore::open(store).map_err(|e| fail("machine.failed", format!("{}: {e}", store.display())))?;
+        let pack = hologram_hv::pack::PackStore::shared(store).map_err(|e| fail("machine.failed", format!("{}: {e}", store.display())))?;
         pack.put_hashed(&digest, &bytes).map_err(|e| fail("machine.failed", format!("birth object: {e:?}")))?;
         Ok(format!("blake3:{}", blake3::Hash::from(digest).to_hex()))
     }
@@ -882,7 +908,7 @@ mod engine {
             if !available() {
                 return Err(told(super::ABSENT, NO_MACHINE, ABSENT));
             }
-            let base = hv::load_base(&s.store, &label(&s.base)?).map_err(|e| told((e.code(), e.number()), NO_MACHINE, e.to_string()))?;
+            let base = hologram_hv::machine::Base { disk_path: s.base.1, ..hv::load_base(&s.store, &label(&s.base.0)?).map_err(|e| told((e.code(), e.number()), NO_MACHINE, e.to_string()))? };
             // The image is this machine's own: its disk folder carries its name, and another base makes a new record, with
             // a new name and so a new folder (`rebase`).
             let cfg = Config { mem_mib: s.memory_mib, vcpus: s.vcpus, store: s.store, scratch: s.scratch, disk_dir: Some(s.disk_dir), last_sleep: s.last_sleep.as_deref().map(label).transpose()?, image: Some(base.disk), display: s.display, allow: s.allow, ..Config::default() };
@@ -1319,6 +1345,9 @@ mod tests {
     #[test]
     fn ids_are_plain_names() {
         assert!(id_of(&json!({ "id": "debian-1" })).is_ok());
+        for sized in [json!({ "id": "debian", "memory": 8192 }), json!({ "id": "debian", "vcpus": 8 })] {
+            assert!(id_of(&sized).unwrap_err().message.starts_with("a size was asked for"), "a size is refused in words, never ignored");
+        }
         for bad in [json!({}), json!({ "id": "" }), json!({ "id": "../x" }), json!({ "id": "a b" })] {
             assert_eq!(id_of(&bad).unwrap_err().code, "machine.call");
         }

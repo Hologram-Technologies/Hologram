@@ -204,7 +204,7 @@ body.signing .login > :not(.slot) { visibility: hidden; }
 .login-links { flex-wrap: wrap; row-gap: 10px; }
 
 /* Windows: each app in its own, over the desktop, under the top bar's menus. */
-#windows { position: fixed; inset: 0; z-index: 2; pointer-events: none; }
+#windows { position: fixed; inset: 0; z-index: 6; pointer-events: none; }
 .win { position: absolute; pointer-events: auto; display: flex; flex-direction: column; min-width: 360px; min-height: 260px; border-radius: 12px; overflow: hidden; background: #0b0b0c; border: 1px solid rgba(255, 255, 255, 0.12); box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.6), 0 30px 80px -20px rgba(0, 0, 0, 0.85), 0 12px 30px -12px rgba(0, 0, 0, 0.6); animation: win-in 0.22s var(--ease); }
 .win.active { border-color: rgba(255, 255, 255, 0.2); }
 .win.max { border-radius: 10px; }
