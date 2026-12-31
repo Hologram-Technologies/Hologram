@@ -1,0 +1,100 @@
+\begin{lexlean}{Octets}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: byteSame,
+  parameters: [left : Bytes, right : Bytes, at : Nat],
+  result: Bool,
+  body: (match (prim index left at : (Option UInt8))
+    | Option.none => false
+    | Option.some x => (match (prim index right at : (Option UInt8))
+      | Option.none => false
+      | Option.some y => (prim equal x y : Bool))),
+  executable: true
+}
+
+definition{
+  name: place,
+  parameters: [fuel : Nat, letters : Bytes, byte : UInt8, at : Nat],
+  result: (Option Nat),
+  body: (match fuel
+    | Nat.zero => (ctor Option.none [Nat])
+    | Nat.succ rest => (match (prim index letters at : (Option UInt8))
+      | Option.none => (ctor Option.none [Nat])
+      | Option.some other => (if (prim equal byte other : Bool) then (ctor Option.some [Nat] at) else (place rest letters byte (at + 1))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: among,
+  parameters: [letters : Bytes, byte : UInt8],
+  result: Bool,
+  body: (match (place (prim length letters : Nat) letters byte 0)
+    | Option.none => false
+    | Option.some at => true),
+  executable: true
+}
+
+definition{
+  name: sliceOr,
+  parameters: [subject : Bytes, start : Nat, count : Nat],
+  result: Bytes,
+  body: (match (prim slice subject start count : (Option Bytes))
+    | Option.some piece => piece
+    | Option.none => 0x),
+  executable: true
+}
+
+definition{
+  name: sameFrom,
+  parameters: [fuel : Nat, left : Bytes, right : Bytes, at : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (if (byteSame left right at) then (sameFrom rest left right (at + 1)) else false)),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: same,
+  parameters: [left : Bytes, right : Bytes],
+  result: Bool,
+  body: (if ((prim length left : Nat) =? (prim length right : Nat)) then (sameFrom (prim length left : Nat) left right 0) else false),
+  executable: true
+}
+
+definition{
+  name: startsWith,
+  parameters: [subject : Bytes, head : Bytes],
+  result: Bool,
+  body: (match (prim slice subject 0 (prim length head : Nat) : (Option Bytes))
+    | Option.none => false
+    | Option.some found => (same found head)),
+  executable: true
+}
+
+definition{
+  name: slashesFrom,
+  parameters: [fuel : Nat, subject : Bytes, at : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => at
+    | Nat.succ rest => (if (startsWith (sliceOr subject at 1) 0x2f) then (slashesFrom rest subject (at + 1)) else at)),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: slashes,
+  parameters: [subject : Bytes],
+  result: Nat,
+  body: (slashesFrom (prim length subject : Nat) subject 0),
+  executable: true
+}
+\end{semanticmodule}
+\end{lexlean}

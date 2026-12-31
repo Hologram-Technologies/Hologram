@@ -24,9 +24,11 @@ use serde_json::{json, Value};
 use sha2::{Digest, Sha256};
 
 use crate::browser::{fail, Failure};
+use crate::text_model;
 use crate::machine::{told, FOLDER, IMAGE, NETWORK, NO_MACHINE};
 
 /// Where the published files may come from: this repository's releases.
+#[cfg(test)]
 pub const RELEASES: &str = "https://github.com/Hologram-Technologies/Hologram/releases/download/";
 /// The most the boot tar may be (it is about 15 MB), the packed disk (a release asset is at most 2 GiB) and the disk.
 const BOOT_MOST: u64 = 64 << 20;
@@ -64,11 +66,11 @@ fn refused(message: impl Into<String>) -> Failure {
 
 /// A κ as hologram-hv names one: `blake3:` and 64 lowercase hex digits.
 pub fn is_kappa(s: &str) -> bool {
-    s.strip_prefix("blake3:").is_some_and(|h| h.len() == 64 && h.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+    text_model::kappa(s).accepted()
 }
 
 fn is_sha256(s: &str) -> bool {
-    s.len() == 64 && s.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b))
+    text_model::hash(s).accepted()
 }
 
 /// A path inside the boot tar: relative, with no `..`.
@@ -79,7 +81,7 @@ fn inside(s: &str) -> Option<PathBuf> {
 
 fn file_of(v: &Value, what: &str, most: u64) -> Result<Asset, Failure> {
     let url = v.get("url").and_then(Value::as_str).ok_or_else(|| refused(format!("files.{what} has no url")))?;
-    if !url.starts_with(RELEASES) || url.contains("..") || url.contains('?') || url.contains('#') {
+    if !text_model::asset(url).accepted() {
         return Err(refused(format!("files.{what} is not a release asset of Hologram's repository: {url}")));
     }
     let bytes = v.get("bytes").and_then(Value::as_u64).filter(|n| *n > 0 && *n <= most).ok_or_else(|| refused(format!("files.{what} names no size up to {most} bytes")))?;

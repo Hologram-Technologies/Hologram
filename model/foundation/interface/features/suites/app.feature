@@ -45,3 +45,10 @@ Feature: app
     When prism-code check has Lean's kernel prove the three theorems of each of SurfaceHoldAnswers, SurfaceCarryAnswers and SurfaceLookAnswers
     Then each list is the rule's answer to every question, and each rule keeps every number to the last one listed before it answers
     And the shell's test surface-rules holds the names and digits of surface.mjs to the model, and asks the page every question
+
+  @UI-06 @build
+  Scenario: The desktop app's text rules are one model: which page a hologram: link opens, which file of the release an address names and its content type, and which names are a κ, a SHA-256, a machine's or a release file's address; an outside address, a step up, a malformed escape or a malformed name is refused
+    Given the model in app/src/AppText.lex.tex and the four modules it imports
+    When prism-code check has Lean's kernel prove their 42 theorems
+    Then a link to an outside address opens nothing, and an address that steps up or holds a malformed escape names no file
+    And the desktop core (desktop-tauri) decides with this model as LexLean's certified Rust, never a copy of it

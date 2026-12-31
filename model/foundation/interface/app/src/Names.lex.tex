@@ -1,0 +1,221 @@
+\begin{lexlean}{Names}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Octets}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: smallHex,
+  parameters: [byte : UInt8],
+  result: Bool,
+  body: (Octets::among 0x30313233343536373839616263646566 byte),
+  executable: true
+}
+
+definition{
+  name: idLetter,
+  parameters: [byte : UInt8],
+  result: Bool,
+  body: (Octets::among 0x303132333435363738394142434445464748494a4b4c4d4e4f505152535455565758595a6162636465666768696a6b6c6d6e6f707172737475767778797a2d5f byte),
+  executable: true
+}
+
+definition{
+  name: hexFrom,
+  parameters: [fuel : Nat, subject : Bytes, at : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (prim index subject at : (Option UInt8))
+      | Option.none => true
+      | Option.some byte => (if (smallHex byte) then (hexFrom rest subject (at + 1)) else false))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: lettersFrom,
+  parameters: [fuel : Nat, subject : Bytes, at : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (match (prim index subject at : (Option UInt8))
+      | Option.none => true
+      | Option.some byte => (if (idLetter byte) then (lettersFrom rest subject (at + 1)) else false))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: hash,
+  parameters: [text : Bytes],
+  result: Bool,
+  body: (let size : Nat := (prim length text : Nat); (if (size =? 64) then (hexFrom size text 0) else false)),
+  executable: true
+}
+
+definition{
+  name: kappa,
+  parameters: [text : Bytes],
+  result: Bool,
+  body: (let size : Nat := (prim length text : Nat); (if (Octets::startsWith text 0x626c616b65333a) then (hash (Octets::sliceOr text 7 (prim subtract size 7 : Nat))) else false)),
+  executable: true
+}
+
+definition{
+  name: machine,
+  parameters: [text : Bytes],
+  result: Bool,
+  body: (let size : Nat := (prim length text : Nat); (if ((1 <=? size) && (size <=? 64)) then (lettersFrom size text 0) else false)),
+  executable: true
+}
+
+definition{
+  name: closedFrom,
+  parameters: [fuel : Nat, subject : Bytes, at : Nat],
+  result: Bool,
+  body: (match fuel
+    | Nat.zero => true
+    | Nat.succ rest => (let piece : Bytes := (Octets::sliceOr subject at 1); (if ((Octets::same piece 0x3f) || ((Octets::same piece 0x23) || (Octets::same (Octets::sliceOr subject at 2) 0x2e2e))) then false else (closedFrom rest subject (at + 1))))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: asset,
+  parameters: [address : Bytes],
+  result: Bool,
+  body: (if (Octets::startsWith address 0x68747470733a2f2f6769746875622e636f6d2f486f6c6f6772616d2d546563686e6f6c6f676965732f486f6c6f6772616d2f72656c65617365732f646f776e6c6f61642f) then (closedFrom (prim length address : Nat) address 0) else false),
+  executable: true
+}
+
+theorem{
+  name: a_blake3_name_is_read,
+  parameters: [],
+  statement: ((kappa 0x626c616b65333a30313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: capital_hex_is_no_name,
+  parameters: [],
+  statement: ((kappa 0x626c616b65333a30313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646546) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_short_name_is_refused,
+  parameters: [],
+  statement: ((kappa 0x626c616b65333a303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566303132333435363738396162636465) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_long_name_is_refused,
+  parameters: [],
+  statement: ((kappa 0x626c616b65333a3031323334353637383961626364656630313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: another_hash_s_name_is_refused,
+  parameters: [],
+  statement: ((kappa 0x7368613235363a30313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_bare_hash_is_read,
+  parameters: [],
+  statement: ((hash 0x30313233343536373839616263646566303132333435363738396162636465663031323334353637383961626364656630313233343536373839616263646566) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_plain_machine_name_is_read,
+  parameters: [],
+  statement: ((machine 0x686f6d652d315f41) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_empty_machine_name_is_refused,
+  parameters: [],
+  statement: ((machine 0x) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: sixty_four_letters_are_read,
+  parameters: [],
+  statement: ((machine 0x61616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: sixty_five_letters_are_refused,
+  parameters: [],
+  statement: ((machine 0x6161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161616161) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_path_is_no_machine_name,
+  parameters: [],
+  statement: ((machine 0x2e2e2f78) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: hologram_s_own_release_is_an_asset,
+  parameters: [],
+  statement: ((asset 0x68747470733a2f2f6769746875622e636f6d2f486f6c6f6772616d2d546563686e6f6c6f676965732f486f6c6f6772616d2f72656c65617365732f646f776e6c6f61642f76312f626f6f742e746172) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: another_site_is_no_asset,
+  parameters: [],
+  statement: ((asset 0x68747470733a2f2f6576696c2e6578616d706c652f626f6f742e746172) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_step_up_is_no_asset,
+  parameters: [],
+  statement: ((asset 0x68747470733a2f2f6769746875622e636f6d2f486f6c6f6772616d2d546563686e6f6c6f676965732f486f6c6f6772616d2f72656c65617365732f646f776e6c6f61642f2e2e2f78) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_question_is_no_asset,
+  parameters: [],
+  statement: ((asset 0x68747470733a2f2f6769746875622e636f6d2f486f6c6f6772616d2d546563686e6f6c6f676965732f486f6c6f6772616d2f72656c65617365732f646f776e6c6f61642f783f79) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_place_is_no_asset,
+  parameters: [],
+  statement: ((asset 0x68747470733a2f2f6769746875622e636f6d2f486f6c6f6772616d2d546563686e6f6c6f676965732f486f6c6f6772616d2f72656c65617365732f646f776e6c6f61642f782379) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
