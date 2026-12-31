@@ -1,6 +1,6 @@
 Feature: kappa-kernel
 
-  The order in which one request passes the parts of the kernel, and how it always ends in a record.
+  The order in which one request passes the parts of the kernel, and how its end is reached only from a written record.
   It stands beside Accounts.Route, which still passes requests on. Limits:
   - "Exactly one record" is about the order of stages. That the host writes it, and writes it once, is the host's.
   - The record's name for an unknown stop is KN-56's kindName; the record's shape is not designed yet.
@@ -10,7 +10,7 @@ Feature: kappa-kernel
   - While stage 8 runs a machine has no bound here; a time limit would be a separate rule.
 
   @KN-57 @build
-  Scenario: A request passes every stage in order, and every path ends in a record
+  Scenario: A request passes every stage in order, and its end is reached only from a written record
     Given the model in app/src/Kappa/
     When prism-code check has Lean's kernel prove Kappa.Kernel.KN_57_no_stage_is_skipped
     And prism-code check has Lean's kernel prove Kappa.Kernel.KN_57_stages_3_to_8_need_a_granted_right
