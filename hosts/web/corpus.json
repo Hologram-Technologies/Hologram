@@ -1,4 +1,4 @@
 {
- "index": { "sha256": "fbe629db1fa179fd09f095bb2eb3c4731db15a9a6dd01060ed60d28d00d634a4", "path": "fbe629db1fa179fd09f095bb2eb3c4731db15a9a6dd01060ed60d28d00d634a4.json" },
- "sources": ["corpus/", "https://registry.uor.foundation/index/"]
+ "index": { "sha256": "47afce8025be6fc289477f45a892a0be23aaf901fb594797009ae2e43b927c79", "path": "47afce8025be6fc289477f45a892a0be23aaf901fb594797009ae2e43b927c79.json" },
+ "sources": ["corpus/", "https://registry.uor.foundation/index/", "https://github.com/Hologram-Technologies/Hologram/releases/download/corpus-index-47afce80/"]
 }
