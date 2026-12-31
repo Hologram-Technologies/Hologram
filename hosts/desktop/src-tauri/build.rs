@@ -15,6 +15,7 @@ fn main() {
     let print = |name| text_model::print(name).text().expect("the model prints it");
     let out = std::path::PathBuf::from(std::env::var("OUT_DIR").expect("cargo's folder"));
     std::fs::write(out.join("handler.rs"), print("handler")).expect("the handler's list, for src/lib.rs");
+    std::fs::write(out.join("calls.rs"), print("calls")).expect("the outside calls, for src/lib.rs");
     let commands = print("commands").leak().lines().collect::<Vec<_>>().leak();
     tauri_build::try_build(tauri_build::Attributes::new().app_manifest(tauri_build::AppManifest::new().commands(commands))).expect("the core's commands");
 }

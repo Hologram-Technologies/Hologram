@@ -19,7 +19,7 @@
 // Q's hands: on Windows, WebView2's own DevTools protocol (src/cdp.rs), as Electron's are Chromium's: the engine's
 // accessibility tree, and trusted input. On macOS and Linux, whose system webviews have no such protocol, the page agent
 // (src/browser_agent.js) run in the tab: the same snapshot read from the DOM, and DOM events. Both answer alike.
-use crate::Home;
+use crate::{calls, Home};
 use crate::browser_model::{browser_judge, Answer, BrowserRequest, Host, Kind, Scheme, Taint, Who};
 use serde_json::{json, Value};
 use std::collections::HashMap;
@@ -64,10 +64,7 @@ pub struct Tabs {
 // ---- the labels, the host's one unproved step -------------------------------------------------------------------------
 
 pub fn scheme_of(url: &Url) -> Scheme {
-    match url.scheme() {
-        "http" | "https" => Scheme::Web,
-        _ => Scheme::Other,
-    }
+    if crate::text_model::web(url.scheme()).accepted() { Scheme::Web } else { Scheme::Other }
 }
 
 fn who_of(who: Option<&str>) -> Who {
@@ -115,7 +112,7 @@ fn tab<R: Runtime>(app: &AppHandle<R>, tabs: &Tabs, id: &str) -> Result<Webview<
 /// Tells Hologram's page one thing about a tab, as Electron's `browser:event` does.
 fn tell<R: Runtime>(app: &AppHandle<R>, body: Value) {
     if let Some(main) = app.get_webview("main") {
-        let _ = main.eval(format!("window.__hologramBrowserHeard?.({body})"));
+        calls::run(&main, &format!("window.__hologramBrowserHeard?.({body})"));
     }
 }
 
@@ -189,7 +186,7 @@ fn make<R: Runtime>(app: &AppHandle<R>, tabs: &Tabs, id: &str, url: Url) -> Resu
         }
     }
     let webview = window.add_child(builder, LogicalPosition::new(0.0, 0.0), LogicalSize::new(1.0, 1.0)).map_err(|e| fail("browser.tab", e.to_string()))?;
-    let _ = webview.hide();
+    calls::hide(&webview);
     tabs.labels.lock().unwrap().insert(id.to_string(), label);
     Ok(webview)
 }
@@ -205,7 +202,7 @@ fn go<R: Runtime>(app: &AppHandle<R>, tabs: &Tabs, body: &Value, who: Who, grant
         _ => return Err(fail("browser.refuse", format!("{url}: not opened"))),
     }
     match tab(app, tabs, &id) {
-        Ok(webview) => webview.navigate(url.clone()).map_err(|e| fail("browser.tab", e.to_string()))?,
+        Ok(webview) => calls::go_to(&webview, &url)?,
         Err(_) => {
             make(app, tabs, &id, url.clone())?;
         }
@@ -249,14 +246,13 @@ pub async fn browser_show<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
     for (other, label) in tabs.labels.lock().unwrap().iter() {
         if *other != id {
             if let Some(v) = app.get_webview(label) {
-                let _ = v.hide();
+                calls::hide(&v);
             }
         }
     }
     let _ = shown.set_position(LogicalPosition::new(n("x"), n("y")));
     let _ = shown.set_size(LogicalSize::new(n("width").max(1.0), n("height").max(1.0)));
-    shown.show().map_err(|e| fail("browser.tab", e.to_string()))?;
-    Ok(Value::Bool(true))
+    calls::reveal(&shown).map(|()| Value::Bool(true))
 }
 
 #[tauri::command]
@@ -267,7 +263,7 @@ pub async fn browser_hide<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
     for (id, label) in tabs.labels.lock().unwrap().iter() {
         if only.as_deref().is_none_or(|o| o == id) {
             if let Some(v) = app.get_webview(label) {
-                let _ = v.hide();
+                calls::hide(&v);
             }
         }
     }
@@ -277,22 +273,21 @@ pub async fn browser_hide<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
 #[tauri::command]
 pub async fn browser_back<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
     guarded!(webview, app);
-    let _ = tab(&app, &app.state::<Tabs>(), &id_of(&body)?)?.eval("history.back()");
+    calls::run(&tab(&app, &app.state::<Tabs>(), &id_of(&body)?)?, "history.back()");
     Ok(Value::Bool(true))
 }
 
 #[tauri::command]
 pub async fn browser_forward<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
     guarded!(webview, app);
-    let _ = tab(&app, &app.state::<Tabs>(), &id_of(&body)?)?.eval("history.forward()");
+    calls::run(&tab(&app, &app.state::<Tabs>(), &id_of(&body)?)?, "history.forward()");
     Ok(Value::Bool(true))
 }
 
 #[tauri::command]
 pub async fn browser_reload<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, body: Value) -> Done {
     guarded!(webview, app);
-    tab(&app, &app.state::<Tabs>(), &id_of(&body)?)?.reload().map_err(|e| fail("browser.tab", e.to_string()))?;
-    Ok(Value::Bool(true))
+    calls::reload(&tab(&app, &app.state::<Tabs>(), &id_of(&body)?)?).map(|()| Value::Bool(true))
 }
 
 #[tauri::command]
@@ -301,7 +296,7 @@ pub async fn browser_close<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, b
     let tabs = app.state::<Tabs>();
     let id = id_of(&body)?;
     if let Ok(v) = tab(&app, &tabs, &id) {
-        let _ = v.close();
+        calls::close(&v);
     }
     tabs.labels.lock().unwrap().remove(&id);
     tabs.refs.lock().unwrap().remove(&id);

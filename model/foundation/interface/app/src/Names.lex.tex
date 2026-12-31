@@ -90,6 +90,14 @@ definition{
   executable: true
 }
 
+definition{
+  name: web,
+  parameters: [scheme : Bytes],
+  result: Bool,
+  body: ((Octets::same scheme 0x68747470) || (Octets::same scheme 0x6874747073)),
+  executable: true
+}
+
 theorem{
   name: a_blake3_name_is_read,
   parameters: [],
@@ -214,6 +222,30 @@ theorem{
   name: a_place_is_no_asset,
   parameters: [],
   statement: ((asset 0x68747470733a2f2f6769746875622e636f6d2f486f6c6f6772616d2d546563686e6f6c6f676965732f486f6c6f6772616d2f72656c65617365732f646f776e6c6f61642f782379) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: both_web_schemes_are_web,
+  parameters: [],
+  statement: (((web 0x68747470) && (web 0x6874747073)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_file_is_not_the_web,
+  parameters: [],
+  statement: ((web 0x66696c65) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_script_is_not_the_web,
+  parameters: [],
+  statement: ((web 0x6a617661736372697074) = false),
   proof: reflexivity{},
   axioms: []
 }
