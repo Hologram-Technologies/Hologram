@@ -155,11 +155,12 @@
     "size",
     "attach",
     "cores",
-    "container"
+    "container",
+    "allot"
    ],
-   "blake3": "blake3:00f3627dcfa0201fa58a01f5d768d3008895d20e2d8ca0e1fe690fba552780c9",
-   "sha256": "sha256:b263ed97d98f712cdc02bc3fac509d3f50a8b0b0656de12423f3529009d18668",
-   "vectors": 185,
+   "blake3": "blake3:57a58ecdcfe7e72b6f63b1a4b08e5472a141ac5445fb3cfc1dc2692b1cc10eca",
+   "sha256": "sha256:86ac5f77706e3c0982593b8dad85559b385588bbbc1a42c0977b302e4b86a06c",
+   "vectors": 203,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
   {
