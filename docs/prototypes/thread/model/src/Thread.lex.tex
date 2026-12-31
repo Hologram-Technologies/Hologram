@@ -1,0 +1,372 @@
+\begin{lexlean}{Thread}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: added,
+  parameters: [],
+  result: Nat,
+  body: 20,
+  axioms: []
+}
+
+definition{
+  name: stateMoved,
+  parameters: [],
+  result: Nat,
+  body: 21,
+  axioms: []
+}
+
+definition{
+  name: answeredAgain,
+  parameters: [],
+  result: Nat,
+  body: 22,
+  axioms: []
+}
+
+definition{
+  name: wrongName,
+  parameters: [],
+  result: Nat,
+  body: 23,
+  axioms: []
+}
+
+definition{
+  name: twoBefore,
+  parameters: [],
+  result: Nat,
+  body: 24,
+  axioms: []
+}
+
+definition{
+  name: noSuchStep,
+  parameters: [],
+  result: Nat,
+  body: 25,
+  axioms: []
+}
+
+definition{
+  name: absent,
+  parameters: [],
+  result: Nat,
+  body: 30,
+  axioms: []
+}
+
+definition{
+  name: shownDropped,
+  parameters: [],
+  result: Nat,
+  body: 31,
+  axioms: []
+}
+
+definition{
+  name: shownWhole,
+  parameters: [],
+  result: Nat,
+  body: 32,
+  axioms: []
+}
+
+definition{
+  name: step,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  result: Nat,
+  body: (if (1 <? before) then (twoBefore) else (if (0 <? seen) then (answeredAgain) else (if (named =? asked) then (if (follows =? latest) then (added) else (stateMoved)) else (wrongName)))),
+  axioms: []
+}
+
+definition{
+  name: isAdded,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  result: Bool,
+  body: ((step before follows latest seen named asked) =? (added)),
+  axioms: []
+}
+
+definition{
+  name: rewind,
+  parameters: [count : Nat, target : Nat],
+  result: Nat,
+  body: (if (count <? target) then (noSuchStep) else (added)),
+  axioms: []
+}
+
+definition{
+  name: latestAfterRewind,
+  parameters: [count : Nat, latest : Nat, target : Nat],
+  result: Nat,
+  body: (if (count <? target) then latest else target),
+  axioms: []
+}
+
+definition{
+  name: countAfterRewind,
+  parameters: [count : Nat, target : Nat],
+  result: Nat,
+  body: count,
+  axioms: []
+}
+
+definition{
+  name: listAfterRewind,
+  parameters: [listAtTarget : Nat, listAtLatest : Nat],
+  result: Nat,
+  body: listAtTarget,
+  axioms: []
+}
+
+definition{
+  name: view,
+  parameters: [nameHeld : Nat, bodyHeld : Nat, named : Nat, asked : Nat],
+  result: Nat,
+  body: (if (nameHeld =? 0) then (absent) else (if (bodyHeld =? 0) then (shownDropped) else (if (named =? asked) then (shownWhole) else (wrongName)))),
+  axioms: []
+}
+
+definition{
+  name: breaksAStepNamesOneStepBefore,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  result: Bool,
+  body: ((1 <? before) && (isAdded before follows latest seen named asked)),
+  axioms: []
+}
+
+theorem{
+  name: aStepNamesOneStepBefore,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  statement: ((breaksAStepNamesOneStepBefore before follows latest seen named asked) = false),
+  proof: linear_arithmetic{definitions: [added, answeredAgain, breaksAStepNamesOneStepBefore, isAdded, stateMoved, step, twoBefore, wrongName]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAStepFollowsTheLatest,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  result: Bool,
+  body: ((not (follows =? latest)) && (isAdded before follows latest seen named asked)),
+  axioms: []
+}
+
+theorem{
+  name: aStepFollowsTheLatest,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  statement: ((breaksAStepFollowsTheLatest before follows latest seen named asked) = false),
+  proof: linear_arithmetic{definitions: [added, answeredAgain, breaksAStepFollowsTheLatest, isAdded, stateMoved, step, twoBefore, wrongName]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksACommandIsDoneOnce,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  result: Bool,
+  body: ((0 <? seen) && (isAdded before follows latest seen named asked)),
+  axioms: []
+}
+
+theorem{
+  name: aCommandIsDoneOnce,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  statement: ((breaksACommandIsDoneOnce before follows latest seen named asked) = false),
+  proof: linear_arithmetic{definitions: [added, answeredAgain, breaksACommandIsDoneOnce, isAdded, stateMoved, step, twoBefore, wrongName]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOnlyARightlyNamedStepIsAdded,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  result: Bool,
+  body: ((not (named =? asked)) && (isAdded before follows latest seen named asked)),
+  axioms: []
+}
+
+theorem{
+  name: onlyARightlyNamedStepIsAdded,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  statement: ((breaksOnlyARightlyNamedStepIsAdded before follows latest seen named asked) = false),
+  proof: linear_arithmetic{definitions: [added, answeredAgain, breaksOnlyARightlyNamedStepIsAdded, isAdded, stateMoved, step, twoBefore, wrongName]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAGoodStepIsNeverHeldBack,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  result: Bool,
+  body: ((((before <? 2) && (seen =? 0)) && ((named =? asked) && (follows =? latest))) && (not (isAdded before follows latest seen named asked))),
+  axioms: []
+}
+
+theorem{
+  name: aGoodStepIsNeverHeldBack,
+  parameters: [before : Nat, follows : Nat, latest : Nat, seen : Nat, named : Nat, asked : Nat],
+  statement: ((breaksAGoodStepIsNeverHeldBack before follows latest seen named asked) = false),
+  proof: linear_arithmetic{definitions: [added, answeredAgain, breaksAGoodStepIsNeverHeldBack, isAdded, stateMoved, step, twoBefore, wrongName]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aRewindRemovesNoStep,
+  parameters: [count : Nat, target : Nat],
+  statement: ((countAfterRewind count target) = count),
+  proof: simplify{
+    definitions: [countAfterRewind]
+  },
+  axioms: []
+}
+
+definition{
+  name: breaksARewindPointsAtItsTarget,
+  parameters: [count : Nat, latest : Nat, target : Nat],
+  result: Bool,
+  body: ((not (count <? target)) && (not ((latestAfterRewind count latest target) =? target))),
+  axioms: []
+}
+
+theorem{
+  name: aRewindPointsAtItsTarget,
+  parameters: [count : Nat, latest : Nat, target : Nat],
+  statement: ((breaksARewindPointsAtItsTarget count latest target) = false),
+  proof: linear_arithmetic{definitions: [breaksARewindPointsAtItsTarget, latestAfterRewind]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksARewindToNoStepChangesNothing,
+  parameters: [count : Nat, latest : Nat, target : Nat],
+  result: Bool,
+  body: ((count <? target) && (not ((latestAfterRewind count latest target) =? latest))),
+  axioms: []
+}
+
+theorem{
+  name: aRewindToNoStepChangesNothing,
+  parameters: [count : Nat, latest : Nat, target : Nat],
+  statement: ((breaksARewindToNoStepChangesNothing count latest target) = false),
+  proof: linear_arithmetic{definitions: [breaksARewindToNoStepChangesNothing, latestAfterRewind]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: aRewindGivesTheTargetsList,
+  parameters: [listAtTarget : Nat, listAtLatest : Nat],
+  statement: ((listAfterRewind listAtTarget listAtLatest) = listAtTarget),
+  proof: simplify{
+    definitions: [listAfterRewind]
+  },
+  axioms: []
+}
+
+definition{
+  name: breaksADroppedBodyIsNeverShownAsAbsent,
+  parameters: [nameHeld : Nat, bodyHeld : Nat, named : Nat, asked : Nat],
+  result: Bool,
+  body: ((0 <? nameHeld) && ((view nameHeld bodyHeld named asked) =? (absent))),
+  axioms: []
+}
+
+theorem{
+  name: aDroppedBodyIsNeverShownAsAbsent,
+  parameters: [nameHeld : Nat, bodyHeld : Nat, named : Nat, asked : Nat],
+  statement: ((breaksADroppedBodyIsNeverShownAsAbsent nameHeld bodyHeld named asked) = false),
+  proof: linear_arithmetic{definitions: [absent, breaksADroppedBodyIsNeverShownAsAbsent, shownDropped, shownWhole, view, wrongName]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAWindowShowsOnlyWhatItNamedItself,
+  parameters: [nameHeld : Nat, bodyHeld : Nat, named : Nat, asked : Nat],
+  result: Bool,
+  body: ((not (named =? asked)) && ((view nameHeld bodyHeld named asked) =? (shownWhole))),
+  axioms: []
+}
+
+theorem{
+  name: aWindowShowsOnlyWhatItNamedItself,
+  parameters: [nameHeld : Nat, bodyHeld : Nat, named : Nat, asked : Nat],
+  statement: ((breaksAWindowShowsOnlyWhatItNamedItself nameHeld bodyHeld named asked) = false),
+  proof: linear_arithmetic{definitions: [absent, breaksAWindowShowsOnlyWhatItNamedItself, shownDropped, shownWhole, view, wrongName]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_step_naming_two_earlier_steps_is_refused_by_name,
+  parameters: [],
+  statement: ((step 2 5 5 0 9 9) = 24),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_step_prepared_on_an_older_state_is_refused_by_name,
+  parameters: [],
+  statement: ((step 1 4 5 0 9 9) = 21),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_command_sent_twice_is_answered_again_not_done_again,
+  parameters: [],
+  statement: ((step 1 5 5 1 9 9) = 22),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_step_with_one_wrong_bit_is_refused_by_name,
+  parameters: [],
+  statement: ((step 1 5 5 0 8 9) = 23),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_good_step_is_added,
+  parameters: [],
+  statement: ((step 1 5 5 0 9 9) = 20),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_rewind_past_the_last_step_is_refused_by_name,
+  parameters: [],
+  statement: ((rewind 5 6) = 25),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_dropped_step_shows_as_dropped,
+  parameters: [],
+  statement: ((view 1 0 9 9) = 31),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_step_never_held_shows_as_absent,
+  parameters: [],
+  statement: ((view 0 0 9 9) = 30),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_held_step_with_one_wrong_bit_is_not_shown,
+  parameters: [],
+  statement: ((view 1 1 8 9) = 23),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}

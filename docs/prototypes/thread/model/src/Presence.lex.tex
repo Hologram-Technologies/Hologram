@@ -1,0 +1,552 @@
+\begin{lexlean}{Presence}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: taken,
+  parameters: [],
+  result: Nat,
+  body: 1,
+  axioms: []
+}
+
+definition{
+  name: notSignedIn,
+  parameters: [],
+  result: Nat,
+  body: 2,
+  axioms: []
+}
+
+definition{
+  name: ended,
+  parameters: [],
+  result: Nat,
+  body: 3,
+  axioms: []
+}
+
+definition{
+  name: otherProject,
+  parameters: [],
+  result: Nat,
+  body: 4,
+  axioms: []
+}
+
+definition{
+  name: needsYes,
+  parameters: [],
+  result: Nat,
+  body: 5,
+  axioms: []
+}
+
+definition{
+  name: lineNotShown,
+  parameters: [],
+  result: Nat,
+  body: 6,
+  axioms: []
+}
+
+definition{
+  name: noYesForLine,
+  parameters: [],
+  result: Nat,
+  body: 7,
+  axioms: []
+}
+
+definition{
+  name: written,
+  parameters: [],
+  result: Nat,
+  body: 8,
+  axioms: []
+}
+
+definition{
+  name: act,
+  parameters: [place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Nat,
+  body: (if (target =? place) then (if (1 <? kind) then (if (yes =? 0) then (needsYes) else (taken)) else (taken)) else (otherProject)),
+  axioms: []
+}
+
+definition{
+  name: door,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Nat,
+  body: (if (hand =? 0) then (notSignedIn) else (if (place =? 0) then (notSignedIn) else (if (alive =? 0) then (ended) else (act place target kind yes)))),
+  axioms: []
+}
+
+definition{
+  name: person,
+  parameters: [place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Nat,
+  body: (act place target kind yes),
+  axioms: []
+}
+
+definition{
+  name: entry,
+  parameters: [shownLine : Nat, yes : Nat],
+  result: Nat,
+  body: (if (shownLine =? 0) then (lineNotShown) else (if (yes =? 0) then (noYesForLine) else (written))),
+  axioms: []
+}
+
+definition{
+  name: isTaken,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Bool,
+  body: ((door hand alive place target kind yes) =? (taken)),
+  axioms: []
+}
+
+definition{
+  name: breaksOnlyThePersonsHandGivesAPass,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Bool,
+  body: ((hand =? 0) && (isTaken hand alive place target kind yes)),
+  axioms: []
+}
+
+theorem{
+  name: onlyThePersonsHandGivesAPass,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  statement: ((breaksOnlyThePersonsHandGivesAPass hand alive place target kind yes) = false),
+  proof: linear_arithmetic{definitions: [act, breaksOnlyThePersonsHandGivesAPass, door, ended, isTaken, needsYes, notSignedIn, otherProject, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksThePassEndsWithItsProgram,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Bool,
+  body: ((alive =? 0) && (isTaken hand alive place target kind yes)),
+  axioms: []
+}
+
+theorem{
+  name: thePassEndsWithItsProgram,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  statement: ((breaksThePassEndsWithItsProgram hand alive place target kind yes) = false),
+  proof: linear_arithmetic{definitions: [act, breaksThePassEndsWithItsProgram, door, ended, isTaken, needsYes, notSignedIn, otherProject, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksThePassCoversOneProject,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Bool,
+  body: ((not (target =? place)) && (isTaken hand alive place target kind yes)),
+  axioms: []
+}
+
+theorem{
+  name: thePassCoversOneProject,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  statement: ((breaksThePassCoversOneProject hand alive place target kind yes) = false),
+  proof: linear_arithmetic{definitions: [act, breaksThePassCoversOneProject, door, ended, isTaken, needsYes, notSignedIn, otherProject, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAnOutwardActNeedsThePersonsYes,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Bool,
+  body: (((1 <? kind) && (yes =? 0)) && (isTaken hand alive place target kind yes)),
+  axioms: []
+}
+
+theorem{
+  name: anOutwardActNeedsThePersonsYes,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  statement: ((breaksAnOutwardActNeedsThePersonsYes hand alive place target kind yes) = false),
+  proof: linear_arithmetic{definitions: [act, breaksAnOutwardActNeedsThePersonsYes, door, ended, isTaken, needsYes, notSignedIn, otherProject, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksReadingTheEntryGivesNothing,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Bool,
+  body: ((place =? 0) && (isTaken hand alive place target kind yes)),
+  axioms: []
+}
+
+theorem{
+  name: readingTheEntryGivesNothing,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  statement: ((breaksReadingTheEntryGivesNothing hand alive place target kind yes) = false),
+  proof: linear_arithmetic{definitions: [act, breaksReadingTheEntryGivesNothing, door, ended, isTaken, needsYes, notSignedIn, otherProject, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoMoreThanThePersonCouldAsk,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Bool,
+  body: ((isTaken hand alive place target kind yes) && (not ((person place target kind yes) =? (taken)))),
+  axioms: []
+}
+
+theorem{
+  name: noMoreThanThePersonCouldAsk,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  statement: ((breaksNoMoreThanThePersonCouldAsk hand alive place target kind yes) = false),
+  proof: linear_arithmetic{definitions: [act, breaksNoMoreThanThePersonCouldAsk, door, ended, isTaken, needsYes, notSignedIn, otherProject, person, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksWorkInsideTheProjectIsNeverHeldBack,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  result: Bool,
+  body: ((((0 <? hand) && (0 <? alive)) && (((0 <? place) && (target =? place)) && (kind <? 2))) && (not (isTaken hand alive place target kind yes))),
+  axioms: []
+}
+
+theorem{
+  name: workInsideTheProjectIsNeverHeldBack,
+  parameters: [hand : Nat, alive : Nat, place : Nat, target : Nat, kind : Nat, yes : Nat],
+  statement: ((breaksWorkInsideTheProjectIsNeverHeldBack hand alive place target kind yes) = false),
+  proof: linear_arithmetic{definitions: [act, breaksWorkInsideTheProjectIsNeverHeldBack, door, ended, isTaken, needsYes, notSignedIn, otherProject, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAMakersFileNeedsAShownLineAndAYes,
+  parameters: [shownLine : Nat, yes : Nat],
+  result: Bool,
+  body: (((shownLine =? 0) || (yes =? 0)) && ((entry shownLine yes) =? (written))),
+  axioms: []
+}
+
+theorem{
+  name: aMakersFileNeedsAShownLineAndAYes,
+  parameters: [shownLine : Nat, yes : Nat],
+  statement: ((breaksAMakersFileNeedsAShownLineAndAYes shownLine yes) = false),
+  proof: linear_arithmetic{definitions: [breaksAMakersFileNeedsAShownLineAndAYes, entry, lineNotShown, noYesForLine, written]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: notJudged,
+  parameters: [],
+  result: Nat,
+  body: 9,
+  axioms: []
+}
+
+definition{
+  name: proposal,
+  parameters: [],
+  result: Nat,
+  body: 10,
+  axioms: []
+}
+
+definition{
+  name: reach,
+  parameters: [source : Nat, byQ : Nat, inner : Nat],
+  result: Nat,
+  body: (if (byQ =? 0) then (notJudged) else (if (2 <? source) then (proposal) else inner)),
+  axioms: []
+}
+
+definition{
+  name: breaksNothingReachesAProjectExceptThroughQ,
+  parameters: [source : Nat, byQ : Nat, inner : Nat],
+  result: Bool,
+  body: ((byQ =? 0) && ((reach source byQ inner) =? (taken))),
+  axioms: []
+}
+
+theorem{
+  name: nothingReachesAProjectExceptThroughQ,
+  parameters: [source : Nat, byQ : Nat, inner : Nat],
+  statement: ((breaksNothingReachesAProjectExceptThroughQ source byQ inner) = false),
+  proof: linear_arithmetic{definitions: [breaksNothingReachesAProjectExceptThroughQ, notJudged, proposal, reach, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksAModelNeverActs,
+  parameters: [source : Nat, byQ : Nat, inner : Nat],
+  result: Bool,
+  body: ((2 <? source) && ((reach source byQ inner) =? (taken))),
+  axioms: []
+}
+
+theorem{
+  name: aModelNeverActs,
+  parameters: [source : Nat, byQ : Nat, inner : Nat],
+  statement: ((breaksAModelNeverActs source byQ inner) = false),
+  proof: linear_arithmetic{definitions: [breaksAModelNeverActs, notJudged, proposal, reach, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksQAddsNoRefusalOfItsOwn,
+  parameters: [source : Nat, byQ : Nat, inner : Nat],
+  result: Bool,
+  body: (((0 <? byQ) && (source <? 3)) && (not ((reach source byQ inner) =? inner))),
+  axioms: []
+}
+
+theorem{
+  name: qAddsNoRefusalOfItsOwn,
+  parameters: [source : Nat, byQ : Nat, inner : Nat],
+  statement: ((breaksQAddsNoRefusalOfItsOwn source byQ inner) = false),
+  proof: linear_arithmetic{definitions: [breaksQAddsNoRefusalOfItsOwn, notJudged, proposal, reach, taken]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: an_agents_word_that_q_did_not_judge_is_refused_by_name,
+  parameters: [],
+  statement: ((reach 2 0 1) = 9),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_local_models_word_is_a_proposal,
+  parameters: [],
+  statement: ((reach 3 1 1) = 10),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_hosted_models_word_is_a_proposal,
+  parameters: [],
+  statement: ((reach 4 1 1) = 10),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_agents_word_judged_by_q_keeps_its_answer,
+  parameters: [],
+  statement: ((reach 2 1 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+definition{
+  name: admitted,
+  parameters: [],
+  result: Nat,
+  body: 11,
+  axioms: []
+}
+
+definition{
+  name: refuted,
+  parameters: [],
+  result: Nat,
+  body: 12,
+  axioms: []
+}
+
+definition{
+  name: undecided,
+  parameters: [],
+  result: Nat,
+  body: 13,
+  axioms: []
+}
+
+definition{
+  name: aboveLevel,
+  parameters: [],
+  result: Nat,
+  body: 14,
+  axioms: []
+}
+
+definition{
+  name: learn,
+  parameters: [fits : Nat, allowed : Nat, undone : Nat],
+  result: Nat,
+  body: (if (fits =? 0) then (undecided) else (if (allowed =? 0) then (refuted) else (if (0 <? undone) then (refuted) else (admitted)))),
+  axioms: []
+}
+
+definition{
+  name: useSkill,
+  parameters: [level : Nat, needed : Nat],
+  result: Nat,
+  body: (if (level <? needed) then (aboveLevel) else (taken)),
+  axioms: []
+}
+
+definition{
+  name: breaksEveryInteractionGetsOneOfThreeAnswers,
+  parameters: [fits : Nat, allowed : Nat, undone : Nat],
+  result: Bool,
+  body: (not ((((learn fits allowed undone) =? (admitted)) || ((learn fits allowed undone) =? (refuted))) || ((learn fits allowed undone) =? (undecided)))),
+  axioms: []
+}
+
+theorem{
+  name: everyInteractionGetsOneOfThreeAnswers,
+  parameters: [fits : Nat, allowed : Nat, undone : Nat],
+  statement: ((breaksEveryInteractionGetsOneOfThreeAnswers fits allowed undone) = false),
+  proof: linear_arithmetic{definitions: [admitted, breaksEveryInteractionGetsOneOfThreeAnswers, learn, refuted, undecided]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksOnlyWhatTheJudgeAllowsIsKept,
+  parameters: [fits : Nat, allowed : Nat, undone : Nat],
+  result: Bool,
+  body: (((allowed =? 0) || (0 <? undone)) && ((learn fits allowed undone) =? (admitted))),
+  axioms: []
+}
+
+theorem{
+  name: onlyWhatTheJudgeAllowsIsKept,
+  parameters: [fits : Nat, allowed : Nat, undone : Nat],
+  statement: ((breaksOnlyWhatTheJudgeAllowsIsKept fits allowed undone) = false),
+  proof: linear_arithmetic{definitions: [admitted, breaksOnlyWhatTheJudgeAllowsIsKept, learn, refuted, undecided]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksALearnedSkillNeverRaisesALevel,
+  parameters: [level : Nat, needed : Nat],
+  result: Bool,
+  body: ((level <? needed) && ((useSkill level needed) =? (taken))),
+  axioms: []
+}
+
+theorem{
+  name: aLearnedSkillNeverRaisesALevel,
+  parameters: [level : Nat, needed : Nat],
+  statement: ((breaksALearnedSkillNeverRaisesALevel level needed) = false),
+  proof: linear_arithmetic{definitions: [aboveLevel, breaksALearnedSkillNeverRaisesALevel, taken, useSkill]},
+  axioms: [Quot.sound, propext]
+}
+
+theorem{
+  name: a_step_the_judge_allowed_and_nobody_undid_is_kept,
+  parameters: [],
+  statement: ((learn 1 1 0) = 11),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_undone_step_is_kept_as_refuted,
+  parameters: [],
+  statement: ((learn 1 1 1) = 12),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_step_no_known_words_can_do_is_undecided,
+  parameters: [],
+  statement: ((learn 0 1 0) = 13),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_skill_above_the_askers_level_is_refused_by_name,
+  parameters: [],
+  statement: ((useSkill 1 2) = 14),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_program_started_through_the_door_is_not_signed_in,
+  parameters: [],
+  statement: ((door 0 1 7 7 1 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_program_that_only_read_the_entry_is_not_signed_in,
+  parameters: [],
+  statement: ((door 1 1 0 7 0 0) = 2),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_pass_used_after_its_program_ended_is_refused_by_name,
+  parameters: [],
+  statement: ((door 1 0 7 7 1 0) = 3),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: another_project_is_refused_by_name,
+  parameters: [],
+  statement: ((door 1 1 7 8 0 0) = 4),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_outward_act_waits_for_the_persons_yes,
+  parameters: [],
+  statement: ((door 1 1 7 7 2 0) = 5),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_outward_act_with_the_persons_yes_is_taken,
+  parameters: [],
+  statement: ((door 1 1 7 7 2 1) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: writing_inside_the_project_is_taken,
+  parameters: [],
+  statement: ((door 1 1 7 7 1 0) = 1),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_line_that_was_not_shown_is_not_written,
+  parameters: [],
+  statement: ((entry 0 1) = 6),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_shown_line_without_a_yes_is_not_written,
+  parameters: [],
+  statement: ((entry 1 0) = 7),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_shown_line_with_a_yes_is_written,
+  parameters: [],
+  statement: ((entry 1 1) = 8),
+  proof: reflexivity{},
+  axioms: []
+}
+
+\end{semanticmodule}
+\end{lexlean}
