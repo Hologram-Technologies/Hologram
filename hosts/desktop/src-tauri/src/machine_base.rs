@@ -75,7 +75,7 @@ fn is_sha256(s: &str) -> bool {
 
 /// A path inside the boot tar: the model's plain path, relative, with no step up and no drive.
 fn inside(s: &str) -> Option<PathBuf> {
-    text_model::plain(s).accepted().then(|| PathBuf::from(s))
+    text_model::plain(s).accepted().then_some(PathBuf::from(s))
 }
 
 fn file_of(v: &Value, what: &str, most: u64) -> Result<Asset, Failure> {

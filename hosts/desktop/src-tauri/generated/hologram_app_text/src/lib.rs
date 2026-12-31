@@ -1302,7 +1302,11 @@ pub fn f20(p84: u64, v1: Bytes, p85: u64, p86: u64) -> R<bool> {
                 } else {
                     let v4 = m74 - 1;
                     let v5: Bytes = f18(v1.clone(), v3, 1u64);
-                    if f13(v5.clone(), Bytes::lit(&[0x5c]))? {
+                    if if f13(v5.clone(), Bytes::lit(&[0x5c]))? {
+                        true
+                    } else {
+                        f13(v5.clone(), Bytes::lit(&[0x3a]))?
+                    } {
                         Err::<(u64, (u64, u64)), R<bool>>(Ok(false))
                     } else {
                         if if f13(v5.clone(), Bytes::lit(&[]))? {

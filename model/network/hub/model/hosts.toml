@@ -685,7 +685,7 @@ checked_by = "projections.yml"
 file = "hosts/desktop/src-tauri/generated/hologram_app_text/src/lib.rs"
 generated = true
 from = "model/foundation/interface/app/src/AppText.lex.tex"
-kappa = "blake3:5719339b7e03c30a6c98a97d36961d5bd336cf906447635e7d646a4288f88c24"
+kappa = "blake3:522e9892d81b6ae11f233389fa2e4694d2b12a994dc348fa4c639acf81c96312"
 checked_by = "projections.yml"
 
 [[host]]
