@@ -17,7 +17,7 @@ One call, `pipeline(task, model)`. Behind it one implementation, generated from 
 | Thing | State |
 |---|---|
 | This design, with 16 steps and a test for each | Written |
-| The decisions of the path as LexLean rules ([engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex)) | Lean proved 155 of 155 claims. Read by no engine code |
+| The decisions of the path as LexLean rules ([engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex)) | Lean proved 162 of 162 claims. Read by no engine code |
 | Trials with an unchanged transformers.js pointed at holohub.io | Run in one browser, on small models; results below |
 | Hologram's earlier engine: one small model answering in a browser tab, whole numbers only | Exists; the starting point for steps 1 to 4 |
 | The engine of this design | Not started |
@@ -60,7 +60,7 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 
 ## The decisions as a LexLean model
 
-[engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex). Lean's kernel proved all 155 claims (prism-code 0.11.15; κ of the checked model `blake3:01b020b69b81b4ff51ebaaadee7267a25d1813e24c2d3c87b0d7241a2a74b364`). Each rule is a small table of yes-or-no facts, so using one is a lookup.
+[engine-model/src/Engine.lex.tex](engine-model/src/Engine.lex.tex). Lean's kernel proved all 162 claims (prism-code 0.11.15; κ of the checked model `blake3:24c8396f734ea75589b97115a4f725f60cbc1da7c592af886c2299f6792804d3`). Each rule is a small table of yes-or-no facts, so using one is a lookup.
 
 | Rule | Decides | Proved, in words |
 |---|---|---|
@@ -86,6 +86,7 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 | `stepResultFound` | A kept result of one step, found by block, state and pass | Never one of another block (so never after the weights or operations change), another state or another pass |
 | `blockFitsTheRoom` | Room for a block applied several times | Never admitted beyond the room |
 | `objectUsed`, `programStarts` | The single rule: an object is used only if it equals its name; the engine program is one | Nothing used that differs from its name; the program never starts unchecked, and no other program starts |
+| `tokenMayBeChosen`, `wordNamedAbsent` | The choice among allowed words: a token is picked only if it is allowed and is the next token of a given word; an allowed word the model has no tokens for is named | No token outside the allowed, off the given word or past its end; an absent allowed word is always named, a present one never |
 | `mayBeShown` | Showing a model under CC-BY-4.0 | Never without its maker named |
 | `suitsTheTask` | Whether a model suits a task | Never a model for another task; for translation never another source or target language |
 | `routeWithin` | The person's one limit, "only on this device" | With it on: never compute elsewhere, never a hosted model, whatever is offered or agreed; nothing on the device is lost by it. The table does not grow |
@@ -95,7 +96,7 @@ Not covered today: the Hub's write side (uploads, accounts), its hosted inferenc
 
 **What `pick` does not weigh:** speed. No speed of a model on a device has been measured, so there is no fact to give it. It will be added only when speed is measured for each model on the device.
 
-**Planted faults.** Thirty-one times, one rule in a scratch copy was changed to do a forbidden thing (run beyond the room, use an untested worker, let a question leave without a yes, choose without a licence, and so on). The check passed none of them. One fault, a wrong reason given, was at first caught only by the table of all cases; claims in words were added and now catch it too.
+**Planted faults.** Thirty-two times, one rule in a scratch copy was changed to do a forbidden thing (run beyond the room, use an untested worker, let a question leave without a yes, choose without a licence, and so on). The check passed none of them. One fault, a wrong reason given, was at first caught only by the table of all cases; claims in words were added and now catch it too.
 
 ## Streaming by name
 

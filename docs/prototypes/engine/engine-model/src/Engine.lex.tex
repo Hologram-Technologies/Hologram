@@ -3093,6 +3093,134 @@ theorem{
 }
 
 definition{
+  name: tokenMayBeChosen,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  result: Bool,
+  body: (((0 <? tokenAllowed) && (position <? wordLength)) && (token =? wordsTokenHere)),
+  axioms: []
+}
+
+definition{
+  name: breaksNoTokenChosenOutsideTheAllowed,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  result: Bool,
+  body: ((tokenAllowed =? 0) && (tokenMayBeChosen tokenAllowed position wordLength token wordsTokenHere)),
+  axioms: []
+}
+
+theorem{
+  name: noTokenChosenOutsideTheAllowed,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  statement: ((breaksNoTokenChosenOutsideTheAllowed tokenAllowed position wordLength token wordsTokenHere) = false),
+  proof: linear_arithmetic{definitions: [breaksNoTokenChosenOutsideTheAllowed, tokenMayBeChosen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoTokenChosenOffTheGivenWord,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  result: Bool,
+  body: ((not (token =? wordsTokenHere)) && (tokenMayBeChosen tokenAllowed position wordLength token wordsTokenHere)),
+  axioms: []
+}
+
+theorem{
+  name: noTokenChosenOffTheGivenWord,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  statement: ((breaksNoTokenChosenOffTheGivenWord tokenAllowed position wordLength token wordsTokenHere) = false),
+  proof: linear_arithmetic{definitions: [breaksNoTokenChosenOffTheGivenWord, tokenMayBeChosen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoTokenChosenPastTheWordsEnd,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  result: Bool,
+  body: ((wordLength <=? position) && (tokenMayBeChosen tokenAllowed position wordLength token wordsTokenHere)),
+  axioms: []
+}
+
+theorem{
+  name: noTokenChosenPastTheWordsEnd,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  statement: ((breaksNoTokenChosenPastTheWordsEnd tokenAllowed position wordLength token wordsTokenHere) = false),
+  proof: linear_arithmetic{definitions: [breaksNoTokenChosenPastTheWordsEnd, tokenMayBeChosen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksTheWordsNextTokenMayBeChosen,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  result: Bool,
+  body: ((((0 <? tokenAllowed) && (position <? wordLength)) && (token =? wordsTokenHere)) && (not (tokenMayBeChosen tokenAllowed position wordLength token wordsTokenHere))),
+  axioms: []
+}
+
+theorem{
+  name: theWordsNextTokenMayBeChosen,
+  parameters: [tokenAllowed : Nat, position : Nat, wordLength : Nat, token : Nat, wordsTokenHere : Nat],
+  statement: ((breaksTheWordsNextTokenMayBeChosen tokenAllowed position wordLength token wordsTokenHere) = false),
+  proof: linear_arithmetic{definitions: [breaksTheWordsNextTokenMayBeChosen, tokenMayBeChosen]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: wordNamedAbsent,
+  parameters: [wordAllowed : Nat, wordsTokenCount : Nat],
+  result: Bool,
+  body: ((0 <? wordAllowed) && (wordsTokenCount =? 0)),
+  axioms: []
+}
+
+definition{
+  name: breaksAnAbsentAllowedWordIsNamed,
+  parameters: [wordAllowed : Nat, wordsTokenCount : Nat],
+  result: Bool,
+  body: (((0 <? wordAllowed) && (wordsTokenCount =? 0)) && (not (wordNamedAbsent wordAllowed wordsTokenCount))),
+  axioms: []
+}
+
+theorem{
+  name: anAbsentAllowedWordIsNamed,
+  parameters: [wordAllowed : Nat, wordsTokenCount : Nat],
+  statement: ((breaksAnAbsentAllowedWordIsNamed wordAllowed wordsTokenCount) = false),
+  proof: linear_arithmetic{definitions: [breaksAnAbsentAllowedWordIsNamed, wordNamedAbsent]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoPresentWordNamedAbsent,
+  parameters: [wordAllowed : Nat, wordsTokenCount : Nat],
+  result: Bool,
+  body: ((0 <? wordsTokenCount) && (wordNamedAbsent wordAllowed wordsTokenCount)),
+  axioms: []
+}
+
+theorem{
+  name: noPresentWordNamedAbsent,
+  parameters: [wordAllowed : Nat, wordsTokenCount : Nat],
+  statement: ((breaksNoPresentWordNamedAbsent wordAllowed wordsTokenCount) = false),
+  proof: linear_arithmetic{definitions: [breaksNoPresentWordNamedAbsent, wordNamedAbsent]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaksNoWordNamedThatWasNotAllowed,
+  parameters: [wordAllowed : Nat, wordsTokenCount : Nat],
+  result: Bool,
+  body: ((wordAllowed =? 0) && (wordNamedAbsent wordAllowed wordsTokenCount)),
+  axioms: []
+}
+
+theorem{
+  name: noWordNamedThatWasNotAllowed,
+  parameters: [wordAllowed : Nat, wordsTokenCount : Nat],
+  statement: ((breaksNoWordNamedThatWasNotAllowed wordAllowed wordsTokenCount) = false),
+  proof: linear_arithmetic{definitions: [breaksNoWordNamedThatWasNotAllowed, wordNamedAbsent]},
+  axioms: [Quot.sound, propext]
+}
+
+definition{
   name: digitText,
   parameters: [n : Nat],
   result: Bytes,
