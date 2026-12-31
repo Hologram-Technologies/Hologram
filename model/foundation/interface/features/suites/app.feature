@@ -63,6 +63,13 @@ Feature: app
   @UI-08 @build
   Scenario: The desktop app's calls to its window, its tabs and the person's other programs are one typed table, in the model: what each is called on, what it is given and whether its failure is told or dropped; only a web address is ever opened outside the app
     Given the model in app/src/Calls.lex.tex
-    When prism-code check has Lean's kernel prove its five theorems
-    Then the table has eleven calls, and an address that skips the web rule may not leave the app
+    When prism-code check has Lean's kernel prove its six theorems
+    Then the table has seventeen calls, and an address that skips the web rule may not leave the app
     And the desktop core (desktop-tauri) is built with those calls, printed, not proved, and compiled against Tauri's own types
+
+  @UI-09 @build
+  Scenario: A file the desktop app keeps is saved whole by one order of steps, in the model: written beside the old one, synced to the disk, closed, and only then put in its place; an order that replaces before the sync, or writes after it, is refused
+    Given the model in app/src/Saves.lex.tex
+    When prism-code check has Lean's kernel prove its five theorems
+    Then the app's own order is safe, and four broken orders are refused
+    And the desktop core (desktop-tauri) saves with the function printed from that order, printed, not proved

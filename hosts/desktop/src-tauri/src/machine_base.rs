@@ -177,8 +177,7 @@ fn remember(dir: &Path, published: &str, local: &str) -> Result<(), Failure> {
     let path = dir.join("bases.json");
     let mut map: BTreeMap<String, String> = fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
     map.insert(published.to_string(), local.to_string());
-    let tmp = path.with_extension("json.part");
-    fs::write(&tmp, serde_json::to_vec_pretty(&map).unwrap()).and_then(|_| fs::rename(&tmp, &path)).map_err(|e| told(FOLDER, NO_MACHINE, format!("{}: {e}", path.display())))
+    crate::calls::save(&path, &serde_json::to_vec_pretty(&map).unwrap()).map_err(|e| told(FOLDER, NO_MACHINE, format!("{}: {e}", path.display())))
 }
 
 /// Progress told to the page at most ten times a second, and always at a stage's end.

@@ -36,6 +36,7 @@ mod browser_model;
 mod cdp;
 /// The app's calls to its window, its tabs and the person's own programs, printed from the model's table by build.rs
 /// (model/foundation/interface/app/src/Calls.lex.tex): what each is given, and whether its failure is told or dropped.
+/// The one way a file is saved whole is there too (Saves.lex.tex).
 mod calls {
     include!(concat!(env!("OUT_DIR"), "/calls.rs"));
 }

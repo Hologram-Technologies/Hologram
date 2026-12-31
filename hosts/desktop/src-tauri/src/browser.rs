@@ -111,19 +111,15 @@ fn tab<R: Runtime>(app: &AppHandle<R>, tabs: &Tabs, id: &str) -> Result<Webview<
 
 /// Tells Hologram's page one thing about a tab, as Electron's `browser:event` does.
 fn tell<R: Runtime>(app: &AppHandle<R>, body: Value) {
-    if let Some(main) = app.get_webview("main") {
-        calls::run(&main, &format!("window.__hologramBrowserHeard?.({body})"));
-    }
+    calls::tell_browser(app, &body.to_string());
 }
 
 /// Runs the page agent in a tab and reads back its answer (a JSON string the script returns).
 async fn agent<R: Runtime>(webview: &Webview<R>, request: Value) -> Done {
     let (sent, said) = mpsc::sync_channel::<String>(1);
-    webview
-        .eval_with_callback(format!("{AGENT}({request})"), move |answer| {
-            let _ = sent.try_send(answer);
-        })
-        .map_err(|e| fail("hands.error", e.to_string()))?;
+    calls::ask(webview, format!("{AGENT}({request})"), move |answer| {
+        let _ = sent.try_send(answer);
+    })?;
     let answer = tauri::async_runtime::spawn_blocking(move || said.recv_timeout(Duration::from_secs(15)))
         .await
         .map_err(|e| fail("hands.error", e.to_string()))?
@@ -250,8 +246,8 @@ pub async fn browser_show<R: Runtime>(app: AppHandle<R>, webview: Webview<R>, bo
             }
         }
     }
-    let _ = shown.set_position(LogicalPosition::new(n("x"), n("y")));
-    let _ = shown.set_size(LogicalSize::new(n("width").max(1.0), n("height").max(1.0)));
+    calls::place(&shown, n("x"), n("y"));
+    calls::size(&shown, n("width").max(1.0), n("height").max(1.0));
     calls::reveal(&shown).map(|()| Value::Bool(true))
 }
 

@@ -26,6 +26,7 @@ on:
       - "model/foundation/interface/app/src/Names.lex.tex"
       - "model/foundation/interface/app/src/Octets.lex.tex"
       - "model/foundation/interface/app/src/Release.lex.tex"
+      - "model/foundation/interface/app/src/Saves.lex.tex"
       - "hosts/desktop/src-tauri/generated/**"
       - "hosts/desktop/src-tauri/src/window_model.rs"
       - "hosts/desktop/src-tauri/src/browser_model.rs"
@@ -230,7 +231,7 @@ jobs:
           - { module: HologramBrowser, modules: HologramBrowser, target: rust-core, root: PrismHologramUi.HologramBrowser.browserJudge, crate: hologram_browser_judge, binding: browser_model.rs }
           # Its questions carry text, so they are no finite list: the two WebAssembly steps, which ask every request, are the judges' only.
           # Its crate is hosts/desktop/src-tauri/generated/hologram_app_text/src/lib.rs, held below byte for byte.
-          - { module: AppText, modules: "AppText,Calls,Commands,Links,Names,Octets,Release", target: rust-std, root: PrismHologramUi.AppText.answer, crate: hologram_app_text, binding: text_model.rs }
+          - { module: AppText, modules: "AppText,Calls,Commands,Links,Names,Octets,Release,Saves", target: rust-std, root: PrismHologramUi.AppText.answer, crate: hologram_app_text, binding: text_model.rs }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:

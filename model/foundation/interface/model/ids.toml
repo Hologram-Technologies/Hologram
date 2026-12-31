@@ -93,4 +93,11 @@ id = "UI-08"
 level = "build"
 suite = "app"
 statement = "The desktop app's calls to its window, its tabs and the person's other programs are one typed table, in the model: what each is called on, what it is given and whether its failure is told or dropped; only a web address is ever opened outside the app"
-theorems = ["Calls.there_are_eleven_calls", "Calls.only_a_web_address_leaves_the_app", "Calls.an_unjudged_address_is_refused_outside", "Calls.a_told_call_names_its_failure", "Calls.an_outside_call_asks_the_web_rule"]
+theorems = ["Calls.there_are_seventeen_calls", "Calls.only_a_web_address_leaves_the_app", "Calls.an_unjudged_address_is_refused_outside", "Calls.a_told_call_names_its_failure", "Calls.an_outside_call_asks_the_web_rule", "Calls.the_page_is_told_by_name"]
+
+[[id]]
+id = "UI-09"
+level = "build"
+suite = "app"
+statement = "A file the desktop app keeps is saved whole by one order of steps, in the model: written beside the old one, synced to the disk, closed, and only then put in its place; an order that replaces before the sync, or writes after it, is refused"
+theorems = ["Saves.a_save_is_whole_and_durable_before_it_replaces", "Saves.a_save_that_is_not_synced_is_refused", "Saves.a_save_that_replaces_first_is_refused", "Saves.a_save_that_never_replaces_is_refused", "Saves.a_write_after_the_sync_is_refused"]

@@ -297,16 +297,10 @@ fn read_records(path: &Path) -> Result<HashMap<String, Record>, Failure> {
 }
 
 /// Writes the records beside the list, makes them durable, then puts them in its place with one rename: a stop at any
-/// moment leaves either the old list whole or the new one whole.
+/// moment leaves either the old list whole or the new one whole. The order is the model's (app/src/Saves.lex.tex).
 fn write_records(path: &Path, records: &HashMap<String, Record>) -> Result<(), Failure> {
-    use std::io::Write;
     let bytes = serde_json::to_vec_pretty(records).map_err(|e| told(FOLDER, NO_MACHINE, e.to_string()))?;
-    let beside = path.with_extension("json.new");
-    let failed = |e: std::io::Error| told(FOLDER, NO_MACHINE, format!("{}: {e}", path.display()));
-    let mut file = std::fs::File::create(&beside).map_err(failed)?;
-    file.write_all(&bytes).and_then(|()| file.sync_all()).map_err(failed)?;
-    drop(file);
-    std::fs::rename(&beside, path).map_err(failed)
+    crate::calls::save(path, &bytes).map_err(|e| told(FOLDER, NO_MACHINE, format!("{}: {e}", path.display())))
 }
 
 /// Names `base` as the record's base. A record that holds a sleep is never replaced: its sleep names the person's
@@ -437,10 +431,7 @@ fn handle<R: Runtime>(app: &AppHandle<R>, body: &Value, own: bool) -> Result<(St
     // listen, so the model grants it to Hologram's own window only, as every other call.
     let (to, named) = (app.clone(), id.clone());
     made.listen(own, Box::new(move |bytes: &[u8]| {
-        if let Some(main) = to.get_webview_window("main") {
-            let said = format!("window.__hologramMachineHeard?.({}, {})", json!(named), json!(String::from_utf8_lossy(bytes)));
-            let _ = main.eval(&said);
-        }
+        crate::calls::tell_console(&to, &format!("{}, {}", json!(named), json!(String::from_utf8_lossy(bytes))));
     }))?;
     let h = Arc::new(Mutex::new(made));
     live.insert(id.clone(), h.clone());
@@ -530,11 +521,7 @@ async fn prepare<R: Runtime>(app: AppHandle<R>, body: Value) -> Done {
     let m = crate::machine_base::manifest(body.get("manifest").unwrap_or(&Value::Null))?;
     let dir = folder(&app)?;
     tauri::async_runtime::spawn_blocking(move || {
-        let say = |progress: Value| {
-            if let Some(main) = app.get_webview_window("main") {
-                let _ = main.eval(&format!("window.__hologramMachineProgress?.({progress})"));
-            }
-        };
+        let say = |progress: Value| crate::calls::tell_progress(&app, &progress.to_string());
         crate::machine_base::prepare(&dir, &m, &say)
     })
     .await

@@ -1,0 +1,152 @@
+\begin{lexlean}{Saves}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\title{Text application model}
+\begin{semanticmodule}
+inductive{
+  name: Step,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: make, fields: []}, {name: write, fields: []}, {name: sync, fields: []}, {name: shut, fields: []}, {name: replace, fields: []}]
+}
+
+structure{
+  name: File,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: made, type: Bool},
+    {name: whole, type: Bool},
+    {name: durable, type: Bool},
+    {name: closed, type: Bool},
+    {name: placed, type: Bool}
+  ]
+}
+
+definition{
+  name: allowed,
+  parameters: [step : Step, file : File],
+  result: Bool,
+  body: (match step
+    | Step.make => (if (project file made) then false else true)
+    | Step.write => ((project file made) && (if (project file closed) then false else true))
+    | Step.sync => ((project file whole) && (if (project file closed) then false else true))
+    | Step.shut => (project file made)
+    | Step.replace => ((project file durable) && ((project file closed) && (if (project file placed) then false else true)))),
+  executable: true
+}
+
+definition{
+  name: after,
+  parameters: [step : Step, file : File],
+  result: File,
+  body: (match step
+    | Step.make => (record File {made := true, whole := (project file whole), durable := (project file durable), closed := (project file closed), placed := (project file placed)})
+    | Step.write => (record File {made := (project file made), whole := true, durable := false, closed := (project file closed), placed := (project file placed)})
+    | Step.sync => (record File {made := (project file made), whole := (project file whole), durable := true, closed := (project file closed), placed := (project file placed)})
+    | Step.shut => (record File {made := (project file made), whole := (project file whole), durable := (project file durable), closed := true, placed := (project file placed)})
+    | Step.replace => (record File {made := (project file made), whole := (project file whole), durable := (project file durable), closed := (project file closed), placed := true})),
+  executable: true
+}
+
+definition{
+  name: safeFrom,
+  parameters: [steps : (List Step), file : File],
+  result: Bool,
+  body: (match steps
+    | List.nil => (project file placed)
+    | List.cons step rest => (if (allowed step file) then (safeFrom rest (after step file)) else false)),
+  recursive_argument: steps,
+  executable: true
+}
+
+definition{
+  name: safe,
+  parameters: [steps : (List Step)],
+  result: Bool,
+  body: (safeFrom steps (record File {made := false, whole := false, durable := false, closed := false, placed := false})),
+  executable: true
+}
+
+definition{
+  name: plan,
+  parameters: [],
+  result: (List Step),
+  body: (cons (ctor Step.make) (cons (ctor Step.write) (cons (ctor Step.sync) (cons (ctor Step.shut) (cons (ctor Step.replace) (nil Step)))))),
+  executable: true
+}
+
+definition{
+  name: line,
+  parameters: [step : Step],
+  result: Bytes,
+  body: (match step
+    | Step.make => 0x202020206c6574206d75742066696c65203d207374643a3a66733a3a46696c653a3a6372656174652826626573696465293f3b0a
+    | Step.write => 0x202020207374643a3a696f3a3a57726974653a3a77726974655f616c6c28266d75742066696c652c206279746573293f3b0a
+    | Step.sync => 0x2020202066696c652e73796e635f616c6c28293f3b0a
+    | Step.shut => 0x2020202064726f702866696c65293b0a
+    | Step.replace => 0x202020207374643a3a66733a3a72656e616d6528266265736964652c2070617468293f3b0a),
+  executable: true
+}
+
+definition{
+  name: each,
+  parameters: [steps : (List Step), done : Bytes],
+  result: Bytes,
+  body: (match steps
+    | List.nil => done
+    | List.cons step rest => (each rest (prim append done (line step) : Bytes))),
+  recursive_argument: steps,
+  executable: true
+}
+
+definition{
+  name: printed,
+  parameters: [],
+  result: Bytes,
+  body: (prim append 0x235b636667286465736b746f70295d0a70756220666e207361766528706174683a20267374643a3a706174683a3a506174682c2062797465733a20265b75385d29202d3e207374643a3a696f3a3a526573756c743c28293e207b0a202020206c657420626573696465203d20706174682e776974685f657874656e73696f6e28226a736f6e2e6e657722293b0a (prim append (each (plan) 0x) 0x202020204f6b282829290a7d0a : Bytes) : Bytes),
+  executable: true
+}
+
+theorem{
+  name: a_save_is_whole_and_durable_before_it_replaces,
+  parameters: [],
+  statement: ((safe (plan)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_save_that_is_not_synced_is_refused,
+  parameters: [],
+  statement: ((safe (cons (ctor Step.make) (cons (ctor Step.write) (cons (ctor Step.shut) (cons (ctor Step.replace) (nil Step)))))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_save_that_replaces_first_is_refused,
+  parameters: [],
+  statement: ((safe (cons (ctor Step.make) (cons (ctor Step.replace) (cons (ctor Step.write) (cons (ctor Step.sync) (cons (ctor Step.shut) (nil Step))))))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_save_that_never_replaces_is_refused,
+  parameters: [],
+  statement: ((safe (cons (ctor Step.make) (cons (ctor Step.write) (cons (ctor Step.sync) (cons (ctor Step.shut) (nil Step)))))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_write_after_the_sync_is_refused,
+  parameters: [],
+  statement: ((safe (cons (ctor Step.make) (cons (ctor Step.write) (cons (ctor Step.sync) (cons (ctor Step.write) (cons (ctor Step.shut) (cons (ctor Step.replace) (nil Step)))))))) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}
