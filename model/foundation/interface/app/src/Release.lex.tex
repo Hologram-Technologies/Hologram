@@ -72,7 +72,7 @@ definition{
   result: Bool,
   body: (match fuel
     | Nat.zero => false
-    | Nat.succ rest => (let piece : Bytes := (Octets::sliceOr path at 1); (if (Octets::same piece 0x) then (goodPart (Octets::sliceOr path start (prim subtract at start : Nat))) else (if (Octets::same piece 0x5c) then false else (if (Octets::same piece 0x2f) then (if (goodPart (Octets::sliceOr path start (prim subtract at start : Nat))) then (plainFrom rest path (at + 1) (at + 1)) else false) else (plainFrom rest path start (at + 1))))))),
+    | Nat.succ rest => (let piece : Bytes := (Octets::sliceOr path at 1); (if (Octets::same piece 0x5c) then false else (if ((Octets::same piece 0x) || (Octets::same piece 0x2f)) then (if (goodPart (Octets::sliceOr path start (prim subtract at start : Nat))) then (if (Octets::same piece 0x) then true else (plainFrom rest path (at + 1) (at + 1))) else false) else (plainFrom rest path start (at + 1)))))),
   recursive_argument: fuel,
   executable: true
 }
