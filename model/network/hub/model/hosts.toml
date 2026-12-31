@@ -580,6 +580,33 @@ kept = "MirrorDrawAnswers.every_attr_is_answered_at_listed_numbers"
 rule = "MirrorDraw.keepAttr"
 
 [[host]]
+file = "hosts/web/mirror-block.answers"
+generated = true
+kappa = "blake3:653b820254b9e887448956bf167f1182ca456e7b6a39ab486df8f310f57ec519"
+from = "model/network/browser/app/src/MirrorBlockAnswers.lex.tex"
+theorem = "MirrorBlockAnswers.the_file_is_every_answer"
+kept = "MirrorBlockAnswers.every_request_is_answered_at_listed_numbers"
+rule = "MirrorBlock.stopRequest"
+
+[[host]]
+file = "hosts/web/mirror-consent.answers"
+generated = true
+kappa = "blake3:8d2710957de35583833f106fa4048e6aade6ad31c91f6013322f67bc9a749f3d"
+from = "model/network/browser/app/src/MirrorConsentAnswers.lex.tex"
+theorem = "MirrorConsentAnswers.the_file_is_every_answer"
+kept = "MirrorConsentAnswers.every_press_is_answered_at_listed_numbers"
+rule = "MirrorConsent.pressConsent"
+
+[[host]]
+file = "hosts/web/q-wallet.answers"
+generated = true
+kappa = "blake3:ef6d3f57414324021dac299909252d76e12fa0cea2aafdcdd7a66f878380b315"
+from = "model/network/browser/app/src/QWalletAnswers.lex.tex"
+theorem = "QWalletAnswers.the_file_is_every_answer"
+kept = "QWalletAnswers.every_ask_is_answered_at_listed_numbers"
+rule = "QWallet.walletGate"
+
+[[host]]
 file = "hosts/web/host-gate.answers"
 generated = true
 kappa = "blake3:f741e603d8c0a761d6614ffe2bc99462d7aa58ed6bf77567a28ceff0803a3af6"

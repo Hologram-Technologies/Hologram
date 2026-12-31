@@ -130,6 +130,27 @@ statement = "After a promote or an undo, a path that was not kept keeps its base
 theorems = ["PromoteBase.a_path_not_kept_keeps_its_base", "PromoteBase.a_kept_path_that_is_present_takes_the_new_label", "PromoteBase.a_kept_path_that_is_gone_leaves_the_base", "PromoteBase.promote_and_undo_move_a_kept_path_alike", "PromoteBaseAnswers.the_file_is_every_answer", "PromoteBaseAnswers.every_move_is_answered_at_listed_numbers", "PromoteBaseLast.keeping_twice_is_keeping_once"]
 
 [[id]]
+id = "BROWSER-16"
+level = "build"
+suite = "browser"
+statement = "The mirror's ad-stopping rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed"
+theorems = ["MirrorBlockAnswers.the_file_is_every_answer", "MirrorBlockAnswers.every_request_is_answered_at_listed_numbers", "MirrorBlockLast.keeping_twice_is_keeping_once"]
+
+[[id]]
+id = "BROWSER-17"
+level = "build"
+suite = "browser"
+statement = "The consent-banner rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed"
+theorems = ["MirrorConsentAnswers.the_file_is_every_answer", "MirrorConsentAnswers.every_press_is_answered_at_listed_numbers", "MirrorConsentLast.keeping_twice_is_keeping_once"]
+
+[[id]]
+id = "BROWSER-18"
+level = "build"
+suite = "browser"
+statement = "The wallet gate is its complete list of answers for the numbers listed, and answers every other number from the last one listed"
+theorems = ["QWalletAnswers.the_file_is_every_answer", "QWalletAnswers.every_ask_is_answered_at_listed_numbers", "QWalletLast.keeping_twice_is_keeping_once"]
+
+[[id]]
 id = "BROWSER-09"
 level = "build"
 suite = "browser"
