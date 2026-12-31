@@ -81,3 +81,8 @@ pub fn machine(a0: &str) -> Answer {
 pub fn asset(a0: &str) -> Answer {
     ask(projected::Adt0::C8(lit(a0)))
 }
+
+/// Question.print, as the model answers it.
+pub fn print(a0: &str) -> Answer {
+    ask(projected::Adt0::C9(lit(a0)))
+}
