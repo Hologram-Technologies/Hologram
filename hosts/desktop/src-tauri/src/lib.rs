@@ -40,6 +40,7 @@ mod machine;
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod machine_base;
 mod release;
+mod text_model;
 mod window_model;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
@@ -363,7 +364,7 @@ pub fn run() {
                 }
             });
             // Started by a link: open what it names once the window is there.
-            let first = app.deep_link().get_current().ok().flatten().and_then(|urls| urls.first().map(|u| u.to_string())).or_else(|| links::link_in(&args).map(str::to_string));
+            let first = app.deep_link().get_current().ok().flatten().and_then(|urls| urls.first().map(|u| u.to_string())).or_else(|| links::link_in(&args));
             if first.is_some() {
                 open_link(app.handle(), first.as_deref());
             }

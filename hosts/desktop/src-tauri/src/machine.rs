@@ -378,7 +378,7 @@ fn number(body: &Value, key: &str) -> Option<u64> {
 
 fn id_of(body: &Value) -> Result<String, Failure> {
     match text(body, "id") {
-        Some(id) if !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') => Ok(id.to_string()),
+        Some(id) if crate::text_model::machine(id).accepted() => Ok(id.to_string()),
         _ => Err(fail("machine.call", "a machine is named by an id of letters, digits, - and _")),
     }
 }

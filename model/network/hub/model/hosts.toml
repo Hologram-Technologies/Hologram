@@ -682,6 +682,13 @@ kappa = "blake3:372ba630c81fa7c900140689abf3b2af223d88671f9c298f03e8ccf8aac36b24
 checked_by = "projections.yml"
 
 [[host]]
+file = "hosts/desktop/src-tauri/src/text_model.rs"
+generated = true
+from = "model/foundation/interface/app/src/AppText.lex.tex"
+kappa = "blake3:365c5dd1aa0fe1d2e38091d10e0814a49f02f4291c3e83450abc1884d6ceb5fe"
+checked_by = "projections.yml"
+
+[[host]]
 file = "hosts/desktop/src-tauri/src/window_model.rs"
 generated = true
 from = "model/foundation/interface/app/src/HologramWindow.lex.tex"

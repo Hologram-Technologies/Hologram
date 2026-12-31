@@ -12,12 +12,12 @@ name: desktop-tauri
 on:
   push:
     branches: [main]
-    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml", ".github/actions/boot-app/**", "model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"]
+    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", "model/foundation/interface/app/src/AppText.lex.tex", "model/foundation/interface/app/src/Links.lex.tex", "model/foundation/interface/app/src/Names.lex.tex", "model/foundation/interface/app/src/Octets.lex.tex", "model/foundation/interface/app/src/Release.lex.tex", ".github/workflows/desktop-tauri.yml", ".github/actions/boot-app/**", "model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"]
     tags: ["desktop-v*", "desktop-preview-v*"]
   pull_request:
     # A draft starts nothing here (owner, 2026-12-27); marking it ready does.
     types: [opened, synchronize, reopened, ready_for_review]
-    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", ".github/workflows/desktop-tauri.yml", ".github/actions/boot-app/**", "model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"]
+    paths: ["hosts/desktop/**", "hosts/web/**", "model/foundation/interface/app/src/HologramWindow.lex.tex", "model/foundation/interface/app/src/HologramBrowser.lex.tex", "model/foundation/interface/app/src/AppText.lex.tex", "model/foundation/interface/app/src/Links.lex.tex", "model/foundation/interface/app/src/Names.lex.tex", "model/foundation/interface/app/src/Octets.lex.tex", "model/foundation/interface/app/src/Release.lex.tex", ".github/workflows/desktop-tauri.yml", ".github/actions/boot-app/**", "model/foundation/home/**", "model/network/hub/app/src/Home/**", "model/network/hub/app/language/prism.arch/**", "tools/place.mjs"]
   workflow_dispatch:
 
 permissions:
