@@ -1,0 +1,33 @@
+{
+  "comment": "Debian 13 with Xfce, Alacritty and tmux for hologram-hv: Debian's own kernel and first files, and a disk made from Debian's cloud image by installing Debian's own packages and adding Hologram's settings and window start service. The Debian sources are in the same release.",
+  "base": "blake3:b15865fde1368d3f833b868a0aaaa450c47af337f28a3f87573adbc15920405f",
+  "arch": "x86_64",
+  "system": "Debian 13 (trixie) with Xfce, linux 6.12.122+deb13-amd64",
+  "line": "root=PARTUUID=f66076cb-89b7-4c63-94af-dfdfe334b074 ro console=tty0 console=ttyS0,115200 earlyprintk=ttyS0,115200 consoleblank=0 splash plymouth.ignore-serial-consoles  systemd.set_credential_binary=tmpfiles.extra:ZCAvcnVuL3N5c3RlbWQvdGltZXN5bmNkLmNvbmYuZCAwNzU1IHJvb3Qgcm9vdCAtCmYgL3J1bi9zeXN0ZW1kL3RpbWVzeW5jZC5jb25mLmQvaG9sb2dyYW0uY29uZiAwNjQ0IHJvb3Qgcm9vdCAtIFtUaW1lXVxuTlRQPTEwLjAuMi4yXG5Qb2xsSW50ZXJ2YWxNaW5TZWM9MTZcbkNvbm5lY3Rpb25SZXRyeVNlYz0xXG4K systemd.set_credential_binary=systemd.unit-dropin.systemd-timesyncd.service:W1VuaXRdCkFmdGVyPXN5c3RlbWQtdG1wZmlsZXMtc2V0dXAuc2VydmljZQo=",
+  "parts": {
+    "kernel": "blake3:3551d732d726ecf32ac5a2efdcf53097123cb3b507177d2eed900d24b3ce2529",
+    "initrd": "blake3:65bf37dba923caaf58a8daecf7a0fc474cf634fc2894e43c95355928acf00a39",
+    "disk": "blake3:5b91fbd377c3f812731682933d569a2638b59385bff2f438516cdcb9742181a3"
+  },
+  "files": {
+    "boot": {
+      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-debian-5b91fbd3/boot-c49da39fffd5ea8170aeac5d0d6edea3b0267ed1dc792dd397b32e3650809df9.tar",
+      "bytes": 48404480,
+      "sha256": "92d61ce2a3bc123ca3e3696e4481b1307004543cd453bb50ef732cdfb3e16f05",
+      "holds": {
+        "vmlinuz": "vmlinuz",
+        "initrd": "initrd"
+      }
+    },
+    "disk": {
+      "url": "https://github.com/Hologram-Technologies/Hologram/releases/download/linux-image-debian-5b91fbd3/disk-5b91fbd377c3f812731682933d569a2638b59385bff2f438516cdcb9742181a3.img.zst",
+      "bytes": 638508745,
+      "sha256": "d38bbe63b4a3bef3e23ff00b27087929cba6f7618a0d1417e323a84ee53926e6",
+      "packed": "zstd, window 2^27",
+      "unpacked": {
+        "bytes": 3221225472,
+        "sha256": "a11d6d94a7f0220e950f968c5833f199c989e4cc54d9ae419301309da2ea232a"
+      }
+    }
+  }
+}

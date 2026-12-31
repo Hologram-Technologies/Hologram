@@ -301,8 +301,6 @@ export function startQ({ desktop, runtime }) {
       case "new-folder": { const name = desk.newFolder(act.name); return `Made ${name}.`; }
       case "empty-trash": desk.emptyTrash(); return act.say;
       case "lock": setTimeout(() => desktop.click("#lock-btn"), 900); return act.say;
-      case "restart": setTimeout(() => desktop.click("#restart-btn"), 900); return act.say;
-      case "shutdown": setTimeout(() => desktop.click("#off-btn"), 900); return act.say;
       case "fullscreen":
         try { if (act.on) await document.documentElement.requestFullscreen(); else if (document.fullscreenElement) await document.exitFullscreen(); return act.say; }
         catch { return "Full screen needs a click: it's in the View menu."; }

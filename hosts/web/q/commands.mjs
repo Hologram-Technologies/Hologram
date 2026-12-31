@@ -80,10 +80,7 @@ export function understand(text, { now = new Date(), names = [] } = {}) {
 
   // The screen and the session.
   if (/\b(lock)( the| my)? (screen|computer|desktop|it)\b|^lock$/.test(w)) return { do: "lock", say: "Locking." };
-  if (/\b(restart|reboot)\b/.test(w)) return { do: "restart", say: "Restarting." };
-  if (/\b(shut ?down|power off|turn off( the computer)?)\b/.test(w)) return { do: "shutdown", say: "Shutting down." };
   if (/\b(exit|leave|quit) full ?screen\b/.test(w)) return { do: "fullscreen", on: false, say: "Done." };
-  if (/^(go |make it |enter |switch to )?full ?screen$/.test(w)) return { do: "fullscreen", on: true, say: "Done." };
 
   // Windows.
   if (/\b(show|go to|back to|see)( me)?( the)? desktop\b|\bminimi[sz]e (everything|all)\b|\bhide (everything|all)( windows)?\b|\bclear the screen\b/.test(w)) {

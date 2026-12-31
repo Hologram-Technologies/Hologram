@@ -877,8 +877,6 @@ if (homeMode) import("./greeting.mjs").then((m) => {
 if (homeMode) import("./video.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("video", () => document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather")))).catch((e) => { lab.videoError = String(e.message); });
 // the Games card sits under the Video card, else as the Video card would
 if (homeMode) import("./games.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("games", () => document.querySelector("#frame > #video:not([hidden])") ?? document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather")))).catch((e) => { lab.gamesError = String(e.message); });
-// the Wallet card sits under the Games card, else as the Games card would (wallet.mjs is the wallet session's; sample data only today)
-if (homeMode) import("./wallet.mjs").then((m) => m.mount($("frame"), () => arrange.anchor("wallet", () => document.querySelector("#frame > #games:not([hidden])") ?? document.querySelector("#frame > #video:not([hidden])") ?? document.querySelector("#frame > #player.docked:not([hidden])") ?? document.querySelector("#page aside.weather")))).catch((e) => { lab.walletError = String(e.message); });
 // What a made category looks for is also asked of the sources that can be searched: stories, pages and films with
 // those words. What comes back joins the items the page holds; the model's own rule still decides what is listed.
 const looked = new Map();

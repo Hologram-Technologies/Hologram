@@ -15,24 +15,23 @@ import { forgetFrames, frameCache, keepFrame, keptFrame, paintFrame, snapshotOf 
 export const MACHINE = "desktop";
 const LATER = "holo.linux-later"; // this tab chose Hologram's own desktop
 const IMAGE = "holo.linux-image"; // the image this person chose, kept on this device
-// Whether this person lets Ubuntu reach its update sites: "yes", or anything else for no. A tap kept on this device,
+// Whether this person lets a Linux reach its update sites: "yes", or anything else for no. A tap kept on this device,
 // not the signed yes in the machine's record that HCI-113 and SPC-08 require, which is to replace it.
-const UPDATES = "holo.linux-ubuntu-updates";
+const UPDATES = (id) => `holo.linux-${id}-updates`; // each Linux has its own answer
 const IMAGE_AUTO = "holo.linux-image-auto"; // the image decided for this device when the person chose none
 
 /**
- * The Linux images a person can choose, Alpine first and the one used when nothing is chosen. Each is its own machine
+ * The Linux images a person can choose. A new one is Debian; an Alpine or Ubuntu made before still opens. Each is its own machine
  * (`id`), so one's sleep is never woken as the other; `manifest` is the release's record of its published image,
  * `allow` the names its guest may reach, `scale` whether the image draws larger on a dense display by its own
- * `holo-scale` (Ubuntu's Plasma; KWin does the scaling), and `sized` whether its processors and memory are the fleet
- * kernel's choice for this device (Alpine keeps the engine's own size, as its sleeping machines have).
+ * `holo-scale` (Ubuntu's Plasma; KWin does the scaling). Processors and memory are the app's to choose, by the room rule.
  */
 export const IMAGES = Object.freeze({
-  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: "./machine/native-base.json", allow: Object.freeze([]), scale: false, sized: false }),
-  ubuntu: Object.freeze({
-    id: "ubuntu", name: "Ubuntu", manifest: "./machine/ubuntu-base.json", scale: true, sized: true,
-    // What apt and snap need, each host by name (shell/machine/ubuntu, measured in its workflow).
-    allow: Object.freeze(["archive.ubuntu.com", "security.ubuntu.com", "api.snapcraft.io", "dashboard.snapcraft.io", "login.ubuntu.com", "snapcraftcontent.com"]),
+  alpine: Object.freeze({ id: MACHINE, name: "Alpine", manifest: null, allow: Object.freeze([]), scale: false, told: "" }),
+  ubuntu: Object.freeze({ id: "ubuntu", name: "Ubuntu", manifest: null, scale: true, told: "", allow: Object.freeze(["archive.ubuntu.com", "security.ubuntu.com", "api.snapcraft.io", "dashboard.snapcraft.io", "login.ubuntu.com", "snapcraftcontent.com"]) }),
+  debian: Object.freeze({
+    id: "debian", name: "Debian", manifest: "./machine/debian-base.json", scale: false, told: "size\n",
+    allow: Object.freeze(["deb.debian.org", "security.debian.org"]), // what apt needs, each host by name
   }),
 });
 
@@ -70,9 +69,9 @@ export const REFUSED = Object.freeze([
   ["This Linux was last used with a newer Hologram, so it was not started. Nothing was changed. Update Hologram to open it."],
 ]);
 
-/** The image for what was kept: the one named, when it is one of IMAGES; otherwise Alpine. */
+/** The image for what was kept: the one named, when it is one of IMAGES; otherwise Debian. */
 export function imageOf(chosen) {
-  return typeof chosen === "string" && Object.hasOwn(IMAGES, chosen) ? chosen : "alpine";
+  return typeof chosen === "string" && Object.hasOwn(IMAGES, chosen) ? chosen : "debian";
 }
 
 /**
@@ -80,13 +79,13 @@ export function imageOf(chosen) {
  *   chosen   the person's own choice, always;
  *   held     a machine this device has had (the ids the app lists, whether or not one is asleep now): its image,
  *            Alpine's first, so a person who ran one stays on it and is never moved to one nobody asked for;
- *   otherwise Alpine: Ubuntu starts only for a person who chose it or has one here.
+ *   otherwise Debian: Alpine and Ubuntu start only for a person who chose one or has one here.
  */
 export function imageFor({ chosen, held } = {}) {
   if (typeof chosen === "string" && Object.hasOwn(IMAGES, chosen)) return chosen;
   const ids = Array.isArray(held) ? held : [];
   for (const name of Object.keys(IMAGES)) if (ids.includes(IMAGES[name].id)) return name;
-  return "alpine";
+  return "debian";
 }
 
 /**
@@ -105,7 +104,7 @@ export function machinesHeld(listed) {
 /**
  * The image for this device (`store` is localStorage's shape): the person's choice when there is one, else what was
  * decided before, else the machine held here (`bridge.list()` names them), kept so it never changes by itself
- * afterwards, else Alpine. With no machine here, or a list that cannot be read, nothing is kept.
+ * afterwards, else Debian. With no machine here, or a list that cannot be read, nothing is kept.
  */
 export async function imageHere(bridge, store) {
   const read = (key) => { try { const v = store?.getItem(key); return typeof v === "string" && Object.hasOwn(IMAGES, v) ? v : null; } catch { return null; } };
@@ -160,38 +159,6 @@ export function screenSize(width, height, ratio = 1) {
   return [whole(width, 320), whole(height, 200)];
 }
 
-/**
- * What this device has, for the size word: the app's own answer when its bridge gives one, else what the page can
- * see. A page sees at most 8 GB of memory whatever the device has, so without the app's answer the size is small.
- */
-export async function deviceHere(bridge, nav = globalThis.navigator) {
-  try { const told = await bridge?.device?.(); if (told && typeof told === "object") return told; } catch { /* the page's view */ }
-  return { memoryGiB: nav?.deviceMemory, processors: nav?.hardwareConcurrency };
-}
-
-/**
- * The size of a desktop machine on this device, { name, processors, memoryMiB }: the fleet kernel's `size` word
- * (fleet.mjs, proved), asked with use "desktop", which never answers under 2 processors and 2048 MiB.
- */
-export async function sizeHere(bridge = globalThis.hologramMachine) {
-  const [{ openPinnedKernels }, { fleetKernel, sizeFor }] = await Promise.all([import("./api.mjs"), import("./fleet.mjs")]);
-  return sizeFor(fleetKernel(await openPinnedKernels()), await deviceHere(bridge), "desktop");
-}
-
-/**
- * The size a machine is started with, { processors, memoryMiB }: `ask`'s answer, asked at every start, so a machine
- * follows the device as it is now and the word as it is now. Nothing is kept here: a start that wakes a sleep takes the
- * sleep's own processors and memory whatever is asked (hologram-hv's wake reads them from the sleep), so the answer
- * only ever sizes a cold start. Null when the word cannot be asked or answers nothing usable: the engine's own size is
- * used then.
- */
-export async function sizeAsked(ask) {
-  let size = null;
-  try { size = await ask(); } catch { return null; }
-  const whole = Number.isSafeInteger(size?.processors) && Number.isSafeInteger(size?.memoryMiB) && size.processors > 0 && size.memoryMiB > 0;
-  return whole ? { processors: size.processors, memoryMiB: size.memoryMiB } : null;
-}
-
 /** The steps (`hvSayStep`) that offer another try, and those that offer a start without the sleep. */
 const AGAIN = Object.freeze([1, 2]), WITHOUT = Object.freeze([2, 4]);
 /** The plain words for a refusal: by its number where the app gives one (`said`), else by its name. */
@@ -207,14 +174,17 @@ export function refusalWords(error) {
   return why ? `Linux could not start on this computer: ${why}` : "Linux could not start on this computer.";
 }
 
+/** Said when Linux was shut down from inside; a start after it is from the disk, as expected, and needs no note. */
+const OFF = "Linux is switched off.";
 /** One plain sentence for a machine that runs while its screen cannot be read here. */
 export function screenWords(error) {
+  if (error?.code === "machine.off") return OFF;
   const why = typeof error === "string" ? error : error?.message ?? "";
   return why ? `Linux started, but its screen could not be shown: ${why}` : "Linux started, but its screen could not be shown.";
 }
 
-/** The image the machine is made from, as the release names it (`file`, Alpine's when none is given), or null when it names none. */
-export async function manifestHere(get = fetch, file = IMAGES.alpine.manifest) {
+/** The image the machine is made from, as the release names it (`file`, Debian's when none is given), or null when it names none. */
+export async function manifestHere(get = fetch, file = IMAGES.debian.manifest) {
   try {
     const answer = await get(new URL(file, import.meta.url));
     return answer.ok ? await answer.json() : null;
@@ -236,28 +206,27 @@ export const forgetLastFrames = () => forgetFrames(Object.values(IMAGES).map((im
 const el = (tag, props = {}) => Object.assign(document.createElement(tag), props);
 const kept = (key) => { try { return sessionStorage.getItem(key) === "1"; } catch { return false; } };
 const keep = (key) => { try { sessionStorage.setItem(key, "1"); } catch { /* a browser that keeps nothing */ } };
-const updates = () => { try { return localStorage.getItem(UPDATES) === "yes"; } catch { return false; } };
-const keepUpdates = (yes) => { try { localStorage.setItem(UPDATES, yes ? "yes" : "no"); } catch { /* counts for this start only */ } };
+const updates = (id) => { try { return localStorage.getItem(UPDATES(id)) === "yes"; } catch { return false; } };
+const keepUpdates = (id, yes) => { try { localStorage.setItem(UPDATES(id), yes ? "yes" : "no"); } catch { /* counts for this start only */ } };
 const sizes = () => { try { return localStorage; } catch { return null; } };
 const chosen = () => { try { const own = localStorage.getItem(IMAGE); return typeof own === "string" && Object.hasOwn(IMAGES, own) ? own : null; } catch { return null; } };
 
 /**
  * Start the entry in `layer` (an empty element over the page, under the top bar). Gives { state, can, enter(), leave() }.
  * state.phase: idle | waking | linux | refused; state.image: the image in use (a name of IMAGES). `start` and `attach`
- * are the machine's and the display's (given for tests). `size`, when given (sizeHere), answers { processors, memoryMiB } for
- * the first start of an image that is `sized`; the answer is kept and used for that machine from then on.
+ * are the machine's and the display's (given for tests).
  * `splash`, when given, draws over the wait: splash(box, words, progress) is called each time the wait's sentence or its
  * numbers change, with box the wait's `div.linux-note` (the same element through one wait, its sentence in a <p>),
  * words the sentence and progress 0..1, or null when it is not known. It may return a function, called once when the
  * wait ends (the screen is shown, a refusal is said, or the person leaves); the last one returned is the one called.
  * A splash that throws changes nothing: the plain sentence stays.
  * `image` null (no choice kept) has the image looked up at the first start (imageHere): the one decided before, else
- * that of a machine held here, else Alpine. `onImage`, when given, is told the image then, so a menu can mark it.
+ * that of a machine held here, else Debian. `onImage`, when given, is told the image then, so a menu can mark it.
  * `onState`, when given, is told each phase as it begins, with the reason when it is a refusal. When the page goes
  * away its watch of the screen is ended and the machine left running.
  */
-export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, size: sizeOf = null, image: first = chosen(), splash = null, onImage = null, onState = null, frames = frameCache(), paint = paintFrame }) {
-  // `first` null means the person chose none: the image is looked up at the first start (imageHere), Alpine where none is held.
+export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, manifest = manifestHere, start = startNativeMachine, attach = attachDisplay, image: first = chosen(), splash = null, onImage = null, onState = null, frames = frameCache(), paint = paintFrame }) {
+  // `first` null means the person chose none: the image is looked up at the first start (imageHere), Debian where none is held.
   const state = { phase: "idle", reason: "", image: imageOf(first) };
   // Every change of phase goes through here, so a page that holds this entry (`onState`) hears each one as it happens.
   const phase = (next) => { state.phase = next; try { onState?.(next, state.reason); } catch { /* the holder's own concern */ } };
@@ -346,7 +315,8 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       const shown = view?.screen, has = shown ? `${shown.width}x${shown.height}` : said;
       if (said === askedSize && has === said) return;
       askedSize = said;
-      bridge.screen({ id: IMAGES[state.image].id, width, height }).catch(() => {});
+      const { id, told } = IMAGES[state.image]; // `told` goes to the machine's serial line, never its keyboard
+      bridge.screen({ id, width, height }).then(() => bridge.type({ id, text: told })).catch(() => {});
     }, 150);
   };
   const note = (words, ...rest) => {
@@ -364,13 +334,13 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
   };
   const share = ({ stage, done = 0, total = 0 } = {}) => ((stage === "boot" || stage === "disk") && total > 0 ? Math.min(1, Math.max(0, done / total)) : null);
 
-  const refuse = (words, step = 1) => {
+  const refuse = (words, step = 1, again = "Try again") => {
     state.reason = words;
     phase("refused");
     const row = el("div", { className: "linux-row" });
     row.append(
-      ...(AGAIN.includes(step) ? [el("button", { type: "button", textContent: "Try again", onclick: () => enter() })] : []),
-      ...(WITHOUT.includes(step) ? [el("button", { type: "button", textContent: "Start without it", onclick: () => enter({ withoutSleep: true }) })] : []),
+      ...(AGAIN.includes(step) ? [el("button", { type: "button", textContent: again, onclick: () => enter({ pressed: true }) })] : []),
+      ...(WITHOUT.includes(step) ? [el("button", { type: "button", textContent: "Start without it", onclick: () => enter({ withoutSleep: true, pressed: true }) })] : []),
       el("button", { type: "button", textContent: "Use Hologram's desktop", onclick: () => { keep(LATER); phase("idle"); hide(); } }),
     );
     note(words, row);
@@ -386,26 +356,28 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     view?.stop();
     machine?.stop();
     [view, machine] = [null, null];
-    refuse(screenWords(error));
+    refuse(screenWords(error), 1, error?.code === "machine.off" ? "Start Linux" : undefined);
   };
 
   // An image with names to reach gets them only on the person's yes, asked before it starts: the app holds a machine to
   // the names it was started with. "Not now" gives none, and the next start asks again.
   const namesFor = async (image) => {
-    if (!image.allow.length || updates()) return [...image.allow];
+    if (!image.allow.length || updates(image.id)) return [...image.allow];
     const yes = await new Promise((said) => {
       const row = el("div", { className: "linux-row" });
       row.append(el("button", { type: "button", textContent: "Allow updates", onclick: () => said(true) }), el("button", { type: "button", textContent: "Not now", onclick: () => said(false) }));
       note(`May ${image.name} go online for updates and apps? It can reach only its own update and app sites.`, row);
     });
-    keepUpdates(yes);
+    keepUpdates(image.id, yes);
     waiting("Starting Linux");
     try { onImage?.(state.image); } catch { /* the menu's mark only */ }
     return yes ? [...image.allow] : [];
   };
 
-  const enter = async ({ withoutSleep = false } = {}) => {
-    if (state.phase === "waking" || state.phase === "linux") return;
+  // A refusal, or a Linux that is off, waits here for a press. A courtesy: the engine's rule is the guard, not this.
+  const enter = async ({ withoutSleep = false, pressed = false } = {}) => {
+    if (state.phase === "waking" || state.phase === "linux" || (state.phase === "refused" && !pressed)) return;
+    const off = state.reason === OFF;
     state.reason = "";
     phase("waking");
     broken = null;
@@ -423,13 +395,11 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       if (state.phase !== "waking") return;
       // The first time, the app gets the image the release names and holds it to its names; it tells how far it is.
       const onProgress = (progress) => { if (state.phase === "waking" && !still) waiting(progressWords(progress), share(progress)); };
-      // The machine's size is asked before every start; it sizes a cold start only (a sleep wakes with its own).
-      const sized = sizeOf && image.sized ? await sizeAsked(() => sizeOf(bridge)) : null;
-      // Only Alpine may start with no record here (the app holds its own): any other image started without its record
+      // An Alpine or Ubuntu made before starts with no record here (the app holds its own). Debian without its record
       // would come up as whatever the app has, under the wrong name.
       const record = await manifest(undefined, image.manifest);
-      if (!record && state.image !== "alpine") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
-      machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, withoutSleep, width, height, allow, memory: sized?.memoryMiB, vcpus: sized?.processors });
+      if (!record && state.image === "debian") throw Object.assign(new Error(`the record of the ${image.name} image is not here`), { code: "machine.failed" });
+      machine = await start(bridge, { id: image.id, manifest: record, onProgress, onFail: unseen, withoutSleep, width, height, allow });
       if (state.phase !== "waking") { machine.stop(); machine = null; return; }
       // A machine that was already running keeps the screen it had: it is asked for this page's, so a screen sized
       // for another page (a narrower pane) is never drawn stretched over this one.
@@ -448,7 +418,7 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
       watch();
       phase("linux");
       // Linux had slept here and was not woken: said over its starting screen, and gone at a click or after a while.
-      if (machine.fresh) {
+      if (machine.fresh && !off) {
         const told = el("div", { className: "linux-note", onclick: () => told.remove() });
         told.append(el("p", { textContent: FROM_DISK[machine.fresh] ?? FROM_DISK["disk changed"] }));
         layer.append(told);
@@ -491,9 +461,10 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
     },
     /** Whether coming in leads to Linux here: in the app, unless this tab chose Hologram's own desktop. */
     get can() { return entryPlan({ bridge, later: kept(LATER) }) === "linux"; },
-    /** Whether Ubuntu may reach its update sites; set from the View menu, it counts from the app's next start. */
-    get updates() { return updates(); },
-    set updates(yes) { keepUpdates(yes); },
+    /** Whether this Linux may reach its update sites; set from the View menu, it counts from the app's next start. */
+    get updates() { return updates(IMAGES[state.image].id); },
+    set updates(yes) { keepUpdates(IMAGES[state.image].id, yes); },
+    held: async () => Object.keys({ ...(await listed())?.machines }), // the ids of the machines this device holds; none when the app cannot say
     enter,
     leave() {
       unwatch();
@@ -513,14 +484,13 @@ export function startLinuxEntry({ layer, bridge = globalThis.hologramMachine, ma
      */
     async choose(name) {
       if (!Object.hasOwn(IMAGES, name)) return state.image;
-      // Choosing the image already in use changes nothing on screen, but it is now the person's choice and is kept.
-      if (name === state.image) { decided = true; try { localStorage.setItem(IMAGE, name); } catch { /* kept for this page only */ } return state.image; }
-      const shown = state.phase === "linux" || state.phase === "waking";
-      if (shown) await Promise.resolve(this.leave()).catch(() => {});
+      // The one in use stays on; either way it is now the person's choice and is kept.
+      const shown = state.phase === "linux" || state.phase === "waking" || state.phase === "refused";
+      if (name !== state.image && shown) await Promise.resolve(this.leave()).catch(() => {});
       state.image = name;
       decided = true;
       try { localStorage.setItem(IMAGE, name); } catch { /* kept for this page only */ }
-      if (shown) await enter();
+      if (shown) await enter({ pressed: true });
       return state.image;
     },
   };

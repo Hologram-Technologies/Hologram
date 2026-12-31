@@ -274,7 +274,7 @@ pub fn run() {
         ]);
     builder
         .plugin(tauri_plugin_deep_link::init())
-        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
         .register_uri_scheme_protocol(SCHEME, |ctx, request| serve_release(&ctx.app_handle().asset_resolver(), request.uri().path()))
         .setup(move |app| {
             mark("setup");
@@ -300,7 +300,7 @@ pub fn run() {
             let opening = home.clone();
             let asking = home.clone();
             let probing = probe.clone();
-            let window = WebviewWindowBuilder::new(app, "main", url).title("Hologram Preview");
+            let window = WebviewWindowBuilder::new(app, "main", url).title("HOLOGRAM");
             #[cfg(desktop)]
             let window = window.inner_size(1480.0, 940.0).min_inner_size(900.0, 600.0).maximized(true).initialization_script(browser::bridge(&home)).initialization_script(machine::bridge(&home));
             window
