@@ -48,7 +48,14 @@ Feature: app
 
   @UI-06 @build
   Scenario: The desktop app's text rules are one model: which page a hologram: link opens, which file of the release an address names and its content type, and which names are a κ, a SHA-256, a machine's or a release file's address; an outside address, a step up, a malformed escape or a malformed name is refused
-    Given the model in app/src/AppText.lex.tex and the four modules it imports
+    Given the model in app/src/AppText.lex.tex and its modules Links, Names, Octets and Release
     When prism-code check has Lean's kernel prove their 42 theorems
     Then a link to an outside address opens nothing, and an address that steps up or holds a malformed escape names no file
     And the desktop core (desktop-tauri) decides with this model as LexLean's certified Rust, never a copy of it
+
+  @UI-07 @build
+  Scenario: The commands Hologram's own page may call in the desktop app are named once, in the model: the handler's list, Tauri's permission names and the two capability files are printed from it, and a name it does not print is refused
+    Given the model in app/src/Commands.lex.tex
+    When prism-code check has Lean's kernel prove its six theorems
+    Then ten commands are the Browser's and twenty-three the machine's, each spelled from one name
+    And the desktop core (desktop-tauri) is built from those lists, and its test holds the two capability files to them, printed, not proved

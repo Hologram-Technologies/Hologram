@@ -8,10 +8,6 @@
   ],
   "permissions": [
     "allow-machine-list",
-    "allow-machine-prepare",
-    "allow-machine-watch",
-    "allow-machine-watched",
-    "allow-machine-unwatch", "allow-machine-start-without-sleep",
     "allow-machine-state",
     "allow-machine-wake",
     "allow-machine-sleep",
@@ -28,6 +24,11 @@
     "allow-machine-screen",
     "allow-machine-input",
     "allow-machine-forward",
-    "allow-machine-unforward"
+    "allow-machine-unforward",
+    "allow-machine-prepare",
+    "allow-machine-watch",
+    "allow-machine-watched",
+    "allow-machine-unwatch",
+    "allow-machine-start-without-sleep"
   ]
 }
