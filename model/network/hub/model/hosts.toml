@@ -1379,12 +1379,6 @@ kappa = "blake3:baeeac089eb6842a15be21dc18e55e3541b9acd32d7d905614fd62f640fdadc2
 file = "holohub/site/page.template.html"
 kappa = "blake3:616131077553d78081317ec63e3a7e7e234067b6e70503e574d29eeb3cbfdc05"
 [[allowance.file]]
-file = "holohub/site/prism-page.css"
-kappa = "blake3:0fbe25404bcf270fd7641c224c6a60ba3b76cc41a9824e1405d1d40e0d34658b"
-[[allowance.file]]
-file = "holohub/site/spec.css"
-kappa = "blake3:4eab905964366282223353e9de18bc65e0599ba3a461010dc4ac0c924d859f1f"
-[[allowance.file]]
 file = "holohub/site/sw.js"
 kappa = "blake3:79c300128bb0be020e0c01ec7106cabe6fe7a4c4b5a46425da08d9d1c9461633"
 [[allowance.file]]

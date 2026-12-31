@@ -38,6 +38,8 @@ runs:
         file hosts/web/frame/source/site/app.mjs services/holohub/site/app.mjs
         file hosts/web/frame/source/site/guest-worker.mjs services/holohub/site/guest-worker.mjs
         file hosts/web/frame/source/site/off-thread.mjs services/holohub/site/off-thread.mjs
+        file hosts/web/frame/source/site/prism-page.css services/holohub/site/prism-page.css
+        file hosts/web/frame/source/site/spec.css services/holohub/site/spec.css
         file hosts/web/frame/source/site/spec.mjs services/holohub/site/spec.mjs
         file hosts/web/frame/source/site/theme.js services/holohub/site/theme.js
         file hosts/web/vendor/prism-code/src/view.mjs services/holohub/try/vendor/prism-code/src/view.mjs
