@@ -156,10 +156,10 @@
     "attach",
     "cores",
     "container",
-    "machine"
+    "allot"
    ],
-   "blake3": "blake3:4f066d6a1536e7381ea9aad81f4785a1f8c51ec39706bf16f9eef5a906fa0c9f",
-   "sha256": "sha256:cdc45ed47c376545292b36774b900c556d784ff2409559488a660b924cb77ca6",
+   "blake3": "blake3:57a58ecdcfe7e72b6f63b1a4b08e5472a141ac5445fb3cfc1dc2692b1cc10eca",
+   "sha256": "sha256:86ac5f77706e3c0982593b8dad85559b385588bbbc1a42c0977b302e4b86a06c",
    "vectors": 203,
    "source": "https://gethologram.ai/fleet/app.holo"
   },
