@@ -233,6 +233,10 @@ describe("the flow in Chromium", () => {
     assert.equal(kit.kind, "prism/recovery-kit/1");
     assert.equal(kit.share.guardian, "paper");
     assert.equal(kit.prism, firstId);
+    await first.locator("#account-kit-check").setInputFiles({ name: "kit.json", mimeType: "application/json", buffer: Buffer.from("{}") });
+    await first.locator("#account-error", { hasText: "Choose another file" }).waitFor({ timeout: 5000 });
+    assert.equal(await first.locator("#account-kit-save").isVisible(), true);
+    await first.locator("#account-kit-check").setInputFiles(kitPath);
     await first.locator("#account-kit-save").waitFor({ state: "hidden", timeout: 5000 });
     await first.keyboard.press("Escape");
   });

@@ -123,7 +123,7 @@
     },
     {
       "path": "frame/panels.mjs",
-      "sha256": "c66c54502012f661a42bd90c920992e611cdf9ec5f8fada0d2362d0af093ef85"
+      "sha256": "045420896b1b6e96ecf109cfeb37f132a4d6a4fc11de57774dabb86c3eedcb49"
     },
     {
       "path": "frame/publish.mjs",
@@ -171,7 +171,7 @@
     },
     {
       "path": "identity/test.mjs",
-      "sha256": "579dbf4fb7d44c853642c959b7f34ce77e850425d22ad1e9bf9510b164ec5a33"
+      "sha256": "5dbc3dac5c354b22d1d180985ba569ad08da1c9667881130ef1da5f99f4e9094"
     },
     {
       "path": "lighthouserc.json",
