@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { kernels } from "./helpers.mjs";
 import { kappa } from "../hash.mjs";
-import { ADMITS, CORES, ENGINE_HOLDS, containerAsk, containerCard, containerLabels, containerPod, engineHolds, GO, SEATS, SIZES, coresLabels, sizeFor, sizeLabels, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
+import { ADMITS, containerAsk, containerCard, containerLabels, containerPod, GO, SEATS, hypervisorOf, sizeFor, addressClass, fleetKernel, imageReference, joinLabels, scaleLabels, lineOf, outboundLabels, profileLabels, pullLabels, quotaLabels, shareLabels, workloadLabels } from "../fleet.mjs";
 
 const fleet = fleetKernel(kernels);
 const D = `sha256:${"ab".repeat(32)}`;
@@ -200,7 +200,6 @@ test("size: a machine's size comes from the device, and what was not read is tak
   assert.equal(await size(4, 16, "node"), "tiny");
   assert.equal(await size(undefined, undefined, "desktop"), "small", "a device that tells nothing");
   assert.equal(await size(NaN, -1, "node"), "tiny");
-  assert.deepEqual(sizeLabels({ memoryGiB: 8, processors: 4, use: "both" }), { memory: "mid", processors: "some", use: "both", pressure: "none" });
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "desktop"), { name: "large", processors: 4, memoryMiB: 8192 });
   // A web view tells at most 8 (navigator.deviceMemory stops there): that device is given what it was given before the
   // larger sizes, so they reach a person only where the app reports the device's real memory.
@@ -213,9 +212,8 @@ test("size: a machine's size comes from the device, and what was not read is tak
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24, hypervisor: "kvm" }, "desktop"), { name: "large", processors: 4, memoryMiB: 8192 }, "no more than the engine is measured to hold there");
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 32, processors: 24, hypervisor: "hvf" }, "desktop"), { name: "large", processors: 4, memoryMiB: 8192 });
   assert.deepEqual(await sizeFor(fleet, { memoryGiB: 16, processors: 4 }, "both"), { name: "medium", processors: 2, memoryMiB: 4096 }, "a device with four keeps two");
-  await assert.rejects(() => sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "server"), (e) => e.code === "fleet.size");
-  assert.deepEqual(Object.keys(SIZES), GO.size, "every size the word can answer has its numbers");
-  for (const s of Object.values(SIZES)) assert.ok(s.processors >= 1 && s.memoryMiB >= 1024);
+  await assert.rejects(() => sizeFor(fleet, { memoryGiB: 32, processors: 8 }, "server"), (e) => e.code === "fleet.allot");
+  for (const unread of [undefined, null, NaN, -1, 0, 12.5, Infinity]) assert.equal((await sizeFor(fleet, { memoryGiB: 32, processors: unread, hypervisor: "whp" }, "desktop")).processors, 2, String(unread));
 });
 
 test("cores: a machine's processors come from its size, the device and what the engine holds", async () => {
@@ -230,42 +228,29 @@ test("cores: a machine's processors come from its size, the device and what the 
     if (processors === "more" || engine === "eight") return "eight";
     return "twelve";
   };
-  const least = { few: 0, some: 4, many: 8, more: 16, most: 24 }, holds = { four: 4, eight: 8, twelve: 12 };
+  const least = { few: 0, some: 4, many: 8, more: 16, most: 24 }, holds = { four: 4, eight: 8, twelve: 12 }, number = { one: 1, two: 2, four: 4, eight: 8, twelve: 12 };
   let asked = 0;
   for (const size of GO.size) for (const processors of ["few", "some", "many", "more", "most"]) for (const engine of ["four", "eight", "twelve"]) {
     const labels = { size, processors, engine };
     const answer = await fleet.ask("cores", labels);
     assert.equal(answer, reference(labels), JSON.stringify(labels));
-    const n = CORES[answer];
+    const n = number[answer];
     assert.ok(Number.isSafeInteger(n), answer);
     if (n >= 4) assert.ok(2 * n <= least[processors], `${JSON.stringify(labels)}: the device keeps at least half`);
     if (n > 4) assert.ok(n <= holds[engine], `${JSON.stringify(labels)}: no more than the engine holds`);
-    assert.ok(n <= SIZES[size].processors || size === "medium" || size === "large", JSON.stringify(labels));
     asked += 1;
   }
   assert.equal(asked, 60);
   assert.equal(await fleet.ask("cores", { size: "huge", processors: "most", engine: "twelve" }), "invalid");
-  const label = (processors, engine = "twelve") => coresLabels({ size: "large", processors, engine });
-  assert.deepEqual(label(24), { size: "large", processors: "most", engine: "twelve" });
-  assert.equal(label(23).processors, "more");
-  assert.equal(label(16).processors, "more");
-  assert.equal(label(15).processors, "many");
-  assert.equal(label(8).processors, "many");
-  assert.equal(label(7).processors, "some");
-  assert.equal(label(4).processors, "some");
-  assert.equal(label(3).processors, "few");
-  for (const unread of [undefined, null, NaN, -1, 0, 12.5, "24", Infinity]) assert.equal(label(unread).processors, "few", String(unread));
-  for (const unread of [undefined, "sixteen", 12, "FOUR"]) assert.equal(coresLabels({ size: "large", processors: 24, engine: unread }).engine, "four", String(unread));
-  assert.equal(coresLabels({ size: "server", processors: 24, engine: "twelve" }).size, "?");
-  assert.deepEqual(Object.keys(CORES), GO.cores, "every answer the word can give has its number");
-  for (const held of Object.values(ENGINE_HOLDS)) assert.ok(["four", "eight", "twelve"].includes(held), held);
-  assert.equal(engineHolds({ hypervisor: "whp" }, {}), "twelve");
-  assert.equal(engineHolds({ hypervisor: "kvm" }, { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }), "four", "the app's word comes before the browser's");
-  assert.equal(engineHolds({}, { userAgent: "Mozilla/5.0 (Windows NT 10.0; Win64; x64)" }), "twelve", "the app on Windows runs on WHP alone");
-  assert.equal(engineHolds({}, { userAgentData: { platform: "Windows" } }), "twelve");
-  assert.equal(engineHolds({}, { userAgent: "Mozilla/5.0 (X11; Linux x86_64)" }), "four");
-  assert.equal(engineHolds({}, { userAgent: "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)" }), "four");
-  for (const unread of [undefined, null, {}, { hypervisor: 12 }, { hypervisor: "" }, { hypervisor: "constructor" }]) assert.equal(engineHolds(unread, {}), "four", JSON.stringify(unread));
+  const on = async (processors, hypervisor = "whp") => (await sizeFor(fleet, { memoryGiB: 32, processors, hypervisor }, "desktop")).processors;
+  assert.deepEqual(await Promise.all([24, 23, 16, 15, 8, 7, 4, 3].map((n) => on(n))), [12, 8, 8, 4, 4, 2, 2, 2]);
+  const windows = "Mozilla/5.0 (Windows NT 10.0; Win64; x64)";
+  assert.equal(hypervisorOf({ hypervisor: "WHP" }, {}), "whp");
+  assert.equal(hypervisorOf({ hypervisor: "kvm" }, { userAgent: windows }), "kvm", "the app's word comes before the browser's");
+  assert.equal(hypervisorOf({}, { userAgent: windows }), "whp", "the app on Windows runs on WHP alone");
+  assert.equal(hypervisorOf({}, { userAgentData: { platform: "Windows" } }), "whp");
+  for (const other of ["Mozilla/5.0 (X11; Linux x86_64)", "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7)"]) assert.equal(hypervisorOf({}, { userAgent: other }), "");
+  for (const unread of ["", "constructor", "two words", "sixteen"]) assert.equal(await on(24, unread), 4, unread);
 });
 
 test("a word that is not the fleet kernel's is refused, and every go answer is an outcome of its word", async () => {
