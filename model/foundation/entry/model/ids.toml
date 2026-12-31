@@ -63,3 +63,10 @@ id = "AE-05"
 level = "open"
 suite = "entry"
 statement = "gethologram.ai's sitemap.xml and 404.html are the model's answers. Each build replays those two paths. The sitemap names the home page, agent.html, llms.txt and mcp.json, and no project page. None of this is a theorem: this prover does not cover equality over bytes"
+
+[[id]]
+id = "AE-06"
+level = "build"
+suite = "entry"
+statement = "The rule: saving the recovery kit, a save that fails, a closed page and no answer all keep the kit in the browser, whoever acts. Only the person showing the same file again lets it go: an agent never does, and a different file never does. The page's script is written by hand and is tested, not proved."
+theorems = ["KitProofs.a_different_file_keeps_the_kit", "KitProofs.a_failed_save_keeps_the_kit", "KitProofs.an_agent_never_lets_the_kit_go", "KitProofs.closing_the_page_keeps_the_kit", "KitProofs.no_answer_keeps_the_kit", "KitProofs.starting_a_save_keeps_the_kit", "KitProofs.the_same_file_from_the_person_lets_it_go"]
