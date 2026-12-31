@@ -275,7 +275,7 @@ definition{name: hologramText8, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "    <ul class=\"menu\">" : Bytes)
   (cons (prim utf8_encode "      <li data-linux-image><button type=\"button\" id=\"me-in\" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>" : Bytes)
   (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-add\"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>" : Bytes)
-  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-kit\"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-kit\"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button><label class=\"file-pick\"><input type=\"file\" id=\"me-kit-file\" accept=\".json,application/json\"><span id=\"me-kit-said\">Check the saved file</span></label></li>" : Bytes)
   (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
   (cons (prim utf8_encode "      <li><button type=\"button\" id=\"lock-btn\"><b>Lock</b></button></li>" : Bytes)
   (cons (prim utf8_encode "      <li data-linux-image><button type=\"button\" id=\"restart-btn\"><b>Restart</b></button></li>" : Bytes)
@@ -464,6 +464,7 @@ definition{name: hologramText12, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "      <p class=\"hero-line\">Self-verifying agentic operating system in your browser.</p>" : Bytes)
   (cons (prim utf8_encode "      <p class=\"who\" id=\"who-name\" hidden></p>" : Bytes)
   (cons (prim utf8_encode "      <p class=\"lede\" id=\"who-sub\" hidden></p>" : Bytes)
+  (cons (prim utf8_encode "      <p class=\"lede\" id=\"kit-left\" hidden>Your recovery kit is still kept in this browser. Save it, then check the saved file, from your account menu.</p>" : Bytes)
   (cons (prim utf8_encode "      <div class=\"cta\"><button class=\"btn solid\" type=\"button\" id=\"cta-login\" data-linux-image>Log in</button><a class=\"guest\" id=\"cta-guest\" href=\"./agents.html\">Continue as guest</a></div>" : Bytes)
   (cons (prim utf8_encode "    </div>" : Bytes)
   (cons 0x202020203c7020636c6173733d22636f70797269676874223e486f6c6f6772616d20546563686e6f6c6f6769657320c2a920323032363c2f703e
@@ -476,7 +477,7 @@ definition{name: hologramText12, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "    <button type=\"button\" popovertarget=\"pricing\">Pricing</button>" : Bytes)
   (cons (prim utf8_encode "    <button type=\"button\" data-feedback>Feedback</button>" : Bytes)
   (cons (prim utf8_encode "  </nav>" : Bytes)
-  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+  (nil Bytes)))))))))))))))))))))))))))))))))))))))))))}
 
 definition{name: hologramText13, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "</div>" : Bytes)

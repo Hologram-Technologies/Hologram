@@ -25,6 +25,7 @@ The three honesty levels (R2):
 | `AE-03` | `build` | gethologram.ai and holohub.io draw one mark: each front page takes its circles from the model's one list of dots, and only whether a circle carries its size's class differs | `EntryProofs.holohubDrawsTheOneMark`, `EntryProofs.hologramDrawsTheOneMark` |
 | `AE-04` | `open` | The two sites' front pages are the model's answers. Each committed page is compared with its answer byte for byte. The rest of a page's text, with the scripts inside it, is carried by the model as text: nothing is proved about it |  |
 | `AE-05` | `open` | gethologram.ai's sitemap.xml and 404.html are the model's answers. Each build replays those two paths. The sitemap names the home page, agent.html, llms.txt and mcp.json, and no project page. None of this is a theorem: this prover does not cover equality over bytes |  |
+| `AE-06` | `build` | Saving the recovery kit, a save that fails, a closed page and no answer all keep the kit in the browser, whoever acts. Only the person showing the same file again lets it go: an agent never does, and a different file never does | `KitProofs.a_different_file_keeps_the_kit`, `KitProofs.a_failed_save_keeps_the_kit`, `KitProofs.an_agent_never_lets_the_kit_go`, `KitProofs.closing_the_page_keeps_the_kit`, `KitProofs.no_answer_keeps_the_kit`, `KitProofs.starting_a_save_keeps_the_kit`, `KitProofs.the_same_file_from_the_person_lets_it_go` |
 
 ## Cited authorities
 

@@ -148,7 +148,7 @@
     <ul class="menu">
       <li data-linux-image><button type="button" id="me-in" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>
       <li><button type="button" id="me-add"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>
-      <li><button type="button" id="me-kit"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>
+      <li><button type="button" id="me-kit"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button><label class="file-pick"><input type="file" id="me-kit-file" accept=".json,application/json"><span id="me-kit-said">Check the saved file</span></label></li>
       <li class="sep"></li>
       <li><button type="button" id="lock-btn"><b>Lock</b></button></li>
       <li data-linux-image><button type="button" id="restart-btn"><b>Restart</b></button></li>
@@ -325,6 +325,7 @@
       <p class="hero-line">Self-verifying agentic operating system in your browser.</p>
       <p class="who" id="who-name" hidden></p>
       <p class="lede" id="who-sub" hidden></p>
+      <p class="lede" id="kit-left" hidden>Your recovery kit is still kept in this browser. Save it, then check the saved file, from your account menu.</p>
       <div class="cta"><button class="btn solid" type="button" id="cta-login" data-linux-image>Log in</button><a class="guest" id="cta-guest" href="./agents.html">Continue as guest</a></div>
     </div>
     <p class="copyright">Hologram Technologies © 2026</p>

@@ -52,7 +52,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     $("me-name").textContent = me ? me.name : "Guest";
     $("me-kind").textContent = me ? "Logged in on this device" : "Not logged in";
     $("me-add").parentElement.hidden = !me;
-    account.loadKit().then((kit) => { $("me-kit").parentElement.hidden = !(me && kit); });
+    account.loadKit().then((kit) => { $("kit-left").hidden = !kit; $("me-kit").parentElement.hidden = !(me && kit); });
     $("me-in").hidden = Boolean(me);
     $("me-btn").setAttribute("aria-label", me ? `Account: ${me.name}` : "Account: guest");
     cta();
@@ -98,19 +98,22 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     document.body.classList.remove("signing");
     setTimeout(() => { screen.hidden = true; screen.classList.remove("leaving"); }, 450);
   };
-  const done = (result) => {
-    state = { account: result.account, signedIn: true, keys: result.keys };
-    try { sessionStorage.removeItem(GUEST); } catch { /* fine */ }
+  const done = (next) => {
+    state = next;
     menu();
-    if (onward) { hide(); openApp(onward); return; }
     hide();
+    if (onward) openApp(onward);
   };
   const run = async (ceremony) => {
     if (busy) return;
     busy = true;
     say("");
     screen.setAttribute("aria-busy", "true");
-    try { done(await ceremony()); } catch (error) { say(reasonOf(error)); } finally { busy = false; screen.removeAttribute("aria-busy"); }
+    try {
+      const result = await ceremony();
+      try { sessionStorage.removeItem(GUEST); } catch { /* fine */ }
+      done({ account: result.account, signedIn: true, keys: result.keys });
+    } catch (error) { say(reasonOf(error)); } finally { busy = false; screen.removeAttribute("aria-busy"); }
   };
 
   $("login-new").addEventListener("submit", (event) => {
@@ -155,17 +158,13 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   const asGuest = () => { try { sessionStorage.setItem(GUEST, "1"); } catch { /* asks again next time */ } };
   $("login-guest").addEventListener("click", () => {
     asGuest();
-    state = { account: account.saved(), signedIn: false };
-    menu();
-    if (onward) { hide(); openApp(onward); return; }
-    hide();
+    done({ account: account.saved(), signedIn: false });
   });
 
   // The desktop's two ways in. Log in finds out what it should be: unlock for someone this device knows, otherwise
   // make an account (with joining another device's account or restoring one a tap away). Either way in lands on the
   // desktop itself, as a computer does: a first visit and a guest see it clear, and someone who has been here before
   // gets back the windows they left. Q is a click or a key away.
-  const HOME = "assistant";
   // The sign-in screen, as a computer shows it: someone this device knows sees their own name and signs in with one
   // press (their fingerprint, face or PIN); anyone else sees HOLOGRAM and makes an account, or goes on as a guest.
   const cta = () => {
@@ -175,7 +174,6 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     const who = $("who-name");
     if (who) {
       who.hidden = !known;
-      who.textContent = known?.name ?? "";
       document.querySelector(".login .wordmark")?.toggleAttribute("hidden", Boolean(known));
       who.textContent = known ? `Welcome back, ${known.name}` : "";
       $("who-sub").hidden = !known;
@@ -183,7 +181,7 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     }
   };
   $("cta-login").addEventListener("click", () => {
-    if (state.signedIn) { openApp(HOME); return; }
+    if (state.signedIn) { openApp("assistant"); return; }
     if (account.saved()) { show("unlock"); $("login-unlock").click(); return; }
     show("new");
   });
@@ -191,14 +189,12 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
   $("tier-free").addEventListener("click", () => { try { $("pricing").hidePopover(); } catch { /* closed */ } $("cta-login").click(); });
   $("cta-guest").addEventListener("click", (event) => { event.preventDefault(); asGuest(); menu(); });
   // Lock ends a guest's session too: the welcome screen comes back after the clock.
-  $("lock-btn").addEventListener("click", () => { try { sessionStorage.removeItem(GUEST); } catch { /* fine */ } menu(); });
-
-  const lockNow = () => {
-    account.lock();
+  $("lock-btn").addEventListener("click", () => {
+    try { sessionStorage.removeItem(GUEST); } catch { /* fine */ }
+    if (state.signedIn) account.lock();
     state = { ...state, signedIn: false, keys: null };
     menu();
-  };
-  $("lock-btn").addEventListener("click", () => { if (state.signedIn) lockNow(); });
+  });
   // The clock screen gone, a locked account asks for its unlock at once: the key or click that dismissed the clock is
   // the gesture the browser needs, so the fingerprint, face or PIN prompt opens without a second press. Cancelling it
   // leaves the Unlock button.
@@ -207,16 +203,19 @@ export function startLogin({ onChange = () => {}, openApp = () => location.assig
     show("unlock");
     run(() => account.unlock());
   });
-  // The recovery kit: the one file that brings the account back if every device is lost. Saved once, then forgotten here.
+  // The recovery kit: the one file that brings the account back if every device is lost. It stays here, to save as often
+  // as they like, until the person shows this page the saved file (Kit.kitStays). A sealed one may ask who they are.
   $("me-kit").addEventListener("click", async () => {
-    // A sealed kit may ask for the fingerprint, face or PIN once; cancelled, the kit stays here to save later.
-    const file = await account.recoveryKit().catch(() => null);
-    if (!file) return;
+    const file = await account.recoveryKit();
     const link = Object.assign(document.createElement("a"), { href: URL.createObjectURL(file), download: "recovery-kit.json" });
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 1000);
-    await account.forgetKit();
-    $("me").hidePopover();
+  });
+  $("me-kit-file").addEventListener("change", async ({ target, isTrusted }) => {
+    const [shown, kept] = await Promise.all([target.files[0].text(), account.recoveryKit().then((file) => file.text())]);
+    target.value = "";
+    $("me-kit-said").textContent = "That isn't the kit kept here. Nothing was deleted.";
+    if (isTrusted && shown === kept) await account.forgetKit();
     menu();
   });
   $("me-in").addEventListener("click", () => { $("me").hidePopover(); show(account.saved() ? "unlock" : "new"); });
