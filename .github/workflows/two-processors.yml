@@ -1,0 +1,147 @@
+# Do two kinds of processor give the same bytes? One WebAssembly program and one model file, the same questions, on an
+# x86-64 machine and an ARM64 machine, twice on each; then every answer is compared byte by byte.
+# It tests this one program file. It does not cover a program compiled for either processor.
+name: two processors, same bytes
+
+on:
+  push:
+    branches: [test/two-processors]
+
+permissions:
+  contents: read
+  actions: read
+
+defaults:
+  run:
+    shell: bash -eo pipefail {0}
+
+jobs:
+  answers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: x86-64, runner: ubuntu-24.04, machine: x86_64 }
+          - { name: arm64, runner: ubuntu-24.04-arm, machine: aarch64 }
+    name: answers on ${{ matrix.name }}
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: The program, as an earlier run of the engine's workflow built it
+        uses: actions/download-artifact@v4
+        with:
+          name: engine-tab-kit
+          run-id: 52108473709
+          github-token: ${{ github.token }}
+          path: ${{ runner.temp }}/kit
+      - name: The machine
+        run: |
+          test "$(uname -m)" = "${{ matrix.machine }}"
+          mkdir -p "$RUNNER_TEMP/out" "$RUNNER_TEMP/data"
+          { date -u +%FT%TZ; uname -srm; lscpu | grep -E "Architecture|Vendor ID|Model name|Hypervisor"; node --version; echo "commit $GITHUB_SHA"; } | tee "$RUNNER_TEMP/out/machine.txt"
+      - name: The model file
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/data/model.gguf" https://holohub.io/Qwen/Qwen3-0.6B-GGUF/resolve/23749fefcc72300e3a2ad315e1317431b06b590a/Qwen3-0.6B-Q8_0.gguf
+      - name: The questions, how many tokens to make and then the prompt's tokens
+        run: |
+          cat > "$RUNNER_TEMP/questions.txt" <<'END'
+          16 151644 872 198 3838 374 220 17 488 220 17 30 17841 448 279 1372 1172 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 3838 374 279 6722 315 9625 30 3776 3409 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 3838 374 279 14002 315 4017 30 3776 3409 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 4340 1657 2849 525 304 264 2003 30 17841 448 279 1372 1172 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 3838 12463 374 279 12884 389 264 2797 1899 30 3776 3409 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 3838 374 1378 5519 1378 30 21806 448 825 1372 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 3838 374 220 18 488 220 20 30 17841 448 279 1372 1172 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 4340 1657 14201 1558 264 8251 614 30 17841 448 279 1372 1172 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 3838 374 220 16 15 27283 220 18 30 17841 448 279 1372 1172 13 151645 198 151644 77091 198 151667 271 151668 271
+          16 151644 872 198 4340 1657 3951 525 304 264 1042 30 17841 448 279 1372 1172 13 151645 198 151644 77091 198 151667 271 151668 271
+          40 151644 872 198 3838 374 1378 5519 1378 30 21806 448 825 1372 13 151645 198 151644 77091 198
+          END
+      - name: Program, model and questions are the named ones
+        run: |
+          cat > check.mjs <<'END'
+          import { readFileSync } from "node:fs";
+          import { ready, blake3Hex } from "./hosts/web/hash.mjs";
+          await ready;
+          const want = { "kit/bench.wasm": "7133f485c7d2ca3e11ad819aa358f79263720f02a8aae03b5978854a146991f4", "data/model.gguf": "9be9143c23d8d0cded83d943e28ab2619b014390c33ca8f13238eedd3b5f8c9c", "questions.txt": "93361d4ff5eb1ab1a233cda96d4547b16288424dbb7725cd3746595b39e35aa5" };
+          for (const [file, name] of Object.entries(want)) {
+            const got = blake3Hex(readFileSync(`${process.env.RUNNER_TEMP}/${file}`));
+            console.log(`${file} blake3 ${got}`);
+            if (got !== name) throw new Error(`${file} is not the named one`);
+          }
+          END
+          node check.mjs | tee -a "$RUNNER_TEMP/out/machine.txt"
+      - name: The answers, twice
+        run: |
+          for run in 1 2; do
+            n=0
+            while read -r count tokens; do
+              n=$((n + 1))
+              node tools/engine-harness/tools/wasi_run.mjs "$RUNNER_TEMP/kit/bench.wasm" "$RUNNER_TEMP/data" /data/model.gguf "$count" $tokens > log.txt 2>&1 < /dev/null || { cat log.txt; exit 1; }
+              answer=$(sed -n 's/^wasm: tokens //p' log.txt)
+              test -n "$answer" || { cat log.txt; exit 1; }
+              echo "$n: $answer" >> "$RUNNER_TEMP/out/answers-$run.txt"
+            done < "$RUNNER_TEMP/questions.txt"
+            cat "$RUNNER_TEMP/out/answers-$run.txt"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: answers-${{ matrix.name }}
+          path: ${{ runner.temp }}/out
+
+  compare:
+    needs: answers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          path: ${{ runner.temp }}/all
+      - name: Every answer, byte by byte
+        run: |
+          cat > compare.mjs <<'END'
+          import { readFileSync } from "node:fs";
+          import { ready, blake3Hex } from "./hosts/web/hash.mjs";
+          await ready;
+          const dir = process.argv[2], questions = Number(process.argv[3]);
+          const files = ["x86-64/answers-1", "x86-64/answers-2", "arm64/answers-1", "arm64/answers-2"];
+          const read = (f) => readFileSync(`${dir}/answers-${f}.txt`);
+          // Every difference between two files: question, place of the token, both tokens. Empty when the bytes are equal.
+          const differences = (a, b) => {
+            if (a.equals(b)) return [];
+            const x = a.toString().split("\n"), y = b.toString().split("\n"), out = [];
+            for (let i = 0; i < Math.max(x.length, y.length); i++) {
+              const s = (x[i] ?? "").split(" "), t = (y[i] ?? "").split(" ");
+              for (let k = 0; k < Math.max(s.length, t.length); k++) if (s[k] !== t[k]) out.push(`question ${i + 1}, token ${k}: ${s[k] ?? "none"} and ${t[k] ?? "none"}`);
+            }
+            return out.length ? out : ["the bytes differ outside the tokens"];
+          };
+          const first = read(files[0]);
+          if (first.toString().trim().split("\n").length !== questions) throw new Error("an answer is missing");
+          // The comparison must be able to fail: one changed token, one missing last byte.
+          const changed = Buffer.from(first); const at = first.length - 2; changed[at] = changed[at] === 48 ? 49 : 48;
+          for (const [what, planted] of [["one changed token", changed], ["one missing byte", first.subarray(0, first.length - 1)]]) {
+            const found = differences(first, planted);
+            if (!found.length) throw new Error(`a planted difference was missed: ${what}`);
+            console.log(`planted, ${what}: found (${found[0]})`);
+          }
+          let bad = 0;
+          for (const f of files) {
+            const bytes = read(f), found = differences(first, bytes);
+            console.log(`${f}: ${bytes.length} bytes, blake3 ${blake3Hex(bytes)}, ${found.length ? `${found.length} differences from ${files[0]}` : "equal"}`);
+            for (const d of found) console.log(`  ${d}`);
+            bad += found.length;
+          }
+          console.log(bad ? "The answers differ." : `The same bytes on these two processors for these ${questions} questions.`);
+          process.exitCode = bad ? 1 : 0;
+          END
+          cat "$RUNNER_TEMP"/all/answers-*/machine.txt
+          node compare.mjs "$RUNNER_TEMP/all" 11
