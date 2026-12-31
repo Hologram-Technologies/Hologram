@@ -49,7 +49,7 @@ Feature: app
   @UI-06 @build
   Scenario: The desktop app's text rules are one model: which page a hologram: link opens, which file of the release an address names and its content type, and which names are a κ, a SHA-256, a machine's or a release file's address; an outside address, a step up, a malformed escape or a malformed name is refused
     Given the model in app/src/AppText.lex.tex and its modules Links, Names, Octets and Release
-    When prism-code check has Lean's kernel prove their 44 theorems
+    When prism-code check has Lean's kernel prove their 47 theorems
     Then a link to an outside address opens nothing, and an address that steps up, names a drive or holds a malformed escape names no file
     And the desktop core (desktop-tauri) decides with this model as LexLean's certified Rust, never a copy of it
 
@@ -59,3 +59,10 @@ Feature: app
     When prism-code check has Lean's kernel prove its six theorems
     Then ten commands are the Browser's and twenty-three the machine's, each spelled from one name
     And the desktop core (desktop-tauri) is built from those lists, and its test holds the two capability files to them, printed, not proved
+
+  @UI-08 @build
+  Scenario: The desktop app's calls to its window, its tabs and the person's other programs are one typed table, in the model: what each is called on, what it is given and whether its failure is told or dropped; only a web address is ever opened outside the app
+    Given the model in app/src/Calls.lex.tex
+    When prism-code check has Lean's kernel prove its five theorems
+    Then the table has eleven calls, and an address that skips the web rule may not leave the app
+    And the desktop core (desktop-tauri) is built with those calls, printed, not proved, and compiled against Tauri's own types

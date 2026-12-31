@@ -2,7 +2,7 @@
 \useglossary{lexlean.std.bool@1.2.0}
 \useglossary{lexlean.std.nat@1.2.0}
 \useglossary{prism.arch@1.0.0}
-\importmodule{Commands}
+\importmodule{Calls}
 \importmodule{Links}
 \importmodule{Names}
 \importmodule{Release}
@@ -22,7 +22,8 @@ inductive{
     {name: hash, fields: [Bytes]},
     {name: machine, fields: [Bytes]},
     {name: asset, fields: [Bytes]},
-    {name: print, fields: [Bytes]}
+    {name: print, fields: [Bytes]},
+    {name: web, fields: [Bytes]}
   ]
 }
 
@@ -65,7 +66,8 @@ definition{
     | Question.hash text => (judged (Names::hash text))
     | Question.machine text => (judged (Names::machine text))
     | Question.asset address => (judged (Names::asset address))
-    | Question.print name => (said (Commands::file name))),
+    | Question.print name => (said (Calls::file name))
+    | Question.web scheme => (judged (Names::web scheme))),
   executable: true,
   production: {effects: [allocation, overflow], targets: [rust-std]}
 }

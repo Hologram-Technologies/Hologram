@@ -34,6 +34,11 @@ mod browser;
 mod browser_model;
 #[cfg(windows)]
 mod cdp;
+/// The app's calls to its window, its tabs and the person's own programs, printed from the model's table by build.rs
+/// (model/foundation/interface/app/src/Calls.lex.tex): what each is given, and whether its failure is told or dropped.
+mod calls {
+    include!(concat!(env!("OUT_DIR"), "/calls.rs"));
+}
 mod links;
 #[cfg(desktop)]
 mod machine;
@@ -49,7 +54,6 @@ use std::sync::OnceLock;
 use tauri::http::{header, Response, StatusCode};
 use tauri::{Manager, Url, WebviewUrl, WebviewWindowBuilder};
 use tauri_plugin_deep_link::DeepLinkExt;
-use tauri_plugin_opener::OpenerExt;
 use window_model::{window_judge, Answer, Device, Kind, Origin, Scheme, WindowRequest};
 
 const SITE: &str = "https://gethologram.ai";
@@ -86,10 +90,7 @@ fn mark(step: &str) {
 // The labels, the host's one unproved step: whether a URL is the web's own (http or https), whose origin a page has,
 // and which device it asks for. The types are the model's, generated (src/window_model.rs, tools/projections/bind.mjs).
 fn scheme_of(url: Option<&Url>) -> Scheme {
-    match url.map(Url::scheme) {
-        Some("http" | "https") => Scheme::Web,
-        _ => Scheme::Other,
-    }
+    if url.is_some_and(|u| text_model::web(u.scheme()).accepted()) { Scheme::Web } else { Scheme::Other }
 }
 
 /// The same origin as `home`: scheme, host and port. For http and https this is the URL standard's origin; for
@@ -198,14 +199,14 @@ fn open_link<R: tauri::Runtime>(app: &tauri::AppHandle<R>, link: Option<&str>) {
     let Some(window) = app.get_webview_window("main") else { return };
     if let (Some(link), Some(home)) = (link, app.try_state::<Home>()) {
         if let Some(page) = links::page_of(link, &home.0) {
-            let _ = window.navigate(page);
+            calls::open_page(&window, &page);
         }
     }
     #[cfg(desktop)]
     {
-        let _ = window.unminimize();
-        let _ = window.show();
-        let _ = window.set_focus();
+        calls::restore(&window);
+        calls::bring(&window);
+        calls::focus(&window);
     }
 }
 
@@ -274,7 +275,7 @@ pub fn run() {
                 .on_navigation(move |url| match judge(Some(url), &lock, Kind::Navigate, None) {
                     Answer::Show => true,
                     Answer::OpenElsewhere => {
-                        let _ = handle.opener().open_url(url.as_str(), None::<&str>);
+                        calls::open_outside(&handle, url);
                         false
                     }
                     _ => false,
@@ -288,7 +289,7 @@ pub fn run() {
                 })
                 .on_new_window(move |url, _features| {
                     if judge(Some(&url), &opening, Kind::NewWindow, None) == Answer::OpenElsewhere {
-                        let _ = elsewhere.opener().open_url(url.as_str(), None::<&str>);
+                        calls::open_outside(&elsewhere, &url);
                     }
                     tauri::webview::NewWindowResponse::Deny
                 })
