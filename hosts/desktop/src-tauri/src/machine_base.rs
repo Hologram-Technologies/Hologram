@@ -1,11 +1,11 @@
 // The published Linux image, made ready once on first start (machine_prepare): Hologram's own page hands the core the
-// release's machine/native-base.json, and the core fetches the two files it names, unpacks them and imports them into
+// release's machine/debian-base.json, and the core fetches the two files it names, unpacks them and imports them into
 // the machine store with hologram-hv's own import. After that every start is a wake by the published base's κ.
 //
 // What decides is κ, never the host or the page: a file is used only when hologram-hv's import of its bytes gives
-// the kernel, initrd and disk κ the manifest names (parts.*). The base record's own κ cannot be compared, because
-// hologram-hv writes the disk's local path into it; so the core keeps a map from the published base to the one its own
-// import made, and a wake by the published κ opens the local one. Each file's SHA-256 and length are an early answer,
+// the record, kernel, initrd and disk κ the manifest names. The record holds no path, so its κ is the same on every PC.
+// An image from before had the disk's local path in its record: for those the core's map from the published base to the
+// one its own import made (bases.json) still opens the local one. Each file's SHA-256 and length are an early answer,
 // checked as the bytes arrive so a wrong file stops before it is unpacked. Files come only from this repository's
 // releases, over HTTPS (rustls), following GitHub's redirect to its download host.
 //
@@ -41,7 +41,7 @@ pub struct Asset {
     pub sha256: String,
 }
 
-/// The manifest, as machine/native-base.json gives it, checked.
+/// The manifest, as machine/debian-base.json gives it, checked.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Manifest {
     pub base: String,
@@ -49,10 +49,10 @@ pub struct Manifest {
     pub initrd: String,
     pub disk: String,
     pub boot: Asset,
-    /// The boot tar's paths: vmlinuz, agent and the modules' `kernel` folder.
+    /// The boot tar's paths, the system's own kernel and first files, and the line it starts with.
     pub vmlinuz: PathBuf,
-    pub agent: PathBuf,
-    pub modules: PathBuf,
+    pub first: PathBuf,
+    pub line: String,
     pub packed: Asset,
     /// The disk once unpacked.
     pub unpacked: (u64, String),
@@ -108,8 +108,8 @@ pub fn manifest(v: &Value) -> Result<Manifest, Failure> {
         disk: kappa(&["parts", "disk"])?,
         boot: file_of(boot, "boot", BOOT_MOST)?,
         vmlinuz: holds("vmlinuz")?,
-        agent: holds("agent")?,
-        modules: holds("modules")?,
+        first: holds("initrd")?,
+        line: v.get("line").and_then(Value::as_str).map(str::to_string).ok_or(refused("the manifest names no start line"))?,
         packed: file_of(disk, "disk", PACKED_MOST)?,
         unpacked: (
             unpacked.get("bytes").and_then(Value::as_u64).filter(|n| *n > 0 && *n <= DISK_MOST).ok_or_else(|| refused("files.disk.unpacked names no size"))?,
@@ -166,18 +166,10 @@ pub fn check(what: &str, got: (u64, String), want: (u64, &str)) -> Result<(), Fa
     Ok(())
 }
 
-/// The map from a published base to the base this app's import made of it: machines/bases.json.
+/// The map from an older published base to the base this app's import made of it: machines/bases.json, only read here.
 pub fn local_of(dir: &Path, published: &str) -> Option<String> {
     let map: BTreeMap<String, String> = serde_json::from_slice(&fs::read(dir.join("bases.json")).ok()?).ok()?;
     map.get(published).cloned()
-}
-
-fn remember(dir: &Path, published: &str, local: &str) -> Result<(), Failure> {
-    let path = dir.join("bases.json");
-    let mut map: BTreeMap<String, String> = fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    map.insert(published.to_string(), local.to_string());
-    let tmp = path.with_extension("json.part");
-    fs::write(&tmp, serde_json::to_vec_pretty(&map).unwrap()).and_then(|_| fs::rename(&tmp, &path)).map_err(|e| told(FOLDER, NO_MACHINE, format!("{}: {e}", path.display())))
 }
 
 /// Progress told to the page at most ten times a second, and always at a stage's end.
@@ -215,18 +207,16 @@ fn get(url: &str) -> Result<impl Read, Failure> {
 }
 
 /// Makes the published base `m` ready in `dir` (the machines folder) and gives { base, local, fresh }: `local` is the
-/// base this app's import made, which a wake by `base` opens. Already ready, it answers at once.
+/// base this app's import made, the same name on every PC. Already in the store, it answers at once.
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, Failure> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let store = dir.join("store");
     let image = dir.join("image").join(m.base.trim_start_matches("blake3:"));
     let disk = image.join("disk.img");
-    if let Some(local) = local_of(dir, &m.base) {
-        let held = hologram_hv::base::load_base(&store, &label(&local)?).is_ok() && fs::metadata(&disk).map(|d| d.len()).ok() == Some(m.unpacked.0);
-        if held {
-            return Ok(json!({ "base": m.base, "local": local, "fresh": false }));
-        }
+    let held = hologram_hv::base::load_base(&store, &label(&m.base)?).is_ok() && fs::metadata(&disk).map(|d| d.len()).ok() == Some(m.unpacked.0);
+    if held {
+        return Ok(json!({ "base": m.base, "local": m.base, "fresh": false }));
     }
     let mut progress = Progress::new(say);
     fs::create_dir_all(&image).map_err(failed(FOLDER, "image folder"))?;
@@ -249,8 +239,8 @@ pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, F
     let mut unpacked = Counted::new(decoder, m.unpacked.0, |_| {});
     let part = image.join("disk.img.part");
     let mut out = BufWriter::with_capacity(1 << 20, File::create(&part).map_err(failed(FOLDER, "disk file"))?);
-    io::copy(&mut unpacked, &mut out).map_err(failed(FOLDER, "unpack the disk"))?;
-    out.flush().map_err(failed(FOLDER, "write the disk"))?;
+    let written = io::copy(&mut unpacked, &mut out).and_then(|_| out.flush()).and_then(|_| out.get_ref().sync_all());
+    written.map_err(|e| (fs::remove_file(&part).ok(), failed(FOLDER, "unpack the disk")(e)).1)?; // no half disk stays
     drop(out);
     let decoder = {
         let Counted { inner, sha, done, .. } = unpacked;
@@ -262,17 +252,15 @@ pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, F
 
     // hologram-hv's import decides: the parts it gives must be the ones the manifest names.
     say(json!({ "stage": "import", "done": 0, "total": 1 }));
-    let (local, base) = hologram_hv::base::import(&store, &boot_dir.join(&m.vmlinuz), &boot_dir.join(&m.agent), &boot_dir.join(&m.modules), &disk)
+    let (local, base) = hologram_hv::base::import_own(&store, &boot_dir.join(&m.vmlinuz), &boot_dir.join(&m.first), &m.line, &disk)
         .map_err(|e| told(IMAGE, NO_MACHINE, format!("import: {e}")))?;
-    for (what, got, want) in [("kernel", base.kernel.to_string(), &m.kernel), ("initrd", base.initrd.to_string(), &m.initrd), ("disk", base.disk.to_string(), &m.disk)] {
+    for (what, got, want) in [("record", local.to_string(), &m.base), ("kernel", base.kernel.to_string(), &m.kernel), ("initrd", base.initrd.to_string(), &m.initrd), ("disk", base.disk.to_string(), &m.disk)] {
         if &got != want {
             return Err(told(IMAGE, NO_MACHINE, format!("the image's {what} imports as {got}, not the manifest's {want}: it is not used")));
         }
     }
-    let local = local.to_string();
-    remember(dir, &m.base, &local)?;
     say(json!({ "stage": "import", "done": 1, "total": 1 }));
-    Ok(json!({ "base": m.base, "local": local, "fresh": true }))
+    Ok(json!({ "base": m.base, "local": m.base, "fresh": true }))
 }
 
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
@@ -292,7 +280,7 @@ mod tests {
     fn the_published_manifest_reads() {
         let m = manifest(&published()).unwrap();
         assert_eq!(m.base, "blake3:1a0b8a375299b9b6bc3eb3ecc217d05a50aeec4881f46e2f47f8f0548d78af54");
-        assert_eq!(m.modules, PathBuf::from("lib/modules/6.18.66-0-virt/kernel"));
+        assert_eq!((m.first, m.line.as_str()), (PathBuf::from("initrd"), "root=/dev/vda rw quiet"));
         assert_eq!(m.unpacked.0, 1_610_612_736);
         assert!(m.packed.url.starts_with(RELEASES));
     }
@@ -310,7 +298,7 @@ mod tests {
     #[test]
     fn a_path_out_of_the_tar_or_a_bad_name_is_refused() {
         let mut v = published();
-        v["files"]["boot"]["holds"]["agent"] = json!("../agent");
+        v["files"]["boot"]["holds"]["initrd"] = json!("../initrd");
         assert!(manifest(&v).is_err());
         let mut v = published();
         v["files"]["boot"]["holds"]["vmlinuz"] = json!("/vmlinuz");
@@ -340,7 +328,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("hv-bases-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         assert_eq!(local_of(&dir, "blake3:a"), None);
-        remember(&dir, "blake3:a", "blake3:b").unwrap();
+        fs::write(dir.join("bases.json"), r#"{"blake3:a":"blake3:b"}"#).unwrap();
         assert_eq!(local_of(&dir, "blake3:a").as_deref(), Some("blake3:b"));
         fs::remove_dir_all(&dir).unwrap();
     }

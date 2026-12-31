@@ -32,15 +32,15 @@ hologram_browser_judge = { path = "generated/hologram_browser_judge" }
 blake3 = "=1.8.7"
 serde_json = "=1.0.156"
 # The rules hologram-hv decides by, as LexLean wrote them: this app asks the same ones for its own part (src/machine.rs).
-hologram-hv-policy = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "f2d5ddcfa6cedbcae5272969dd0abbdd37510de7" }
+hologram-hv-policy = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "2248eff28cd0070324fe7a733005d62651dc6271" }
 # The Browser's refusals, as the page reads them (src/browser.rs `Failure`).
 serde = { version = "=1.0.229", features = ["derive"] }
 
 # Hologram's Linux machine on the host's hypervisor (src/machine.rs, step 2d): hologram-compute's hologram-hv, pinned by
-# commit (PR 262's merge: a disk of its own for each machine). Its engines are KVM on Linux x86-64 and the Windows
+# commit (PR 269's merge). Its engines are KVM on Linux x86-64 and the Windows
 # Hypervisor Platform on Windows; macOS has no engine yet. Elsewhere the commands refuse by name.
 [target.'cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))'.dependencies]
-hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "f2d5ddcfa6cedbcae5272969dd0abbdd37510de7" }
+hologram-hv = { git = "https://github.com/Hologram-Technologies/hologram-compute", rev = "2248eff28cd0070324fe7a733005d62651dc6271" }
 getrandom = "=0.3.4"
 # The published Linux image, fetched once on first start (src/machine_base.rs): over HTTPS with rustls on ring (no
 # system TLS, no C toolchain beyond cc), the disk unpacked from zstd as it arrives, the boot files from a tar, each
@@ -59,6 +59,8 @@ tauri-plugin-single-instance = { version = "=2.5.5", features = ["deep-link"] }
 [target.'cfg(windows)'.dependencies]
 webview2-com = "=0.39.1"
 windows-core = "=0.62.2"
+# How much memory Windows has free, for the room rule (src/machine.rs).
+windows = { version = "=0.62.2", features = ["Win32_System_SystemInformation"] }
 
 [profile.release]
 opt-level = "s"

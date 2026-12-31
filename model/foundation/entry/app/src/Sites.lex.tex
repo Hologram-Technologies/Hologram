@@ -204,13 +204,13 @@ definition{name: hologramText6, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "    <ul class=\"menu\">" : Bytes)
   (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"about-computer\"><b>About this computer</b></button></li>" : Bytes)
   (cons 0x2020202020203c6c693e3c627574746f6e20747970653d22627574746f6e2220646174612d646f3d2277616c6c7061706572223e3c623e5468656d65e280a63c2f623e3c2f627574746f6e3e3c2f6c693e
-  (cons 0x2020202020203c6c693e3c6120687265663d22626f6f742d73706c6173682e68746d6c223e3c623e426f6f7420616e696d6174696f6ee280a63c2f623e3c2f613e3c2f6c693e
+  (cons 0x2020202020203c6c6920646174612d6c696e75782d696d6167653e3c6120687265663d22626f6f742d73706c6173682e68746d6c223e3c623e426f6f7420616e696d6174696f6ee280a63c2f623e3c2f613e3c2f6c693e
   (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
   (cons (prim utf8_encode "      <li><button type=\"button\" data-q><b>Ask Q</b><kbd>Ctrl Shift Space</kbd></button></li>" : Bytes)
   (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
   (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"lock\"><b>Lock</b></button></li>" : Bytes)
-  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"restart\"><b>Restart</b></button></li>" : Bytes)
-  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"shutdown\"><b>Shut down</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image><button type=\"button\" data-do=\"restart\"><b>Restart</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image><button type=\"button\" data-do=\"shutdown\"><b>Shut down</b></button></li>" : Bytes)
   (cons (prim utf8_encode "    </ul>" : Bytes)
   (cons (prim utf8_encode "  </div>" : Bytes)
   (cons 0x
@@ -233,15 +233,14 @@ definition{name: hologramText7, parameters: [], result: Bytes, body: (joined
   (cons 0x
   (cons (prim utf8_encode "  <div id=\"m-view\" class=\"pop pop-menu\" popover>" : Bytes)
   (cons (prim utf8_encode "    <ul class=\"menu\">" : Bytes)
-  (cons (prim utf8_encode "      <li><button type=\"button\" data-do=\"fullscreen\" id=\"full-btn\"><b>Full screen</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image><button type=\"button\" data-do=\"fullscreen\" id=\"full-btn\"><b>Full screen</b></button></li>" : Bytes)
   (cons 0x2020202020203c6c693e3c627574746f6e20747970653d22627574746f6e2220646174612d646f3d2277616c6c7061706572223e3c623e5468656d65e280a63c2f623e3c2f627574746f6e3e3c2f6c693e
-  (cons 0x2020202020203c6c693e3c6120687265663d22626f6f742d73706c6173682e68746d6c223e3c623e426f6f7420616e696d6174696f6ee280a63c2f623e3c2f613e3c2f6c693e
+  (cons 0x2020202020203c6c6920646174612d6c696e75782d696d6167653e3c6120687265663d22626f6f742d73706c6173682e68746d6c223e3c623e426f6f7420616e696d6174696f6ee280a63c2f623e3c2f613e3c2f6c693e
   (cons (prim utf8_encode "      <li><button type=\"button\" data-win=\"desktop\"><b>Show desktop</b></button></li>" : Bytes)
-  (cons (prim utf8_encode "      <li class=\"sep\" data-linux-image hidden></li>" : Bytes)
-  (cons (prim utf8_encode "      <li data-linux-image hidden><button type=\"button\" data-linux=\"alpine\"><b>Linux: Alpine</b></button></li>" : Bytes)
-  (cons (prim utf8_encode "      <li data-linux-image hidden><button type=\"button\" data-linux=\"ubuntu\"><b>Linux: Ubuntu</b></button></li>" : Bytes)
-  (cons (prim utf8_encode "      <li data-linux-image hidden><button type=\"button\" id=\"linux-updates-btn\"><b>Ubuntu updates: off</b></button></li>" : Bytes)
-  (cons 0x2020202020203c6c6920646174612d6c696e75782d696d6167652068696464656e3e3c627574746f6e20747970653d22627574746f6e222069643d226c696e75782d6167656e742d62746e223e3c623e436f6e6e65637420616e206167656e7420746f204c696e7578e280a63c2f623e3c2f627574746f6e3e3c2f6c693e
+  (cons (prim utf8_encode "      <li data-linux-image hidden><button type=\"button\" data-linux=\"debian\"><b>Linux: Debian</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-held=\"desktop\" hidden><button type=\"button\" data-linux=\"alpine\"><b>Linux: your Alpine</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-held=\"ubuntu\" hidden><button type=\"button\" data-linux=\"ubuntu\"><b>Linux: your Ubuntu</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image hidden><button type=\"button\" id=\"linux-updates-btn\"><b>Linux updates: off</b></button></li>" : Bytes)
   (cons (prim utf8_encode "    </ul>" : Bytes)
   (cons (prim utf8_encode "  </div>" : Bytes)
   (cons 0x
@@ -262,7 +261,7 @@ definition{name: hologramText7, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "    <dl id=\"status-list\" class=\"facts\"></dl>" : Bytes)
   (cons (prim utf8_encode "    <p class=\"pop-title sep-title\">Network</p>" : Bytes)
   (cons (prim utf8_encode "    <dl id=\"net-list\" class=\"facts\"></dl>" : Bytes)
-  (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
+  (nil Bytes)))))))))))))))))))))))))))))))))))))))))}
 
 definition{name: hologramText8, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "    <div id=\"bat-section\" hidden>" : Bytes)
@@ -274,13 +273,13 @@ definition{name: hologramText8, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "  <div id=\"me\" class=\"pop pop-right\" popover>" : Bytes)
   (cons (prim utf8_encode "    <div class=\"me-head\"><span class=\"avatar\" id=\"me-big\"></span><div><b id=\"me-name\"></b><small id=\"me-kind\"></small></div></div>" : Bytes)
   (cons (prim utf8_encode "    <ul class=\"menu\">" : Bytes)
-  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-in\" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image><button type=\"button\" id=\"me-in\" hidden><b>Log in</b><small>With your fingerprint, face or PIN</small></button></li>" : Bytes)
   (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-add\"><b>Add a device</b><small>Use your account on another computer or phone</small></button></li>" : Bytes)
   (cons (prim utf8_encode "      <li><button type=\"button\" id=\"me-kit\"><b>Save recovery kit</b><small>Brings your account back if you lose every device</small></button></li>" : Bytes)
   (cons (prim utf8_encode "      <li class=\"sep\"></li>" : Bytes)
   (cons (prim utf8_encode "      <li><button type=\"button\" id=\"lock-btn\"><b>Lock</b></button></li>" : Bytes)
-  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"restart-btn\"><b>Restart</b></button></li>" : Bytes)
-  (cons (prim utf8_encode "      <li><button type=\"button\" id=\"off-btn\"><b>Shut down</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image><button type=\"button\" id=\"restart-btn\"><b>Restart</b></button></li>" : Bytes)
+  (cons (prim utf8_encode "      <li data-linux-image><button type=\"button\" id=\"off-btn\"><b>Shut down</b></button></li>" : Bytes)
   (cons (prim utf8_encode "    </ul>" : Bytes)
   (cons (prim utf8_encode "  </div>" : Bytes)
   (cons 0x
@@ -433,7 +432,7 @@ definition{name: hologramText11, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "          <li>Open source, Apache-2.0</li>" : Bytes)
   (cons (prim utf8_encode "          <li>Community support</li>" : Bytes)
   (cons (prim utf8_encode "        </ul>" : Bytes)
-  (cons (prim utf8_encode "        <button type=\"button\" class=\"btn solid\" id=\"tier-free\">Start free</button>" : Bytes)
+  (cons (prim utf8_encode "        <button type=\"button\" class=\"btn solid\" id=\"tier-free\" data-linux-image>Start free</button>" : Bytes)
   (nil Bytes))))))))))))))))))))))))))))))))))))))))))}
 
 definition{name: hologramText12, parameters: [], result: Bytes, body: (joined
@@ -465,7 +464,7 @@ definition{name: hologramText12, parameters: [], result: Bytes, body: (joined
   (cons (prim utf8_encode "      <p class=\"hero-line\">Self-verifying agentic operating system in your browser.</p>" : Bytes)
   (cons (prim utf8_encode "      <p class=\"who\" id=\"who-name\" hidden></p>" : Bytes)
   (cons (prim utf8_encode "      <p class=\"lede\" id=\"who-sub\" hidden></p>" : Bytes)
-  (cons (prim utf8_encode "      <div class=\"cta\"><button class=\"btn solid\" type=\"button\" id=\"cta-login\">Log in</button><a class=\"guest\" id=\"cta-guest\" href=\"./agents.html\">Continue as guest</a></div>" : Bytes)
+  (cons (prim utf8_encode "      <div class=\"cta\"><button class=\"btn solid\" type=\"button\" id=\"cta-login\" data-linux-image>Log in</button><a class=\"guest\" id=\"cta-guest\" href=\"./agents.html\">Continue as guest</a></div>" : Bytes)
   (cons (prim utf8_encode "    </div>" : Bytes)
   (cons 0x202020203c7020636c6173733d22636f70797269676874223e486f6c6f6772616d20546563686e6f6c6f6769657320c2a920323032363c2f703e
   (cons (prim utf8_encode "  </main>" : Bytes)

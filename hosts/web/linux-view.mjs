@@ -16,7 +16,7 @@
 // phase is idle, waking, linux or refused (linux-entry.mjs); agent is the bridge's state (off, connecting, pairing,
 // paired, refused, unreachable). Only a message from the page that frames this one, of this origin, is read.
 import { startLinuxAgent } from "./linux-agent.mjs";
-import { IMAGES, sizeHere, startLinuxEntry } from "./linux-entry.mjs";
+import { IMAGES, startLinuxEntry } from "./linux-entry.mjs";
 
 export const SAYS = Object.freeze({ image: "linux.image", wake: "linux.wake", sleep: "linux.sleep", agent: "linux.agent", state: "linux.state" });
 
@@ -104,7 +104,7 @@ function start() {
     if (key !== told) { told = key; window.parent.postMessage(now, location.origin); }
   };
   // The entry says each change of phase (onState) and of image (onImage); the frame is told then.
-  const linux = startLinuxEntry({ layer, bridge: machine, size: sizeHere, onImage: () => tell(), onState: () => queueMicrotask(tell) });
+  const linux = startLinuxEntry({ layer, bridge: machine, onImage: () => tell(), onState: () => queueMicrotask(tell) });
   const agent = startLinuxAgent({ card: document.getElementById("linux-agent"), button: null, open: async () => {
     if (!machine) return null;
     const [{ linuxBridge }, { openPinnedKernels }] = await Promise.all([import("./agent-page.bundle.mjs"), import("./api.mjs")]);
@@ -119,7 +119,7 @@ function start() {
     // Choosing an image shows Linux: choosing the one already in use changes nothing by itself (linux-entry's choose),
     // so after a sleep it is woken here. The frame's menu has no Wake of its own; an image is how a person comes back.
     if (ask.act === "image") settled(Promise.resolve(linux.choose(ask.image)).then(() => (linux.state.phase === "idle" ? linux.enter() : null)));
-    else if (ask.act === "wake") settled(linux.state.phase === "idle" || linux.state.phase === "refused" ? linux.enter() : null);
+    else if (ask.act === "wake") settled(linux.state.phase === "idle" || linux.state.phase === "refused" ? linux.enter({ pressed: true }) : null);
     else if (ask.act === "sleep") settled(linux.leave());
     else settled(agent.connect());
   });

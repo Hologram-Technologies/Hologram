@@ -53,10 +53,10 @@ test("index.html runs home.mjs and nothing else (after old-webview.js, the updat
   assert.match(html, /<noscript><p>AI agents: start at <a href="https:\/\/gethologram\.ai\/llms\.txt">/);
   // The desktop's two ways in: Log in (login.mjs decides unlock or a new account) and a guest's link to the agent home.
   // Getting the app comes first and is hidden until the page knows there is an installer for this system (get-app.mjs).
-  assert.match(html, /<div class="cta"><button class="btn solid" type="button" id="cta-login">/);
+  assert.match(html, /<div class="cta"><button class="btn solid" type="button" id="cta-login" data-linux-image>/);
   assert.match(html, /<a class="download get-app-link" [^>]*>.*<span>Download<\/span><\/a>/);
   assert.doesNotMatch(html, /id="cta-app"/);
-  assert.match(html, /<button class="btn solid" type="button" id="cta-login">Log in<\/button>/);
+  assert.match(html, /<button class="btn solid" type="button" id="cta-login" data-linux-image>Log in<\/button>/);
   assert.match(html, /<a class="guest" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
   const space = await text("space.mjs");
