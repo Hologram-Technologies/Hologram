@@ -692,7 +692,7 @@ checked_by = "projections.yml"
 file = "hosts/desktop/src-tauri/src/text_model.rs"
 generated = true
 from = "model/foundation/interface/app/src/AppText.lex.tex"
-kappa = "blake3:92c706d21bcc5728c708174728bababd771fbbc9092131f4febc883ce1d16c92"
+kappa = "blake3:a73c8fb954b36c43025684945b80b33ca2cbfec43ce3846ea55425227355838e"
 checked_by = "projections.yml"
 
 [[host]]
