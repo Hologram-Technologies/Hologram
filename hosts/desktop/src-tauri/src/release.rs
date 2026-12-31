@@ -8,6 +8,7 @@
 //   - any other path is not found (Tauri's own resolver would answer it with index.html; this one does not ask it).
 // A binary built with no release (no dist/release.json) has no root, and the app opens the site instead.
 
+use crate::text_model;
 use std::collections::BTreeMap;
 
 /// The release root this binary was built with, or None when it carries no release.
@@ -52,7 +53,7 @@ impl Release {
         let mut files = BTreeMap::new();
         for (path, label) in value.get("files").and_then(|f| f.as_object()).ok_or(Refusal::Malformed)? {
             let label = label.as_str().ok_or(Refusal::Malformed)?;
-            if !plain(path) || !label.starts_with("blake3:") || label.len() != 71 {
+            if !text_model::plain(path).accepted() || !text_model::kappa(label).accepted() {
                 return Err(Refusal::Malformed);
             }
             files.insert(path.clone(), label.to_string());
@@ -66,9 +67,7 @@ impl Release {
     /// The release path a request's URL path names: no leading slash, percent-decoded, `/` itself the site's root
     /// page. None for a path that could name anything outside the release.
     pub fn path_of(url_path: &str) -> Option<String> {
-        let decoded = percent_decode(url_path.trim_start_matches('/'))?;
-        let path = if decoded.is_empty() { "index.html".to_string() } else { decoded };
-        plain(&path).then_some(path)
+        text_model::release(url_path).text()
     }
 
     /// The κ `path` must have, or NotFound.
@@ -86,43 +85,9 @@ impl Release {
     }
 }
 
-/// A relative path with no empty, `.` or `..` part and no backslash: it names a file under the release and nothing else.
-fn plain(path: &str) -> bool {
-    !path.is_empty() && !path.contains('\\') && path.split('/').all(|part| !part.is_empty() && part != "." && part != "..")
-}
-
-fn percent_decode(s: &str) -> Option<String> {
-    let bytes = s.as_bytes();
-    let mut out = Vec::with_capacity(bytes.len());
-    let mut i = 0;
-    while i < bytes.len() {
-        if bytes[i] == b'%' {
-            let hex = std::str::from_utf8(bytes.get(i + 1..i + 3)?).ok()?;
-            out.push(u8::from_str_radix(hex, 16).ok()?);
-            i += 3;
-        } else {
-            out.push(bytes[i]);
-            i += 1;
-        }
-    }
-    String::from_utf8(out).ok()
-}
-
 /// The content type of a release path, by its extension: the module scripts must be served as JavaScript.
-pub fn content_type(path: &str) -> &'static str {
-    match path.rsplit('.').next().unwrap_or("") {
-        "html" => "text/html; charset=utf-8",
-        "mjs" | "js" => "text/javascript; charset=utf-8",
-        "css" => "text/css; charset=utf-8",
-        "json" => "application/json",
-        "wasm" => "application/wasm",
-        "svg" => "image/svg+xml",
-        "webp" => "image/webp",
-        "png" => "image/png",
-        "txt" => "text/plain; charset=utf-8",
-        "woff2" => "font/woff2",
-        _ => "application/octet-stream",
-    }
+pub fn content_type(path: &str) -> String {
+    text_model::kind(path).text().unwrap_or_default()
 }
 
 #[cfg(test)]

@@ -4,29 +4,20 @@
 //
 // The OS's `hologram:` links and the webview's own `hologram://localhost` (the release, src/release.rs) share a name
 // only: the first is how the person's system starts or reaches this app, the second is never seen outside its webview.
+// What a link names is the model's (model/foundation/interface/app/src/Links.lex.tex).
+use crate::text_model::{link, page};
 use tauri::Url;
-
-const HOME: &str = "/index.html";
 
 /// The page a link names on `home`'s origin, or None when it is not a hologram: link to a page of that origin.
 pub fn page_of(link: &str, home: &Url) -> Option<Url> {
     let u = Url::parse(link).ok()?;
-    if u.scheme() != "hologram" {
-        return None;
-    }
-    let host = u.host_str().unwrap_or("");
-    let rest = format!("{}{}", if host == "open" || host.is_empty() { String::new() } else { format!("/{host}") }, u.path());
-    let rest = format!("/{}", rest.trim_start_matches('/'));
-    let path = if rest == "/" { HOME.to_string() } else { rest };
-    let query = u.query().map(|q| format!("?{q}")).unwrap_or_default();
-    let fragment = u.fragment().map(|f| format!("#{f}")).unwrap_or_default();
-    let to = home.join(&format!("{path}{query}{fragment}")).ok()?;
+    let to = home.join(&page(u.scheme(), u.host_str().unwrap_or(""), u.path(), u.query(), u.fragment()).text()?).ok()?;
     crate::same_origin(&to, home).then_some(to)
 }
 
 /// The hologram: link among a program's arguments, as Windows and Linux start the app with it.
-pub fn link_in(args: &[String]) -> Option<&str> {
-    args.iter().map(String::as_str).find(|a| a.starts_with("hologram:"))
+pub fn link_in(args: &[String]) -> Option<String> {
+    link(args).text()
 }
 
 #[cfg(test)]
@@ -48,7 +39,7 @@ mod tests {
             assert_eq!(page("javascript:alert(1)"), None);
             assert_eq!(page("not a link"), None);
         }
-        assert_eq!(link_in(&["hologram-desktop.exe".into(), "hologram://open/space.html".into()]), Some("hologram://open/space.html"));
+        assert_eq!(link_in(&["hologram-desktop.exe".into(), "hologram://open/space.html".into()]).as_deref(), Some("hologram://open/space.html"));
         assert_eq!(link_in(&["hologram-desktop".into(), "--dev".into()]), None);
     }
 }

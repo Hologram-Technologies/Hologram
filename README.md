@@ -28,7 +28,7 @@
   <a href="https://x.com/hologramfuture"><img src="https://img.shields.io/badge/Follow-000000?style=flat&logo=x&logoColor=white" alt="Follow Hologram on X" /></a>
 </p>
 
-<p align="center"><img src="model/foundation/brand/generated/Hologram_Readme_Demo.svg" alt="Creating a Hologram app and proving it with prism-code" width="760"></p>
+<p align="center"><img src="model/foundation/brand/film/Hologram_Start.webp" alt="Hologram starting: the dotted H lights up on a dark screen, the login shows Your Sovereign Intelligence, Access is pressed, and the desktop builds around the same picture and says Good morning, Ada." width="1012"><br>A design preview: the Windows preview does not look like this yet. Picture: Pawel Czerwinski, Unsplash.</p>
 
 Everything in Hologram is meant to be named by a fingerprint of its contents, shown as κ. Change one byte, and the name no longer matches. The main rules for what an app may do are written so that a computer can prove them.
 

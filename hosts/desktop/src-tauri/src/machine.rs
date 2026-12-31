@@ -30,15 +30,6 @@ use tauri::{AppHandle, Manager, Runtime, Webview};
 use crate::browser::{fail, Failure};
 use crate::Home;
 
-/// The commands, for build.rs and capabilities/machine.json.
-#[allow(dead_code)]
-pub const COMMANDS: &[&str] = &[
-    "machine_list", "machine_state", "machine_wake", "machine_sleep", "machine_stop", "machine_run", "machine_type",
-    "machine_console", "machine_files", "machine_read", "machine_write", "machine_remove", "machine_look",
-    "machine_pointer", "machine_screen", "machine_input", "machine_forward", "machine_unforward", "machine_prepare",
-    "machine_watch", "machine_watched", "machine_unwatch", "machine_start_without_sleep",
-];
-
 type Done = Result<Value, Failure>;
 
 /// This app's own refusals: each one's name and its number in the table of `hvSay`. The engine numbers its own.
@@ -398,7 +389,7 @@ fn id_of(body: &Value) -> Result<String, Failure> {
         return Err(fail("machine.call", "a size was asked for, but Hologram chooses it. Ask again without a size."));
     }
     match text(body, "id") {
-        Some(id) if !id.is_empty() && id.len() <= 64 && id.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_') => Ok(id.to_string()),
+        Some(id) if crate::text_model::machine(id).accepted() => Ok(id.to_string()),
         _ => Err(fail("machine.call", "a machine is named by an id of letters, digits, - and _")),
     }
 }
@@ -1361,11 +1352,8 @@ mod tests {
     }
 
     #[test]
-    fn every_command_is_listed() {
-        let source = include_str!("machine.rs");
-        for name in COMMANDS {
-            assert!(source.contains(&format!("pub async fn {name}<")), "{name}");
-        }
-        assert_eq!(COMMANDS.len(), 23);
+    fn the_permission_files_are_the_models() {
+        assert_eq!(crate::text_model::print("hologram.json").text().as_deref(), Some(include_str!("../capabilities/hologram.json")));
+        assert_eq!(crate::text_model::print("machine.json").text().as_deref(), Some(include_str!("../capabilities/machine.json")));
     }
 }

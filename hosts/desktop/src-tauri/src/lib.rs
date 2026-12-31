@@ -40,6 +40,7 @@ mod machine;
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 mod machine_base;
 mod release;
+mod text_model;
 mod window_model;
 
 use tauri::webview::{PermissionKind, PermissionResponse};
@@ -237,41 +238,7 @@ pub fn run() {
         .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| open_link(app, None)))
         .manage(browser::Tabs::default())
         .manage(machine::Machines::default())
-        .invoke_handler(tauri::generate_handler![
-            browser::browser_open,
-            browser::browser_navigate,
-            browser::browser_show,
-            browser::browser_hide,
-            browser::browser_back,
-            browser::browser_forward,
-            browser::browser_reload,
-            browser::browser_close,
-            browser::browser_snapshot,
-            browser::browser_act,
-            machine::machine_list,
-            machine::machine_state,
-            machine::machine_wake,
-            machine::machine_sleep,
-            machine::machine_stop,
-            machine::machine_run,
-            machine::machine_type,
-            machine::machine_console,
-            machine::machine_files,
-            machine::machine_read,
-            machine::machine_write,
-            machine::machine_remove,
-            machine::machine_look,
-            machine::machine_pointer,
-            machine::machine_screen,
-            machine::machine_input,
-            machine::machine_forward,
-            machine::machine_unforward,
-            machine::machine_prepare,
-            machine::machine_watch,
-            machine::machine_watched,
-            machine::machine_unwatch,
-            machine::machine_start_without_sleep
-        ]);
+        .invoke_handler(include!(concat!(env!("OUT_DIR"), "/handler.rs")));
     builder
         .plugin(tauri_plugin_deep_link::init())
         .plugin(tauri_plugin_opener::Builder::new().open_js_links_on_click(false).build())
@@ -363,7 +330,7 @@ pub fn run() {
                 }
             });
             // Started by a link: open what it names once the window is there.
-            let first = app.deep_link().get_current().ok().flatten().and_then(|urls| urls.first().map(|u| u.to_string())).or_else(|| links::link_in(&args).map(str::to_string));
+            let first = app.deep_link().get_current().ok().flatten().and_then(|urls| urls.first().map(|u| u.to_string())).or_else(|| links::link_in(&args));
             if first.is_some() {
                 open_link(app.handle(), first.as_deref());
             }

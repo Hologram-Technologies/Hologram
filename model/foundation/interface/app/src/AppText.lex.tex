@@ -1,0 +1,89 @@
+\begin{lexlean}{AppText}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Commands}
+\importmodule{Links}
+\importmodule{Names}
+\importmodule{Release}
+\title{Text application model}
+\begin{semanticmodule}
+inductive{
+  name: Question,
+  type_parameters: [],
+  parameters: [],
+  constructors: [
+    {name: page, fields: [Bytes, Bytes, Bytes, (Option Bytes), (Option Bytes)]},
+    {name: link, fields: [(List Bytes)]},
+    {name: release, fields: [Bytes]},
+    {name: plain, fields: [Bytes]},
+    {name: kind, fields: [Bytes]},
+    {name: kappa, fields: [Bytes]},
+    {name: hash, fields: [Bytes]},
+    {name: machine, fields: [Bytes]},
+    {name: asset, fields: [Bytes]},
+    {name: print, fields: [Bytes]}
+  ]
+}
+
+inductive{
+  name: Answer,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: refused, fields: []}, {name: accepted, fields: []}, {name: text, fields: [Bytes]}]
+}
+
+definition{
+  name: said,
+  parameters: [value : (Option Bytes)],
+  result: Answer,
+  body: (match value
+    | Option.none => (ctor Answer.refused)
+    | Option.some text => (ctor Answer.text text)),
+  executable: true
+}
+
+definition{
+  name: judged,
+  parameters: [value : Bool],
+  result: Answer,
+  body: (if value then (ctor Answer.accepted) else (ctor Answer.refused)),
+  executable: true
+}
+
+definition{
+  name: answer,
+  parameters: [question : Question],
+  result: Answer,
+  body: (match question
+    | Question.page scheme host path query fragment => (said (Links::pagePath scheme host path query fragment))
+    | Question.link arguments => (said (Links::linkIn arguments))
+    | Question.release address => (said (Release::releasePath address))
+    | Question.plain path => (judged (Release::plain path))
+    | Question.kind path => (ctor Answer.text (Release::contentType path))
+    | Question.kappa text => (judged (Names::kappa text))
+    | Question.hash text => (judged (Names::hash text))
+    | Question.machine text => (judged (Names::machine text))
+    | Question.asset address => (judged (Names::asset address))
+    | Question.print name => (said (Commands::file name))),
+  executable: true,
+  production: {effects: [allocation, overflow], targets: [rust-std]}
+}
+
+theorem{
+  name: the_entry_asks_the_link_rule,
+  parameters: [],
+  statement: ((answer (ctor Question.page 0x686f6c6f6772616d 0x6f70656e 0x (ctor Option.none [Bytes]) (ctor Option.none [Bytes]))) = (ctor Answer.text 0x2f696e6465782e68746d6c)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_entry_asks_the_release_rule,
+  parameters: [],
+  statement: ((answer (ctor Question.release 0x2f2e2e2f736563726574)) = (ctor Answer.refused)),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

@@ -1,0 +1,117 @@
+\begin{lexlean}{Links}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Octets}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: marked,
+  parameters: [mark : Bytes, part : (Option Bytes)],
+  result: Bytes,
+  body: (match part
+    | Option.some text => (prim append mark text : Bytes)
+    | Option.none => 0x),
+  executable: true
+}
+
+definition{
+  name: underOrigin,
+  parameters: [host : Bytes, path : Bytes],
+  result: Bytes,
+  body: (let joined : Bytes := (prim append (if ((Octets::same host 0x6f70656e) || (Octets::same host 0x)) then 0x else (prim append 0x2f host : Bytes)) path : Bytes); (let skipped : Nat := (Octets::slashes joined); (let tail : Bytes := (Octets::sliceOr joined skipped (prim subtract (prim length joined : Nat) skipped : Nat)); (if (Octets::same tail 0x) then 0x2f696e6465782e68746d6c else (prim append 0x2f tail : Bytes))))),
+  executable: true
+}
+
+definition{
+  name: pagePath,
+  parameters: [scheme : Bytes, host : Bytes, path : Bytes, query : (Option Bytes), fragment : (Option Bytes)],
+  result: (Option Bytes),
+  body: (if (Octets::same scheme 0x686f6c6f6772616d) then (ctor Option.some [Bytes] (prim append (prim append (underOrigin host path) (marked 0x3f query) : Bytes) (marked 0x23 fragment) : Bytes)) else (ctor Option.none [Bytes])),
+  executable: true
+}
+
+definition{
+  name: linkIn,
+  parameters: [arguments : (List Bytes)],
+  result: (Option Bytes),
+  body: (match arguments
+    | List.nil => (ctor Option.none [Bytes])
+    | List.cons argument rest => (if (Octets::startsWith argument 0x686f6c6f6772616d3a) then (ctor Option.some [Bytes] argument) else (linkIn rest))),
+  recursive_argument: arguments,
+  executable: true
+}
+
+theorem{
+  name: a_link_that_names_no_page_opens_the_home,
+  parameters: [],
+  statement: ((pagePath 0x686f6c6f6772616d 0x6f70656e 0x (ctor Option.none [Bytes]) (ctor Option.none [Bytes])) = (ctor Option.some [Bytes] 0x2f696e6465782e68746d6c)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_doubled_slash_stays_a_path_of_hologram,
+  parameters: [],
+  statement: ((underOrigin 0x6f70656e 0x2f2f612f78) = 0x2f612f78),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_host_that_is_not_open_is_part_of_the_path,
+  parameters: [],
+  statement: ((underOrigin 0x73706163652e68746d6c 0x) = 0x2f73706163652e68746d6c),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_web_address_opens_nothing,
+  parameters: [host : Bytes, path : Bytes, query : (Option Bytes), fragment : (Option Bytes)],
+  statement: ((pagePath 0x6874747073 host path query fragment) = (ctor Option.none [Bytes])),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_page_keeps_its_question_and_its_place,
+  parameters: [],
+  statement: ((pagePath 0x686f6c6f6772616d 0x6f70656e 0x2f6167656e74732e68746d6c (ctor Option.some [Bytes] 0x70726f6a6563743d616263) (ctor Option.some [Bytes] 0x78)) = (ctor Option.some [Bytes] 0x2f6167656e74732e68746d6c3f70726f6a6563743d6162632378)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_doubled_slash_before_an_outside_name_stays_a_path,
+  parameters: [],
+  statement: ((pagePath 0x686f6c6f6772616d 0x6f70656e 0x2f2f6576696c2e6578616d706c652f78 (ctor Option.none [Bytes]) (ctor Option.none [Bytes])) = (ctor Option.some [Bytes] 0x2f6576696c2e6578616d706c652f78)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_script_address_opens_nothing,
+  parameters: [],
+  statement: ((pagePath 0x6a617661736372697074 0x 0x616c657274283129 (ctor Option.none [Bytes]) (ctor Option.none [Bytes])) = (ctor Option.none [Bytes])),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_link_is_found_among_the_arguments,
+  parameters: [],
+  statement: ((linkIn (cons 0x686f6c6f6772616d2d6465736b746f702e657865 (cons 0x686f6c6f6772616d3a2f2f6f70656e2f73706163652e68746d6c (nil Bytes)))) = (ctor Option.some [Bytes] 0x686f6c6f6772616d3a2f2f6f70656e2f73706163652e68746d6c)),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: arguments_without_a_link_give_none,
+  parameters: [],
+  statement: ((linkIn (cons 0x686f6c6f6772616d2d6465736b746f70 (cons 0x2d2d646576 (nil Bytes)))) = (ctor Option.none [Bytes])),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

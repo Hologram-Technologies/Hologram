@@ -19,9 +19,16 @@ on:
       - "hosts/web/test/specs/app*.json"
       - "model/foundation/interface/app/src/HologramWindow.lex.tex"
       - "model/foundation/interface/app/src/HologramBrowser.lex.tex"
+      - "model/foundation/interface/app/src/AppText.lex.tex"
+      - "model/foundation/interface/app/src/Commands.lex.tex"
+      - "model/foundation/interface/app/src/Links.lex.tex"
+      - "model/foundation/interface/app/src/Names.lex.tex"
+      - "model/foundation/interface/app/src/Octets.lex.tex"
+      - "model/foundation/interface/app/src/Release.lex.tex"
       - "hosts/desktop/src-tauri/generated/**"
       - "hosts/desktop/src-tauri/src/window_model.rs"
       - "hosts/desktop/src-tauri/src/browser_model.rs"
+      - "hosts/desktop/src-tauri/src/text_model.rs"
       - ".github/workflows/projections.yml"
 
 concurrency:
@@ -218,8 +225,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { module: HologramWindow, root: PrismHologramUi.HologramWindow.windowJudge, crate: hologram_window_judge, binding: window_model.rs }
-          - { module: HologramBrowser, root: PrismHologramUi.HologramBrowser.browserJudge, crate: hologram_browser_judge, binding: browser_model.rs }
+          - { module: HologramWindow, modules: HologramWindow, target: rust-core, root: PrismHologramUi.HologramWindow.windowJudge, crate: hologram_window_judge, binding: window_model.rs }
+          - { module: HologramBrowser, modules: HologramBrowser, target: rust-core, root: PrismHologramUi.HologramBrowser.browserJudge, crate: hologram_browser_judge, binding: browser_model.rs }
+          # Its questions carry text, so they are no finite list: the two WebAssembly steps, which ask every request, are the judges' only.
+          # Its crate is hosts/desktop/src-tauri/generated/hologram_app_text/src/lib.rs, held below byte for byte.
+          - { module: AppText, modules: "AppText,Commands,Links,Names,Octets,Release", target: rust-std, root: PrismHologramUi.AppText.answer, crate: hologram_app_text, binding: text_model.rs }
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
         with:
@@ -253,11 +263,11 @@ jobs:
         run: |
           export PATH="$HOME/.lexlean-bin/bin:$PATH"
           lexlean --version | grep -qF "compiler-semantics $(node -p 'require("./tools/projections/targets.json").lexlean.compiler_semantics_1_0')"
-          node tools/projections/assemble.mjs model/foundation/interface/app /tmp/ui --modules ${{ matrix.module }}
+          node tools/projections/assemble.mjs model/foundation/interface/app /tmp/ui --modules ${{ matrix.modules }}
           cd /tmp/ui
           lexlean --color never lock
           lexlean --color never check | tee /tmp/check.txt
-          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock             --root ${{ matrix.root }} ${{ matrix.crate }} rust-core > /tmp/request.json
+          node "$GITHUB_WORKSPACE/tools/projections/request.mjs" /tmp/check.txt lexlean.lock             --root ${{ matrix.root }} ${{ matrix.crate }} ${{ matrix.target }} > /tmp/request.json
           cat /tmp/request.json
           lexlean --color never production build --request /tmp/request.json
       - name: The core's crate is the certified output, byte for byte
@@ -289,6 +299,7 @@ jobs:
       # The judge as a WebAssembly module of its own, for a tab or a core that swaps it by its label. The wrapper is
       # generated and outside the certificate; rustc and the engine are trusted, not proved.
       - name: The judge as WebAssembly, built in two places, is one module
+        if: matrix.target == 'rust-core'
         run: |
           crate="hosts/desktop/src-tauri/generated/${{ matrix.crate }}"
           mkdir -p /tmp/elsewhere/deeper
@@ -302,6 +313,7 @@ jobs:
           cmp "/tmp/judge-wasm/$wasm" "/tmp/elsewhere/deeper/judge-wasm/$wasm"
           ls -l "/tmp/judge-wasm/$wasm"
       - name: Every request, natively and as WebAssembly, has one answer
+        if: matrix.target == 'rust-core'
         run: |
           (cd /tmp/judge-wasm && cargo run --release --offline --example vectors > /tmp/native.txt)
           mkdir -p out
@@ -309,6 +321,7 @@ jobs:
           node tools/projections/judge-wasm-witness.mjs "$wasm" /tmp/native.txt /tmp/crate "out/${{ matrix.crate }}.json"
           cp "$wasm" "out/${{ matrix.crate }}.wasm"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        if: matrix.target == 'rust-core'
         with:
           name: ${{ matrix.crate }}-wasm
           path: out/

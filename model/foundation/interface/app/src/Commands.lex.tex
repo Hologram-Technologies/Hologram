@@ -1,0 +1,167 @@
+\begin{lexlean}{Commands}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Octets}
+\title{Text application model}
+\begin{semanticmodule}
+inductive{
+  name: Form,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: plain, fields: []}, {name: path, fields: []}, {name: grant, fields: []}]
+}
+
+definition{
+  name: browser,
+  parameters: [],
+  result: (List Bytes),
+  body: (cons 0x6f70656e (cons 0x6e61766967617465 (cons 0x73686f77 (cons 0x68696465 (cons 0x6261636b (cons 0x666f7277617264 (cons 0x72656c6f6164 (cons 0x636c6f7365 (cons 0x736e617073686f74 (cons 0x616374 (nil Bytes))))))))))),
+  executable: true
+}
+
+definition{
+  name: machine,
+  parameters: [],
+  result: (List Bytes),
+  body: (cons 0x6c697374 (cons 0x7374617465 (cons 0x77616b65 (cons 0x736c656570 (cons 0x73746f70 (cons 0x72756e (cons 0x74797065 (cons 0x636f6e736f6c65 (cons 0x66696c6573 (cons 0x72656164 (cons 0x7772697465 (cons 0x72656d6f7665 (cons 0x6c6f6f6b (cons 0x706f696e746572 (cons 0x73637265656e (cons 0x696e707574 (cons 0x666f7277617264 (cons 0x756e666f7277617264 (cons 0x70726570617265 (cons 0x7761746368 (cons 0x77617463686564 (cons 0x756e7761746368 (cons 0x73746172745f776974686f75745f736c656570 (nil Bytes)))))))))))))))))))))))),
+  executable: true
+}
+
+definition{
+  name: dashesFrom,
+  parameters: [fuel : Nat, name : Bytes, at : Nat, done : Bytes],
+  result: Bytes,
+  body: (match fuel
+    | Nat.zero => done
+    | Nat.succ rest => (let piece : Bytes := (Octets::sliceOr name at 1); (dashesFrom rest name (at + 1) (prim append done (if (Octets::same piece 0x5f) then 0x2d else piece) : Bytes)))),
+  recursive_argument: fuel,
+  executable: true
+}
+
+definition{
+  name: one,
+  parameters: [form : Form, group : Bytes, name : Bytes],
+  result: Bytes,
+  body: (match form
+    | Form.plain => (prim append group (prim append 0x5f name : Bytes) : Bytes)
+    | Form.path => (prim append group (prim append 0x3a3a (prim append group (prim append 0x5f name : Bytes) : Bytes) : Bytes) : Bytes)
+    | Form.grant => (prim append 0x22616c6c6f772d (prim append group (prim append 0x2d (prim append (dashesFrom (prim length name : Nat) name 0 0x) 0x22 : Bytes) : Bytes) : Bytes) : Bytes)),
+  executable: true
+}
+
+definition{
+  name: each,
+  parameters: [names : (List Bytes), form : Form, group : Bytes, before : Bytes, between : Bytes, done : Bytes],
+  result: Bytes,
+  body: (match names
+    | List.nil => done
+    | List.cons name rest => (each rest form group between between (prim append done (prim append before (one form group name) : Bytes) : Bytes))),
+  recursive_argument: names,
+  executable: true
+}
+
+definition{
+  name: every,
+  parameters: [form : Form, between : Bytes],
+  result: Bytes,
+  body: (each (machine) form 0x6d616368696e65 between between (each (browser) form 0x62726f77736572 0x between 0x)),
+  executable: true
+}
+
+definition{
+  name: handler,
+  parameters: [],
+  result: Bytes,
+  body: (prim append 0x74617572693a3a67656e65726174655f68616e646c6572215b (prim append (every (ctor Form.path) 0x2c20) 0x5d : Bytes) : Bytes),
+  executable: true
+}
+
+definition{
+  name: browserGrants,
+  parameters: [],
+  result: Bytes,
+  body: (prim append 0x7b0a20202224736368656d61223a20222e2e2f67656e2f736368656d61732f6465736b746f702d736368656d612e6a736f6e222c0a2020226964656e746966696572223a2022686f6c6f6772616d2d62726f77736572222c0a2020226465736372697074696f6e223a2022486f6c6f6772616d2773206f776e20706167652c207468652072656c656173652069742063617272696573206f6e20697473206c6f63616c206f726967696e2c20647269766573206974732042726f7773657220287372632f62726f777365722e7273292e204e6f206f746865722077656276696577206861732069743a206e6f7420612042726f77736572207461622c206e6f742074686520736974652e222c0a2020226c6f63616c223a20747275652c0a2020227765627669657773223a205b0a20202020226d61696e220a20205d2c0a2020227065726d697373696f6e73223a205b0a20202020 (prim append (each (browser) (ctor Form.grant) 0x62726f77736572 0x 0x2c0a20202020 0x) 0x0a20205d0a7d0a : Bytes) : Bytes),
+  executable: true
+}
+
+definition{
+  name: machineGrants,
+  parameters: [],
+  result: Bytes,
+  body: (prim append 0x7b0a20202224736368656d61223a20222e2e2f67656e2f736368656d61732f6465736b746f702d736368656d612e6a736f6e222c0a2020226964656e746966696572223a2022686f6c6f6772616d2d6d616368696e65222c0a2020226465736372697074696f6e223a2022486f6c6f6772616d2773206f776e20706167652c207468652072656c656173652069742063617272696573206f6e20697473206c6f63616c206f726967696e2c20686f6c647320697473204c696e7578206d616368696e6520287372632f6d616368696e652e7273206f76657220686f6c6f6772616d2d6876292e204e6f206f746865722077656276696577206861732069743b20686f6c6f6772616d2d6876277320706f6c69637920616c736f207265667573657320616e79206f746865722077696e646f77206279206e616d6520286d616368696e652e6772616e74292e222c0a2020226c6f63616c223a20747275652c0a2020227765627669657773223a205b0a20202020226d61696e220a20205d2c0a2020227065726d697373696f6e73223a205b0a20202020 (prim append (each (machine) (ctor Form.grant) 0x6d616368696e65 0x 0x2c0a20202020 0x) 0x0a20205d0a7d0a : Bytes) : Bytes),
+  executable: true
+}
+
+definition{
+  name: file,
+  parameters: [name : Bytes],
+  result: (Option Bytes),
+  body: (if (Octets::same name 0x636f6d6d616e6473) then (ctor Option.some [Bytes] (every (ctor Form.plain) 0x0a))
+    else (if (Octets::same name 0x68616e646c6572) then (ctor Option.some [Bytes] (handler))
+    else (if (Octets::same name 0x686f6c6f6772616d2e6a736f6e) then (ctor Option.some [Bytes] (browserGrants))
+    else (if (Octets::same name 0x6d616368696e652e6a736f6e) then (ctor Option.some [Bytes] (machineGrants))
+    else (ctor Option.none [Bytes]))))),
+  executable: true
+}
+
+definition{
+  name: count,
+  parameters: [names : (List Bytes)],
+  result: Nat,
+  body: (match names
+    | List.nil => 0
+    | List.cons name rest => ((count rest) + 1)),
+  recursive_argument: names,
+  executable: true
+}
+
+theorem{
+  name: the_browser_has_ten_commands,
+  parameters: [],
+  statement: ((count (browser)) = 10),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: the_machine_has_twenty_three_commands,
+  parameters: [],
+  statement: ((count (machine)) = 23),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_permission_is_written_with_dashes,
+  parameters: [],
+  statement: ((one (ctor Form.grant) 0x6d616368696e65 0x73746172745f776974686f75745f736c656570) = 0x22616c6c6f772d6d616368696e652d73746172742d776974686f75742d736c65657022),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_command_is_named_with_its_group,
+  parameters: [],
+  statement: ((one (ctor Form.plain) 0x6d616368696e65 0x73746172745f776974686f75745f736c656570) = 0x6d616368696e655f73746172745f776974686f75745f736c656570),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_command_is_reached_in_its_group,
+  parameters: [],
+  statement: ((one (ctor Form.path) 0x62726f77736572 0x6f70656e) = 0x62726f777365723a3a62726f777365725f6f70656e),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unknown_print_is_refused,
+  parameters: [],
+  statement: ((file 0x6f74686572) = (ctor Option.none [Bytes])),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

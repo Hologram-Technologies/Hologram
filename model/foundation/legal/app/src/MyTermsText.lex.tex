@@ -1,0 +1,135 @@
+\begin{lexlean}{MyTermsText}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.View.Text.V1.Model}
+\importmodule{Terms}
+\importmodule{MyTerms}
+\importmodule{MyTermsBoth}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: sayChangeUnread, parameters: [], result: Bytes, body: (prim utf8_encode "Not changed: this could not be read." : Bytes)}
+
+definition{name: sayKeepUnread, parameters: [], result: Bytes, body: (prim utf8_encode "Not kept: this could not be read." : Bytes)}
+
+definition{name: nameUnread, parameters: [], result: Bytes, body: (prim utf8_encode "No agreement has this number." : Bytes)}
+
+definition{name: rowUnread, parameters: [], result: Bytes, body: (prim utf8_encode "Not shown: this could not be read." : Bytes)}
+
+definition{name: sayUnstated, parameters: [], result: Bytes, body: (prim utf8_encode "May be sent: they said yes to your terms, but have not said what they do." : Bytes)}
+
+definition{name: saySent, parameters: [], result: Bytes, body: (prim utf8_encode "May be sent: they agreed to your terms." : Bytes)}
+
+definition{name: sayHere, parameters: [], result: Bytes, body: (prim utf8_encode "May be done on this PC: nothing is to leave it." : Bytes)}
+
+definition{name: sayVisitor, parameters: [], result: Bytes, body: (prim utf8_encode "May be opened as a visitor: nothing of yours is to be sent." : Bytes)}
+
+definition{name: sayOnlyHere, parameters: [], result: Bytes, body: (prim utf8_encode "Not sent: you chose to keep this on this PC." : Bytes)}
+
+definition{name: sayWithdrawn, parameters: [], result: Bytes, body: (prim utf8_encode "Not sent: you stopped this agreement." : Bytes)}
+
+definition{name: sayNoAnswer, parameters: [], result: Bytes, body: (prim utf8_encode "Not sent: they have not agreed to your terms." : Bytes)}
+
+definition{name: saySaidNo, parameters: [], result: Bytes, body: (prim utf8_encode "Not sent: they said no to your terms." : Bytes)}
+
+definition{name: sayNotSame, parameters: [], result: Bytes, body: (prim utf8_encode "Not sent: their copy of the agreement is not the same as yours." : Bytes)}
+
+definition{name: sayOther, parameters: [], result: Bytes, body: (prim utf8_encode "Not sent: they agreed to other terms than the ones you chose." : Bytes)}
+
+definition{name: sayOwnYes, parameters: [], result: Bytes, body: (prim utf8_encode "May be sent on your own yes: they have not agreed to your terms." : Bytes)}
+
+definition{name: sayUnfit, parameters: [], result: Bytes, body: (prim utf8_encode "Not sent: what they do does not fit your terms." : Bytes)}
+
+definition{name: sayChanged, parameters: [], result: Bytes, body: (prim utf8_encode "May be changed: you asked for these terms." : Bytes)}
+
+definition{name: sayOnlyYou, parameters: [], result: Bytes, body: (prim utf8_encode "Not changed: this was asked by Q, not by you." : Bytes)}
+
+definition{name: sayContent, parameters: [], result: Bytes, body: (prim utf8_encode "Not changed: this was asked by a page, file or message, not by you." : Bytes)}
+
+definition{name: sayKept, parameters: [], result: Bytes, body: (prim utf8_encode "May be kept: no record here has this name yet." : Bytes)}
+
+definition{name: sayAlready, parameters: [], result: Bytes, body: (prim utf8_encode "Already kept: this same record has this name." : Bytes)}
+
+definition{name: sayNeverChanged, parameters: [], result: Bytes, body: (prim utf8_encode "Not kept: another record here already has this name." : Bytes)}
+
+definition{name: sayUnread, parameters: [], result: Bytes, body: (prim utf8_encode "Not sent: this could not be read." : Bytes)}
+
+definition{name: rowFollowsWords, parameters: [], result: Bytes, body: (prim utf8_encode "Said yes to your terms" : Bytes)}
+
+definition{name: rowBlockedWords, parameters: [], result: Bytes, body: (prim utf8_encode "Blocked: gets nothing under your terms" : Bytes)}
+
+definition{name: rowStoppedWords, parameters: [], result: Bytes, body: (prim utf8_encode "Stopped by you" : Bytes)}
+
+definition{name: rowHereWords, parameters: [], result: Bytes, body: (prim utf8_encode "Stays on this PC" : Bytes)}
+
+definition{
+  name: sayUse,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then (saySent) else (if (n =? 1) then (sayHere) else (if (n =? 2) then (sayVisitor) else (if (n =? 4) then (sayOnlyHere) else (if (n =? 5) then (sayWithdrawn) else (if (n =? 6) then (sayNoAnswer) else (if (n =? 7) then (saySaidNo) else (if (n =? 8) then (sayNotSame) else (if (n =? 9) then (sayOther) else (if (n =? 10) then (sayOwnYes) else (if (n =? 11) then (sayUnfit) else (if (n =? 3) then (sayUnread) else (sayUnread)))))))))))))
+}
+
+definition{
+  name: sayUseWith,
+  parameters: [n : Nat, base : Nat],
+  result: Bytes,
+  body: (if ((n =? 0) && (base =? 15)) then (sayUnstated) else (sayUse n))
+}
+
+definition{
+  name: sayChange,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then (sayChanged) else (if (n =? 1) then (sayOnlyYou) else (if (n =? 2) then (sayContent) else (sayChangeUnread))))
+}
+
+definition{
+  name: sayKeep,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then (sayKept) else (if (n =? 1) then (sayAlready) else (if (n =? 2) then (sayNeverChanged) else (sayKeepUnread))))
+}
+
+definition{
+  name: agreementName,
+  parameters: [t : Nat],
+  result: Bytes,
+  body: (if (t =? 0) then (prim utf8_encode "SD-BY" : Bytes) else (if (t =? 1) then (prim utf8_encode "SD-BY-DP" : Bytes) else (if (t =? 2) then (prim utf8_encode "SD-BY-A" : Bytes) else (if (t =? 3) then (prim utf8_encode "SD-BY-A-DP" : Bytes) else (if (t =? 4) then (prim utf8_encode "SD-BY-AT" : Bytes) else (if (t =? 5) then (prim utf8_encode "SD-BY-AT-DP" : Bytes) else (if (t =? 6) then (prim utf8_encode "SD-BY-ATP" : Bytes) else (if (t =? 7) then (prim utf8_encode "SD-BY-ATP-DP" : Bytes) else (if (t =? 8) then (prim utf8_encode "SD-BY-ATP-S3P" : Bytes) else (if (t =? 9) then (prim utf8_encode "SD-BY-ATP-S3P-DP" : Bytes) else (nameUnread)))))))))))
+}
+
+definition{
+  name: sayRow,
+  parameters: [n : Nat],
+  result: Bytes,
+  body: (if (n =? 0) then (rowFollowsWords) else (if (n =? 1) then (rowBlockedWords) else (if (n =? 2) then (rowStoppedWords) else (if (n =? 3) then (rowHereWords) else (rowUnread)))))
+}
+
+definition{
+  name: termsFacts,
+  parameters: [ns : (List Nat)],
+  result: (List Nat),
+  body: (MyTermsBoth::termsRest ns 11)
+}
+
+definition{
+  name: termsCoded,
+  parameters: [n : Nat, words : Bytes],
+  result: Bytes,
+  body: (prim append (if (n =? 10) then 0x3130 else (if (n =? 11) then 0x3131 else (match (prim slice 0x30313233343536373839 n 1 : (Option Bytes)) | Option.none => 0x3f | Option.some d => d))) (prim append 0x0a words : Bytes) : Bytes)
+}
+
+definition{
+  name: termsAnswer,
+  parameters: [ns : (List Nat), r : Terms::Check, otherwise : Bytes],
+  result: Bytes,
+  body: (if ((((MyTermsBoth::termsAt ns 0) =? 6) && ((MyTermsBoth::termsCount ns) =? 36)) && ((MyTermsBoth::termsAt ns 35) <? 3)) then (termsCoded (MyTermsBoth::termsDecision ns r) (sayUseWith (MyTermsBoth::termsDecision ns r) (Terms::tJudge r))) else (if ((((MyTermsBoth::termsAt ns 0) =? 7) && ((MyTermsBoth::termsCount ns) =? 4)) && ((((MyTermsBoth::termsAt ns 1) <? 10) && ((MyTermsBoth::termsAt ns 2) <? 2)) && ((MyTermsBoth::termsAt ns 3) <? 10))) then (termsCoded (MyTerms::applies (MyTermsBoth::termsAt ns 1) (MyTermsBoth::termsAt ns 2) (MyTermsBoth::termsAt ns 3)) (agreementName (MyTerms::applies (MyTermsBoth::termsAt ns 1) (MyTermsBoth::termsAt ns 2) (MyTermsBoth::termsAt ns 3)))) else (if (((MyTermsBoth::termsAt ns 0) =? 8) && ((MyTermsBoth::termsCount ns) =? 4)) then (termsCoded (MyTerms::changeAnswer (record MyTerms::Change {by := (MyTermsBoth::termsAt ns 1), before := (MyTermsBoth::termsAt ns 2), after := (MyTermsBoth::termsAt ns 3)})) (sayChange (MyTerms::changeAnswer (record MyTerms::Change {by := (MyTermsBoth::termsAt ns 1), before := (MyTermsBoth::termsAt ns 2), after := (MyTermsBoth::termsAt ns 3)})))) else (if (((MyTermsBoth::termsAt ns 0) =? 9) && ((MyTermsBoth::termsCount ns) =? 3)) then (termsCoded (MyTerms::keepAnswer (record MyTerms::Keep {known := (MyTermsBoth::termsAt ns 1), same := (MyTermsBoth::termsAt ns 2)})) (sayKeep (MyTerms::keepAnswer (record MyTerms::Keep {known := (MyTermsBoth::termsAt ns 1), same := (MyTermsBoth::termsAt ns 2)})))) else (if ((((MyTermsBoth::termsAt ns 0) =? 10) && ((MyTermsBoth::termsCount ns) =? 36)) && ((MyTermsBoth::termsAt ns 35) <? 3)) then (termsCoded (MyTermsBoth::termsRow ns r) (sayRow (MyTermsBoth::termsRow ns r))) else otherwise)))))
+}
+
+definition{
+  name: termsExamples,
+  parameters: [],
+  result: (List Foundation.View.Text.V1.Model::AcceptanceVector),
+  body: (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x300a4d61792062652073656e743a20746865792061677265656420746f20796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620302030203120302032203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x310a4d617920626520646f6e65206f6e20746869732050433a206e6f7468696e6720697320746f206c656176652069742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312031203120302032203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x340a4e6f742073656e743a20796f752063686f736520746f206b6565702074686973206f6e20746869732050432e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203020302030203020302030203020302030203020302031203120312030203020302030203020302030203020302030203020302030203020302030203120312031, response := 0x320a4d6179206265206f70656e656420617320612076697369746f723a206e6f7468696e67206f6620796f75727320697320746f2062652073656e742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120312032203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x350a4e6f742073656e743a20796f752073746f7070656420746869732061677265656d656e742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302030203020302030203020302030203020302031203120312030203020302030203020302030203020302030203020302030203020302030203120312031, response := 0x360a4e6f742073656e743a20746865792068617665206e6f742061677265656420746f20796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302031203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x370a4e6f742073656e743a20746865792073616964206e6f20746f20796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203020302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x380a4e6f742073656e743a20746865697220636f7079206f66207468652061677265656d656e74206973206e6f74207468652073616d6520617320796f7572732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203120302030203020322030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x390a4e6f742073656e743a20746865792061677265656420746f206f74686572207465726d73207468616e20746865206f6e657320796f752063686f73652e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203120342031203220322030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x300a4d61792062652073656e743a20746865792061677265656420746f20796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203120342031203220342030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x390a4e6f742073656e743a20746865792061677265656420746f206f74686572207465726d73207468616e20746865206f6e657320796f752063686f73652e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302030203020302030203020302031203020302031203120312030203020302030203020302030203020302030203020302030203020302030203120312031, response := 0x31300a4d61792062652073656e74206f6e20796f7572206f776e207965733a20746865792068617665206e6f742061677265656420746f20796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302030203020302030203020302032203020302031203120312030203020302030203020302030203020302030203020302030203020302030203120312031, response := 0x360a4e6f742073656e743a20746865792068617665206e6f742061677265656420746f20796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302030203020302030203020302033203020302031203120312030203020302030203020302030203020302030203020302030203020302030203120312031, response := 0x360a4e6f742073656e743a20746865792068617665206e6f742061677265656420746f20796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312031203120302030203020302030203020302031203020302031203120312030203020302030203020302030203020302030203020302030203020302030203120312031, response := 0x340a4e6f742073656e743a20796f752063686f736520746f206b6565702074686973206f6e20746869732050432e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302033203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x330a4e6f742073656e743a207468697320636f756c64206e6f7420626520726561642e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203120302030203020302030203020302031203120312031203120312031203020302031203020302030203020302030203020302030203120312031, response := 0x31310a4e6f742073656e743a2077686174207468657920646f20646f6573206e6f742066697420796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203120302030203020302030203020302031203120312030203020302030203020302030203020302030203020302030203020302030203120312031, response := 0x300a4d61792062652073656e743a207468657920736169642079657320746f20796f7572207465726d732c206275742068617665206e6f7420736169642077686174207468657920646f2e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302030203020302030203020302031203020302031203120312031203120312031203020302031203020302030203020302030203020302030203120312031, response := 0x31310a4e6f742073656e743a2077686174207468657920646f20646f6573206e6f742066697420796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203120302030203020302030203020312031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x31310a4e6f742073656e743a2077686174207468657920646f20646f6573206e6f742066697420796f7572207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313020312030203120302032203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x300a536169642079657320746f20796f7572207465726d73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313020312030203120302030203020302030203020302031203020302031203120312030203020302030203020302030203020302030203020302030203020302030203120312031, response := 0x310a426c6f636b65643a2067657473206e6f7468696e6720756e64657220796f7572207465726d73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313020312030203120302031203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x310a426c6f636b65643a2067657473206e6f7468696e6720756e64657220796f7572207465726d73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313020312030203120302032203120302030203020322030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x310a426c6f636b65643a2067657473206e6f7468696e6720756e64657220796f7572207465726d73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313020312030203120302032203120302030203020302030203020302031203120312031203120312031203020302031203020302030203020302030203020302030203120312031, response := 0x310a426c6f636b65643a2067657473206e6f7468696e6720756e64657220796f7572207465726d73}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313020312030203120312032203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x320a53746f7070656420627920796f75}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x313020312031203120302032203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312031, response := 0x330a5374617973206f6e2074686973205043}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x31302031, response := 0x726566757365643a2061207265717565737420746f20596f7572207465726d732069732061206c696e65206f66206e756d626572732c207468656e20666f7220616e2061677265656d656e742061206e6577206c696e6520776974682069747320776f726473}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x37203020302030, response := 0x300a53442d4259}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x37203420312033, response := 0x330a53442d42592d412d4450}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x37203920302030, response := 0x390a53442d42592d4154502d5333502d4450}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x38203020322034, response := 0x300a4d6179206265206368616e6765643a20796f752061736b656420666f72207468657365207465726d732e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x38203120302034, response := 0x310a4e6f74206368616e6765643a2074686973207761732061736b656420627920512c206e6f7420627920796f752e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x38203220302034, response := 0x320a4e6f74206368616e6765643a2074686973207761732061736b6564206279206120706167652c2066696c65206f72206d6573736167652c206e6f7420627920796f752e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x38203320302034, response := 0x330a4e6f74206368616e6765643a207468697320636f756c64206e6f7420626520726561642e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3920322030, response := 0x330a4e6f74206b6570743a207468697320636f756c64206e6f7420626520726561642e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3920302030, response := 0x300a4d6179206265206b6570743a206e6f207265636f72642068657265206861732074686973206e616d65207965742e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3920312031, response := 0x310a416c7265616479206b6570743a20746869732073616d65207265636f7264206861732074686973206e616d652e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3920312030, response := 0x320a4e6f74206b6570743a20616e6f74686572207265636f7264206865726520616c7265616479206861732074686973206e616d652e}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x37203020322030, response := 0x726566757365643a2061207265717565737420746f20596f7572207465726d732069732061206c696e65206f66206e756d626572732c207468656e20666f7220616e2061677265656d656e742061206e6577206c696e6520776974682069747320776f726473}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030, response := 0x726566757365643a2061207265717565737420746f20596f7572207465726d732069732061206c696e65206f66206e756d626572732c207468656e20666f7220616e2061677265656d656e742061206e6577206c696e6520776974682069747320776f726473}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x36203120302031203020322031203020302030203020302030, response := 0x726566757365643a2061207265717565737420746f20596f7572207465726d732069732061206c696e65206f66206e756d626572732c207468656e20666f7220616e2061677265656d656e742061206e6577206c696e6520776974682069747320776f726473}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x3620312030203120302032203120302030203020302030203020302031203120312031203120312031203020302030203020302030203020302030203020302030203120312033, response := 0x726566757365643a2061207265717565737420746f20596f7572207465726d732069732061206c696e65206f66206e756d626572732c207468656e20666f7220616e2061677265656d656e742061206e6577206c696e6520776974682069747320776f726473}) (cons (record Foundation.View.Text.V1.Model::AcceptanceVector {request := 0x39203120300a78, response := 0x726566757365643a2061207265717565737420746f20596f7572207465726d732069732061206c696e65206f66206e756d626572732c207468656e20666f7220616e2061677265656d656e742061206e6577206c696e6520776974682069747320776f726473}) (nil Foundation.View.Text.V1.Model::AcceptanceVector)))))))))))))))))))))))))))))))))))))))))))))
+}
+\end{semanticmodule}
+\end{lexlean}

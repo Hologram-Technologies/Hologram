@@ -1,0 +1,801 @@
+\begin{lexlean}{MyTermsProofs}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{MyTerms}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: breaks_sent_under_an_agreement_only_when_the_other_side_said_yes,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: (((MyTerms::askInRange a) && ((MyTerms::judge a) =? 0)) && (((project a answer) <? 2) || (2 <? (project a answer))))
+}
+
+theorem{
+  name: sent_under_an_agreement_only_when_the_other_side_said_yes,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_sent_under_an_agreement_only_when_the_other_side_said_yes a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_sent_under_an_agreement_only_when_the_other_side_said_yes
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_sent_only_under_exactly_the_terms_that_apply,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: (((MyTerms::askInRange a) && ((MyTerms::judge a) =? 0)) && (((project a agreed) <? (MyTerms::applies (project a usual) (project a hasOwn) (project a own))) || ((MyTerms::applies (project a usual) (project a hasOwn) (project a own)) <? (project a agreed))))
+}
+
+theorem{
+  name: sent_only_under_exactly_the_terms_that_apply,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_sent_only_under_exactly_the_terms_that_apply a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_sent_only_under_exactly_the_terms_that_apply
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_sent_only_when_both_sides_hold_the_same_record,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: (((MyTerms::askInRange a) && ((MyTerms::judge a) =? 0)) && ((project a both) =? 0))
+}
+
+theorem{
+  name: sent_only_when_both_sides_hold_the_same_record,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_sent_only_when_both_sides_hold_the_same_record a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_sent_only_when_both_sides_hold_the_same_record
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_withdrawn_agreement_sends_nothing,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: (((MyTerms::askInRange a) && ((project a withdrawn) =? 1)) && (((MyTerms::judge a) =? 0) || ((MyTerms::judge a) =? 10)))
+}
+
+theorem{
+  name: a_withdrawn_agreement_sends_nothing,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_a_withdrawn_agreement_sends_nothing a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_a_withdrawn_agreement_sends_nothing
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_only_on_this_pc_means_nothing_leaves,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: ((((MyTerms::askInRange a) && ((project a onlyHere) =? 1)) && ((project a leaves) =? 1)) && ((((MyTerms::judge a) =? 0) || ((MyTerms::judge a) =? 2)) || ((MyTerms::judge a) =? 10)))
+}
+
+theorem{
+  name: only_on_this_pc_means_nothing_leaves,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_only_on_this_pc_means_nothing_leaves a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_only_on_this_pc_means_nothing_leaves
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_what_is_the_persons_never_goes_out_as_a_visitor,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: ((((MyTerms::askInRange a) && ((project a leaves) =? 1)) && ((project a carries) =? 1)) && (((MyTerms::judge a) =? 1) || ((MyTerms::judge a) =? 2)))
+}
+
+theorem{
+  name: what_is_the_persons_never_goes_out_as_a_visitor,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_what_is_the_persons_never_goes_out_as_a_visitor a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_what_is_the_persons_never_goes_out_as_a_visitor
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_side_that_agreed_to_exactly_these_terms_is_never_refused,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: (((((((((MyTerms::askInRange a) && ((project a leaves) =? 1)) && ((project a onlyHere) =? 0)) && ((project a carries) =? 1)) && ((project a withdrawn) =? 0)) && ((project a answer) =? 2)) && ((project a both) =? 1)) && ((project a agreed) =? (MyTerms::applies (project a usual) (project a hasOwn) (project a own)))) && (not ((MyTerms::judge a) =? 0)))
+}
+
+theorem{
+  name: a_side_that_agreed_to_exactly_these_terms_is_never_refused,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_a_side_that_agreed_to_exactly_these_terms_is_never_refused a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_a_side_that_agreed_to_exactly_these_terms_is_never_refused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_without_an_agreement_only_the_persons_own_yes_sends,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: (((MyTerms::askInRange a) && ((MyTerms::judge a) =? 10)) && (((not ((project a yes) =? 1)) || (not ((project a answer) =? 0))) || (((project a onlyHere) =? 1) || ((project a withdrawn) =? 1))))
+}
+
+theorem{
+  name: without_an_agreement_only_the_persons_own_yes_sends,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_without_an_agreement_only_the_persons_own_yes_sends a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_without_an_agreement_only_the_persons_own_yes_sends
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_something_of_the_persons_goes_only_if_both_rules_allow_it,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  result: Bool,
+  body: ((((MyTerms::finalAnswer a base) =? 0) || ((MyTerms::finalAnswer a base) =? 10)) && (((not ((MyTerms::judge a) =? 0)) && (not ((MyTerms::judge a) =? 10))) || ((not (base =? 0)) && (not (base =? 15)))))
+}
+
+theorem{
+  name: something_of_the_persons_goes_only_if_both_rules_allow_it,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  statement: ((breaks_something_of_the_persons_goes_only_if_both_rules_allow_it a base) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_something_of_the_persons_goes_only_if_both_rules_allow_it
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_something_of_the_persons_goes_only_on_their_yes_or_the_persons_own,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  result: Bool,
+  body: ((((MyTerms::finalAnswer a base) =? 0) || ((MyTerms::finalAnswer a base) =? 10)) && ((not (((project a answer) =? 2) && ((project a both) =? 1))) && (not ((project a yes) =? 1))))
+}
+
+theorem{
+  name: something_of_the_persons_goes_only_on_their_yes_or_the_persons_own,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  statement: ((breaks_something_of_the_persons_goes_only_on_their_yes_or_the_persons_own a base) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_something_of_the_persons_goes_only_on_their_yes_or_the_persons_own
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_ask_that_cannot_be_read_sends_nothing,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: ((not (MyTerms::askInRange a)) && (not ((MyTerms::judge a) =? 3)))
+}
+
+theorem{
+  name: an_ask_that_cannot_be_read_sends_nothing,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_an_ask_that_cannot_be_read_sends_nothing a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_an_ask_that_cannot_be_read_sends_nothing
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_exception_wins_and_everything_else_gets_the_usual_choice,
+  parameters: [a : MyTerms::Ask],
+  result: Bool,
+  body: ((((project a hasOwn) =? 1) && (not ((MyTerms::applies (project a usual) (project a hasOwn) (project a own)) =? (project a own)))) || (((project a hasOwn) =? 0) && (not ((MyTerms::applies (project a usual) (project a hasOwn) (project a own)) =? (project a usual)))))
+}
+
+theorem{
+  name: an_exception_wins_and_everything_else_gets_the_usual_choice,
+  parameters: [a : MyTerms::Ask],
+  statement: ((breaks_an_exception_wins_and_everything_else_gets_the_usual_choice a) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_an_exception_wins_and_everything_else_gets_the_usual_choice
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_terms_stay_as_they_were_unless_the_person_asks,
+  parameters: [c : MyTerms::Change],
+  result: Bool,
+  body: ((not ((project c by) =? 0)) && (not ((MyTerms::termsAfter c) =? (project c before))))
+}
+
+theorem{
+  name: terms_stay_as_they_were_unless_the_person_asks,
+  parameters: [c : MyTerms::Change],
+  statement: ((breaks_terms_stay_as_they_were_unless_the_person_asks c) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::byContent,
+      MyTerms::byPerson,
+      MyTerms::byQ,
+      MyTerms::changeAnswer,
+      MyTerms::changeContent,
+      MyTerms::changeDone,
+      MyTerms::changeInRange,
+      MyTerms::changeInvalid,
+      MyTerms::changeOnlyYou,
+      MyTerms::termsAfter,
+      breaks_terms_stay_as_they_were_unless_the_person_asks
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_change_asked_for_by_q_is_never_done,
+  parameters: [c : MyTerms::Change],
+  result: Bool,
+  body: (((project c by) =? 1) && ((MyTerms::changeAnswer c) =? 0))
+}
+
+theorem{
+  name: a_change_asked_for_by_q_is_never_done,
+  parameters: [c : MyTerms::Change],
+  statement: ((breaks_a_change_asked_for_by_q_is_never_done c) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::byContent,
+      MyTerms::byPerson,
+      MyTerms::byQ,
+      MyTerms::changeAnswer,
+      MyTerms::changeContent,
+      MyTerms::changeDone,
+      MyTerms::changeInRange,
+      MyTerms::changeInvalid,
+      MyTerms::changeOnlyYou,
+      MyTerms::termsAfter,
+      breaks_a_change_asked_for_by_q_is_never_done
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_change_asked_for_by_content_is_never_done,
+  parameters: [c : MyTerms::Change],
+  result: Bool,
+  body: (((project c by) =? 2) && ((MyTerms::changeAnswer c) =? 0))
+}
+
+theorem{
+  name: a_change_asked_for_by_content_is_never_done,
+  parameters: [c : MyTerms::Change],
+  statement: ((breaks_a_change_asked_for_by_content_is_never_done c) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::byContent,
+      MyTerms::byPerson,
+      MyTerms::byQ,
+      MyTerms::changeAnswer,
+      MyTerms::changeContent,
+      MyTerms::changeDone,
+      MyTerms::changeInRange,
+      MyTerms::changeInvalid,
+      MyTerms::changeOnlyYou,
+      MyTerms::termsAfter,
+      breaks_a_change_asked_for_by_content_is_never_done
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_name_already_kept_is_never_kept_as_new,
+  parameters: [k : MyTerms::Keep],
+  result: Bool,
+  body: (((project k known) =? 1) && ((MyTerms::keepAnswer k) =? 0))
+}
+
+theorem{
+  name: a_name_already_kept_is_never_kept_as_new,
+  parameters: [k : MyTerms::Keep],
+  statement: ((breaks_a_name_already_kept_is_never_kept_as_new k) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::keepAlready,
+      MyTerms::keepAnswer,
+      MyTerms::keepInvalid,
+      MyTerms::keepKept,
+      MyTerms::keepNeverChanged,
+      breaks_a_name_already_kept_is_never_kept_as_new
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_app_not_shown_as_following_your_terms_sends_nothing_under_them,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  result: Bool,
+  body: ((not ((MyTerms::rowState a base) =? 0)) && ((MyTerms::finalAnswer a base) =? 0))
+}
+
+theorem{
+  name: an_app_not_shown_as_following_your_terms_sends_nothing_under_them,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  statement: ((breaks_an_app_not_shown_as_following_your_terms_sends_nothing_under_them a base) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::rowAsk,
+      MyTerms::rowBlocked,
+      MyTerms::rowFollows,
+      MyTerms::rowHere,
+      MyTerms::rowOf,
+      MyTerms::rowState,
+      MyTerms::rowStopped,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_an_app_not_shown_as_following_your_terms_sends_nothing_under_them
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_app_shown_as_following_your_terms_is_not_refused,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  result: Bool,
+  body: (((((MyTerms::rowState a base) =? 0) && ((project a leaves) =? 1)) && (((project a carries) =? 1) && ((project a yes) <? 4))) && (not ((MyTerms::finalAnswer a base) =? 0)))
+}
+
+theorem{
+  name: an_app_shown_as_following_your_terms_is_not_refused,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  statement: ((breaks_an_app_shown_as_following_your_terms_is_not_refused a base) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::rowAsk,
+      MyTerms::rowBlocked,
+      MyTerms::rowFollows,
+      MyTerms::rowHere,
+      MyTerms::rowOf,
+      MyTerms::rowState,
+      MyTerms::rowStopped,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_an_app_shown_as_following_your_terms_is_not_refused
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_an_ask_you_stopped_is_never_answered_as_sent,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  result: Bool,
+  body: (((MyTerms::finalAnswer (MyTerms::pressStop a 0) base) =? 0) || ((MyTerms::finalAnswer (MyTerms::pressStop a 0) base) =? 10))
+}
+
+theorem{
+  name: an_ask_you_stopped_is_never_answered_as_sent,
+  parameters: [a : MyTerms::Ask, base : Nat],
+  statement: ((breaks_an_ask_you_stopped_is_never_answered_as_sent a base) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::applies,
+      MyTerms::askInRange,
+      MyTerms::baseAllows,
+      MyTerms::baseFits,
+      MyTerms::baseUnstated,
+      MyTerms::byPerson,
+      MyTerms::finalAnswer,
+      MyTerms::isSending,
+      MyTerms::judge,
+      MyTerms::judgeIn,
+      MyTerms::partyNo,
+      MyTerms::partyNone,
+      MyTerms::partyYes,
+      MyTerms::pressStop,
+      MyTerms::stopAfter,
+      MyTerms::useHere,
+      MyTerms::useInvalid,
+      MyTerms::useNoAnswer,
+      MyTerms::useNotSame,
+      MyTerms::useOnlyHere,
+      MyTerms::useOther,
+      MyTerms::useOwnYes,
+      MyTerms::useSaidNo,
+      MyTerms::useSent,
+      MyTerms::useUnfit,
+      MyTerms::useVisitor,
+      MyTerms::useWithdrawn,
+      MyTerms::yesNone,
+      MyTerms::yesPerson,
+      breaks_an_ask_you_stopped_is_never_answered_as_sent
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_a_press_that_is_not_yours_leaves_the_stop_as_it_was,
+  parameters: [a : MyTerms::Ask, by : Nat],
+  result: Bool,
+  body: ((not (by =? 0)) && (not ((project (MyTerms::pressStop a by) withdrawn) =? (project a withdrawn))))
+}
+
+theorem{
+  name: a_press_that_is_not_yours_leaves_the_stop_as_it_was,
+  parameters: [a : MyTerms::Ask, by : Nat],
+  statement: ((breaks_a_press_that_is_not_yours_leaves_the_stop_as_it_was a by) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::byPerson,
+      MyTerms::pressStop,
+      MyTerms::stopAfter,
+      breaks_a_press_that_is_not_yours_leaves_the_stop_as_it_was
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: breaks_sent_is_counted_as_sent_and_a_refusal_as_blocked,
+  parameters: [n : Nat],
+  result: Bool,
+  body: ((((n =? 0) || (n =? 10)) && (not ((MyTerms::countAs n) =? 1))) || (((2 <? n) && (not (n =? 10))) && (not ((MyTerms::countAs n) =? 2))))
+}
+
+theorem{
+  name: sent_is_counted_as_sent_and_a_refusal_as_blocked,
+  parameters: [n : Nat],
+  statement: ((breaks_sent_is_counted_as_sent_and_a_refusal_as_blocked n) = false),
+  proof: linear_arithmetic{
+    definitions: [
+      MyTerms::countAs,
+      MyTerms::countNone,
+      MyTerms::countSent,
+      MyTerms::countStopped,
+      MyTerms::isSending,
+      MyTerms::useHere,
+      MyTerms::useOwnYes,
+      MyTerms::useSent,
+      MyTerms::useVisitor,
+      breaks_sent_is_counted_as_sent_and_a_refusal_as_blocked
+    ]
+  },
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}

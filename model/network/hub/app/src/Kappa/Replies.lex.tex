@@ -1,0 +1,107 @@
+\begin{lexlean}{Kappa.Replies}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Kappa.Kernel}
+\importmodule{Kappa.Machine}
+\importmodule{Kappa.Release}
+\importmodule{Kappa.Room}
+\importmodule{Kappa.Session}
+\title{Text application model}
+\begin{semanticmodule}
+definition{name: roomReply, parameters: [answer : Nat], result: Nat, body: (if (answer =? 0) then 1 else (if (answer <? 4) then 3 else 0)), executable: true}
+
+definition{name: roomReason, parameters: [answer : Nat], result: Nat, body: (if ((0 <? answer) && (answer <? 4)) then answer else 0), executable: true}
+
+definition{name: machineReply, parameters: [answer : Nat], result: Nat, body: (if ((answer =? 3) || (answer =? 8)) then 1 else (if (answer =? 6) then 3 else 0)), executable: true}
+
+definition{name: machineReason, parameters: [answer : Nat], result: Nat, body: (if (answer =? 6) then 5 else 0), executable: true}
+
+definition{name: placeReply, parameters: [answer : Nat], result: Nat, body: (if (answer =? 1) then 1 else (if (answer =? 2) then 4 else (if (answer =? 3) then 3 else 0))), executable: true}
+
+definition{name: placeReason, parameters: [answer : Nat], result: Nat, body: (if (answer =? 3) then 1 else 0), executable: true}
+
+definition{name: stepReply, parameters: [answer : Nat], result: Nat, body: (if (answer =? 1) then 1 else (if (answer =? 12) then 3 else 0)), executable: true}
+
+definition{name: stepReason, parameters: [answer : Nat], result: Nat, body: (if (answer =? 12) then 4 else 0), executable: true}
+
+definition{name: refusalReply, parameters: [code : Nat], result: Nat, body: (if (code =? 0) then 1 else 0), executable: true}
+
+definition{name: breaks_a_start_in_the_room_goes_on_only_when_allowed, parameters: [answer : Nat], result: Bool, body: (((roomReply answer) =? 1) && (not (answer =? 0))), executable: true}
+
+theorem{name: KN_58_a_start_in_the_room_goes_on_only_when_allowed, parameters: [answer : Nat], statement: ((breaks_a_start_in_the_room_goes_on_only_when_allowed answer) = false), proof: linear_arithmetic{definitions: [breaks_a_start_in_the_room_goes_on_only_when_allowed, roomReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_start_in_the_room_that_waits_is_recorded_as_not_yet_with_its_reason, parameters: [answer : Nat], result: Bool, body: (((0 <? answer) && (answer <? 4)) && (not ((((Kappa.Kernel::resultAfter 0 7 (roomReply answer)) =? 4) && (0 <? (roomReason answer))) && ((roomReason answer) <? 6)))), executable: true}
+
+theorem{name: KN_58_a_start_in_the_room_that_waits_is_recorded_as_not_yet_with_its_reason, parameters: [answer : Nat], statement: ((breaks_a_start_in_the_room_that_waits_is_recorded_as_not_yet_with_its_reason answer) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_start_in_the_room_that_waits_is_recorded_as_not_yet_with_its_reason, roomReason, roomReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_start_in_the_room_with_any_other_answer_is_refused, parameters: [answer : Nat], result: Bool, body: (((not (answer =? 0)) && (not ((0 <? answer) && (answer <? 4)))) && (not ((Kappa.Kernel::resultAfter 0 7 (roomReply answer)) =? 3))), executable: true}
+
+theorem{name: KN_58_a_start_in_the_room_with_any_other_answer_is_refused, parameters: [answer : Nat], statement: ((breaks_a_start_in_the_room_with_any_other_answer_is_refused answer) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_start_in_the_room_with_any_other_answer_is_refused, roomReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_start_goes_on_only_when_allowed, parameters: [answer : Nat], result: Bool, body: (((machineReply answer) =? 1) && (not ((answer =? 3) || (answer =? 8)))), executable: true}
+
+theorem{name: KN_58_a_machine_start_goes_on_only_when_allowed, parameters: [answer : Nat], statement: ((breaks_a_machine_start_goes_on_only_when_allowed answer) = false), proof: linear_arithmetic{definitions: [breaks_a_machine_start_goes_on_only_when_allowed, machineReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_start_that_waits_is_recorded_as_not_yet_with_its_reason, parameters: [answer : Nat], result: Bool, body: ((answer =? 6) && (not ((((Kappa.Kernel::resultAfter 0 7 (machineReply answer)) =? 4) && (0 <? (machineReason answer))) && ((machineReason answer) <? 6)))), executable: true}
+
+theorem{name: KN_58_a_machine_start_that_waits_is_recorded_as_not_yet_with_its_reason, parameters: [answer : Nat], statement: ((breaks_a_machine_start_that_waits_is_recorded_as_not_yet_with_its_reason answer) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_machine_start_that_waits_is_recorded_as_not_yet_with_its_reason, machineReason, machineReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_machine_start_with_any_other_answer_is_refused, parameters: [answer : Nat], result: Bool, body: (((not ((answer =? 3) || (answer =? 8))) && (not (answer =? 6))) && (not ((Kappa.Kernel::resultAfter 0 7 (machineReply answer)) =? 3))), executable: true}
+
+theorem{name: KN_58_a_machine_start_with_any_other_answer_is_refused, parameters: [answer : Nat], statement: ((breaks_a_machine_start_with_any_other_answer_is_refused answer) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_machine_start_with_any_other_answer_is_refused, machineReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_place_goes_on_only_when_allowed, parameters: [answer : Nat], result: Bool, body: (((placeReply answer) =? 1) && (not (answer =? 1))), executable: true}
+
+theorem{name: KN_58_a_place_goes_on_only_when_allowed, parameters: [answer : Nat], statement: ((breaks_a_place_goes_on_only_when_allowed answer) = false), proof: linear_arithmetic{definitions: [breaks_a_place_goes_on_only_when_allowed, placeReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_place_that_waits_is_recorded_as_not_yet_with_its_reason, parameters: [answer : Nat], result: Bool, body: ((answer =? 3) && (not ((((Kappa.Kernel::resultAfter 0 7 (placeReply answer)) =? 4) && (0 <? (placeReason answer))) && ((placeReason answer) <? 6)))), executable: true}
+
+theorem{name: KN_58_a_place_that_waits_is_recorded_as_not_yet_with_its_reason, parameters: [answer : Nat], statement: ((breaks_a_place_that_waits_is_recorded_as_not_yet_with_its_reason answer) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_place_that_waits_is_recorded_as_not_yet_with_its_reason, placeReason, placeReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_place_with_any_other_answer_is_refused, parameters: [answer : Nat], result: Bool, body: ((((not (answer =? 1)) && (not (answer =? 3))) && (not (answer =? 2))) && (not ((Kappa.Kernel::resultAfter 0 7 (placeReply answer)) =? 3))), executable: true}
+
+theorem{name: KN_58_a_place_with_any_other_answer_is_refused, parameters: [answer : Nat], statement: ((breaks_a_place_with_any_other_answer_is_refused answer) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_place_with_any_other_answer_is_refused, placeReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_session_step_goes_on_only_when_allowed, parameters: [answer : Nat], result: Bool, body: (((stepReply answer) =? 1) && (not (answer =? 1))), executable: true}
+
+theorem{name: KN_58_a_session_step_goes_on_only_when_allowed, parameters: [answer : Nat], statement: ((breaks_a_session_step_goes_on_only_when_allowed answer) = false), proof: linear_arithmetic{definitions: [breaks_a_session_step_goes_on_only_when_allowed, stepReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_session_step_that_waits_is_recorded_as_not_yet_with_its_reason, parameters: [answer : Nat], result: Bool, body: ((answer =? 12) && (not ((((Kappa.Kernel::resultAfter 0 2 (stepReply answer)) =? 4) && (0 <? (stepReason answer))) && ((stepReason answer) <? 6)))), executable: true}
+
+theorem{name: KN_58_a_session_step_that_waits_is_recorded_as_not_yet_with_its_reason, parameters: [answer : Nat], statement: ((breaks_a_session_step_that_waits_is_recorded_as_not_yet_with_its_reason answer) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_session_step_that_waits_is_recorded_as_not_yet_with_its_reason, stepReason, stepReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_session_step_with_any_other_answer_is_refused, parameters: [answer : Nat], result: Bool, body: (((not (answer =? 1)) && (not (answer =? 12))) && (not ((Kappa.Kernel::resultAfter 0 2 (stepReply answer)) =? 3))), executable: true}
+
+theorem{name: KN_58_a_session_step_with_any_other_answer_is_refused, parameters: [answer : Nat], statement: ((breaks_a_session_step_with_any_other_answer_is_refused answer) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_session_step_with_any_other_answer_is_refused, stepReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_an_object_or_a_program_goes_on_only_with_no_refusal, parameters: [code : Nat], result: Bool, body: ((not (code =? 0)) && (not ((refusalReply code) =? 0))), executable: true}
+
+theorem{name: KN_58_an_object_or_a_program_goes_on_only_with_no_refusal, parameters: [code : Nat], statement: ((breaks_an_object_or_a_program_goes_on_only_with_no_refusal code) = false), proof: linear_arithmetic{definitions: [breaks_an_object_or_a_program_goes_on_only_with_no_refusal, refusalReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_a_place_on_another_device_is_recorded_as_elsewhere, parameters: [device : Nat], result: Bool, body: (not ((Kappa.Kernel::resultAfter 0 7 (placeReply 2)) =? 5)), executable: true}
+
+theorem{name: KN_58_a_place_on_another_device_is_recorded_as_elsewhere, parameters: [device : Nat], statement: ((breaks_a_place_on_another_device_is_recorded_as_elsewhere device) = false), proof: linear_arithmetic{definitions: [Kappa.Kernel::resultAfter, breaks_a_place_on_another_device_is_recorded_as_elsewhere, placeReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_waiting_for_room_clears_here_once_there_is_room, parameters: [want : Nat, cores : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat, more : Nat, moreCores : Nat], result: Bool, body: (not ((roomReply (Kappa.Room::startAnswer 0 0 (Kappa.Room::roomAnswer want cores (want + more) (cores + moreCores) leaving rising spare spareCores))) =? 1))}
+
+theorem{name: KN_58_waiting_for_room_clears_here_once_there_is_room, parameters: [want : Nat, cores : Nat, leaving : Nat, rising : Nat, spare : Nat, spareCores : Nat, more : Nat, moreCores : Nat], statement: ((breaks_waiting_for_room_clears_here_once_there_is_room want cores leaving rising spare spareCores more moreCores) = false), proof: linear_arithmetic{definitions: [Kappa.Room::roomAnswer, Kappa.Room::startAnswer, breaks_waiting_for_room_clears_here_once_there_is_room, roomReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_waiting_for_a_turn_clears_here_once_it_comes, parameters: [want : Nat, unknown : Nat, turn : Nat], result: Bool, body: (((roomReply (Kappa.Room::startAnswer (Kappa.Room::askAnswer 2 2 want unknown turn) 0 0)) =? 3) && (not ((roomReply (Kappa.Room::startAnswer (Kappa.Room::askAnswer 2 2 want 2 1) 0 0)) =? 1)))}
+
+theorem{name: KN_58_waiting_for_a_turn_clears_here_once_it_comes, parameters: [want : Nat, unknown : Nat, turn : Nat], statement: ((breaks_waiting_for_a_turn_clears_here_once_it_comes want unknown turn) = false), proof: linear_arithmetic{definitions: [Kappa.Room::askAnswer, Kappa.Room::startAnswer, breaks_waiting_for_a_turn_clears_here_once_it_comes, roomReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_waiting_for_a_place_clears_here_once_there_is_room, parameters: [fits : Nat, room : Nat, own : Nat, there : Nat], result: Bool, body: (((Kappa.Room::placeAnswer fits room own there) =? 3) && (not ((placeReply (Kappa.Room::placeAnswer fits 1 own there)) =? 1)))}
+
+theorem{name: KN_58_waiting_for_a_place_clears_here_once_there_is_room, parameters: [fits : Nat, room : Nat, own : Nat, there : Nat], statement: ((breaks_waiting_for_a_place_clears_here_once_there_is_room fits room own there) = false), proof: linear_arithmetic{definitions: [Kappa.Room::placeAnswer, breaks_waiting_for_a_place_clears_here_once_there_is_room, placeReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_waiting_for_the_engine_clears_here_once_it_is_awake, parameters: [parent : Nat, saved : Nat, savedWhole : Nat, imageIsHead : Nat, lastIsHead : Nat, newCores : Nat, lastCores : Nat, coresHere : Nat, awake : Nat], result: Bool, body: (((machineReply (Kappa.Machine::startTail parent (Kappa.Machine::savedAnswer saved savedWhole imageIsHead lastIsHead newCores lastCores coresHere) awake)) =? 3) && (not ((machineReply (Kappa.Machine::startTail parent (Kappa.Machine::savedAnswer saved savedWhole imageIsHead lastIsHead newCores lastCores coresHere) 1)) =? 1)))}
+
+theorem{name: KN_58_waiting_for_the_engine_clears_here_once_it_is_awake, parameters: [parent : Nat, saved : Nat, savedWhole : Nat, imageIsHead : Nat, lastIsHead : Nat, newCores : Nat, lastCores : Nat, coresHere : Nat, awake : Nat], statement: ((breaks_waiting_for_the_engine_clears_here_once_it_is_awake parent saved savedWhole imageIsHead lastIsHead newCores lastCores coresHere awake) = false), proof: linear_arithmetic{definitions: [Kappa.Machine::savedAnswer, Kappa.Machine::startTail, Kappa.Release::wholeOrLast, breaks_waiting_for_the_engine_clears_here_once_it_is_awake, machineReply]}, axioms: [Quot.sound, propext]}
+
+definition{name: breaks_waiting_for_the_person_clears_here_once_every_conflict_is_answered, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, namesOther : Nat, conflicts : Nat, resolved : Nat], result: Bool, body: (((stepReply (Kappa.Session::mergeStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level namesOther conflicts resolved)) =? 3) && (not ((stepReply (Kappa.Session::mergeStepAnswer runtimeOk extendsHead headSeq stepSeq signed keyGranted level namesOther conflicts conflicts)) =? 1)))}
+
+theorem{name: KN_58_waiting_for_the_person_clears_here_once_every_conflict_is_answered, parameters: [runtimeOk : Nat, extendsHead : Nat, headSeq : Nat, stepSeq : Nat, signed : Nat, keyGranted : Nat, level : Nat, namesOther : Nat, conflicts : Nat, resolved : Nat], statement: ((breaks_waiting_for_the_person_clears_here_once_every_conflict_is_answered runtimeOk extendsHead headSeq stepSeq signed keyGranted level namesOther conflicts resolved) = false), proof: linear_arithmetic{definitions: [Kappa.Session::levelWrite, Kappa.Session::mergeStepAnswer, Kappa.Session::stepAccept, Kappa.Session::stepAnswer, Kappa.Session::stepFits, Kappa.Session::stepWhy, breaks_waiting_for_the_person_clears_here_once_every_conflict_is_answered, stepReply]}, axioms: [Quot.sound, propext]}
+
+\end{semanticmodule}
+\end{lexlean}
