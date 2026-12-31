@@ -8,7 +8,7 @@ import json, pathlib, re, sys, types
 from kgen import K, hexb
 from cover_word import covering
 
-WORDS = ["profile", "outbound", "quota", "pull", "workload", "share", "join", "scale", "sleep", "size", "attach", "cores", "container"]
+WORDS = ["profile", "outbound", "quota", "pull", "workload", "share", "join", "scale", "sleep", "size", "attach", "cores", "container", "machine"]
 # Words written in LexLean by hand: their modules in app/src are the source, never rendered; here are their claim and examples.
 HAND = [{"p": "machine", "mod": "HolospaceMachine", "hk": "HK-1069", "statement": "What a machine is given is read from the device's own numbers: over 2 GiB only up to a quarter of the device's memory, over 2 processors only as many as the device has, over 4 only where the engine is measured to hold them, at least 2 GiB and 2 processors for a machine a person uses, never more memory for being short of it, and what was not read is taken as nothing.", "s": {"properties": ["size", "least", "short", "device", "two", "engine"]}, "vectors": [["machine 16 8 desktop false whp", "medium 4096 4"], ["machine 32 24 desktop false whp", "large 8192 12"], ["machine 32 23 desktop false whp", "large 8192 8"], ["machine 32 24 desktop false kvm", "large 8192 4"], ["machine 32 24 desktop true whp", "small 2048 12"], ["machine 31 16 both false whp", "medium 4096 8"], ["machine 15 16 desktop false whp", "small 2048 2"], ["machine 16 2 desktop false whp", "small 2048 2"], ["machine 16 7 desktop false whp", "medium 4096 2"], ["machine NaN NaN desktop false four", "small 2048 2"], ["machine 7 8 node false whp", "tiny 1024 1"], ["machine 8 8 node false whp", "small 2048 2"], ["machine 32 24 node true whp", "tiny 1024 2"], ["machine 1234567890 8 desktop false whp", "small 2048 2"], ["machine 16 8 sofa false whp", "invalid"], ["machine 16 8 desktop false", "invalid"], ["machine 16 8 desktop false whp more", "invalid"], ["machine ", "invalid"]]}]
 PREFIX = "PrismHolospaceFleetKernel"
@@ -57,7 +57,7 @@ def main(repo):
     net = repo / "model" / "network" / "fleet"
     src = net / "app" / "src"
     ks = []
-    for w in WORDS:
+    for w in WORDS[:-len(HAND)]:
         spec = json.loads((repo / "hosts" / "web" / "test" / "specs" / f"{w}.json").read_text(encoding="utf-8"))
         k = K(spec); k.statement = spec["statement"]; k.hk = spec["title"].split("(")[-1].rstrip(")"); k.vectors = covering(k)
         (src / f"{k.mod}.lex.tex").write_bytes(k.model().encode("utf-8"))
