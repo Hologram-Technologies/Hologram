@@ -35,3 +35,9 @@ Feature: entry
     When prism-code build replays the sitemap and 404 vectors
     Then each answer is the bytes the vector states
     And this is replay, not proof: how a browser or a crawler reads the files is not shown
+
+  @AE-06 @build
+  Scenario: The rule: saving the recovery kit, a save that fails, a closed page and no answer all keep the kit in the browser, whoever acts. Only the person showing the same file again lets it go: an agent never does, and a different file never does. The page's script is written by hand and is tested, not proved.
+    Given the model in app/src/Kit.lex.tex and app/src/KitProofs.lex.tex
+    When prism-code check proves its theorems with Lean's kernel
+    Then model/ids.toml names each of them for this claim, and none is unproved
