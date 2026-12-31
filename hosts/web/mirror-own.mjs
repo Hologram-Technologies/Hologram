@@ -10,6 +10,7 @@
 // record a device kept is upgraded by upgradeKept, after it is checked under form 1.
 import { labelOf } from "./store.mjs";
 import { cidOf, labelOfCid } from "./kappa-cid.mjs";
+import { openAnswers } from "./browser-act.mjs";
 // The page's root: a mirror root is a DAG-CBOR block's CID; a κ label (older roots, other drawings) is linked as raw.
 const rootLink = (root) => new Link(/^blake3:/.test(String(root)) ? cidOf(String(root), "raw") : (labelOfCid(root), String(root)));
 const isRoot = (root) => { try { rootLink(root); return true; } catch { return false; } };
@@ -59,9 +60,14 @@ export const ASK = "hologram/wallet-ask/1";
 export const WHO = Object.freeze({ person: 0, q: 1 });
 export const GATE = Object.freeze({ refuse: 0, showToPerson: 1, signIt: 2 });
 
-/** The model's walletGate, replayed: 0 refuse, 1 show it to the person, 2 sign it. */
+export const LIST = "1 1 2 2 2\n000000000000121000000000000000000000000000000000000000000000000000121000000000000000000000000000000000000000";
+const walletListed = openAnswers(LIST);
+
+/** The model's walletGate: 0 refuse, 1 show it to the person, 2 sign it. The list is QWallet's proved answers.
+ * A request the reader refuses is refused (0). */
 export function walletGate(who, ask, wordsCarryName, testNet, deviceChecked) {
-  return ask === 0 && wordsCarryName === 1 && testNet === 1 ? (deviceChecked === 1 ? 2 : 1) : 0;
+  try { return walletListed(who, ask, wordsCarryName, testNet, deviceChecked); }
+  catch { return 0; }
 }
 
 /** The request the Browser hands the wallet for a kept page, or null when the model refuses it. The Browser never

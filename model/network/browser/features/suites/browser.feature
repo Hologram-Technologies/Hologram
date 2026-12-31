@@ -108,6 +108,27 @@ Feature: browser
     And the hosts gate holds hosts/web/promote-base.answers to the list
     And that the host writes the label the change or the undo record holds is tested, not proved: the labels are hashes of file bytes
 
+  @BROWSER-16 @build
+  Scenario: The mirror's ad-stopping rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed
+    Given the model in app/src/MirrorBlock.lex.tex and app/src/MirrorBlockLast.lex.tex
+    When prism-code check has Lean's kernel prove the two theorems of MirrorBlockAnswers and the one of MirrorBlockLast
+    Then the list is the rule's answer to every request it covers, each number is kept to the last one listed before the rule answers, and keeping it twice is keeping it once
+    And the hosts gate holds the shell's mirror-block.answers to the list, and the shell's test mirror-block holds the page's copy to that file
+
+  @BROWSER-17 @build
+  Scenario: The consent-banner rule is its complete list of answers for the numbers listed, and answers every other number from the last one listed
+    Given the model in app/src/MirrorConsent.lex.tex and app/src/MirrorConsentLast.lex.tex
+    When prism-code check has Lean's kernel prove the two theorems of MirrorConsentAnswers and the one of MirrorConsentLast
+    Then the list is the rule's answer to every request it covers, each number is kept to the last one listed before the rule answers, and keeping it twice is keeping it once
+    And the hosts gate holds the shell's mirror-consent.answers to the list, and the shell's test mirror-q holds the page's copy to that file
+
+  @BROWSER-18 @build
+  Scenario: The wallet gate is its complete list of answers for the numbers listed, and answers every other number from the last one listed
+    Given the model in app/src/QWallet.lex.tex and app/src/QWalletLast.lex.tex
+    When prism-code check has Lean's kernel prove the two theorems of QWalletAnswers and the one of QWalletLast
+    Then the list is the rule's answer to every request it covers, each number is kept to the last one listed before the rule answers, and keeping it twice is keeping it once
+    And the hosts gate holds the shell's q-wallet.answers to the list, and the shell's test mirror-own holds the page's copy to that file
+
   @BROWSER-09 @build @rejects
   Scenario: A request that is not six bytes is refused
     Given the model in app/src/App.lex.tex
