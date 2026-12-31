@@ -86,3 +86,8 @@ pub fn asset(a0: &str) -> Answer {
 pub fn print(a0: &str) -> Answer {
     ask(projected::Adt0::C9(lit(a0)))
 }
+
+/// Question.web, as the model answers it.
+pub fn web(a0: &str) -> Answer {
+    ask(projected::Adt0::C10(lit(a0)))
+}

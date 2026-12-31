@@ -1,0 +1,298 @@
+\begin{lexlean}{Calls}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Commands}
+\importmodule{Octets}
+\title{Text application model}
+\begin{semanticmodule}
+inductive{
+  name: Target,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: webview, fields: []}, {name: window, fields: []}, {name: app, fields: []}]
+}
+
+inductive{
+  name: Given,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: nothing, fields: []}, {name: address, fields: []}, {name: web, fields: []}, {name: script, fields: []}]
+}
+
+inductive{
+  name: Failure,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: told, fields: []}, {name: dropped, fields: []}]
+}
+
+inductive{
+  name: Place,
+  type_parameters: [],
+  parameters: [],
+  constructors: [{name: desktop, fields: []}, {name: everywhere, fields: []}]
+}
+
+structure{
+  name: Call,
+  type_parameters: [],
+  parameters: [],
+  fields: [
+    {name: name, type: Bytes},
+    {name: target, type: Target},
+    {name: method, type: Bytes},
+    {name: given, type: Given},
+    {name: failure, type: Failure},
+    {name: place, type: Place}
+  ]
+}
+
+definition{
+  name: calls,
+  parameters: [],
+  result: (List Call),
+  body: (cons (record Call {name := 0x676f5f746f, target := (ctor Target.webview), method := 0x6e61766967617465, given := (ctor Given.address), failure := (ctor Failure.told), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x72656c6f6164, target := (ctor Target.webview), method := 0x72656c6f6164, given := (ctor Given.nothing), failure := (ctor Failure.told), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x72657665616c, target := (ctor Target.webview), method := 0x73686f77, given := (ctor Given.nothing), failure := (ctor Failure.told), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x68696465, target := (ctor Target.webview), method := 0x68696465, given := (ctor Given.nothing), failure := (ctor Failure.dropped), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x636c6f7365, target := (ctor Target.webview), method := 0x636c6f7365, given := (ctor Given.nothing), failure := (ctor Failure.dropped), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x72756e, target := (ctor Target.webview), method := 0x6576616c, given := (ctor Given.script), failure := (ctor Failure.dropped), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x6f70656e5f70616765, target := (ctor Target.window), method := 0x6e61766967617465, given := (ctor Given.address), failure := (ctor Failure.dropped), place := (ctor Place.everywhere)})
+    (cons (record Call {name := 0x726573746f7265, target := (ctor Target.window), method := 0x756e6d696e696d697a65, given := (ctor Given.nothing), failure := (ctor Failure.dropped), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x6272696e67, target := (ctor Target.window), method := 0x73686f77, given := (ctor Given.nothing), failure := (ctor Failure.dropped), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x666f637573, target := (ctor Target.window), method := 0x7365745f666f637573, given := (ctor Given.nothing), failure := (ctor Failure.dropped), place := (ctor Place.desktop)})
+    (cons (record Call {name := 0x6f70656e5f6f757473696465, target := (ctor Target.app), method := 0x6f70656e5f75726c, given := (ctor Given.web), failure := (ctor Failure.dropped), place := (ctor Place.everywhere)})
+    (nil Call)))))))))))),
+  executable: true
+}
+
+definition{
+  name: receiver,
+  parameters: [target : Target],
+  result: Bytes,
+  body: (match target
+    | Target.webview => 0x6f6e
+    | Target.window => 0x6f6e
+    | Target.app => 0x74617572695f706c7567696e5f6f70656e65723a3a4f70656e65724578743a3a6f70656e6572286f6e29),
+  executable: true
+}
+
+definition{
+  name: kind,
+  parameters: [target : Target],
+  result: Bytes,
+  body: (match target
+    | Target.webview => 0x57656276696577
+    | Target.window => 0x5765627669657757696e646f77
+    | Target.app => 0x41707048616e646c65),
+  executable: true
+}
+
+definition{
+  name: takes,
+  parameters: [given : Given],
+  result: Bytes,
+  body: (match given
+    | Given.nothing => 0x
+    | Given.address => 0x2c20616464726573733a202674617572693a3a55726c
+    | Given.web => 0x2c20616464726573733a202674617572693a3a55726c
+    | Given.script => 0x2c207363726970743a2026737472),
+  executable: true
+}
+
+definition{
+  name: passes,
+  parameters: [given : Given],
+  result: Bytes,
+  body: (match given
+    | Given.nothing => 0x
+    | Given.address => 0x616464726573732e636c6f6e652829
+    | Given.web => 0x616464726573732e61735f73747228292c204e6f6e653a3a3c267374723e
+    | Given.script => 0x736372697074),
+  executable: true
+}
+
+definition{
+  name: invoked,
+  parameters: [call : Call],
+  result: Bytes,
+  body: (prim append (receiver (project call target)) (prim append 0x2e (prim append (project call method) (prim append 0x28 (prim append (passes (project call given)) 0x29 : Bytes) : Bytes) : Bytes) : Bytes) : Bytes),
+  executable: true
+}
+
+definition{
+  name: gate,
+  parameters: [given : Given],
+  result: Bytes,
+  body: (match given
+    | Given.nothing => 0x
+    | Given.address => 0x
+    | Given.web => 0x6966202163726174653a3a746578745f6d6f64656c3a3a77656228616464726573732e736368656d652829292e61636365707465642829207b2072657475726e3b207d0a20202020
+    | Given.script => 0x),
+  executable: true
+}
+
+definition{
+  name: ending,
+  parameters: [failure : Failure, asked : Bytes],
+  result: Bytes,
+  body: (match failure
+    | Failure.told => (prim append 0x202d3e20526573756c743c28292c2063726174653a3a62726f777365723a3a4661696c7572653e207b0a20202020 (prim append asked 0x2e6d61705f657272287c657c2063726174653a3a62726f777365723a3a6661696c282262726f777365722e746162222c20652e746f5f737472696e67282929290a7d0a : Bytes) : Bytes)
+    | Failure.dropped => (prim append 0x207b0a20202020 (prim append asked 0x3b0a7d0a : Bytes) : Bytes)),
+  executable: true
+}
+
+definition{
+  name: dropping,
+  parameters: [failure : Failure],
+  result: Bytes,
+  body: (match failure
+    | Failure.told => 0x
+    | Failure.dropped => 0x6c6574205f203d20),
+  executable: true
+}
+
+definition{
+  name: gatePlace,
+  parameters: [place : Place],
+  result: Bytes,
+  body: (match place
+    | Place.desktop => 0x235b636667286465736b746f70295d0a
+    | Place.everywhere => 0x),
+  executable: true
+}
+
+definition{
+  name: one,
+  parameters: [call : Call],
+  result: Bytes,
+  body: (prim append (gatePlace (project call place)) (prim append 0x70756220666e20 (prim append (project call name) (prim append 0x3c523a2074617572693a3a52756e74696d653e286f6e3a202674617572693a3a (prim append (kind (project call target)) (prim append 0x3c523e (prim append (takes (project call given)) (prim append 0x29 (ending (project call failure) (prim append (gate (project call given)) (prim append (dropping (project call failure)) (invoked call) : Bytes) : Bytes)) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes) : Bytes),
+  executable: true
+}
+
+definition{
+  name: each,
+  parameters: [rows : (List Call), done : Bytes],
+  result: Bytes,
+  body: (match rows
+    | List.nil => done
+    | List.cons call rest => (each rest (prim append done (one call) : Bytes))),
+  recursive_argument: rows,
+  executable: true
+}
+
+definition{
+  name: isWeb,
+  parameters: [given : Given],
+  result: Bool,
+  body: (match given
+    | Given.nothing => false
+    | Given.address => false
+    | Given.web => true
+    | Given.script => false),
+  executable: true
+}
+
+definition{
+  name: isDropped,
+  parameters: [failure : Failure],
+  result: Bool,
+  body: (match failure
+    | Failure.told => false
+    | Failure.dropped => true),
+  executable: true
+}
+
+definition{
+  name: isDesktop,
+  parameters: [place : Place],
+  result: Bool,
+  body: (match place
+    | Place.desktop => true
+    | Place.everywhere => false),
+  executable: true
+}
+
+definition{
+  name: sound,
+  parameters: [call : Call],
+  result: Bool,
+  body: (if (match (project call target)
+    | Target.webview => (isDesktop (project call place))
+    | Target.window => true
+    | Target.app => (isWeb (project call given))) then (if (isWeb (project call given)) then (isDropped (project call failure)) else true) else false),
+  executable: true
+}
+
+definition{
+  name: allSound,
+  parameters: [rows : (List Call)],
+  result: Bool,
+  body: (match rows
+    | List.nil => true
+    | List.cons call rest => (if (sound call) then (allSound rest) else false)),
+  recursive_argument: rows,
+  executable: true
+}
+
+definition{
+  name: count,
+  parameters: [rows : (List Call)],
+  result: Nat,
+  body: (match rows
+    | List.nil => 0
+    | List.cons call rest => ((count rest) + 1)),
+  recursive_argument: rows,
+  executable: true
+}
+
+definition{
+  name: file,
+  parameters: [name : Bytes],
+  result: (Option Bytes),
+  body: (if (Octets::same name 0x63616c6c73) then (ctor Option.some [Bytes] (each (calls) 0x)) else (Commands::file name)),
+  executable: true
+}
+
+theorem{
+  name: there_are_eleven_calls,
+  parameters: [],
+  statement: ((count (calls)) = 11),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: only_a_web_address_leaves_the_app,
+  parameters: [],
+  statement: ((allSound (calls)) = true),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_unjudged_address_is_refused_outside,
+  parameters: [],
+  statement: ((sound (record Call {name := 0x6f70656e5f6f757473696465, target := (ctor Target.app), method := 0x6f70656e5f75726c, given := (ctor Given.address), failure := (ctor Failure.dropped), place := (ctor Place.everywhere)})) = false),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: a_told_call_names_its_failure,
+  parameters: [],
+  statement: ((one (record Call {name := 0x72656c6f6164, target := (ctor Target.webview), method := 0x72656c6f6164, given := (ctor Given.nothing), failure := (ctor Failure.told), place := (ctor Place.desktop)})) = 0x235b636667286465736b746f70295d0a70756220666e2072656c6f61643c523a2074617572693a3a52756e74696d653e286f6e3a202674617572693a3a576562766965773c523e29202d3e20526573756c743c28292c2063726174653a3a62726f777365723a3a4661696c7572653e207b0a202020206f6e2e72656c6f616428292e6d61705f657272287c657c2063726174653a3a62726f777365723a3a6661696c282262726f777365722e746162222c20652e746f5f737472696e67282929290a7d0a),
+  proof: reflexivity{},
+  axioms: []
+}
+
+theorem{
+  name: an_outside_call_asks_the_web_rule,
+  parameters: [],
+  statement: ((one (record Call {name := 0x6f70656e5f6f757473696465, target := (ctor Target.app), method := 0x6f70656e5f75726c, given := (ctor Given.web), failure := (ctor Failure.dropped), place := (ctor Place.everywhere)})) = 0x70756220666e206f70656e5f6f7574736964653c523a2074617572693a3a52756e74696d653e286f6e3a202674617572693a3a41707048616e646c653c523e2c20616464726573733a202674617572693a3a55726c29207b0a202020206966202163726174653a3a746578745f6d6f64656c3a3a77656228616464726573732e736368656d652829292e61636365707465642829207b2072657475726e3b207d0a202020206c6574205f203d2074617572695f706c7567696e5f6f70656e65723a3a4f70656e65724578743a3a6f70656e6572286f6e292e6f70656e5f75726c28616464726573732e61735f73747228292c204e6f6e653a3a3c267374723e293b0a7d0a),
+  proof: reflexivity{},
+  axioms: []
+}
+\end{semanticmodule}
+\end{lexlean}

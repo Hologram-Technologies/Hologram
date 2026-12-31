@@ -1,0 +1,150 @@
+\begin{lexlean}{HolospaceAllot}
+\useglossary{lexlean.std.bool@1.2.0}
+\useglossary{lexlean.std.nat@1.2.0}
+\useglossary{prism.arch@1.0.0}
+\importmodule{Foundation.Bytes}
+\importmodule{HolospaceSize}
+\importmodule{HolospaceCores}
+\title{Text application model}
+\begin{semanticmodule}
+definition{
+  name: allotMemory,
+  parameters: [gib : Nat],
+  result: Nat,
+  body: (if (gib <? 8) then (HolospaceSize::sizeMemoryLow) else (if (gib <? 16) then (HolospaceSize::sizeMemoryMid) else (if (gib <? 32) then (HolospaceSize::sizeMemoryHigh) else (HolospaceSize::sizeMemoryTop))))
+}
+
+definition{
+  name: allotProcessors,
+  parameters: [count : Nat],
+  result: Nat,
+  body: (if (count <=? 2) then (HolospaceSize::sizeProcessorsFew) else (if (count <? 8) then (HolospaceSize::sizeProcessorsSome) else (HolospaceSize::sizeProcessorsMany)))
+}
+
+definition{
+  name: allotThreads,
+  parameters: [count : Nat],
+  result: Nat,
+  body: (if (count <=? 3) then (HolospaceCores::coresProcessorsFew) else (if (count <? 8) then (HolospaceCores::coresProcessorsSome) else (if (count <? 16) then (HolospaceCores::coresProcessorsMany) else (if (count <? 24) then (HolospaceCores::coresProcessorsMore) else (HolospaceCores::coresProcessorsMost)))))
+}
+
+definition{
+  name: allotSize,
+  parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat],
+  result: Nat,
+  body: (HolospaceSize::sizeJudge (record HolospaceSize::SizeRequest {memory := (allotMemory gib), processors := (allotProcessors count), use := use, pressure := pressure}))
+}
+
+definition{
+  name: allotGiven,
+  parameters: [gib : Nat, count : Nat, use : Nat, engine : Nat],
+  result: Nat,
+  body: (HolospaceCores::coresJudge (record HolospaceCores::CoresRequest {size := (allotSize gib count use (HolospaceSize::sizePressureNone)), processors := (allotThreads count), engine := engine}))
+}
+
+definition{
+  name: allotGiB,
+  parameters: [size : Nat],
+  result: Nat,
+  body: (if (size =? (HolospaceSize::sizeAnswerTiny)) then 1 else (if (size =? (HolospaceSize::sizeAnswerSmall)) then 2 else (if (size =? (HolospaceSize::sizeAnswerMedium)) then 4 else 8)))
+}
+
+definition{
+  name: allotCount,
+  parameters: [given : Nat],
+  result: Nat,
+  body: (if (given =? (HolospaceCores::coresAnswerOne)) then 1 else (if (given =? (HolospaceCores::coresAnswerTwo)) then 2 else (if (given =? (HolospaceCores::coresAnswerFour)) then 4 else (if (given =? (HolospaceCores::coresAnswerEight)) then 8 else 12))))
+}
+
+definition{
+  name: allotByteAt,
+  parameters: [s : Bytes, i : Nat],
+  result: (Option Nat),
+  body: (match (prim index s i : (Option UInt8))
+    | Option.none => (ctor Option.none [Nat])
+    | Option.some b => (ctor Option.some [Nat] (prim to_nat b : Nat))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: allotTimesTen,
+  parameters: [x : Nat],
+  result: Nat,
+  body: (let d : Nat := (x + x); (let q : Nat := (d + d); ((q + q) + d)))
+}
+
+definition{
+  name: allotDigits,
+  parameters: [s : Bytes, i : Nat, acc : Nat, fuel : Nat],
+  result: Nat,
+  body: (match fuel
+    | Nat.zero => acc
+    | Nat.succ rest => (match (allotByteAt s i)
+      | Option.none => acc
+      | Option.some d => (if ((48 <=? d) && (d <=? 57)) then (allotDigits s (i + 1) ((allotTimesTen acc) + (prim subtract d 48 : Nat)) rest) else 0))),
+  axioms: [Quot.sound, propext],
+  recursive_argument: fuel
+}
+
+definition{
+  name: allotNumber,
+  parameters: [part : Bytes],
+  result: Nat,
+  body: (if (9 <? (Foundation.Bytes::byteLength part)) then 0 else (allotDigits part 0 0 (Foundation.Bytes::byteLength part))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: allotPressure,
+  parameters: [part : Bytes],
+  result: Nat,
+  body: (if (prim equal part 0x74727565 : Bool) then (HolospaceSize::sizePressureMemory) else (HolospaceSize::sizePressureNone))
+}
+
+definition{
+  name: allotEngine,
+  parameters: [part : Bytes],
+  result: Nat,
+  body: (if (prim equal part 0x776870 : Bool) then (HolospaceCores::coresEngineTwelve) else (HolospaceCores::coresEngineFour))
+}
+
+definition{
+  name: allotSizeText,
+  parameters: [size : Nat],
+  result: Bytes,
+  body: (if (size =? (HolospaceSize::sizeAnswerTiny)) then 0x74696e79203130323420 else (if (size =? (HolospaceSize::sizeAnswerSmall)) then 0x736d616c6c203230343820 else (if (size =? (HolospaceSize::sizeAnswerMedium)) then 0x6d656469756d203430393620 else 0x6c61726765203831393220)))
+}
+
+definition{
+  name: allotCountText,
+  parameters: [given : Nat],
+  result: Bytes,
+  body: (if (given =? (HolospaceCores::coresAnswerOne)) then 0x31 else (if (given =? (HolospaceCores::coresAnswerTwo)) then 0x32 else (if (given =? (HolospaceCores::coresAnswerFour)) then 0x34 else (if (given =? (HolospaceCores::coresAnswerEight)) then 0x38 else 0x3132))))
+}
+
+definition{
+  name: allotAnswer,
+  parameters: [gib : Nat, count : Nat, use : Nat, pressure : Nat, engine : Nat],
+  result: Bytes,
+  body: (prim append (allotSizeText (allotSize gib count use pressure)) (allotCountText (allotGiven gib count use engine)) : Bytes)
+}
+
+definition{
+  name: allotRead,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (let e1 : Nat := (HolospaceSize::sizeFieldEnd value 0 (Foundation.Bytes::byteLength value)); (let e2 : Nat := (HolospaceSize::sizeFieldEnd value (e1 + 1) (Foundation.Bytes::byteLength value)); (let e3 : Nat := (HolospaceSize::sizeFieldEnd value (e2 + 1) (Foundation.Bytes::byteLength value)); (let e4 : Nat := (HolospaceSize::sizeFieldEnd value (e3 + 1) (Foundation.Bytes::byteLength value)); (let e5 : Nat := (HolospaceSize::sizeFieldEnd value (e4 + 1) (Foundation.Bytes::byteLength value)); (if ((e4 <? (Foundation.Bytes::byteLength value)) && (e5 =? (Foundation.Bytes::byteLength value))) then (match (HolospaceSize::sizeParseUse (HolospaceSize::sizeSliceOf value (e2 + 1) (prim subtract e3 (e2 + 1) : Nat)))
+    | Option.none => 0x696e76616c6964
+    | Option.some use => (allotAnswer (allotNumber (HolospaceSize::sizeSliceOf value 0 (prim subtract e1 0 : Nat))) (allotNumber (HolospaceSize::sizeSliceOf value (e1 + 1) (prim subtract e2 (e1 + 1) : Nat))) use (allotPressure (HolospaceSize::sizeSliceOf value (e3 + 1) (prim subtract e4 (e3 + 1) : Nat))) (allotEngine (HolospaceSize::sizeSliceOf value (e4 + 1) (prim subtract e5 (e4 + 1) : Nat))))) else 0x696e76616c6964)))))),
+  axioms: [Quot.sound, propext]
+}
+
+definition{
+  name: allotDispatch,
+  parameters: [value : Bytes],
+  result: Bytes,
+  body: (if (112 <? (Foundation.Bytes::byteLength value)) then 0x696e76616c6964 else (allotRead value)),
+  axioms: [Quot.sound, propext]
+}
+\end{semanticmodule}
+\end{lexlean}
