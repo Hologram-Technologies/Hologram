@@ -166,18 +166,10 @@ pub fn check(what: &str, got: (u64, String), want: (u64, &str)) -> Result<(), Fa
     Ok(())
 }
 
-/// The map from a published base to the base this app's import made of it: machines/bases.json.
+/// The map from an older published base to the base this app's import made of it: machines/bases.json, only read here.
 pub fn local_of(dir: &Path, published: &str) -> Option<String> {
     let map: BTreeMap<String, String> = serde_json::from_slice(&fs::read(dir.join("bases.json")).ok()?).ok()?;
     map.get(published).cloned()
-}
-
-fn remember(dir: &Path, published: &str, local: &str) -> Result<(), Failure> {
-    let path = dir.join("bases.json");
-    let mut map: BTreeMap<String, String> = fs::read(&path).ok().and_then(|b| serde_json::from_slice(&b).ok()).unwrap_or_default();
-    map.insert(published.to_string(), local.to_string());
-    let tmp = path.with_extension("json.part");
-    fs::write(&tmp, serde_json::to_vec_pretty(&map).unwrap()).and_then(|_| fs::rename(&tmp, &path)).map_err(|e| told(FOLDER, NO_MACHINE, format!("{}: {e}", path.display())))
 }
 
 /// Progress told to the page at most ten times a second, and always at a stage's end.
@@ -215,18 +207,16 @@ fn get(url: &str) -> Result<impl Read, Failure> {
 }
 
 /// Makes the published base `m` ready in `dir` (the machines folder) and gives { base, local, fresh }: `local` is the
-/// base this app's import made, which a wake by `base` opens. Already ready, it answers at once.
+/// base this app's import made, the same name on every PC. Already in the store, it answers at once.
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
 pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, Failure> {
     let _one = ONE.lock().unwrap_or_else(|e| e.into_inner());
     let store = dir.join("store");
     let image = dir.join("image").join(m.base.trim_start_matches("blake3:"));
     let disk = image.join("disk.img");
-    if let Some(local) = local_of(dir, &m.base) {
-        let held = hologram_hv::base::load_base(&store, &label(&local)?).is_ok() && fs::metadata(&disk).map(|d| d.len()).ok() == Some(m.unpacked.0);
-        if held {
-            return Ok(json!({ "base": m.base, "local": local, "fresh": false }));
-        }
+    let held = hologram_hv::base::load_base(&store, &label(&m.base)?).is_ok() && fs::metadata(&disk).map(|d| d.len()).ok() == Some(m.unpacked.0);
+    if held {
+        return Ok(json!({ "base": m.base, "local": m.base, "fresh": false }));
     }
     let mut progress = Progress::new(say);
     fs::create_dir_all(&image).map_err(failed(FOLDER, "image folder"))?;
@@ -249,7 +239,7 @@ pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, F
     let mut unpacked = Counted::new(decoder, m.unpacked.0, |_| {});
     let part = image.join("disk.img.part");
     let mut out = BufWriter::with_capacity(1 << 20, File::create(&part).map_err(failed(FOLDER, "disk file"))?);
-    let written = io::copy(&mut unpacked, &mut out).and_then(|_| out.flush());
+    let written = io::copy(&mut unpacked, &mut out).and_then(|_| out.flush()).and_then(|_| out.get_ref().sync_all());
     written.map_err(|e| (fs::remove_file(&part).ok(), failed(FOLDER, "unpack the disk")(e)).1)?; // no half disk stays
     drop(out);
     let decoder = {
@@ -269,10 +259,8 @@ pub fn prepare(dir: &Path, m: &Manifest, say: &dyn Fn(Value)) -> Result<Value, F
             return Err(told(IMAGE, NO_MACHINE, format!("the image's {what} imports as {got}, not the manifest's {want}: it is not used")));
         }
     }
-    let local = local.to_string();
-    remember(dir, &m.base, &local)?;
     say(json!({ "stage": "import", "done": 1, "total": 1 }));
-    Ok(json!({ "base": m.base, "local": local, "fresh": true }))
+    Ok(json!({ "base": m.base, "local": m.base, "fresh": true }))
 }
 
 #[cfg(all(any(target_os = "linux", windows), target_arch = "x86_64"))]
@@ -340,7 +328,7 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("hv-bases-{}", std::process::id()));
         fs::create_dir_all(&dir).unwrap();
         assert_eq!(local_of(&dir, "blake3:a"), None);
-        remember(&dir, "blake3:a", "blake3:b").unwrap();
+        fs::write(dir.join("bases.json"), r#"{"blake3:a":"blake3:b"}"#).unwrap();
         assert_eq!(local_of(&dir, "blake3:a").as_deref(), Some("blake3:b"));
         fs::remove_dir_all(&dir).unwrap();
     }
