@@ -686,7 +686,7 @@ const ACCOUNT_PANEL = `
 <p id="account-sub" class="account-sub"></p>
 <div id="account-view-held" class="account-in" hidden>
   <div class="account-card">${glyph(USER, "account-avatar")}<span class="account-who"><code id="account-id"></code><small>${glyph(LOCK)}<span id="account-held"></span></small></span><button id="account-copy" class="account-icon" type="button" aria-label="Copy your Prism ID" title="Copy">${glyph(COPY)}</button></div>
-  <div id="account-kit" class="account-kit" hidden>${glyph(SHIELD)}<span><b>Save your recovery kit</b><small>If you lose every device, it brings your ID back. Whoever holds it can take your ID, so keep it offline.</small><button id="account-kit-save" class="primary" type="button">Save recovery kit</button></span></div>
+  <div id="account-kit" class="account-kit" hidden>${glyph(SHIELD)}<span><b>Save your recovery kit</b><small>If you lose every device, it brings your ID back. Whoever holds it can take your ID, so keep it offline.</small><button id="account-kit-save" class="primary" type="button">Save recovery kit</button><label>Check the saved file <input id="account-kit-check" type="file" accept=".json,application/json" /></label></span></div>
   <p class="account-group">You</p>
   ${row("details", IDCARD, "Your details", "Name, birthday, address: private until you share them")}
   ${row("shared", SHARED, "Shared with apps", "What each app may see, and stop it", true)}
@@ -830,6 +830,7 @@ export function accounts(frame, core) {
   const fail = (words) => {
     $("error").textContent = words;
     $("error").hidden = false;
+    $("error").scrollIntoView({ block: "nearest" });
   };
   const run = async (task) => {
     panel.classList.add("busy");
@@ -883,12 +884,8 @@ export function accounts(frame, core) {
     changed();
   };
 
-  // The recovery kit of a new id or a recovery waits in this origin's
-  // storage until it is saved; the panel offers it, nothing asks for it.
-  const holdKit = async (share) => {
-    kit = kitOf(held, share);
-    await saveKit(kit);
-  };
+  // The kit of a new id or a recovery is kept here until the person shows this panel the saved file (Kit.kitStays).
+  const holdKit = (share) => saveKit(kit = kitOf(held, share));
 
   // ---- the id itself: made on first use, with nothing to click. Every
   // app keeps its own device; linking joins them into one id.
@@ -928,15 +925,19 @@ export function accounts(frame, core) {
   }
   const quietly = () => (ensuring ??= prismId().then(ensure).catch(() => {}).finally(() => (ensuring = null)));
 
-  $("kit-save").addEventListener("click", async () => {
-    if (!kit) return;
+  $("kit-save").addEventListener("click", () => {
     const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(new Blob([JSON.stringify(kit, null, 1)], { type: "application/json" })), download: "prism-id-recovery-kit.json" });
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  });
+  $("kit-check").addEventListener("change", async ({ target, isTrusted }) => {
+    const picked = target.files[0].text().catch(() => "");
+    target.value = "";
+    if (!isTrusted || (await picked) !== JSON.stringify(await loadKit(), null, 1)) return fail("That isn't the kit kept here. Choose another file");
+    await forgetKit();
     kit = null;
-    await forgetKit().catch(() => {});
-    paint();
-    say("Recovery kit saved");
+    show("held");
+    say("The saved file is right");
   });
 
   // ---- this device offers a link; the new one answers on the rendezvous topic.
@@ -1021,12 +1022,7 @@ export function accounts(frame, core) {
     run(async (Prism) => {
       const file = $("kit-file").files[0];
       $("kit-file").value = "";
-      let saved;
-      try {
-        saved = JSON.parse(await file.text());
-      } catch {
-        deny("kit", "That is not a recovery kit");
-      }
+      const saved = parse(await file.arrayBuffer());
       if (saved?.kind !== KIT || !Array.isArray(saved.records)) deny("kit", "That is not a recovery kit");
       const device = await Prism.createDevice({ deviceClass: "browser", protection: "software" });
       const shares = [saved.share];
