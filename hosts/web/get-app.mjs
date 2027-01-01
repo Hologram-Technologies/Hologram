@@ -1,6 +1,6 @@
 // "Get the app" in the homepage's top bar: Hologram's desktop app (desktop-tauri/), its installer for the visitor's system.
 // The files are the newest release's, under names that do not change: each desktop release puts copies of its
-// installers in the release desktop-latest (.github/workflows/desktop-tauri.yml), so the site never names a version.
+// installers in the release desktop-latest (.github/workflows/desktop-tauri.yml), so only the Windows preview is named by version.
 // Inside the desktop app itself the button is not shown.
 const RELEASE = "https://github.com/Hologram-Technologies/Hologram/releases/download/desktop-latest/";
 export const RELEASE_PAGE = "https://github.com/Hologram-Technologies/Hologram/releases/tag/desktop-latest";
@@ -14,7 +14,7 @@ export function appLink({ platform = "", arch = "", ua = "" } = {}) {
   const arm = /arm|aarch64/i.test(arch) || /aarch64|arm64/i.test(ua);
   const file = (name) => ({ href: RELEASE + name, label: "Get the app" });
   if (/android|iphone|ipad|cros/.test(p)) return { href: RELEASE_PAGE, label: "Get the app" };
-  if (/win/.test(p)) return file(`Hologram-win-${arm ? "arm64" : "x64"}.exe`);
+  if (/win/.test(p)) return arm ? file("Hologram-win-arm64.exe") : { href: "https://github.com/Hologram-Technologies/Hologram/releases/download/desktop-preview-v0.4.0-preview.2/Hologram-Preview-win-x64.exe", label: "Get the app" };
   if (/mac/.test(p)) return file("Hologram-mac-universal.dmg");
   if (/linux/.test(p)) return file(`Hologram-linux-${arm ? "arm64" : "x86_64"}.AppImage`);
   return { href: RELEASE_PAGE, label: "Get the app" };
@@ -42,7 +42,7 @@ export function stepsFor(href, { signed = SIGNED } = {}) {
   if (/\.exe$/.test(href)) return [
     { icon: "file", text: `Open ${name} from your browser's downloads.` },
     ...(signed ? [] : [{ icon: "shield", text: "Windows will say it protected your PC, because Hologram is not signed yet. Choose More info, then Run anyway." }]),
-    { icon: "window", text: "Hologram installs for you alone." },
+    { icon: "window", text: "Hologram installs for you alone. This is an early version: keep a copy of anything you can't lose." },
     // The installer turns on Windows Hypervisor Platform where it is off (desktop-tauri/src-tauri/windows/hooks.nsh):
     // one administrator's consent and perhaps a restart. Not on Windows on ARM, where there is no engine to use it.
     ...(/arm64/i.test(name) ? [] : [{ icon: "shield", text: "If Windows asks for an administrator, it is to turn on its Hypervisor Platform, which Hologram's Linux runs on. Windows may then need one restart." }]),

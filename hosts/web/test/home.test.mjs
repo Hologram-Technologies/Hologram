@@ -58,6 +58,7 @@ test("index.html runs home.mjs and nothing else (after old-webview.js, the updat
   assert.doesNotMatch(html, /id="cta-app"/);
   assert.match(html, /<button class="btn solid" type="button" id="cta-login" data-linux-image>Log in<\/button>/);
   assert.match(html, /<a class="guest" id="cta-guest" href="\.\/agents\.html">Continue as guest<\/a>/);
+  assert.match(html, /<span>Real Linux: get the app<\/span>/);
   // The home's IDE link is space.html#new. What #new opens is the kernel's answer to the start page's New Project (HK-16), asked by space.mjs.
   const space = await text("space.mjs");
   assert.match(space, /if \(blank\) await welcome\(\); else await start\(fresh \? beginFresh : undefined\);/);
